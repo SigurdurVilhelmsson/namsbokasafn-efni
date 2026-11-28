@@ -251,7 +251,8 @@ describe('POST /propagate (spec §5.6 Propagation targets, §5.7, §11)', () => 
     ]);
     expect(r.body.created).toEqual([{ moduleId: 'm96002', segmentId: T }]);
     // G1.2: the service's research keys never reach the response.
-    expect(Object.keys(r.body).sort()).toEqual(['created', 'skipped']);
+    expect(Object.keys(r.body).sort()).toEqual(['created', 'skipped', 'unit']);
+    expect(r.body.unit, 'unit was built, not just keyed').toBeDefined();
     for (const c of r.body.created) {
       expect(c).not.toHaveProperty('before');
       expect(c).not.toHaveProperty('editId');

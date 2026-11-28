@@ -117,6 +117,9 @@ describe('T17 (PR1): the editing columns the module route sends are an allowlist
 // reader's OWN latest "Merkja sem lokið", read from the activity log: not research data, not the opening or switch
 // times §11 keeps on the server, and the same row's time the activity timeline already sends to the book's editors
 // (as edit rows already send `created_at` and `reviewed_at`). The PR2 case below pins it to null on an opening serve.
+//
+// `approvable` (G1.21, spec §5 and §6) is a boolean on each edit row: whether this reader may approve it. It is drawn
+// from the edit's status and author and the reader's role and book, and carries no time and no research field.
 const MODULE_JSON_ALLOWED = Object.freeze({
   top: [
     'book',
@@ -152,7 +155,7 @@ const MODULE_JSON_ALLOWED = Object.freeze({
     'suggestions',
     'fableMeaning', // the Fable loader's per-segment flag (spec §6.4): editor-facing, no research time
   ],
-  editRow: [...ALLOWED_COLUMNS.segment_edits, 'contentSha256'],
+  editRow: [...ALLOWED_COLUMNS.segment_edits, 'contentSha256', 'approvable'],
   acceptanceRow: [...ALLOWED_COLUMNS.segment_acceptances],
 });
 // Research and time-of-person names that must never reach a browser (spec §11), at any depth.

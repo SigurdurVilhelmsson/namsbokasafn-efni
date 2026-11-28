@@ -160,7 +160,7 @@ describe('the review routes record their research events (spec §5.9, §5.18)', 
       reviewedEditSha256: contentSha256,
     });
     expect(r.status).toBe(200);
-    expect(Object.keys(r.body).sort()).toEqual(['edit', 'success']);
+    expect(Object.keys(r.body).sort()).toEqual(['edit', 'success', 'unit']); // unit: G1.21 spec §5
     expect('before' in r.body.edit).toBe(false);
     const ev = eventsSince(mark);
     expect(ev).toHaveLength(1);
@@ -176,7 +176,12 @@ describe('the review routes record their research events (spec §5.9, §5.18)', 
     expect(ev[0].content).toEqual({
       note: { length: [...'REVIEWER-NOTE-A'].length, sha256: sha256Text('REVIEWER-NOTE-A') },
     });
-    expect(ev[0].detail).toEqual({ reviewedEditSha256: contentSha256, mismatch: false });
+    // via: the single route (G1.21 + s25 spec §9).
+    expect(ev[0].detail).toEqual({
+      reviewedEditSha256: contentSha256,
+      mismatch: false,
+      via: 'row',
+    });
     expect(ev[0].before[0].table).toBe('segment_edits');
     expect(ev[0].before[0].row.status).toBe('pending');
     expect(ev[0].before[0].row.edited_content_sha256).toBe(sha256Text('AUTHOR-TEXT-A'));
@@ -212,8 +217,10 @@ describe('the review routes record their research events (spec §5.9, §5.18)', 
   });
 
   it("unapprove and return-to-pending carry the previous status, and the reviewer's own time only when it is theirs", async () => {
-    const { editId } = await authorSaves('c', 'text c');
-    expect((await onEdit(h.approve, H, editId, {})).status).toBe(200);
+    const { editId, contentSha256 } = await authorSaves('c', 'text c');
+    expect((await onEdit(h.approve, H, editId, { reviewedEditSha256: contentSha256 })).status).toBe(
+      200
+    );
     const reviewedAt = rowOf(editId).reviewed_at;
     expect(reviewedAt).toBeTruthy();
     const mark = eventMark();
@@ -264,7 +271,8 @@ describe('the review routes record their research events (spec §5.9, §5.18)', 
     const mark = eventMark();
     const r = await call(h.revoke, { params: { id: String(a1.id) }, user: A, body: {} });
     expect(r.status).toBe(200);
-    expect(Object.keys(r.body).sort()).toEqual(['acceptance', 'success']);
+    expect(Object.keys(r.body).sort()).toEqual(['acceptance', 'success', 'unit']);
+    expect(r.body.unit, 'unit was built, not just keyed').toBeDefined();
     expect('before' in r.body.acceptance).toBe(false);
     const ev = eventsSince(mark);
     expect(ev).toHaveLength(1);
@@ -384,7 +392,10 @@ describe("a client's displayedEditSha256 reaches research only if it is a hash (
     expect(ev[0].detail.echoMalformed).toBe(true);
 
     const markApprove = eventMark();
-    const ap = await onEdit(h.approve, H, v.row.id, {});
+    // The approval echoes the text it saw (G1.21 + s25 spec §7): the re-saved one.
+    const ap = await onEdit(h.approve, H, v.row.id, {
+      reviewedEditSha256: sha256Text('AUTHOR-TEXT-K'),
+    });
     expect(ap.status).toBe(200);
     const evApprove = eventsSince(markApprove);
     expect(evApprove).toHaveLength(1);

@@ -63,6 +63,9 @@ const B = userOf('p-b'); // a decliner: the holder of the live texts
 const LATE1 = userOf('p-late1'); // consents only after propagating
 const LATE2 = userOf('p-late2'); // consents only after propagating
 const ADM = userOf('p-adm', 'admin'); // consenting; may approve and apply
+// Consenting; approves ADM's edits, since chemistry refuses an approval of one's own edit, an admin's
+// included (G1.21 + s25 spec §6).
+const ADM2 = userOf('p-adm2', 'admin');
 const IP = userOf('p-ip'); // consenting, withdraws, consents again
 
 // One family per English sentence: a source segment `s` and its targets, each a module with one segment `t`.
@@ -86,6 +89,9 @@ const FAMILIES = Object.freeze({
   typedElsewhere: { en: 'Family sixteen sentence.', src: 'm97951', targets: ['m97952'] },
   // Chapter 1's `chapter-metadata`; chapter 2's (META_CH2_EN, below) has the same segment id and other English.
   chapterMeta: { en: 'Family seventeen sentence.', src: 'm97961', targets: ['chapter-metadata'] },
+  // A review event by the copy's own author (decision 65 on a review event; reject stays open to one's own edit).
+  rejectOwn: { en: 'Family nineteen sentence.', src: 'm97981', targets: ['m97982'] },
+  rejectControl: { en: 'Family twenty sentence.', src: 'm97983', targets: ['m97984'] },
 });
 const META = 'chapter-metadata';
 const META_CH2_EN = 'A chapter two metadata sentence.';
@@ -123,6 +129,18 @@ let tmService;
 let concordance;
 let pipelineStatusService;
 let db;
+
+/** ADM2 approves an edit of ADM's, echoing the hash of its text as the page does (spec §7). */
+function approveAsAdm2(editId) {
+  const { edited_content: text } = db
+    .prepare('SELECT edited_content FROM segment_edits WHERE id = ?')
+    .get(editId);
+  return invoke(h.approve, {
+    params: { editId: String(editId) },
+    user: ADM2,
+    body: { reviewedEditSha256: sha256Text(text) },
+  });
+}
 let h;
 let late1Id;
 let late2Id;
@@ -186,6 +204,7 @@ beforeAll(() => {
   late1Id = makeUser('p-late1'); // no decision yet: not capturing
   late2Id = makeUser('p-late2');
   consent(makeUser('p-adm', 'admin'));
+  consent(makeUser('p-adm2', 'admin'));
   ipId = makeUser('p-ip');
   consent(ipId);
   const router = require('../routes/segment-editor');
@@ -195,6 +214,7 @@ beforeAll(() => {
     propagate: handlerFor(router, 'post', '/:book/:chapter/:moduleId/propagate'),
     del: handlerFor(router, 'delete', '/edit/:editId'),
     approve: handlerFor(router, 'post', '/edit/:editId/approve'),
+    reject: handlerFor(router, 'post', '/edit/:editId/reject'),
     apply: handlerFor(router, 'post', '/:book/:chapter/:moduleId/apply'),
   };
   db = new Database(dbPath);
@@ -448,20 +468,16 @@ describe('an event that names no segment follows the row too', () => {
       await propagate('apply', ADM, X7);
       const copy = copyOf(T, ADM);
       expect(copy.edited_content).toBe(X7);
-      // ADM approves its own copy (self-approval is a head editor's and an admin's): a review event whose
-      // before-image is the copy.
+      // ADM2 approves ADM's copy (chemistry refuses an approval of one's own edit, G1.21 + s25 spec §6):
+      // a review event whose before-image is the copy.
       let mark = eventMark();
-      let r = await invoke(h.approve, { params: { editId: String(copy.id) }, user: ADM, body: {} });
+      let r = await approveAsAdm2(copy.id);
       expect(r.status).toBe(200);
       const approval = onlyEvent(mark, 'edit-approve'); // asserted after the apply's, below
       // A newer approved edit on the same segment makes the copy the apply's loser.
       const newer = await save(T, 't', ADM, 'Y7 nýrri');
       expect(newer.editId).not.toBe(copy.id);
-      r = await invoke(h.approve, {
-        params: { editId: String(newer.editId) },
-        user: ADM,
-        body: {},
-      });
+      r = await approveAsAdm2(newer.editId);
       expect(r.status).toBe(200);
       mark = eventMark();
       r = await invoke(h.apply, onModule(T, ADM));
@@ -499,14 +515,10 @@ describe('an event that names no segment follows the row too', () => {
         edited_content: X,
         origin: 'editor-save',
       });
-      let r = await invoke(h.approve, { params: { editId: String(copy.id) }, user: ADM, body: {} });
+      let r = await approveAsAdm2(copy.id);
       expect(r.status).toBe(200);
       const newer = await save(T, 't', ADM, 'Y-APPLY-SAME nýrri');
-      r = await invoke(h.approve, {
-        params: { editId: String(newer.editId) },
-        user: ADM,
-        body: {},
-      });
+      r = await approveAsAdm2(newer.editId);
       expect(r.status).toBe(200);
       const mark = eventMark();
       r = await invoke(h.apply, onModule(T, ADM));
@@ -519,6 +531,43 @@ describe('an event that names no segment follows the row too', () => {
     } finally {
       vi.restoreAllMocks();
     }
+  });
+});
+
+describe("a review event by the copy's own author follows the row too (decision 65)", () => {
+  // The approvals above are by ADM2, since chemistry refuses an approval of one's own edit (G1.21 + s25): ADM2 did
+  // not write the copy, so its text would be hashed on that event whatever decision 65 says. A reject is still open
+  // to the edit's author, so here the actor is the copy's author and only decision 65 withholds B's text.
+  const reject = (editId, user) =>
+    invoke(h.reject, { params: { editId: String(editId) }, user, body: { note: 'Nei' } });
+
+  it("ADM rejects their own propagated copy of B's live text: the edit-reject before-image holds it only as its hash", async () => {
+    const X = 'SENTINEL-REJECT-OWN-DECLINER-TEXT';
+    const { src, targets } = FAMILIES.rejectOwn;
+    const [T] = targets;
+    await save(src, 's', B, X); // B declines: nothing recorded
+    await propagate('rejectOwn', ADM, X);
+    const copy = copyOf(T, ADM);
+    expect(copy).toMatchObject({ edited_content: X, status: 'pending', editor_id: ADM.id });
+    const mark = eventMark();
+    const r = await reject(copy.id, ADM);
+    expect(r.status).toBe(200);
+    expectHashed(beforeRow(onlyEvent(mark, 'edit-reject'), copy.id), X);
+    expect(bytesHold(X)).toBe(false);
+  });
+
+  it('control: ADM rejects their own copy of a text no other editor holds: the before-image keeps it raw', async () => {
+    const OWN = 'REJECT-OWN-CONTROL-TEXT';
+    const { src, targets } = FAMILIES.rejectControl;
+    const [T] = targets;
+    await save(src, 's', ADM, OWN);
+    await propagate('rejectControl', ADM, OWN);
+    const copy = copyOf(T, ADM);
+    expect(copy).toMatchObject({ edited_content: OWN, status: 'pending', editor_id: ADM.id });
+    const mark = eventMark();
+    const r = await reject(copy.id, ADM);
+    expect(r.status).toBe(200);
+    expect(beforeRow(onlyEvent(mark, 'edit-reject'), copy.id).edited_content).toBe(OWN);
   });
 });
 
@@ -766,20 +815,12 @@ describe('the book-wide check is one query per event over its distinct texts: it
       for (const [i] of texts.entries()) {
         const seeded = await save(BATCH, 's', ADM, `BATCH-SEED-${i} frá ADM`);
         losers.push(seeded.editId);
-        const r = await invoke(h.approve, {
-          params: { editId: String(seeded.editId) },
-          user: ADM,
-          body: {},
-        });
+        const r = await approveAsAdm2(seeded.editId);
         expect(r.status).toBe(200);
       }
       expect(new Set(losers).size).toBe(texts.length);
       const newest = await save(BATCH, 's', ADM, 'Y-BATCH nýjust');
-      let r = await invoke(h.approve, {
-        params: { editId: String(newest.editId) },
-        user: ADM,
-        body: {},
-      });
+      let r = await approveAsAdm2(newest.editId);
       expect(r.status).toBe(200);
       // Pre-053 rows (as in I-R1): rewritten directly, so each text reaches research.db only through the apply.
       const rewrite = db.prepare(

@@ -1241,6 +1241,51 @@
         padding: 0 1px;
       }
 
+      /* --- Unit review bar (G1.21 + s25, spec §10) --- */
+      .review-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.5rem 0.75rem;
+        margin: 0.75rem 0;
+        padding: 0.6rem 0.75rem;
+        border: 1px solid var(--border, #ddd);
+        border-radius: var(--radius-md);
+        background: var(--bg-elevated, #fafafa);
+        font-size: var(--text-sm);
+      }
+      /* display: flex above would otherwise override the hidden attribute */
+      .review-bar[hidden] {
+        display: none;
+      }
+      .review-bar-text {
+        font-weight: 600;
+      }
+      /* Not .btn-approve: that class names each row's ✓, and a selector for it must not find this button. */
+      .review-bar-approve {
+        border: none;
+        border-radius: var(--radius-md);
+        cursor: pointer;
+        font-size: var(--text-sm);
+        font-family: var(--font-body);
+        color: white;
+        background: var(--success);
+        transition: filter var(--transition-fast);
+      }
+      .review-bar-approve:hover:not(:disabled) {
+        filter: brightness(1.1);
+      }
+      .review-bar-approve:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .review-note {
+        margin-top: 0.25rem;
+        font-size: var(--text-xs);
+        color: var(--text-muted);
+      }
+
       /* --- Review summary panel (head-editor) --- */
       .review-summary-panel {
         margin: 0.75rem 0;
@@ -2168,6 +2213,19 @@
             <div id="figure-cards"></div>
           </div>
 
+          <!--
+          The unit review bar (G1.21 + s25, spec §10), drawn by renderReviewBar() in segment-editor.js: the
+          waiting edits shown in the table that this reader may approve, and one button that approves them.
+        -->
+          <div class="review-bar" id="review-bar" hidden>
+            <span class="review-bar-text" id="review-bar-text"></span>
+            <button
+              type="button"
+              class="btn btn-sm review-bar-approve"
+              id="review-bar-approve"
+            ></button>
+          </div>
+
           <div class="table-wrap">
             <table class="segments-table">
               <thead>
@@ -2226,6 +2284,8 @@
     <script src="/js/figure-drafts.js"></script>
     <!-- Before segment-editor.js: rows, saves, accepts and drafts read it (G1.1). -->
     <script src="/js/segment-save-state.js"></script>
+    <!-- Before segment-editor.js: rows apply returned unit payloads and the review bar reads it (G1.21/s25). -->
+    <script src="/js/unit-rows.js"></script>
     <!-- Before segment-editor.js: rows place and draw AI term suggestions with it (G1.23). -->
     <script src="/js/suggestion-placement.js"></script>
     <script src="/js/marker-highlight.js"></script>

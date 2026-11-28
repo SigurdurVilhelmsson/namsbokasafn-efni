@@ -1135,6 +1135,7 @@ describe('closing the open groups as left open at a finishing act (G1.23 PR2 tas
   let rejectEdit;
   let unapprove;
   let revoke;
+  let getUnit;
   let recorded;
 
   beforeAll(() => {
@@ -1144,6 +1145,7 @@ describe('closing the open groups as left open at a finishing act (G1.23 PR2 tas
     rejectEdit = handlerFor(router, 'post', '/edit/:editId/reject');
     unapprove = handlerFor(router, 'post', '/edit/:editId/unapprove');
     revoke = handlerFor(router, 'post', '/acceptance/:id/revoke');
+    getUnit = handlerFor(router, 'get', '/:book/:chapter/:moduleId');
   });
   beforeEach(() => {
     db.exec(
@@ -1170,8 +1172,17 @@ describe('closing the open groups as left open at a finishing act (G1.23 PR2 tas
       user,
       body: { segmentId: SEG, acceptedContent: BASE, ...over },
     });
+  // G1.21 + s25 (spec §7): an approval echoes the hash of the text the reviewer saw, here the row's.
   const postApprove = (id, user = HEAD) =>
-    invoke(approve, { params: { editId: String(id) }, user, body: {} });
+    invoke(approve, {
+      params: { editId: String(id) },
+      user,
+      body: {
+        reviewedEditSha256: sha256Text(
+          db.prepare('SELECT edited_content FROM segment_edits WHERE id = ?').get(id).edited_content
+        ),
+      },
+    });
   const leftOpen = () => db.prepare('SELECT * FROM suggestion_left_open ORDER BY op_id').all();
   /** [opId, shown_at_finish] pairs, compared as a set. */
   const shownPairs = () =>
@@ -1524,7 +1535,15 @@ describe('closing the open groups as left open at a finishing act (G1.23 PR2 tas
     });
     const bRow = rowOf(B);
     await postApprove(aRow.id);
-    await postApprove(bRow.id);
+    // B wrote this one, and chemistry refuses self-approval (G1.21 + s25 spec §6): another head
+    // editor approves it.
+    const approved = await postApprove(bRow.id, {
+      id: OTHER,
+      username: 'O',
+      role: 'head-editor',
+      books: [BOOK],
+    });
+    expect(approved.status).toBe(200);
     expect(leftOpen().map((r) => r.ruling_id)).toEqual(['r-a', 'r-a']);
     expect(leftOpen().map((r) => r.op_id)).not.toContain(OP.b);
   });
@@ -1580,7 +1599,24 @@ describe('closing the open groups as left open at a finishing act (G1.23 PR2 tas
     const control = await postAccept({ segmentId: SEG2, acceptedContent: 'delta' });
     expect(leftOpen()).toEqual([]);
     expect(control.status).toBe(closing.status);
-    expect(normalise(control.body)).toEqual(normalise(closing.body));
+    // `unit` (G1.21 spec §5) is the accepted segment's rows, and the two accepts are of different
+    // segments, so each is checked against a fresh GET's slice for ITS segment (built, defined, and
+    // equal), and the rest of the body is compared whole.
+    const { unit: closingUnit, ...closingRest } = closing.body;
+    const { unit: controlUnit, ...controlRest } = control.body;
+    for (const [unit, segId] of [
+      [closingUnit, SEG],
+      [controlUnit, SEG2],
+    ]) {
+      expect(unit, 'accept response carries a built unit').toBeDefined();
+      const got = await invoke(getUnit, { params, chapterNum: 1, user: EDITOR_A });
+      const fresh = JSON.parse(JSON.stringify(got.body));
+      const built = JSON.parse(JSON.stringify(unit));
+      expect(built.segmentIds).toEqual([segId]);
+      expect(built.acceptances).toEqual({ [segId]: fresh.acceptances[segId] });
+      expect(built.edits).toEqual(segId in fresh.edits ? { [segId]: fresh.edits[segId] } : {});
+    }
+    expect(normalise(controlRest)).toEqual(normalise(closingRest));
     expect(Object.keys(closing.body).sort()).toEqual(Object.keys(control.body).sort());
   });
 
@@ -1596,7 +1632,13 @@ describe('closing the open groups as left open at a finishing act (G1.23 PR2 tas
     const control = await postApprove(e2.id);
     expect(leftOpen()).toEqual([]);
     expect(control.status).toBe(closing.status);
-    expect(normalise(control.body)).toEqual(normalise(closing.body));
+    // `unit` (G1.21 spec §5) is the segment's rows as they now are, which differ here for a reason
+    // the closure has no part in (the control's segment holds both approvals): both carry one, of
+    // the same shape, and the rest of the body is compared whole.
+    const { unit: closingUnit, ...closingRest } = closing.body;
+    const { unit: controlUnit, ...controlRest } = control.body;
+    expect(Object.keys(controlUnit).sort()).toEqual(Object.keys(closingUnit).sort());
+    expect(normalise(controlRest)).toEqual(normalise(closingRest));
   });
 
   it('R22: recordRejection for a non-study book writes nothing and answers empty; the study book writes', () => {

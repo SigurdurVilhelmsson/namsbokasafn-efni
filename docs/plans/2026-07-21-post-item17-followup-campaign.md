@@ -4,6 +4,51 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-11-28 (G1.21 + s25 built and reviewed on feat/g121-in-place-rows-unit-review; NOT pushed) — ADVANCES THE EDITING GATE (G1.21, s25); IT DOES NOT CHANGE THE OTHER ENTRIES OR THEIR NEXT
+- **Built on branch `feat/g121-in-place-rows-unit-review`** (worktree `.worktrees/g121`), from the design
+  [`docs/superpowers/specs/2026-11-28-g121-in-place-rows-and-unit-review-design.md`](../superpowers/specs/2026-11-28-g121-in-place-rows-and-unit-review-design.md)
+  and its plan, by a subagent-driven build: ten tasks, each reviewed, then one whole-branch review and one fix wave,
+  re-reviewed clean.
+  - **G1.21:** every successful editing and review action returns the rows it touched (`unit`), and the editor updates
+    them in place instead of reloading the unit; Ctrl+Enter saves and opens the next unhandled row.
+  - **s25 (the workflow decision's gate work):**
+    - self-approval is refused in chemistry, keyed on the edit's author, admins included;
+    - an approval of text that changed after the reviewer saw it is refused and recorded as `write-refused`;
+    - a head editor approves a unit's waiting edits in one action from a review bar;
+    - Yfirlestrar lists only edits the reader may approve, counting each segment's displayed edit.
+  - **The 2026-11-03 event-log spec carries a dated amendment** (approvals refused on changed text; `detail.via`;
+    `write-refused` with `action: 'approve'`).
+  - **The build's rulings and every deferred review finding:**
+    [`docs/superpowers/specs/2026-11-28-g121-build-rulings.md`](../superpowers/specs/2026-11-28-g121-build-rulings.md) (frozen).
+- **Verified on the branch:** the full `npm test` and the full Playwright suite (`CI=1`) both pass; lint and
+  format clean; the generated route inventory is updated. The new E2E spec is the first run of the browser code, and it
+  passed without a product fix.
+- **Next:** [USER] chooses push and PR. After merge and deploy, both must be live **before the first unit opens**
+  (B1 measures the task). [USER] reads the new Icelandic UI and notification copy in the PR (§C262).
+- **Out-of-scope findings logged:** §C260, §C261. **Can-wait minors:** §C262.
+
+### ⏭ 2026-11-28 (the editing workflow decided: one sign-off per unit; head editors decide terminology alone) — ADDS TO THE EDITING GATE (SD4) AND G1.21; IT DOES NOT CHANGE THE OTHER ENTRIES OR THEIR NEXT
+- **[USER] decided on 2026-11-28,** from three laid-out options:
+  [`docs/decisions/2026-11-28-one-sign-off-per-unit-head-editors-own-terms.md`](../decisions/2026-11-28-one-sign-off-per-unit-head-editors-own-terms.md).
+  - Each chapter has one editor, its owner; head editors also own chapters.
+  - The owner edits or accepts every segment and marks the unit done.
+  - A **head editor who is not the owner** approves the unit's **edited** segments as one list, sending individual
+    segments back. Accepted segments are not re-reviewed.
+  - **Terminology:** one head editor's decision is enough. It is made through the book glossary layer, is reversible
+    from its history, is propagated by B3 and is confirmed in batches by the terminology committee.
+- **The Skerfur plan carries dated notes** at SD4, at §3.1's "Conditional on SD4 (b)", and at the bulk-approve line,
+  which moves from a post-first-unit intervention into the editing gate.
+- **Editing-gate work this creates** (before approvals begin):
+  1. a per-book refusal of self-approval covering admins (SD4's condition; self-approval is permitted today);
+  2. the **unit review list**, in the task from the first unit: approve a unit's edited segments together, send
+     individual ones back;
+  3. **G1.21** now includes the review actions: approve, send back and reject update the row in place, like save and
+     accept. Its brainstorm resumes on this basis.
+- **No longer needed:** SD4 (b)'s "approval rights without pipeline or publication rights", since only head editors
+  approve. The `/assignments` 403 fix still stands.
+- **Unchanged:** head editors may still edit anywhere in their book (the chapter check exempts them); one assignee per
+  chapter (`setChapterAssignee`).
+
 ### ⏭ 2026-11-28 (Miðeind's open-source tools checked against packages B1–B3 and C; SD9's record found never written, then written on [USER]'s word with the Greynir sidecar deleted, both in [PR #834](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/834)) — ADDS EVIDENCE, TWO PROPOSED SPIKES AND SD9; IT DOES NOT CHANGE THE OTHER ENTRIES OR THEIR NEXT
 - **✅ SD9 IS WRITTEN AND THE SIDECAR IS DELETED, on [USER]'s ruling of 2026-11-28 ("Write SD9 and delete it"):** [`docs/decisions/2026-11-28-sd9-python-offline-only-sidecar-deleted.md`](../decisions/2026-11-28-sd9-python-offline-only-sidecar-deleted.md). Both are in [PR #834](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/834), which is **not merged** at the time of writing.
   - **What the record decides:** nothing new runs on production; B2's index and C's chain run as offline batches on the development box; a Nefnir port may run in the server only as the fallback.
@@ -220,6 +265,34 @@
   costs nothing.
 - The restore block does not guard an empty `$T` or `$NAME`. Both fail before the live file is touched.
 - The LICENSE entry could note that the retention call is warn-only while the copy call is required.
+
+#### §C260 (NEW, 2026-11-28) — the progress page ignores `?book=`, and a timeline loaded before the book list fills is never reloaded
+- **Found by G1.21's E2E build:** `server/e2e/guest-and-book-scope.spec.js` clicked before the book select was filled and
+  failed in 2 of 3 whole-suite runs. The test now waits for the select (a test-only fix on the G1.21 branch).
+- **The page itself:** it does not honour `?book=`, and a progress timeline loaded too early is never reloaded once the
+  book list arrives. Whether that is a defect is open.
+- **Done when:** the page honours `?book=` (or the decision not to is recorded), and a late book list reloads the timeline.
+
+#### §C261 (NEW, 2026-11-28) — reject, discuss, unapprove and reopen would answer 400 to a committed act if a later step threw
+- **Found by G1.21's final review:** G1.21 changed the single approve route's post-commit catch to log and answer 200
+  with the committed edit. The four sibling review routes keep the old shape: a throw after their commit would answer 400.
+- **Not reachable today:** every step after their commits is never-throw, so the catch is dead code.
+- **Done when:** the four routes answer success after their commit, as approve now does, or the catch is removed.
+
+#### §C262 (NEW, 2026-11-28) — G1.21 + s25's deferred minors and the copy to read (all judged can-wait by the final review)
+- **The list:** the "Deferred minor findings" section of
+  [`docs/superpowers/specs/2026-11-28-g121-build-rulings.md`](../superpowers/specs/2026-11-28-g121-build-rulings.md).
+  None blocks merge; several are cheap test-precision items worth taking before the first unit opens.
+- **Icelandic copy for [USER] to read in the PR:**
+  - the review bar's text (now "N breytingar bíða samþykktar", which says nothing about whose edits they are, so it is
+    true where self-approval is allowed too; fixed 2026-11-28 on [USER]'s request, before merge);
+  - the row note that another head editor approves an edit (now shown only on the reader's own pending edit, the one
+    case where it is true; fixed 2026-11-28 on [USER]'s request, before merge);
+  - the single-edit button label;
+  - the batch notification's wording (its title now uses the message's singular rule: 1, 21 and 31 singular; fixed
+    2026-11-28 on [USER]'s request, before merge);
+  - the two refusal messages (self-approval, changed text).
+- **Done when:** the copy is approved or changed, and each list item is fixed or dropped.
 
 ### ⏭ 2026-11-26 (consent text against the data protection act: the no-AI-reads rule merged as #821, the SD6 cell floor raised to three as #822, and the derived dataset given contents and an end date; one new item, §C255) — ADDS ONE ITEM; IT DOES NOT CHANGE THE OTHER ENTRIES OR THEIR NEXT
 - **Merged 2026-11-26 and DEPLOYED (docs only; prod at `5cc033d08`, #825's merge: `rebase (finish)` 15:37:16Z, restart 15:38:34Z, `/api/health` ok, 0 ahead / 0 behind; with #823–#825):** [#821](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/821) (`e54ce602d`), CLAUDE.md § Purpose's rule that no Claude Code session reads the research database, named editing rows or logs that name editors, in force once a consent text is approved; [#822](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/822) (`a896104bd`), SD6 and the cell rule in the Skerfur plan now say at least **three** editors ([USER] ruling 2026-11-26).

@@ -314,3 +314,196 @@ describe("a left unit's draft that storage refused stays in memory for its next 
     expect(unload).toMatch(/storeUnwritten\(\);[\s\S]*unwrittenDrafts\.size > 0/);
   });
 });
+
+// G1.21 (spec §5, §10). PRESENCE ONLY, like the rest of this file: the values are unitRows.test.js and the
+// behaviour (no unit GET after an action, Ctrl+Enter) is Task 10's E2E.
+describe('a successful action draws its rows in place and reloads only without `unit` (G1.21)', () => {
+  const code = (s) => s.replace(/\/\/[^\n]*/g, '');
+  it('applyUnit folds the payload in, redraws the touched rows and the counters, and reloads nothing', () => {
+    const apply = code(fnBody('applyUnit', 'keepsRowInPlace'));
+    expect(apply).toMatch(
+      /const ids = unitRows\.applyUnitPayload\(moduleData, payload\);\s*if \(ids\.length === 0\) return false;\s*rerenderRows\(ids\);\s*renderStats\(\);\s*renderProgress\(\);\s*renderReviewBar\(\);\s*schedulePanelRefresh\(\);\s*return true;/
+    );
+    expect(apply).not.toMatch(/loadModule\(|reloadIfOpen\(|fetch|renderSegments\(/);
+  });
+  it('applyUnit answers false, so the caller reloads, when unitRows is missing (stale HTML, fresh JS)', () => {
+    // Final review, minor 2: inside saveEdit's try, after the save committed, an unguarded unitRows would throw and
+    // a landed save would read as failed.
+    const apply = code(fnBody('applyUnit', 'keepsRowInPlace'));
+    expect(apply).toMatch(
+      /^function applyUnit\(payload\) \{\s*if \(typeof unitRows === 'undefined'\) return false;/
+    );
+    expect(apply.indexOf("typeof unitRows === 'undefined'")).toBeLessThan(
+      apply.indexOf('unitRows.')
+    );
+  });
+  it('rerenderRows leaves a row with unsaved or kept text alone, marked, and applies no filter', () => {
+    expect(code(fnBody('keepsRowInPlace', 'rerenderRows'))).toMatch(
+      /dirtyEdits\.has\(segmentId\) \|\| heldDrafts\.has\(segmentId\) \|\| !!\(st && st\.refused\)/
+    );
+    const redraw = code(fnBody('rerenderRows', 'schedulePanelRefresh'));
+    expect(redraw).toContain("tr.getAttribute('data-segment-id')");
+    expect(redraw).toMatch(/keepsRowInPlace\(id\)[\s\S]*setAttribute\('data-render-skipped', ''\)/);
+    expect(redraw).toContain('renderSegmentRow(seg)');
+    expect(redraw).not.toMatch(/filteredSegments\(|renderSegments\(|loadModule\(/);
+  });
+  it('the panel refresh is debounced, checks the unit, redraws rows in place and never fetches the unit', () => {
+    const refresh = code(fnBody('schedulePanelRefresh', 'saveAndOpenNext'));
+    expect(refresh).toContain('if (openUnit() !== unit) return;');
+    expect(refresh.match(/\{ inPlace: true \}/g)).toHaveLength(2);
+    expect(refresh).not.toMatch(/loadModule\(|reloadIfOpen\(|fetch/);
+    const terms = code(fnBody('loadTermData', 'loadRepetitions'));
+    expect(terms).toMatch(
+      /if \(inPlace\) \{\s*rerenderRows\(unitRows\.changedIds\(before, termData\), \{ leaveOpenPanes: true \}\);\s*renderStats\(\);\s*return;\s*\}/
+    );
+  });
+  it('save, revoke, propagate and the review actions apply `unit` only in the unit they started in', () => {
+    const sites = {
+      saveEdit: [
+        code(fnBody('saveEdit', 'latestEditIdForSegment')),
+        'saveResult && saveResult.unit',
+      ],
+      revokeAcceptance: [code(fnBody('revokeAcceptance', 'openEditPanel')), 'body && body.unit'],
+      propagateSegment: [code(fnBody('propagateSegment', 'reviewEdit')), 'pr.unit'],
+      reviewEdit: [code(fnBody('reviewEdit', 'unapproveEdit')), 'body && body.unit'],
+      unapproveEdit: [code(fnBody('unapproveEdit', 'reopenEdit')), 'body && body.unit'],
+      reopenEdit: [
+        code(
+          src.slice(src.indexOf('function reopenEdit('), src.indexOf("getElementById('btn-done')"))
+        ),
+        'body && body.unit',
+      ],
+    };
+    for (const [name, [body, arg]] of Object.entries(sites)) {
+      expect(body, name).toContain(`const applied = openUnit() === unit && applyUnit(${arg});`);
+      expect(body, name).toMatch(/if \(!applied\) await reloadIfOpen\(unit/);
+    }
+    const accept = code(fnBody('acceptSegment', 'acceptSegmentAndAdvance'));
+    expect(accept).toMatch(
+      /if \(openUnit\(\) !== unit\) return;\s*lastServerSaveTime = Date\.now\(\);\s*if \(applyUnit\(body && body\.unit\)\)/
+    );
+  });
+  it('Ctrl+Enter saves and opens the next row by the progress-bar rule; Ctrl+Shift+Enter keeps its own rule', () => {
+    expect(src).toContain('if (saveBtn && !saveBtn.disabled && segId) saveAndOpenNext(segId);');
+    const next = code(fnBody('saveAndOpenNext', 'keepLeftText'));
+    expect(next).toMatch(
+      /const saved = await saveEdit\(segmentId\);\s*if \(saved !== true \|\| openUnit\(\) !== unit/
+    );
+    expect(next).toContain('unitRows.nextUnhandledAfter(moduleData, segmentId)');
+    expect(next).toContain('openEditPanel(next, { focus: true })');
+    // the keyboard-accept stream's own successor (ruling P2) is untouched
+    expect(code(fnBody('nextUnhandledAfter', 'paintCursor'))).toContain(
+      'if (isKeyboardAcceptTarget(segs[i])) return segs[i].segmentId;'
+    );
+    expect(code(fnBody('saveEdit', 'latestEditIdForSegment'))).toContain('return !typedOn;');
+  });
+});
+
+// s25 (spec §6, §7, §8, §10). PRESENCE ONLY: the values (what the bar counts, the request body, when an answer
+// reloads, the toast's reasons) are unitRows.test.js, and the behaviour is Task 10's E2E.
+describe('the unit review bar, the ✓ by `approvable`, and the reviewer Ctrl+Enter (s25)', () => {
+  const code = (s) => s.replace(/\/\/[^\n]*/g, '');
+  it("a row draws its ✓ only when the server says this reader may approve the edit; the note only on the reader's own edit", () => {
+    const row = code(fnBody('renderSegmentRow', 'eligibilityView'));
+    expect(row).toMatch(
+      /latestEdit\.approvable === true\s*\?\s*`<button class="btn btn-sm btn-approve" onclick="reviewEdit\(\$\{latestEdit\.id\}, 'approve'\)"/
+    );
+    expect(row.match(/reviewEdit\(\$\{latestEdit\.id\}, 'approve'\)/g)).toHaveLength(1);
+    // §C262: "another head editor approves it" is true only of the reader's own edit (self-approval refused). A closed
+    // book or a head editor of another book also leaves `approvable` false, and there the note would be untrue.
+    expect(row).toMatch(
+      /latestEdit\.approvable !== true && latestEdit\.editor_username === userName\s*\?\s*`<div class="review-note">\$\{escapeHtml\(UI\.unitReview\.otherApproves\)\}<\/div>`\s*:\s*''/
+    );
+    // reject and discuss are not gated on it
+    expect(row).toContain(`onclick="reviewEdit(\${latestEdit.id}, 'reject')"`);
+    expect(row).toContain(`onclick="reviewEdit(\${latestEdit.id}, 'discuss')"`);
+  });
+  it('the bar counts the rows drawn, less the rows the in-place redraw protects, and redraws after every change', () => {
+    const select = code(fnBody('reviewBarSelection', 'renderReviewBar'));
+    expect(select).toContain("document.getElementById('segments-body')");
+    expect(select).toContain('.filter((id) => keepsRowInPlace(id))');
+    expect(select).toContain(
+      'unitRows.reviewBarItems(moduleData, { shownSegmentIds, dirtySegmentIds })'
+    );
+    const bar = code(fnBody('renderReviewBar', 'approveShownEdits'));
+    // ruling P16: shown whenever the unit holds an approvable edit, even if the filters hide all of them; the button
+    // is then disabled (it would send nothing)
+    expect(bar).toMatch(
+      /if \(items\.length \+ hiddenCount === 0\) \{\s*bar\.hidden = true;\s*return;\s*\}/
+    );
+    expect(bar).toContain('UI.unitReview.approveAll(items.length)');
+    expect(bar).toContain('button.disabled = unitApprovalInFlight || items.length === 0;');
+    expect(code(fnBody('renderSegments', 'rebuildSkippedRow'))).toMatch(
+      /renderReviewBar\(\);\s*return true;\s*\}/
+    );
+    expect(code(fnBody('updateSaveStatusBar', 'draftKey'))).toContain('renderReviewBar();');
+    expect(src).toContain(
+      "document.getElementById('review-bar-approve')?.addEventListener('click', approveShownEdits);"
+    );
+  });
+  it('the button sends exactly { items } with the hashes as drawn, in its own unit only, and reloads on P13', () => {
+    const send = code(fnBody('approveShownEdits', 'cursorToNextApprovable'));
+    expect(send).toMatch(
+      /const \{ items, hiddenCount \} = reviewBarSelection\(\);[\s\S]*if \(!confirm\(UI\.unitReview\.confirm\(items\.length, hiddenCount\)\)\) return;\s*const unit = openUnit\(\);\s*const requestBody = unitRows\.unitApprovalBody\(items, reviewedEditSha256For\);/
+    );
+    expect(send).toContain('/approve-edits`');
+    expect(send).toContain('body: JSON.stringify(requestBody),');
+    expect(send).toMatch(
+      /if \(openUnit\(\) !== unit\) return;\s*const applied = !unitRows\.unitApprovalNeedsReload\(items, body\) && applyUnit\(body\.unit\);/
+    );
+    expect(send).toContain('if (!applied) await reloadIfOpen(unit, { force: true });');
+    expect(send).toMatch(/finally \{\s*unitApprovalInFlight = false;\s*renderReviewBar\(\);\s*\}/);
+    // the hash is the row's, never moduleData's
+    expect(send).not.toMatch(/contentSha256|moduleData\.edits/);
+    expect(send.match(/(?<![.\w])confirm\(/g)).toHaveLength(1);
+  });
+  it('a refused row ✓ applies the row it answers with, in its own unit only', () => {
+    expect(code(fnBody('reviewEdit', 'unapproveEdit'))).toContain(
+      'if (err.data && err.data.unit && openUnit() === unit) applyUnit(err.data.unit);'
+    );
+  });
+  it('Ctrl+Enter outside an edit box moves the cursor to the next approvable row and approves nothing', () => {
+    expect(src).toContain('} else if (!focusOwnsKey(focused) && cursorToNextApprovable()) {');
+    const move = code(fnBody('cursorToNextApprovable', 'focusOwnsKey'));
+    expect(move).toContain('unitRows.nextApprovableAfter(moduleData, cursorSegmentId)');
+    expect(move).toMatch(/cursorSegmentId = next;\s*paintCursor\(\);\s*return true;/);
+    expect(move).not.toMatch(/fetch|approve-edits|reviewEdit\(|approveShownEdits\(/);
+    // the edit box's own Ctrl+Enter is unchanged
+    expect(src).toContain('if (saveBtn && !saveBtn.disabled && segId) saveAndOpenNext(segId);');
+  });
+  it('a focused button, link or role=button owns Ctrl+Enter, so the key never depends on whether a next row exists', () => {
+    // Final review, minor 5. focusOwnsKey runs here on stand-in elements: the function's own source, evaluated.
+    const focusOwnsKey = new Function(
+      'document',
+      `${fnBody('focusOwnsKey', 'liveRows')}; return focusOwnsKey;`
+    )({ body: { tagName: 'BODY' } });
+    const el = (tagName, { role = null, inPane = false, editable = false } = {}) => ({
+      tagName,
+      isContentEditable: editable,
+      getAttribute: (name) => (name === 'role' ? role : null),
+      closest: () => (inPane ? {} : null),
+    });
+    expect({
+      button: focusOwnsKey(el('BUTTON')),
+      link: focusOwnsKey(el('A')),
+      roleButton: focusOwnsKey(el('DIV', { role: 'button' })),
+      input: focusOwnsKey(el('INPUT')),
+      textarea: focusOwnsKey(el('TEXTAREA')),
+      inOpenPane: focusOwnsKey(el('DIV', { inPane: true })),
+      // controls: the filter select keeps the reviewer's Ctrl+Enter, as do a plain row cell and no focus
+      select: focusOwnsKey(el('SELECT')),
+      cell: focusOwnsKey(el('TD')),
+      none: focusOwnsKey(null),
+    }).toEqual({
+      button: true,
+      link: true,
+      roleButton: true,
+      input: true,
+      textarea: true,
+      inOpenPane: true,
+      select: false,
+      cell: false,
+      none: false,
+    });
+  });
+});

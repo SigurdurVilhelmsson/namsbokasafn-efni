@@ -303,4 +303,13 @@ describe('editor scope route census: the controls', () => {
     const keys = writeRoutes(DEFAULT_MOUNTS).map((r) => r.key);
     expect(keys).toContain('POST /api/segment-editor/edit/:editId/comment');
   });
+
+  it('G1.21 + s25: the unit approval route is walked and carries the guard (spec §8)', () => {
+    const route = writeRoutes(DEFAULT_MOUNTS).find(
+      (r) => r.key === 'POST /api/segment-editor/:book/:chapter/:moduleId/approve-edits'
+    );
+    expect(route, 'the census sees the route').toBeTruthy();
+    expect(isGuarded(route)).toBe(true);
+    expect(has(EDITOR_SCOPE_EXEMPT, route.key)).toBe(false);
+  });
 });

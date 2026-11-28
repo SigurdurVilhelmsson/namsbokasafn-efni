@@ -90,6 +90,20 @@ function requireHeadEditor(bookParam = 'book') {
 }
 
 /**
+ * Whether a user is a head editor of a book: head-editor level or higher, admin bypass,
+ * then the book is in their assigned list.
+ *
+ * @param {{role: string, books?: string[]}|null|undefined} user
+ * @param {string} book
+ * @returns {boolean}
+ */
+function isHeadEditorForBook(user, book) {
+  if (!user || !hasRole(user.role, ROLES.HEAD_EDITOR)) return false;
+  if (user.role === ROLES.ADMIN) return true;
+  return Array.isArray(user.books) && user.books.includes(book);
+}
+
+/**
  * Require head-editor ownership of a book that is resolved dynamically.
  *
  * Some endpoints are keyed by an entity ID (e.g. :editId, :reviewId) rather
@@ -137,7 +151,7 @@ function requireHeadEditorFor(resolveBook) {
       return res.status(404).json({ error: 'Target not found' });
     }
 
-    if (req.user.books && req.user.books.includes(book)) {
+    if (isHeadEditorForBook(req.user, book)) {
       return next();
     }
 
@@ -335,6 +349,7 @@ module.exports = {
   requireRole,
   requireHeadEditor,
   requireHeadEditorFor,
+  isHeadEditorForBook,
   requireBookAccessForSection,
   requireEditor,
   requireAdmin,

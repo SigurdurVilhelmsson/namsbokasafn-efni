@@ -72,6 +72,7 @@ const SAVE_KEYS = [
   'qaFindings',
   'success',
   'termWarnings',
+  'unit',
   'updated',
 ];
 
@@ -247,6 +248,7 @@ describe('the save route records its research event (spec §5.9; decision 51)', 
     });
     expect(r.status).toBe(200);
     expect(Object.keys(r.body).sort()).toEqual(SAVE_KEYS);
+    expect(r.body.unit, 'unit was built, not just keyed').toBeDefined();
     const ev = eventsSince(mark);
     expect(ev).toHaveLength(1);
     const row = db.prepare('SELECT * FROM segment_edits WHERE id = ?').get(r.body.editId);
@@ -769,6 +771,7 @@ describe('the save event, the refusals and the dedupe, through the route', () =>
       });
       expect(r.status).toBe(200);
       expect(Object.keys(r.body).sort()).toEqual(SAVE_KEYS);
+      expect(r.body.unit, 'unit was built, not just keyed').toBeDefined();
       expect(rowsHolding('IS i ný').map((x) => x.id)).toEqual([r.body.editId]); // the real save ran
       expect(eventsSince(mark)).toEqual([]);
       const gained = losses().slice(lossCount);

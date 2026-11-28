@@ -12,8 +12,11 @@ const JWT_ISSUER = 'namsbokasafn-pipeline';
 
 /**
  * Default user IDs per role — distinct IDs model realistic editor vs reviewer
- * actors. (Self-approval is now permitted for the head-editor/admin tier, so
- * distinct IDs are no longer required for approval to succeed.)
+ * actors. Distinct IDs are required for approval in a book on
+ * SELF_APPROVAL_REFUSED_BOOKS (server/lib/reviewPolicy.js), where
+ * nobody may approve their own edit (G1.21 + s25 spec §6); elsewhere the
+ * head-editor/admin tier may. Two users of one role also need distinct
+ * usernames (see `identity` below).
  */
 const DEFAULT_USER_IDS = {
   admin: 99999,

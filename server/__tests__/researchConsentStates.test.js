@@ -240,7 +240,8 @@ function makeTokenizer(user, moduleId) {
     if (typeof v === 'object') {
       return Object.fromEntries(
         Object.entries(v).map(([k, x]) => [
-          k,
+          // A `unit`'s row maps are keyed by segment id, which carries the module id (G1.21 spec §5).
+          k.includes(moduleId) ? text(k) : k,
           walk(x, k, k === 'acceptance' ? 'segment_acceptances' : table),
         ])
       );
@@ -384,10 +385,13 @@ describe('T8 at route level: the four consent states (spec §10)', () => {
 
     const before = eventMark();
     const approver = { id: 'p-d', role: 'head-editor', books: [CHEM], username: 'n-d' };
+    const { edited_content: text } = db
+      .prepare('SELECT edited_content FROM segment_edits WHERE id = ?')
+      .get(editId);
     const r = await invoke(h.approve, {
       params: { editId: String(editId) },
       user: approver,
-      body: {},
+      body: { reviewedEditSha256: sha256Text(text) }, // the text it saw (G1.21 + s25 spec §7)
     });
     expect(r.status).toBe(200);
     expect(db.prepare('SELECT status FROM segment_edits WHERE id = ?').get(editId).status).toBe(

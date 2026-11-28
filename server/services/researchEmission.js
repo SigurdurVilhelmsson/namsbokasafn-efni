@@ -426,16 +426,21 @@ const ECHO_FROM_BODY = new Set([
  * A refused write's research event, `write-refused` (spec §5.6, §5.9; decision 49): its reason and both hashes,
  * never a text, a note or an item. Never throws.
  *
+ * An approval's refusal (G1.21 + s25, spec §7) is a reviewer's act: like its success event it reads no client field
+ * (decision 53), and its place is the edit row's (`place`), since the row-keyed approve route has no `:book` param.
+ *
  * @param {object} req The refused request (user, params, chapterNum, body).
- * @param {{action: 'save'|'accept'|'propagate', segmentId: unknown, origin?: string|null,
+ * @param {{action: 'save'|'accept'|'propagate'|'approve', segmentId: unknown, origin?: string|null,
+ *   place?: {book: string, chapter: number, moduleId: string},
  *   refusal: ({code: string, echoedSha256: unknown, currentSha256: unknown}
  *     | {code: string, echoedText: unknown, currentText: unknown})}} refused
- *   A hash form is checked as a hash; a text form (the accept's value check) is hashed here.
+ *   A hash form is checked as a hash; a text form (the accept's value check) is hashed here. `place` defaults to
+ *   the request's own (`placeOf(req)`).
  * @returns {void}
  */
-function emitRefused(req, { action, segmentId, refusal, origin = null }) {
+function emitRefused(req, { action, segmentId, refusal, origin = null, place }) {
   emit(
-    () => headFor(req, 'write-refused', placeOf(req)),
+    () => headFor(req, 'write-refused', place || placeOf(req)),
     () => {
       const hash = (t) => (typeof t === 'string' ? sha256Text(t) : null);
       // detail is stored unfiltered (decision 49), so a value is kept only when it IS a hash (hashOrNull).
@@ -473,8 +478,9 @@ function emitRefused(req, { action, segmentId, refusal, origin = null }) {
           action,
           ...(malformed ? { echoMalformed: true } : {}),
         },
-        // Decision 53: a propagation carries no client action id, so its refusal carries none either.
-        ...(action === 'propagate' ? NO_CLIENT : clientOf(req)),
+        // Decision 53: a propagation carries no client action id, so its refusal carries none either; nor does a
+        // reviewer's approval, whose success event carries none (emitReview).
+        ...(action === 'propagate' || action === 'approve' ? NO_CLIENT : clientOf(req)),
       };
     }
   );
@@ -683,16 +689,22 @@ const editRef = (edit) => ({
 /**
  * A review act's research event (spec §5.9; decisions 52, 53, 57): approve, reject, discuss, unapprove or
  * return-to-pending, after the write committed and before the response. A decision carries the reviewer's note
- * and the hash they echoed; an echo that is missing or differs from the text now held is flagged `mismatch`,
- * never refused (§5.18; Review Focus 25). A reviewer's act reads no client field (decision 53). Never throws:
- * the route's values are read only inside emit's guarded callbacks.
+ * and the hash they echoed; on a reject or a discuss, an echo that is missing or differs from the text now held is
+ * flagged `mismatch`, never refused (§5.18; Review Focus 25). An approval on changed text is refused before it is
+ * written (G1.21 + s25 spec §7), so an approval's `mismatch` is false. A reviewer's act reads no client field
+ * (decision 53). Never throws: the route's values are read only inside emit's guarded callbacks.
+ *
+ * `reviewedEditSha256` is the echo when the caller passes it (the unit approval passes each item's); `undefined`
+ * reads it from `req.body`, as before. Either way only a hash is kept. `via` ('row' | 'unit', G1.21 spec §9) is
+ * recorded on `edit-approve` only.
  *
  * @param {object} req The review request (user, params, body).
  * @param {string} eventType One of the five review event types.
- * @param {{edit: object, before: object}} act The row after the write and the row before it.
+ * @param {{edit: object, before: object, reviewedEditSha256?: string|null, via?: 'row'|'unit'}} act The row after
+ *   the write and the row before it, with the approval's echo and route.
  * @returns {void}
  */
-function emitReview(req, eventType, { edit, before }) {
+function emitReview(req, eventType, { edit, before, reviewedEditSha256, via }) {
   emit(
     () => headFor(req, eventType, rowPlace(edit)),
     () => {
@@ -701,12 +713,18 @@ function emitReview(req, eventType, { edit, before }) {
       if (!REVIEW_DECISIONS.includes(eventType)) {
         return { ...ref, content: null, before: row, detail: null, ...NO_CLIENT };
       }
-      const echoed = readReviewedEditSha256(req.body);
+      const echoed = readReviewedEditSha256(
+        reviewedEditSha256 === undefined ? req.body : { reviewedEditSha256 }
+      );
       return {
         ...ref,
         content: { note: noteOf(req.body && req.body.note) },
         before: row,
-        detail: { reviewedEditSha256: echoed, mismatch: echoed !== ref.editingContentSha256 },
+        detail: {
+          reviewedEditSha256: echoed,
+          mismatch: echoed !== ref.editingContentSha256,
+          ...(eventType === 'edit-approve' && via !== undefined ? { via } : {}),
+        },
         ...NO_CLIENT,
       };
     }

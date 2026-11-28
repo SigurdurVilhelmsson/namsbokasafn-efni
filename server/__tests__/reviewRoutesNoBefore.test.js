@@ -1,7 +1,8 @@
 /**
  * No review route's response carries a before-image or a research key (G1.2; spec §5.9, §11; plan
  * Task 16, decision 44). The services return `before` and the stamped ids for the research event;
- * each route strips them, so a response is key-for-key what it was.
+ * each route strips them, so a response is key-for-key what it was. G1.21 (spec §5) adds one key to
+ * the five review acts, `unit`: the rows the act touched, for the editor to update in place.
  *
  * Drives the real handlers on a real migrated database (SESSIONS_DB_PATH in a temp dir) over a
  * synthetic module under a temp books root; nothing under books/ or pipeline-output/ is written.
@@ -20,6 +21,7 @@ process.env.SESSIONS_DB_PATH = dbPath;
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'prufa-leyndarmal';
 
 const Database = require('better-sqlite3');
+const { sha256Text } = require('../lib/servedText');
 const { writeModule, handlerFor, invoke } = require('./helpers/servedFixture');
 
 const BOOK = 'testbook';
@@ -104,29 +106,30 @@ async function call(handler, req) {
   bodies.push(r.body);
   return r;
 }
-const act = (handler, id, user = HEAD) =>
-  call(handler, { params: { editId: String(id) }, user, body: { note: 'n' } });
+const act = (handler, id, user = HEAD, body = {}) =>
+  call(handler, { params: { editId: String(id) }, user, body: { note: 'n', ...body } });
 
 describe('review routes send the row and nothing else', () => {
   it('approve', async () => {
     const id = seed('a');
-    const r = await act(h.approve, id);
+    // G1.21 + s25 (spec §7): an approval echoes the hash of the text the reviewer saw.
+    const r = await act(h.approve, id, HEAD, { reviewedEditSha256: sha256Text('EDIT a') });
     expect(r.status).toBe(200);
-    expect(Object.keys(r.body).sort()).toEqual(['edit', 'success']);
+    expect(Object.keys(r.body).sort()).toEqual(['edit', 'success', 'unit']);
     expect(r.body.edit).toEqual(rowOf(id));
   });
 
   it('reject', async () => {
     const id = seed('b');
     const r = await act(h.reject, id);
-    expect(Object.keys(r.body).sort()).toEqual(['edit', 'success']);
+    expect(Object.keys(r.body).sort()).toEqual(['edit', 'success', 'unit']);
     expect(r.body.edit).toEqual(rowOf(id));
   });
 
   it('discuss', async () => {
     const id = seed('c');
     const r = await act(h.discuss, id);
-    expect(Object.keys(r.body).sort()).toEqual(['edit', 'success']);
+    expect(Object.keys(r.body).sort()).toEqual(['edit', 'success', 'unit']);
     expect(r.body.edit).toEqual(rowOf(id));
   });
 
@@ -135,7 +138,7 @@ describe('review routes send the row and nothing else', () => {
     set(id, 'approved');
     const r = await act(h.unapprove, id);
     expect(r.status).toBe(200);
-    expect(Object.keys(r.body).sort()).toEqual(['edit', 'success']);
+    expect(Object.keys(r.body).sort()).toEqual(['edit', 'success', 'unit']);
     expect(r.body.edit).toEqual(rowOf(id));
   });
 
@@ -144,7 +147,7 @@ describe('review routes send the row and nothing else', () => {
     set(id, 'rejected');
     const r = await act(h.back, id);
     expect(r.status).toBe(200);
-    expect(Object.keys(r.body).sort()).toEqual(['edit', 'success']);
+    expect(Object.keys(r.body).sort()).toEqual(['edit', 'success', 'unit']);
     expect(r.body.edit).toEqual(rowOf(id));
   });
 
@@ -161,7 +164,8 @@ describe('review routes send the row and nothing else', () => {
     );
     const r = await call(h.revoke, { params: { id: String(accId) }, user: OWNER });
     expect(r.status).toBe(200);
-    expect(Object.keys(r.body).sort()).toEqual(['acceptance', 'success']);
+    expect(Object.keys(r.body).sort()).toEqual(['acceptance', 'success', 'unit']);
+    expect(r.body.unit, 'unit was built, not just keyed').toBeDefined();
     expect(r.body.acceptance).toEqual(
       db.prepare('SELECT * FROM segment_acceptances WHERE id = ?').get(accId)
     );

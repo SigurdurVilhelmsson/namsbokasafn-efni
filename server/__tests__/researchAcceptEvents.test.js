@@ -49,7 +49,7 @@ const EN = [
   [id('h'), 'EN h'], // in the EN file only: no translation
 ];
 const MT = [...LETTERS.map((x) => [id(x), `IS ${x}`]), [id('d'), 'IS d'], [id('d'), 'IS d']];
-const ACCEPT_KEYS = ['acceptance', 'alreadyAccepted', 'success'];
+const ACCEPT_KEYS = ['acceptance', 'alreadyAccepted', 'success', 'unit'];
 
 const userOf = (p) => Object.freeze({ id: p, username: p, role: 'editor', books: [] });
 const ACC = userOf('p-acc');
@@ -151,6 +151,7 @@ describe('the accept route records mt-accept (spec §5.9)', () => {
     });
     expect(r.status).toBe(200);
     expect(Object.keys(r.body).sort()).toEqual(ACCEPT_KEYS);
+    expect(r.body.unit, 'unit was built, not just keyed').toBeDefined();
     const ev = eventsSince(mark);
     expect(ev).toHaveLength(1);
     expect(ev[0]).toMatchObject({
@@ -176,6 +177,7 @@ describe('the accept route records mt-accept (spec §5.9)', () => {
     const r = await accept({ segmentId: id('b'), acceptedContent: 'IS b', acceptOrigin: 'mouse' });
     expect(r.status).toBe(200);
     expect(Object.keys(r.body).sort()).toEqual(ACCEPT_KEYS);
+    expect(r.body.unit, 'unit was built, not just keyed').toBeDefined();
     const ev = eventsSince(mark);
     expect(ev).toHaveLength(1);
     expect(ev[0].detail).toEqual({ acceptOrigin: null });

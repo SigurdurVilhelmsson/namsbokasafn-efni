@@ -169,11 +169,15 @@ async function save(mod, user, x, text) {
   expect(r.status).toBe(200);
   return r.body.editId;
 }
+// G1.21 + s25 (spec §7): an approval echoes the hash of the text the reviewer saw, here the row's.
 const approve = async (editId, body = {}) => {
+  const { edited_content: text } = db
+    .prepare('SELECT edited_content FROM segment_edits WHERE id = ?')
+    .get(editId);
   const r = await invoke(h.approve, {
     params: { editId: String(editId) },
     user: PH,
-    body,
+    body: { reviewedEditSha256: sha256Text(text), ...body },
   });
   expect(r.status).toBe(200);
 };
