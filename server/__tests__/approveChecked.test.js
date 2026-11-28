@@ -15,7 +15,7 @@
 import { mkdtempSync, mkdirSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
@@ -33,6 +33,7 @@ const researchConsentText = require('../lib/researchConsentText');
 const serverCommit = require('../lib/serverCommit');
 const userService = require('../services/userService');
 const auth = require('../services/auth');
+const activityLog = require('../services/activityLog');
 const { sha256Text } = require('../lib/servedText');
 const { refusesSelfApproval } = require('../lib/reviewPolicy');
 const { writeModule, handlerFor, invoke, invokeChain } = require('./helpers/servedFixture');
@@ -330,15 +331,18 @@ describe('an approval is of the text the reviewer saw (spec §7)', () => {
 // ── Checking order (global constraints) ──────────────────────────────────────────────────────
 
 describe('the codes are checked in order: NOT_PENDING, SELF_APPROVAL, REVIEW_TEXT_CHANGED, SUPERSEDED_BY_NEWER', () => {
-  it('an own, stale, already-decided edit: 400 "Edit is not pending", and nothing recorded', async () => {
+  it('an own, stale, already-decided edit: 400 "Edit is not pending", nothing recorded, and unit', async () => {
     const editId = plant({ x: 'f', text: 'Texti f', editor: '99999.0', status: 'rejected' });
     const mark = eventMark();
     const r = await review('approve', AUTHOR, editId, {
       reviewedEditSha256: sha256Text('annað'),
     });
     expect(r.status).toBe(400);
-    expect(r.body).toEqual({ error: MSG.notPending });
     expect(eventsSince(mark)).toEqual([]);
+    // Today's status and message, plus the row as it is now (final review, minor 1).
+    expect(Object.keys(r.body).sort()).toEqual(['error', 'unit']);
+    expect(r.body.error).toBe(MSG.notPending);
+    await expectUnitIsGetSlice(r.body, AUTHOR, sid(M, 'f'));
   });
 
   it('an own, stale, pending edit: 403 SELF_APPROVAL (before the text check)', async () => {
@@ -369,8 +373,43 @@ describe('the codes are checked in order: NOT_PENDING, SELF_APPROVAL, REVIEW_TEX
       reviewedEditSha256: sha256Text('Texti q'),
     });
     expect(np.status).toBe(400);
-    expect(np.body).toEqual({ error: MSG.notPending });
     expect(eventsSince(mark2)).toEqual([]);
+    expect(np.body.error).toBe(MSG.notPending);
+  });
+
+  it('a ✓ on an edit someone already decided: 400 with its message and unit, so the row loses its ✓', async () => {
+    const editId = plant({ x: 'r', text: 'Texti r', editor: EDITOR_A });
+    const hash = sha256Text('Texti r');
+    // Another head editor decides it first, while this reviewer's row still shows the ✓.
+    db.prepare(
+      "UPDATE segment_edits SET status = 'approved', reviewer_id = 'p-x' WHERE id = ?"
+    ).run(editId);
+    const mark = eventMark();
+    const r = await review('approve', OTHER_HE, editId, { reviewedEditSha256: hash });
+    expect(r.status).toBe(400);
+    expect(eventsSince(mark)).toEqual([]);
+    expect(Object.keys(r.body).sort()).toEqual(['error', 'unit']);
+    expect(r.body.error).toBe(MSG.notPending);
+    expect(r.body.unit.edits[sid(M, 'r')][0]).toMatchObject({
+      id: editId,
+      status: 'approved',
+      approvable: false,
+    });
+    await expectUnitIsGetSlice(r.body, OTHER_HE, sid(M, 'r'));
+  });
+
+  it('control: an edit that is gone answers 400 "Edit not found" with no unit (nothing to draw)', async () => {
+    const editId = plant({ x: 's', text: 'Texti s', editor: EDITOR_A });
+    db.prepare('DELETE FROM segment_edits WHERE id = ?').run(editId);
+    // The handler itself: through the chain, requireHeadEditorFor answers a missing edit 404 first.
+    const approve = handlerFor(router, 'post', '/edit/:editId/approve');
+    const r = await invoke(approve, {
+      params: { editId: String(editId) },
+      user: viewerOf(OTHER_HE),
+      body: { reviewedEditSha256: sha256Text('Texti s') },
+    });
+    expect(r.status).toBe(400);
+    expect(wire(r.body)).toEqual({ error: 'Edit not found' });
   });
 });
 
@@ -418,5 +457,28 @@ describe('a unit that cannot be built never turns a committed act into an error'
     const ok = plant({ x: 'p', text: 'Texti p', editor: EDITOR_A });
     const c = await review('approve', OTHER_HE, ok, { reviewedEditSha256: sha256Text('Texti p') });
     expect([c.status, 'unit' in wire(c.body)]).toEqual([200, true]);
+  });
+
+  it('a step after the commit that throws still answers 200 with the committed edit, without unit', async () => {
+    // Every step after the commit is never-throw today; this forces one to throw (final review, minor 7).
+    const editId = plant({ x: 't', text: 'Texti t', editor: EDITOR_A });
+    const fault = vi.spyOn(activityLog, 'log').mockImplementation(() => {
+      throw new Error('forced after the commit');
+    });
+    let r;
+    let fired;
+    try {
+      r = await review('approve', OTHER_HE, editId, { reviewedEditSha256: sha256Text('Texti t') });
+    } finally {
+      fired = fault.mock.calls.length; // read before mockRestore, which clears it
+      fault.mockRestore();
+    }
+    expect(fired).toBeGreaterThan(0); // the fault fired
+    expect(rowOf(editId).status).toBe('approved');
+    expect(r.status).toBe(200);
+    const body = wire(r.body);
+    expect(body.success).toBe(true);
+    expect(body.edit).toMatchObject({ id: editId, status: 'approved' });
+    expect(['before' in body.edit, 'unit' in body]).toEqual([false, false]);
   });
 });

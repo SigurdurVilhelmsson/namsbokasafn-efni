@@ -36,8 +36,10 @@ const log = require('./logger');
 /**
  * Whether `viewer` may approve `edit` (spec §6): it is pending, the viewer is a head editor of the
  * book (or an admin), the book is open to editors (admins write to any book), and the book's
- * self-approval rule does not refuse the viewer as the edit's author. The approve route refuses on
- * the same predicates, so the flag and the refusal cannot disagree.
+ * self-approval rule does not refuse the viewer as the edit's author. The approve routes refuse on
+ * these predicates too, so the flag never offers a ✓ the route would refuse for who the viewer is;
+ * they also refuse on what the flag does not check: text that changed after the viewer saw it
+ * (REVIEW_TEXT_CHANGED) and an edit that a newer approved edit outranks (SUPERSEDED_BY_NEWER).
  *
  * @param {{ status: string, editor_id: string|number }} edit a segment_edits row
  * @param {{ id: string|number, role: string, books?: string[] }} viewer req.user

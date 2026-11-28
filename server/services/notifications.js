@@ -862,7 +862,11 @@ async function notifyEditsApproved(edits, reviewerId, reviewerUsername) {
   const results = await Promise.all(
     options.map((o) =>
       createNotification(o).catch((err) => {
-        log.error({ err, userId: o.userId }, 'Unit-approval notification failed');
+        // No user or edit id: a journal line must not carry what resolves to a person.
+        log.error(
+          { reason: (err && (err.code || err.name)) || 'error' },
+          'Unit-approval notification failed for one author'
+        );
         return null;
       })
     )

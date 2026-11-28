@@ -326,6 +326,17 @@ describe('a successful action draws its rows in place and reloads only without `
     );
     expect(apply).not.toMatch(/loadModule\(|reloadIfOpen\(|fetch|renderSegments\(/);
   });
+  it('applyUnit answers false, so the caller reloads, when unitRows is missing (stale HTML, fresh JS)', () => {
+    // Final review, minor 2: inside saveEdit's try, after the save committed, an unguarded unitRows would throw and
+    // a landed save would read as failed.
+    const apply = code(fnBody('applyUnit', 'keepsRowInPlace'));
+    expect(apply).toMatch(
+      /^function applyUnit\(payload\) \{\s*if \(typeof unitRows === 'undefined'\) return false;/
+    );
+    expect(apply.indexOf("typeof unitRows === 'undefined'")).toBeLessThan(
+      apply.indexOf('unitRows.')
+    );
+  });
   it('rerenderRows leaves a row with unsaved or kept text alone, marked, and applies no filter', () => {
     expect(code(fnBody('keepsRowInPlace', 'rerenderRows'))).toMatch(
       /dirtyEdits\.has\(segmentId\) \|\| heldDrafts\.has\(segmentId\) \|\| !!\(st && st\.refused\)/
@@ -457,5 +468,40 @@ describe('the unit review bar, the ✓ by `approvable`, and the reviewer Ctrl+En
     expect(move).not.toMatch(/fetch|approve-edits|reviewEdit\(|approveShownEdits\(/);
     // the edit box's own Ctrl+Enter is unchanged
     expect(src).toContain('if (saveBtn && !saveBtn.disabled && segId) saveAndOpenNext(segId);');
+  });
+  it('a focused button, link or role=button owns Ctrl+Enter, so the key never depends on whether a next row exists', () => {
+    // Final review, minor 5. focusOwnsKey runs here on stand-in elements: the function's own source, evaluated.
+    const focusOwnsKey = new Function(
+      'document',
+      `${fnBody('focusOwnsKey', 'liveRows')}; return focusOwnsKey;`
+    )({ body: { tagName: 'BODY' } });
+    const el = (tagName, { role = null, inPane = false, editable = false } = {}) => ({
+      tagName,
+      isContentEditable: editable,
+      getAttribute: (name) => (name === 'role' ? role : null),
+      closest: () => (inPane ? {} : null),
+    });
+    expect({
+      button: focusOwnsKey(el('BUTTON')),
+      link: focusOwnsKey(el('A')),
+      roleButton: focusOwnsKey(el('DIV', { role: 'button' })),
+      input: focusOwnsKey(el('INPUT')),
+      textarea: focusOwnsKey(el('TEXTAREA')),
+      inOpenPane: focusOwnsKey(el('DIV', { inPane: true })),
+      // controls: the filter select keeps the reviewer's Ctrl+Enter, as do a plain row cell and no focus
+      select: focusOwnsKey(el('SELECT')),
+      cell: focusOwnsKey(el('TD')),
+      none: focusOwnsKey(null),
+    }).toEqual({
+      button: true,
+      link: true,
+      roleButton: true,
+      input: true,
+      textarea: true,
+      inOpenPane: true,
+      select: false,
+      cell: false,
+      none: false,
+    });
   });
 });

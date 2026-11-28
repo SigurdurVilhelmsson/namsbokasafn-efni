@@ -20,7 +20,7 @@ import { mkdtempSync, mkdirSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
 import { performance } from 'perf_hooks';
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
@@ -38,12 +38,15 @@ const researchConsentText = require('../lib/researchConsentText');
 const serverCommit = require('../lib/serverCommit');
 const userService = require('../services/userService');
 const notifications = require('../services/notifications');
+const logger = require('../lib/logger');
+const researchEmission = require('../services/researchEmission');
 const auth = require('../services/auth');
 const { sha256Text } = require('../lib/servedText');
 const { refusesSelfApproval } = require('../lib/reviewPolicy');
 const { writeModule, handlerFor, invoke, invokeChain } = require('./helpers/servedFixture');
 const { APPROVED, makeUser, consent } = require('./helpers/researchFixture.cjs');
 const { eventMark, eventsSince } = require('./helpers/researchEventsFixture.cjs');
+const { plantAssignment } = require('./helpers/plantAssignment.cjs');
 
 const CHEM = 'efnafraedi-2e'; // on SELF_APPROVAL_REFUSED_BOOKS, open to editors, a study book
 const BIO = 'liffraedi-2e'; // not on it, closed to non-admins
@@ -651,6 +654,36 @@ describe('notifyEditsApproved (spec §8)', () => {
     ]);
   });
 
+  it("a failed author's journal line carries no identifier of that author (final review, minor 8)", async () => {
+    const FAILS = 'p-notify-fails';
+    // A real trigger, not TEMP: the notifications service writes on its own connection.
+    db.exec(`CREATE TRIGGER fail_one_notification BEFORE INSERT ON notifications
+             WHEN NEW.user_id = '${FAILS}'
+             BEGIN SELECT RAISE(ABORT, 'forced notification failure'); END`);
+    const spy = vi.spyOn(logger, 'error');
+    let result;
+    let lines;
+    try {
+      result = await notifications.notifyEditsApproved(
+        [edit(901, FAILS), edit(902, 'p-notify-ok')],
+        OTHER_HE.id,
+        OTHER_HE.username
+      );
+    } finally {
+      lines = spy.mock.calls.filter(([, msg]) => /notification failed/i.test(String(msg)));
+      spy.mockRestore();
+      db.exec('DROP TRIGGER fail_one_notification');
+    }
+    // Control: the failure happened, once, and the other author was still notified.
+    expect(result).toEqual({ authors: 2, failed: 1 });
+    expect(lines).toHaveLength(1);
+    const asLogged = JSON.stringify(lines[0], (k, v) =>
+      v instanceof Error ? { name: v.name, code: v.code, message: v.message } : v
+    );
+    expect(asLogged).not.toContain(FAILS);
+    expect(asLogged).not.toContain('901');
+  });
+
   it('never rejects, even on input it cannot read', async () => {
     await expect(notifications.notifyEditsApproved(null, 'p-r', 'r')).resolves.toBeDefined();
     await expect(
@@ -926,5 +959,99 @@ describe('who may call it (spec §8)', () => {
       expect([r.status, r.body.error]).toEqual([403, 'Insufficient permissions']);
     }
     expect(statusOf(e.editId)).toBe('pending');
+  });
+});
+
+// ── No serve from an action (spec §12) ───────────────────────────────────────────────────────
+
+describe('an approval serves nothing: no served version, no opening, no module-opened (spec §12)', () => {
+  const FRESH = 'm97964'; // a chapter-1 study unit that nothing serves before the control GET
+  // The actor of both approvals and of the control GET: a head editor of chemistry who also holds
+  // chapter 1 and consents, so a serve by them WOULD open the unit (openingPredicate) and be recorded.
+  const ASG = Object.freeze({ id: 'p-asg-he', username: 'asg-he', role: 'head-editor' });
+
+  beforeAll(() => {
+    writeModule(root, {
+      book: CHEM,
+      chapterDir: 'ch01',
+      moduleId: FRESH,
+      en: ['a', 'b', 'c'].map((x) => [sid(FRESH, x), `EN ${x}`]),
+      mt: ['a', 'b', 'c'].map((x) => [sid(FRESH, x), `IS ${x}`]),
+    });
+    const id = makeUser(ASG.id, 'head-editor');
+    userService.assignBookAccess(id, CHEM, 'head-editor');
+    consent(id);
+    plantAssignment(db, { userId: id, book: CHEM, chapter: 1 });
+  });
+
+  it('a single approval and a unit approval add none of them; the first GET by the same editor adds all three', async () => {
+    const one = plant({ moduleId: FRESH, x: 'a', text: 'Texti a', editor: EDITOR_A });
+    const two = plant({ moduleId: FRESH, x: 'b', text: 'Texti b', editor: EDITOR_A });
+    const counts = () => ({
+      served: db
+        .prepare('SELECT COUNT(*) AS n FROM served_text_versions WHERE book = ? AND module_id = ?')
+        .get(CHEM, FRESH).n,
+      openings: db
+        .prepare('SELECT COUNT(*) AS n FROM module_openings WHERE book = ? AND module_id = ?')
+        .get(CHEM, FRESH).n,
+    });
+    const openedEvents = (mark) =>
+      eventsSince(mark).filter((e) => e.event_type === 'module-opened').length;
+    const opened = vi.spyOn(researchEmission, 'emitModuleOpened');
+    try {
+      const before = counts();
+      const mark = eventMark();
+      const single = await approveOne(ASG, one, { reviewedEditSha256: sha256Text('Texti a') });
+      const unit = await approveUnit(
+        ASG,
+        { items: [{ editId: two, reviewedEditSha256: sha256Text('Texti b') }] },
+        { moduleId: FRESH }
+      );
+      const afterActions = {
+        ...counts(),
+        emitted: opened.mock.calls.length,
+        moduleOpened: openedEvents(mark),
+        // the actions themselves ran, built their rows and were recorded for this actor
+        statuses: [single.status, unit.status, statusOf(one), statusOf(two)],
+        units: ['unit' in wire(single.body), 'unit' in wire(unit.body)],
+        approveEvents: eventsSince(mark).filter((e) => e.event_type === 'edit-approve').length,
+      };
+      // Control: the same editor's first GET of the same unit mints, opens and records the opening.
+      const markGet = eventMark();
+      const served = await invoke(get, {
+        params: { book: CHEM, chapter: '1', moduleId: FRESH },
+        chapterNum: 1,
+        user: viewerOf(ASG),
+      });
+      const got = counts();
+      const afterGet = {
+        status: served.status,
+        minted: got.served > 0,
+        openings: got.openings,
+        emitted: opened.mock.calls.length,
+        moduleOpened: openedEvents(markGet),
+      };
+      expect({ before, afterActions, afterGet }).toEqual({
+        before: { served: 0, openings: 0 },
+        afterActions: {
+          served: 0,
+          openings: 0,
+          emitted: 0,
+          moduleOpened: 0,
+          statuses: [200, 200, 'approved', 'approved'],
+          units: [true, true],
+          approveEvents: 2,
+        },
+        afterGet: {
+          status: 200,
+          minted: true,
+          openings: 1,
+          emitted: 1,
+          moduleOpened: 1,
+        },
+      });
+    } finally {
+      opened.mockRestore();
+    }
   });
 });

@@ -75,3 +75,75 @@ describe('getModulesWithPendingEdits({ excludeOwnFor })', () => {
     expect(readModel.getModulesWithPendingEdits()[0].pendingCount).toBe(2);
   });
 });
+
+// Ruling P19: the list counts, per segment, only the edit the unit shows on that segment (the newest by the GET's
+// isNewer comparator, across all statuses), and only when it is pending and the reader may decide it. So the list
+// and the review bar, which acts on each row's displayed edit, cannot disagree.
+describe("getModulesWithPendingEdits({ excludeOwnFor }) counts only each segment's displayed edit (ruling P19)", () => {
+  const OWNER = '99999';
+  const REVIEWER = '77777';
+  const THIRD = 88888; // another head editor of the book, reading the list
+  /** One row on segment `seg` of m00002, at `at` (SQLite's "YYYY-MM-DD HH:MM:SS"). */
+  function edit({ seg = 'x', status, editor, at }) {
+    db.prepare(
+      `INSERT INTO segment_edits (book, chapter, module_id, segment_id, original_content, edited_content,
+         category, status, editor_id, editor_username, created_at)
+       VALUES (?, 1, 'm00002', ?, 'o', 'e', 'accuracy', ?, ?, 'u', ?)`
+    ).run(REFUSING, `m00002:para:${seg}`, status, editor, at);
+  }
+  const list = (userId) => readModel.getModulesWithPendingEdits({ excludeOwnFor: { userId } });
+
+  it("(a) an owner's pending edit beneath a reviewer's newer approved edit is not counted", () => {
+    edit({ status: 'pending', editor: OWNER, at: '2026-11-01 10:00:00' });
+    edit({ status: 'approved', editor: REVIEWER, at: '2026-11-01 11:00:00' });
+    expect(list(THIRD)).toEqual([]);
+  });
+
+  it("(b) beneath a reviewer's newer pending edit, only the reviewer's edit counts", () => {
+    edit({ status: 'pending', editor: OWNER, at: '2026-11-01 10:00:00' });
+    edit({ status: 'pending', editor: REVIEWER, at: '2026-11-01 11:00:00' });
+    // pendingCount and oldestAt come from the counted edit only.
+    expect(list(THIRD).map((r) => [r.pendingCount, r.oldestAt])).toEqual([
+      [1, '2026-11-01 11:00:00'],
+    ]);
+  });
+
+  it('(b) and for the reviewer themself, in a book that refuses self-approval, nothing', () => {
+    edit({ status: 'pending', editor: OWNER, at: '2026-11-01 10:00:00' });
+    edit({ status: 'pending', editor: REVIEWER, at: '2026-11-01 11:00:00' });
+    expect(list(Number(REVIEWER))).toEqual([]);
+  });
+
+  it('a same-second tie goes to the higher id, as in the GET: a pending edit beneath it is not counted', () => {
+    edit({ status: 'pending', editor: OWNER, at: '2026-11-01 10:00:00' });
+    edit({ status: 'approved', editor: REVIEWER, at: '2026-11-01 10:00:00' });
+    expect(list(THIRD)).toEqual([]);
+  });
+
+  it('(c) control: a segment whose newest edit is a pending edit by another author is counted', () => {
+    edit({ status: 'approved', editor: REVIEWER, at: '2026-11-01 10:00:00' });
+    edit({ status: 'pending', editor: OWNER, at: '2026-11-01 11:00:00' });
+    expect(list(THIRD).map((r) => r.pendingCount)).toEqual([1]);
+  });
+
+  it('control: newest is by time, not by id — a pending edit with a newer time and a lower id is counted', () => {
+    edit({ status: 'pending', editor: OWNER, at: '2026-11-01 12:00:00' });
+    edit({ status: 'approved', editor: REVIEWER, at: '2026-11-01 11:00:00' });
+    expect(list(THIRD).map((r) => r.pendingCount)).toEqual([1]);
+  });
+
+  it('segments are counted separately: each contributes its own displayed edit', () => {
+    edit({ seg: 'x', status: 'pending', editor: OWNER, at: '2026-11-01 10:00:00' });
+    edit({ seg: 'x', status: 'approved', editor: REVIEWER, at: '2026-11-01 11:00:00' });
+    edit({ seg: 'y', status: 'pending', editor: OWNER, at: '2026-11-01 09:00:00' });
+    expect(list(THIRD).map((r) => [r.pendingCount, r.oldestAt])).toEqual([
+      [1, '2026-11-01 09:00:00'],
+    ]);
+  });
+
+  it('the null path is unchanged: with no reader, every pending row counts', () => {
+    edit({ status: 'pending', editor: OWNER, at: '2026-11-01 10:00:00' });
+    edit({ status: 'approved', editor: REVIEWER, at: '2026-11-01 11:00:00' });
+    expect(readModel.getModulesWithPendingEdits().map((r) => r.pendingCount)).toEqual([1]);
+  });
+});

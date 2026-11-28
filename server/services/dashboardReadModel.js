@@ -22,6 +22,7 @@ const resolveDbPath = require('../lib/dbPath');
 const { faithfulWriteHold } = require('../lib/applyHold');
 const { byName } = require('../lib/personOrder');
 const { refusesSelfApproval, isSameAuthor } = require('../lib/reviewPolicy');
+const { isNewer } = require('../lib/editRecency');
 
 const DB_PATH = resolveDbPath();
 
@@ -251,8 +252,9 @@ function getReadyToApply() {
  * not on a decision, and is not counted.
  *
  * @param {{books?: (string[]|null), excludeOwnFor?: ({userId: (string|number)}|null)}} [opts] `books`: only these
- * books; null = every book; [] = none. `excludeOwnFor`: leave out this user's own edits in books that refuse
- * self-approval (they cannot act on them); null = count everything.
+ * books; null = every book; [] = none. `excludeOwnFor`: count, per segment, only the edit the unit displays (the
+ * newest, any status) when it is pending and is not this user's own in a book that refuses self-approval: what
+ * the review bar can act on (ruling P19); null = count every pending edit.
  * @returns {Array<{book: string, chapter: number, moduleId: string, pendingCount: number, oldestAt: string}>}
  */
 function getModulesWithPendingEdits({ books = null, excludeOwnFor = null } = {}) {
@@ -268,20 +270,37 @@ function getModulesWithPendingEdits({ books = null, excludeOwnFor = null } = {})
        ORDER BY oldestAt ASC, book, chapter, moduleId`;
   if (!excludeOwnFor) return conn.prepare(select).all(bookList, bookList);
 
-  // Where self-approval is refused, the reader's own edits are not theirs to decide: leave them out.
-  // The author comparison is isSameAuthor's (numeric-aware: TEXT "99999.0" is user 99999), so it runs
-  // in JS rather than SQL.
+  // What the reader can act on (ruling P19). The editor's review bar and its ✓ act on each segment's
+  // DISPLAYED edit only: the newest of that segment's edits, of any status, by the unit GET's own
+  // comparator (lib/editRecency isNewer; unitView sorts edits[seg] with it). An older pending edit
+  // beneath it (say, an owner's edit a head editor fixed instead of sending back) is on no screen, and
+  // once the fix is approved the server refuses it as SUPERSEDED_BY_NEWER. So, per segment, only the
+  // displayed edit counts, and only when it is pending and, where self-approval is refused, not the
+  // reader's own. The segment key is the GET's: (book, module_id, segment_id), no chapter, as
+  // getModuleEdits reads it; the counted edit lands on its own row's chapter. The author comparison is
+  // isSameAuthor's (numeric-aware: TEXT "99999.0" is user 99999), so it runs in JS rather than SQL.
+  // Only segments holding a pending edit are read.
   const rows = conn
     .prepare(
-      `SELECT book, chapter, module_id AS moduleId, editor_id AS editorId, created_at AS createdAt
-       FROM segment_edits
-       WHERE status = 'pending'
-         AND (? IS NULL OR book IN (SELECT value FROM json_each(?)))`
+      `SELECT s.id, s.book, s.chapter, s.module_id, s.segment_id, s.status, s.editor_id, s.created_at
+       FROM segment_edits s
+       WHERE (? IS NULL OR s.book IN (SELECT value FROM json_each(?)))
+         AND EXISTS (SELECT 1 FROM segment_edits p
+                     WHERE p.status = 'pending' AND p.book = s.book
+                       AND p.module_id = s.module_id AND p.segment_id = s.segment_id)`
     )
     .all(bookList, bookList);
-  const units = new Map();
+  const displayed = new Map();
   for (const r of rows) {
-    if (refusesSelfApproval(r.book) && isSameAuthor(r.editorId, excludeOwnFor.userId)) continue;
+    const seg = JSON.stringify([r.book, r.module_id, r.segment_id]);
+    const cur = displayed.get(seg);
+    if (!cur || isNewer(r, cur)) displayed.set(seg, r);
+  }
+  const units = new Map();
+  for (const e of displayed.values()) {
+    if (e.status !== 'pending') continue;
+    if (refusesSelfApproval(e.book) && isSameAuthor(e.editor_id, excludeOwnFor.userId)) continue;
+    const r = { book: e.book, chapter: e.chapter, moduleId: e.module_id, createdAt: e.created_at };
     const key = JSON.stringify([r.book, r.chapter, r.moduleId]);
     const u = units.get(key);
     if (!u) {

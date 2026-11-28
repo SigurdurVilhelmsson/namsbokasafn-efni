@@ -1704,13 +1704,19 @@ router.post(
     } catch (err) {
       return sendApprovalRefusal(req, res, err, reviewedEditSha256);
     }
+    const edit = withoutResearchKeys(result);
     try {
-      const edit = withoutResearchKeys(result);
       afterApproval(req, result, { reviewedEditSha256, via: 'row' });
       notifyDecision(edit, 'approved', req);
       res.json({ success: true, edit, unit: unitForEdit(req, result) });
     } catch (err) {
-      res.status(400).json({ error: err.message });
+      // The approval is committed: never answer it with an error. Without `unit` the editor reloads.
+      // No edit or user id in the journal line: an edit id resolves to its author.
+      log.error(
+        { reason: (err && (err.code || err.name)) || 'error' },
+        'approve: a step after the commit failed; answered without unit'
+      );
+      if (!res.headersSent) res.json({ success: true, edit });
     }
   }
 );
@@ -1802,10 +1808,14 @@ function emitApprovalRefusal(req, edit, { code, echoedSha256, currentSha256 }) {
  * answers with `unit`, so the reviewer sees the row as it is now. SELF_APPROVAL and
  * REVIEW_TEXT_CHANGED answer `{ error, code, message, unit }`; SUPERSEDED_BY_NEWER keeps the 409
  * body it had, `{ error, unit }`. Anything else (NOT_PENDING included) answers 400 with its
- * message, as before, and records nothing.
+ * message, as before, and records nothing. A NOT_PENDING edit that still exists (someone decided
+ * it already) answers with `unit` too, so the reviewer's row drops the ✓ it can no longer use.
  */
 function sendApprovalRefusal(req, res, err, reviewedEditSha256) {
   const status = APPROVAL_REFUSAL_STATUS[err.code];
+  if (err.code === 'NOT_PENDING' && err.edit) {
+    return res.status(400).json({ error: err.message, unit: unitForEdit(req, err.edit) });
+  }
   if (!status || !err.edit) return res.status(400).json({ error: err.message });
   const e = err.edit;
   emitApprovalRefusal(req, e, {

@@ -1857,12 +1857,16 @@
 
   /**
    * Whether a key pressed with the focus here belongs to something other than the table: a text control (an edit box,
-   * a pane's note, the term lookup), anything inside an open pane, or an open dialog. A filter select is not one: the
-   * focus stays on it after a change, and the reviewer's Ctrl+Enter must still work there.
+   * a pane's note, the term lookup), a button or link (a row's ✓ among them), anything inside an open pane, or an open
+   * dialog. On a focused button the key is the button's whether or not a next approvable row exists, so it never
+   * moves the cursor there. A filter select is not one: the focus stays on it after a change, and the reviewer's
+   * Ctrl+Enter must still work there.
    */
   function focusOwnsKey(el) {
     if (!el || el === document.body) return false;
     if (['INPUT', 'TEXTAREA'].includes(el.tagName) || el.isContentEditable) return true;
+    if (['BUTTON', 'A'].includes(el.tagName)) return true;
+    if (typeof el.getAttribute === 'function' && el.getAttribute('role') === 'button') return true;
     return typeof el.closest === 'function' && !!el.closest('.edit-panel.active, dialog[open]');
   }
 
@@ -3541,8 +3545,9 @@
       const applied = openUnit() === unit && applyUnit(body && body.unit);
       if (!applied) await reloadIfOpen(unit);
     } catch (err) {
-      // s25 (spec §7): a refused approval (SELF_APPROVAL, REVIEW_TEXT_CHANGED, SUPERSEDED_BY_NEWER) answers with the
-      // row as it is now, so the reviewer sees the text that changed instead of pressing ✓ on the old one again.
+      // s25 (spec §7): a refused approval (SELF_APPROVAL, REVIEW_TEXT_CHANGED, SUPERSEDED_BY_NEWER, or an edit someone
+      // already decided) answers with the row as it is now, so the reviewer sees what changed instead of pressing ✓ on
+      // the old one again.
       if (err.data && err.data.unit && openUnit() === unit) applyUnit(err.data.unit);
       alert(UI.common.errorPrefix + err.message);
     }
@@ -3785,6 +3790,9 @@
    * @returns {boolean}
    */
   function applyUnit(payload) {
+    // Stale HTML with fresh JS can lack unit-rows.js: fall back to the reload, so a save that landed never reads as
+    // failed (saveEdit calls this inside its try, after the commit).
+    if (typeof unitRows === 'undefined') return false;
     if (!moduleData || !payload) return false;
     const ids = unitRows.applyUnitPayload(moduleData, payload);
     if (ids.length === 0) return false;
@@ -5299,7 +5307,7 @@
           if (saveBtn && !saveBtn.disabled && segId) saveAndOpenNext(segId);
         }
       } else if (!focusOwnsKey(focused) && cursorToNextApprovable()) {
-        // Only when it moved: otherwise the key does what it did before (on a focused button, for one).
+        // Only when it moved: otherwise the key does what it did before. A focused button or link owns it (focusOwnsKey).
         e.preventDefault();
       }
     }
