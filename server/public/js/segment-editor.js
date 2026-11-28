@@ -1750,16 +1750,17 @@
   }
 
   /**
-   * Draw the review bar above the table: hidden when nothing shown may be approved; otherwise how many waiting edits
-   * may be approved, how many more the filters hide, and "Samþykkja allar N". Called after every full render
-   * (renderSegments), every in-place update (applyUnit), and every change to the unsaved texts
-   * (updateSaveStatusBar). Safe with no unit open.
+   * Draw the review bar above the table whenever the unit holds an edit this reader may approve (spec §10, ruling
+   * P16): how many of them are shown and may be sent, how many more the filters hide, and "Samþykkja allar N". When
+   * the filters hide all of them the bar says so and its button is disabled, since it would send nothing; it is hidden
+   * only when there is nothing to approve at all. Called after every full render (renderSegments), every in-place
+   * update (applyUnit), and every change to the unsaved texts (updateSaveStatusBar). Safe with no unit open.
    */
   function renderReviewBar() {
     const bar = document.getElementById('review-bar');
     if (!bar) return;
     const { items, hiddenCount } = reviewBarSelection();
-    if (items.length === 0) {
+    if (items.length + hiddenCount === 0) {
       bar.hidden = true;
       return;
     }
@@ -1769,7 +1770,7 @@
     );
     const button = document.getElementById('review-bar-approve');
     button.textContent = UI.unitReview.approveAll(items.length);
-    button.disabled = unitApprovalInFlight;
+    button.disabled = unitApprovalInFlight || items.length === 0;
     bar.hidden = false;
   }
 

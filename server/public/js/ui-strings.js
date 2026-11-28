@@ -433,9 +433,19 @@ const UI = {
   // summary follows spec §10's wording. Drafted 2026-11-28, for [USER] to read in the PR. Number agreement follows
   // the last digit, as contestedWaiting above: 1, 21 and 101 take the singular, 11 the plural.
   unitReview: {
+    // With n = 0 every edit this reader may approve is hidden by the filters (ruling P16: the bar still says so).
     summary: function (n, hidden) {
       const one = n % 10 === 1 && n % 100 !== 11;
       const hiddenOne = hidden % 10 === 1 && hidden % 100 !== 11;
+      if (n === 0) {
+        return (
+          'Yfirlestur: ' +
+          hidden +
+          (hiddenOne
+            ? ' breyting eftir aðra bíður, falin af síu'
+            : ' breytingar eftir aðra bíða, allar faldar af síu')
+        );
+      }
       return (
         'Yfirlestur: ' +
         n +
@@ -443,7 +453,9 @@ const UI = {
         (hidden > 0 ? ' (' + hidden + (hiddenOne ? ' falin' : ' faldar') + ' af síu)' : '')
       );
     },
+    // n = 0: the button is disabled, because every edit it would send is hidden by the filters.
     approveAll: function (n) {
+      if (n === 0) return 'Samþykkja allar';
       return n === 1 ? 'Samþykkja breytinguna' : 'Samþykkja allar ' + n;
     },
     confirm: function (n, hidden) {

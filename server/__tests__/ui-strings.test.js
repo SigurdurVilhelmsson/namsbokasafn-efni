@@ -230,3 +230,20 @@ describe('the book glossary public notice (G1.15(b) spec §4.5; final review, Im
     expect(T.publicNotice).toMatch(/^Ástæðan og heimildin birtast í opinberri skrá/);
   });
 });
+
+describe('the unit review bar (s25, ruling P16)', () => {
+  const source = readFileSync(join(publicJs, 'ui-strings.js'), 'utf-8');
+  const R = new Function(`${source}; return UI;`)().unitReview;
+
+  it('says when the filters hide every edit the reader may approve', () => {
+    expect(R.summary(0, 3)).toBe('Yfirlestur: 3 breytingar eftir aðra bíða, allar faldar af síu');
+    expect(R.summary(0, 21)).toBe('Yfirlestur: 21 breyting eftir aðra bíður, falin af síu');
+    expect(R.approveAll(0)).toBe('Samþykkja allar');
+  });
+
+  it('control: with shown edits it counts them, and the hidden ones apart', () => {
+    expect(R.summary(12, 3)).toBe('Yfirlestur: 12 breytingar eftir aðra bíða (3 faldar af síu)');
+    expect(R.summary(2, 0)).toBe('Yfirlestur: 2 breytingar eftir aðra bíða');
+    expect(R.approveAll(2)).toBe('Samþykkja allar 2');
+  });
+});

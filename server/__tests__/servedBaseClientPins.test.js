@@ -413,9 +413,13 @@ describe('the unit review bar, the ✓ by `approvable`, and the reviewer Ctrl+En
       'unitRows.reviewBarItems(moduleData, { shownSegmentIds, dirtySegmentIds })'
     );
     const bar = code(fnBody('renderReviewBar', 'approveShownEdits'));
-    expect(bar).toMatch(/if \(items\.length === 0\) \{\s*bar\.hidden = true;\s*return;\s*\}/);
+    // ruling P16: shown whenever the unit holds an approvable edit, even if the filters hide all of them; the button
+    // is then disabled (it would send nothing)
+    expect(bar).toMatch(
+      /if \(items\.length \+ hiddenCount === 0\) \{\s*bar\.hidden = true;\s*return;\s*\}/
+    );
     expect(bar).toContain('UI.unitReview.approveAll(items.length)');
-    expect(bar).toContain('button.disabled = unitApprovalInFlight;');
+    expect(bar).toContain('button.disabled = unitApprovalInFlight || items.length === 0;');
     expect(code(fnBody('renderSegments', 'rebuildSkippedRow'))).toMatch(
       /renderReviewBar\(\);\s*return true;\s*\}/
     );
