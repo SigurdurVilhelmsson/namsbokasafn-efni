@@ -14,9 +14,10 @@ const segmentValidation = require('../public/js/segment-validation');
  *     fixture book held only m68663 and m68664, both written by many specs, so this unit was added for this spec
  *     alone. No other spec may write to it.
  *   - efnafraedi-2e chapter 3 unit m68704, for the one case that needs a book refusing self-approval (plan ruling
- *     6 keeps the rest on the fixture book). No other spec serves or writes it, and no seeded login is assigned
- *     chapter 3, so nobody's serve opens it. Like every chemistry study unit it carries a committed study-freeze
- *     marker, so its save writes no MT edit-lock marker.
+ *     6 keeps the rest on the fixture book). No other spec names it, and no seeded login is assigned chapter 3, so
+ *     nobody's serve opens it. But segment-editor.spec.js's book-wide propagation does write a pending edit into
+ *     it, so that test isolates its own row (see its describe). Like every chemistry study unit it carries a
+ *     committed study-freeze marker, so its save writes no MT edit-lock marker.
  *
  * WHO. The fixture book is closed to everyone but admins for writes (editorScope, G1.13 spec §6.1), and an admin
  * may approve there, their own edit included (the book is not on SELF_APPROVAL_REFUSED_BOOKS). So the fixture-book
