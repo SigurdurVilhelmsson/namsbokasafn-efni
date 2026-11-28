@@ -240,7 +240,8 @@ function makeTokenizer(user, moduleId) {
     if (typeof v === 'object') {
       return Object.fromEntries(
         Object.entries(v).map(([k, x]) => [
-          k,
+          // A `unit`'s row maps are keyed by segment id, which carries the module id (G1.21 spec §5).
+          k.includes(moduleId) ? text(k) : k,
           walk(x, k, k === 'acceptance' ? 'segment_acceptances' : table),
         ])
       );

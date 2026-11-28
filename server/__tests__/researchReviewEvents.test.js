@@ -271,7 +271,8 @@ describe('the review routes record their research events (spec §5.9, §5.18)', 
     const mark = eventMark();
     const r = await call(h.revoke, { params: { id: String(a1.id) }, user: A, body: {} });
     expect(r.status).toBe(200);
-    expect(Object.keys(r.body).sort()).toEqual(['acceptance', 'success']);
+    expect(Object.keys(r.body).sort()).toEqual(['acceptance', 'success', 'unit']);
+    expect(r.body.unit, 'unit was built, not just keyed').toBeDefined();
     expect('before' in r.body.acceptance).toBe(false);
     const ev = eventsSince(mark);
     expect(ev).toHaveLength(1);

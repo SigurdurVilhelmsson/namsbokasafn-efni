@@ -164,7 +164,8 @@ describe('review routes send the row and nothing else', () => {
     );
     const r = await call(h.revoke, { params: { id: String(accId) }, user: OWNER });
     expect(r.status).toBe(200);
-    expect(Object.keys(r.body).sort()).toEqual(['acceptance', 'success']);
+    expect(Object.keys(r.body).sort()).toEqual(['acceptance', 'success', 'unit']);
+    expect(r.body.unit, 'unit was built, not just keyed').toBeDefined();
     expect(r.body.acceptance).toEqual(
       db.prepare('SELECT * FROM segment_acceptances WHERE id = ?').get(accId)
     );

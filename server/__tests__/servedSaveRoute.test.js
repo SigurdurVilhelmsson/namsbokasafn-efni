@@ -371,7 +371,8 @@ describe('POST /edit — what is stored and what is answered (spec §5.6 step 6,
     expect(ins.body.baseSha256).toBe(baseSha256);
     expect(ins.body.displayedEditId).toBe(ins.body.editId);
     expect(ins.body.displayedEditSha256).toBe(sha256Text('IS a nýtt'));
-    // Decision 15: exactly three fields added to today's response.
+    // Decision 15: exactly three fields added to today's response, and since G1.21 (spec §5) `unit`.
+    expect(ins.body.unit, 'unit was built, not just keyed').toBeDefined();
     expect(Object.keys(ins.body).sort()).toEqual(
       [
         'baseSha256',
@@ -381,6 +382,7 @@ describe('POST /edit — what is stored and what is answered (spec §5.6 step 6,
         'qaFindings',
         'success',
         'termWarnings',
+        'unit',
         'updated',
       ].sort()
     );

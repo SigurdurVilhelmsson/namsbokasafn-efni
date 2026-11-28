@@ -95,37 +95,53 @@ function withoutResearchKeys(result) {
 }
 
 /**
- * G1.21 (spec §5): the rows a row-keyed review action touched, for its response's `unit`, built at
- * the edit row's own place for the requester. Never throws: the act has already committed and been
- * recorded, so a builder failure (an unknown module, a missing layer) must not turn the answer into
- * an error. It leaves `unit` out instead, and the editor reloads the unit as it does for a response
- * without one.
+ * G1.21 (spec §5): the rows a write touched, for its response's `unit`, built at one place for the
+ * requester. Never throws: the act has already committed and been recorded, so a builder failure
+ * (an unknown module, a missing layer) must not turn the answer into an error. It leaves `unit`
+ * out instead, and the editor reloads the unit as it does for a response without one.
  *
  * @param {object} req the request (req.user is the viewer)
- * @param {object|null} edit a segment_edits row
+ * @param {{ book: string, chapter: number|string, moduleId: string, segmentIds: string[] }} place
  * @returns {object|undefined} buildUnitView's output, or undefined (JSON then drops the key)
  */
-function unitForEdit(req, edit) {
-  if (!edit) return undefined;
+function unitAt(req, { book, chapter, moduleId, segmentIds }) {
   try {
     return buildUnitView(segmentEditor.getDb(), {
-      book: edit.book,
-      chapter: edit.chapter,
-      moduleId: edit.module_id,
-      segmentIds: [edit.segment_id],
+      book,
+      chapter: Number(chapter),
+      moduleId,
+      segmentIds,
       viewer: req.user,
     });
   } catch (err) {
     log.warn(
       {
-        book: edit.book,
-        moduleId: edit.module_id,
+        book,
+        moduleId,
         reason: (err && (err.code || err.name)) || 'error',
+        message: err && err.message,
       },
-      'unit view failed; the review response carries no unit'
+      'unit view failed; the response carries no unit'
     );
     return undefined;
   }
+}
+
+/**
+ * The rows a row-keyed review action touched: `unitAt` at the edit row's own place.
+ *
+ * @param {object} req the request
+ * @param {object|null} edit a segment_edits row
+ * @returns {object|undefined}
+ */
+function unitForEdit(req, edit) {
+  if (!edit) return undefined;
+  return unitAt(req, {
+    book: edit.book,
+    chapter: edit.chapter,
+    moduleId: edit.module_id,
+    segmentIds: [edit.segment_id],
+  });
 }
 
 // G1.21 + s25 (spec §6, §7, §8): the checked approval's refusals, each recorded as one
@@ -754,6 +770,12 @@ router.post(
         baseSha256: saved.baseSha256,
         displayedEditId: kept ? saved.editId : null,
         displayedEditSha256: kept ? saved.editedContentSha256 : null,
+        unit: unitAt(req, {
+          book: req.params.book,
+          chapter: req.chapterNum,
+          moduleId: req.params.moduleId,
+          segmentIds: [segmentId],
+        }),
       });
     } catch (err) {
       if (err.code === 'SEGMENT_CONFLICT') {
@@ -1347,7 +1369,16 @@ router.post(
         act: 'stadfesta-mt',
         servedVersionId: result.acceptance?.served_version_id ?? null,
       });
-      res.json({ success: true, ...result });
+      res.json({
+        success: true,
+        ...result,
+        unit: unitAt(req, {
+          book: req.params.book,
+          chapter: req.chapterNum,
+          moduleId: req.params.moduleId,
+          segmentIds: [segmentId],
+        }),
+      });
     } catch (err) {
       if (err.refusal) {
         researchEmission.emitRefused(req, { action: 'accept', segmentId, refusal: err.refusal });
@@ -1413,7 +1444,16 @@ router.post(
       });
       const row = withoutResearchKeys(revoked);
       researchEmission.emitRevoke(req, { row, before: revoked.before });
-      res.json({ success: true, acceptance: row });
+      res.json({
+        success: true,
+        acceptance: row,
+        unit: unitAt(req, {
+          book: row.book,
+          chapter: row.chapter,
+          moduleId: row.module_id,
+          segmentIds: [row.segment_id],
+        }),
+      });
       activityLog.log({
         type: 'acceptance_revoked',
         userId: String(req.user.id),
@@ -2252,7 +2292,24 @@ router.post(
         writes: created.writes,
         skipped,
       });
-      res.json(result);
+      // G1.21 (spec §5): the source plus every segment an edit was created in. A unit view is one
+      // module's, so only the targets in this module can be in the editor's rows; the others are in
+      // modules the editor does not hold.
+      const touched = [
+        segmentId,
+        ...created.created
+          .filter((c) => c.moduleId === req.params.moduleId)
+          .map((c) => c.segmentId),
+      ];
+      res.json({
+        ...result,
+        unit: unitAt(req, {
+          book: req.params.book,
+          chapter: req.chapterNum,
+          moduleId: req.params.moduleId,
+          segmentIds: [...new Set(touched)],
+        }),
+      });
     } catch (err) {
       if (err.refusal) {
         // spec §5.6, decision 49: every refusal PR1 raises (the source's placement, the mint) is logged.

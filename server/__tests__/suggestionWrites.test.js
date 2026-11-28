@@ -1135,6 +1135,7 @@ describe('closing the open groups as left open at a finishing act (G1.23 PR2 tas
   let rejectEdit;
   let unapprove;
   let revoke;
+  let getUnit;
   let recorded;
 
   beforeAll(() => {
@@ -1144,6 +1145,7 @@ describe('closing the open groups as left open at a finishing act (G1.23 PR2 tas
     rejectEdit = handlerFor(router, 'post', '/edit/:editId/reject');
     unapprove = handlerFor(router, 'post', '/edit/:editId/unapprove');
     revoke = handlerFor(router, 'post', '/acceptance/:id/revoke');
+    getUnit = handlerFor(router, 'get', '/:book/:chapter/:moduleId');
   });
   beforeEach(() => {
     db.exec(
@@ -1597,7 +1599,24 @@ describe('closing the open groups as left open at a finishing act (G1.23 PR2 tas
     const control = await postAccept({ segmentId: SEG2, acceptedContent: 'delta' });
     expect(leftOpen()).toEqual([]);
     expect(control.status).toBe(closing.status);
-    expect(normalise(control.body)).toEqual(normalise(closing.body));
+    // `unit` (G1.21 spec §5) is the accepted segment's rows, and the two accepts are of different
+    // segments, so each is checked against a fresh GET's slice for ITS segment (built, defined, and
+    // equal), and the rest of the body is compared whole.
+    const { unit: closingUnit, ...closingRest } = closing.body;
+    const { unit: controlUnit, ...controlRest } = control.body;
+    for (const [unit, segId] of [
+      [closingUnit, SEG],
+      [controlUnit, SEG2],
+    ]) {
+      expect(unit, 'accept response carries a built unit').toBeDefined();
+      const got = await invoke(getUnit, { params, chapterNum: 1, user: EDITOR_A });
+      const fresh = JSON.parse(JSON.stringify(got.body));
+      const built = JSON.parse(JSON.stringify(unit));
+      expect(built.segmentIds).toEqual([segId]);
+      expect(built.acceptances).toEqual({ [segId]: fresh.acceptances[segId] });
+      expect(built.edits).toEqual(segId in fresh.edits ? { [segId]: fresh.edits[segId] } : {});
+    }
+    expect(normalise(controlRest)).toEqual(normalise(closingRest));
     expect(Object.keys(closing.body).sort()).toEqual(Object.keys(control.body).sort());
   });
 

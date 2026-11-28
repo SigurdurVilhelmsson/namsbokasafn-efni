@@ -182,7 +182,8 @@ describe('the propagation events', () => {
       clientActionId: 'prop-1',
     });
     expect(r.status).toBe(200);
-    expect(Object.keys(r.body).sort()).toEqual(['created', 'skipped']);
+    expect(Object.keys(r.body).sort()).toEqual(['created', 'skipped', 'unit']);
+    expect(r.body.unit, 'unit was built, not just keyed').toBeDefined();
     const ev = propagations(mark);
     expect(ev.map((e) => e.module_id).sort()).toEqual(['m97502', 'm97503']);
     for (const e of ev) {
@@ -390,7 +391,8 @@ describe("the preview read is the research event's alone: it never fails the pro
     try {
       expect(reads).toBe(1);
       expect(r.status).toBe(200);
-      expect(Object.keys(r.body).sort()).toEqual(['created', 'skipped']);
+      expect(Object.keys(r.body).sort()).toEqual(['created', 'skipped', 'unit']);
+      expect(r.body.unit, 'unit was built, not just keyed').toBeDefined();
       const written = db
         .prepare('SELECT module_id FROM segment_edits WHERE edited_content = ? ORDER BY module_id')
         .all('Án forsýnar')
@@ -459,7 +461,8 @@ describe('a propagation under a held research lock pays one busy wait, not one p
       holder.close();
     }
     expect(r.status).toBe(200);
-    expect(Object.keys(r.body).sort()).toEqual(['created', 'skipped']);
+    expect(Object.keys(r.body).sort()).toEqual(['created', 'skipped', 'unit']);
+    expect(r.body.unit, 'unit was built, not just keyed').toBeDefined();
     expect(r.body.created).toHaveLength(N);
     expect(r.body.skipped).toEqual([]);
     const gained = losses().slice(lossesBefore);
