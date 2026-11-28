@@ -261,3 +261,30 @@ describe('the unit review bar (s25, ruling P16)', () => {
     }
   });
 });
+
+describe('the unchanged-pane Ctrl+Enter hint (§C262, ruled 2026-11-28)', () => {
+  const source = readFileSync(join(publicJs, 'ui-strings.js'), 'utf-8');
+  const UI = new Function(`${source}; return UI;`)();
+
+  it('a unit served from MT names the MT, as its accept label does', () => {
+    expect(UI.acceptance.unchangedCtrlEnterHint).toBe(
+      'Textinn er óbreyttur — engin breyting er vistuð. ' +
+        'Ef vélþýðingin er rétt eins og hún er, ýttu á Ctrl+Shift+Enter til að staðfesta hana.'
+    );
+  });
+
+  it('a unit served from Fable (chemistry) names its starting text "upphafstexti", as its accept label does', () => {
+    expect(UI.fableLabels.unchangedCtrlEnterHint).toBe(
+      'Textinn er óbreyttur — engin breyting er vistuð. ' +
+        'Ef upphafstextinn er réttur eins og hann er, ýttu á Ctrl+Shift+Enter til að staðfesta hann.'
+    );
+  });
+
+  it('editorLabels() hands the MT set the MT hint (it returns the Fable set whole)', () => {
+    // The key check above sees only `UI.x.y` references, and editorLabels() reads the hint through its own map, so a
+    // missing map entry would show an undefined toast in every unit served from MT.
+    const js = readFileSync(join(publicJs, 'segment-editor.js'), 'utf-8');
+    expect(js).toMatch(/unchangedCtrlEnterHint: UI\.acceptance\.unchangedCtrlEnterHint,/);
+    expect(js).toMatch(/editorLabels\(\)\.unchangedCtrlEnterHint/);
+  });
+});

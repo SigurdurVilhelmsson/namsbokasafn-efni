@@ -387,8 +387,16 @@ describe('a successful action draws its rows in place and reloads only without `
     expect(src).toContain('if (saveBtn && !saveBtn.disabled && segId) saveAndOpenNext(segId);');
     const next = code(fnBody('saveAndOpenNext', 'keepLeftText'));
     expect(next).toMatch(
-      /const saved = await saveEdit\(segmentId\);\s*if \(saved !== true \|\| openUnit\(\) !== unit/
+      /const saved = await saveEdit\(segmentId\);\s*if \(saved === 'unchanged'\) \{\s*pointAtAcceptKey\(segmentId, unit\);\s*return;\s*\}\s*if \(saved !== true \|\| openUnit\(\) !== unit/
     );
+    // §C262 (ruled 2026-11-28): an unchanged pane accepts nothing and opens nothing. Only where Ctrl+Shift+Enter would
+    // accept the row does it get the cursor and the hint; the behaviour is unit-review.spec.js's.
+    expect(code(fnBody('saveEdit', 'latestEditIdForSegment'))).toContain("return 'unchanged';");
+    const point = code(fnBody('pointAtAcceptKey', 'keepLeftText'));
+    expect(point).toMatch(
+      /if \(!seg \|\| !isKeyboardAcceptTarget\(seg\)\) return;\s*cursorSegmentId = segmentId;\s*paintCursor\(\);\s*saveRetry\.showToast\(editorLabels\(\)\.unchangedCtrlEnterHint, 'info'\);/
+    );
+    expect(point).not.toMatch(/acceptSegment|fetch|openEditPanel/);
     expect(next).toContain('unitRows.nextUnhandledAfter(moduleData, segmentId)');
     expect(next).toContain('openEditPanel(next, { focus: true })');
     // the keyboard-accept stream's own successor (ruling P2) is untouched
@@ -444,12 +452,17 @@ describe('the unit review bar, the ✓ by `approvable`, and the reviewer Ctrl+En
   it('the button sends exactly { items } with the hashes as drawn, in its own unit only, and reloads on P13', () => {
     const send = code(fnBody('approveShownEdits', 'cursorToNextApprovable'));
     expect(send).toMatch(
-      /const \{ items, hiddenCount \} = reviewBarSelection\(\);[\s\S]*if \(!confirm\(UI\.unitReview\.confirm\(items\.length, hiddenCount\)\)\) return;\s*const unit = openUnit\(\);\s*const requestBody = unitRows\.unitApprovalBody\(items, reviewedEditSha256For\);/
+      /const \{ items, hiddenCount \} = reviewBarSelection\(\);[\s\S]*if \(!confirm\(UI\.unitReview\.confirm\(items\.length, hiddenCount\)\)\) return;\s*const unit = openUnit\(\);\s*const pressedModuleId = currentModuleId;\s*const requestBody = unitRows\.unitApprovalBody\(items, reviewedEditSha256For\);/
     );
     expect(send).toContain('/approve-edits`');
     expect(send).toContain('body: JSON.stringify(requestBody),');
+    // §C262: an answer after the reviewer left the unit is a toast naming the unit, and nothing else (R1): no rows
+    // applied, no reload. An error then is a toast too, not an alert over another unit.
     expect(send).toMatch(
-      /if \(openUnit\(\) !== unit\) return;\s*const applied = !unitRows\.unitApprovalNeedsReload\(items, body\) && applyUnit\(body\.unit\);/
+      /if \(openUnit\(\) !== unit\) \{\s*saveRetry\.showToast\(`\$\{pressedModuleId\}: \$\{message\}`, kind\);\s*return;\s*\}\s*const applied = !unitRows\.unitApprovalNeedsReload\(items, body\) && applyUnit\(body\.unit\);/
+    );
+    expect(send).toMatch(
+      /if \(openUnit\(\) === unit\) alert\(UI\.common\.errorPrefix \+ err\.message\);\s*else\s+saveRetry\.showToast\(`\$\{pressedModuleId\}: \$\{UI\.common\.errorPrefix\}\$\{err\.message\}`, 'error'\);/
     );
     expect(send).toContain('if (!applied) await reloadIfOpen(unit, { force: true });');
     expect(send).toMatch(/finally \{\s*unitApprovalInFlight = false;\s*renderReviewBar\(\);\s*\}/);
@@ -457,13 +470,30 @@ describe('the unit review bar, the ✓ by `approvable`, and the reviewer Ctrl+En
     expect(send).not.toMatch(/contentSha256|moduleData\.edits/);
     expect(send.match(/(?<![.\w])confirm\(/g)).toHaveLength(1);
   });
-  it('a refused row ✓ applies the row it answers with, in its own unit only', () => {
-    expect(code(fnBody('reviewEdit', 'unapproveEdit'))).toContain(
-      'if (err.data && err.data.unit && openUnit() === unit) applyUnit(err.data.unit);'
+  it('a refused row ✓ applies the row it answers with, in its own unit only; one with no rows reloads', () => {
+    const review = code(fnBody('reviewEdit', 'unapproveEdit'));
+    expect(review).toMatch(
+      /const rowsShown =\s*!!\(err\.data && err\.data\.unit\) && openUnit\(\) === unit && applyUnit\(err\.data\.unit\);/
+    );
+    // §C262: a refused approval whose answer the page could not draw reloads the unit, as P13 does; never for an
+    // answer the server did not send (no status) or a lapsed sign-in.
+    expect(review).toMatch(
+      /if \(action === 'approve' && err\.status && err\.status !== 401 && !rowsShown\) \{\s*await reloadIfOpen\(unit, \{ force: true \}\);\s*\}/
     );
   });
   it('Ctrl+Enter outside an edit box moves the cursor to the next approvable row and approves nothing', () => {
-    expect(src).toContain('} else if (!focusOwnsKey(focused) && cursorToNextApprovable()) {');
+    expect(src).toContain(
+      '} else if (!focusOwnsKey(focused) && !historyOverlayOpen() && cursorToNextApprovable()) {'
+    );
+    // §C262: the version history is the view's only class-toggled overlay; the guard reads whether it is open, not
+    // where the focus is (a click on its list leaves the focus on the page under it).
+    // ... and Ctrl+Shift+Enter, which would accept the row under the cursor, does nothing then either (ruled 2026-11-28).
+    expect(code(src)).toMatch(
+      /e\.shiftKey\) \{\s*e\.preventDefault\(\);\s*if \(historyOverlayOpen\(\)\) return;\s*acceptAtCursor\(\);\s*return;\s*\}/
+    );
+    expect(code(fnBody('historyOverlayOpen', 'liveRows'))).toMatch(
+      /document\.getElementById\('vh-overlay'\);\s*return !!overlay && overlay\.classList\.contains\('active'\);/
+    );
     const move = code(fnBody('cursorToNextApprovable', 'focusOwnsKey'));
     expect(move).toContain('unitRows.nextApprovableAfter(moduleData, cursorSegmentId)');
     expect(move).toMatch(/cursorSegmentId = next;\s*paintCursor\(\);\s*return true;/);
