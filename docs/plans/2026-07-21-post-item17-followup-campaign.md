@@ -4,6 +4,20 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-11-28 (deploy: #837 and #838 live; §C262's editor fixes in production before the first unit opens) — RECORDS A DEPLOY THAT CLOSES §C262'S BUILT FIXES; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+- **[USER] ran `./scripts/deploy.sh` on 2026-11-28. Checked read-only over ssh at 22:19Z:**
+  - production's `HEAD` is `5ebba60c3` (#838's merge), and `pipeline-output/.deployed-commit` names it;
+  - the reflog shows `rebase (start)` and `rebase (finish)` at 22:18:20Z; `ritstjorn` is active since 22:18:32Z;
+  - `/api/health` reads `status: ok` with every check ok;
+  - 0 ahead and 0 behind `origin/main`, clean tree, no new stash.
+- **The editor's new code is what browsers get:** `/js/segment-editor.js` and `/js/ui-strings.js` are served with the
+  same sha256 as `5ebba60c3`'s files. The served script carries the history guard on both Ctrl+Enter and
+  Ctrl+Shift+Enter and the unchanged-pane hint (both wordings in `ui-strings.js`), and the old Ctrl+Enter line is gone.
+- **What it shipped:** #837 `558b4b787` (register: G1.21's merge and deploy records; a journal snapshot) and #838
+  `5ebba60c3` (§C262's five editor fixes and the test tightening).
+- **What this closes:** §C262's built fixes, so the task editors meet at the first unit includes them. The rest of
+  §C262's list stays open as can-wait, as triaged there. The previous deploy was `186b4c0d2` (#836), 20:52Z.
+
 ### ⏭ 2026-11-28 (§C262's editor fixes and test tightening merged as #838; NOT deployed) — RECORDS A MERGE; IT DOES NOT CHANGE THE OTHER ENTRIES OR THEIR NEXT
 - **Merged as PR #838** (merge commit `5ebba60c3`, 2026-11-28 22:15Z), CI green on head `0be64f34e`: test, e2e, lint
   and audit.
