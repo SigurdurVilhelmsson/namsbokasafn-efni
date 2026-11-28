@@ -157,6 +157,74 @@
   }
 
   /**
+   * The unit approval's request body (spec §8, ruling P14): exactly `{ items }`, each item `{ editId,
+   * reviewedEditSha256 }` with the hash key ALWAYS present. `hashFor(editId)` reads the hash from the row as drawn
+   * (spec §7); anything but a string is sent as null, which the server decides per item (and refuses), so a missing
+   * hash can never drop the key and turn the whole request into a 400.
+   * @param {Array<{editId: number}>} items what the bar counts now (reviewBarItems)
+   * @param {function(number): (string|null|undefined)} hashFor
+   * @returns {{items: Array<{editId: number, reviewedEditSha256: (string|null)}>}}
+   */
+  function unitApprovalBody(items, hashFor) {
+    return {
+      items: (items || []).map(function (item) {
+        const hash = hashFor(item.editId);
+        return { editId: item.editId, reviewedEditSha256: typeof hash === 'string' ? hash : null };
+      }),
+    };
+  }
+
+  /**
+   * Ruling P13: whether a unit approval's answer must be followed by a reload of the unit instead of being applied
+   * in place. True when the answer has no `unit`, or when an edit it answered for (approved or left out) is on a
+   * segment the `unit` does not cover: the server could not place that edit (it was withdrawn after the list
+   * opened), so its row would go on showing it. An edit's segment is the one it was sent for; an answered id that
+   * was not sent counts as uncovered.
+   * @param {Array<{editId: number, segmentId: string}>} items what was sent
+   * @param {{approved?: number[], leftOut?: Array<{editId: number, code: string}>, unit?: object}} answer
+   * @returns {boolean}
+   */
+  function unitApprovalNeedsReload(items, answer) {
+    if (!answer || !answer.unit) return true;
+    const covered = {};
+    (Array.isArray(answer.unit.segmentIds) ? answer.unit.segmentIds : []).forEach(function (id) {
+      covered[id] = true;
+    });
+    const segmentOf = {};
+    (items || []).forEach(function (item) {
+      segmentOf[item.editId] = item.segmentId;
+    });
+    const answered = (Array.isArray(answer.approved) ? answer.approved : []).concat(
+      (Array.isArray(answer.leftOut) ? answer.leftOut : []).map(function (left) {
+        return left && left.editId;
+      })
+    );
+    return answered.some(function (editId) {
+      return !has(segmentOf, editId) || !has(covered, segmentOf[editId]);
+    });
+  }
+
+  /**
+   * A unit approval's left-out edits counted by code, in the order each code first appears, for the toast: one line
+   * per reason, however many edits share it (a unit can leave hundreds out).
+   * @param {Array<{editId: number, code: string}>|undefined} leftOut
+   * @returns {Array<{code: string, count: number}>}
+   */
+  function leftOutCounts(leftOut) {
+    const out = [];
+    const at = {};
+    (Array.isArray(leftOut) ? leftOut : []).forEach(function (left) {
+      const code = String(left && left.code);
+      if (!has(at, code)) {
+        at[code] = out.length;
+        out.push({ code: code, count: 0 });
+      }
+      out[at[code]].count++;
+    });
+    return out;
+  }
+
+  /**
    * The segment ids whose entry differs between two per-segment maps (the term data or the repetitions, before and
    * after a background refresh), compared as JSON. A missing map is empty, and a missing entry equals a null one.
    * The editor redraws only these rows, never the table: a full render would close a pane just opened and apply
@@ -188,6 +256,9 @@
     nextUnhandledAfter: nextUnhandledAfter,
     nextApprovableAfter: nextApprovableAfter,
     reviewBarItems: reviewBarItems,
+    unitApprovalBody: unitApprovalBody,
+    unitApprovalNeedsReload: unitApprovalNeedsReload,
+    leftOutCounts: leftOutCounts,
     changedIds: changedIds,
   };
   if (typeof root !== 'undefined') root.unitRows = api;

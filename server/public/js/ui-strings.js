@@ -428,6 +428,69 @@ const UI = {
       'Ekki tókst að skrá opnun einingarinnar og því var hún ekki opnuð. Veljið hana aftur úr listanum.',
   },
 
+  // ── The unit review bar (G1.21 + s25, spec §6, §10) ─────────
+  // A head editor approves, in one action, the waiting edits shown in the open unit that they may approve. The
+  // summary follows spec §10's wording. Drafted 2026-11-28, for [USER] to read in the PR. Number agreement follows
+  // the last digit, as contestedWaiting above: 1, 21 and 101 take the singular, 11 the plural.
+  unitReview: {
+    summary: function (n, hidden) {
+      const one = n % 10 === 1 && n % 100 !== 11;
+      const hiddenOne = hidden % 10 === 1 && hidden % 100 !== 11;
+      return (
+        'Yfirlestur: ' +
+        n +
+        (one ? ' breyting eftir aðra bíður' : ' breytingar eftir aðra bíða') +
+        (hidden > 0 ? ' (' + hidden + (hiddenOne ? ' falin' : ' faldar') + ' af síu)' : '')
+      );
+    },
+    approveAll: function (n) {
+      return n === 1 ? 'Samþykkja breytinguna' : 'Samþykkja allar ' + n;
+    },
+    confirm: function (n, hidden) {
+      const one = n % 10 === 1 && n % 100 !== 11;
+      const hiddenOne = hidden % 10 === 1 && hidden % 100 !== 11;
+      return (
+        'Samþykkja ' +
+        n +
+        (one ? ' breytingu sem sést í töflunni?' : ' breytingar sem sjást í töflunni?') +
+        (hidden > 0
+          ? ' ' +
+            hidden +
+            (hiddenOne
+              ? ' breyting sem sían felur verður ekki samþykkt.'
+              : ' breytingar sem sían felur verða ekki samþykktar.')
+          : '')
+      );
+    },
+    // The toast after the answer. `reasons` is [{ text, count }], one per left-out code (see the left-out texts).
+    result: function (approved, reasons) {
+      const one = approved % 10 === 1 && approved % 100 !== 11;
+      let msg =
+        approved === 0
+          ? 'Engin breyting var samþykkt.'
+          : approved + (one ? ' breyting samþykkt.' : ' breytingar samþykktar.');
+      if (reasons.length > 0) {
+        msg +=
+          ' Ekki samþykkt: ' +
+          reasons
+            .map(function (r) {
+              return r.text + ' (' + r.count + ')';
+            })
+            .join('; ') +
+          '.';
+      }
+      return msg;
+    },
+    // Why an edit was left out, one text per code the server answers (spec §8).
+    leftOutNotPending: 'búið að afgreiða',
+    leftOutSelfApproval: 'þín eigin breyting, sem annar aðalritstjóri samþykkir',
+    leftOutTextChanged: 'textanum var breytt eftir að hann birtist þér',
+    leftOutSuperseded: 'nýrri breyting er þegar samþykkt',
+    leftOutOther: 'önnur ástæða',
+    // On a row whose pending edit this reader may not approve (no ✓; spec §6, §10).
+    otherApproves: 'Annar aðalritstjóri samþykkir þessa breytingu.',
+  },
+
   // ── Localization editor specific ────────────────────────────
   localization: {
     savingBulk: function (count) {

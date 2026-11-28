@@ -28,6 +28,7 @@
   const recentlySaved = new Set(); // Track recently saved segment IDs for indicators
   let lastFocusedTextarea = null; // Track last-focused edit textarea for term insertion
   let cursorSegmentId = null; // keyboard accept-and-advance cursor (item 20b)
+  let unitApprovalInFlight = false; // a unit approval is on its way: the review bar's button stays disabled (s25)
   // §5.10 / §5.18: per open pane, the assists since it opened, the base its text
   // was started from, and (Task 19) why a refused save kept it.
   const paneState = new Map();
@@ -100,6 +101,8 @@
           minute: '2-digit',
         })
       : '';
+    // A row whose pane holds unsaved text is not counted by the review bar (spec §10), so the bar follows this set.
+    renderReviewBar();
   }
 
   // ================================================================
@@ -1716,6 +1719,152 @@
       `;
   }
 
+  // ================================================================
+  // THE UNIT REVIEW BAR (G1.21 + s25, spec §8, §10)
+  // ================================================================
+  /**
+   * Whether this page is drawn for a reviewer. The rows' review buttons need it (renderSegmentRow), so the bar and the
+   * reviewer's Ctrl+Enter follow it too, and never offer what the rows do not (a role preview, for instance). It only
+   * narrows: what may be approved is the server's `approvable`, never this.
+   */
+  function reviewerView() {
+    return ['head-editor', 'admin'].includes(getEffectiveRole());
+  }
+
+  /**
+   * What the review bar counts, and sends, now (unitRows.reviewBarItems): the rows drawn in the table, less those
+   * keepsRowInPlace protects. The in-place redraw leaves exactly those rows alone, so a row the bar sends always draws
+   * what moduleData holds for it; one whose pane holds unsaved text is never counted or sent (spec §10).
+   * @returns {{items: Array<{editId: number, segmentId: string}>, hiddenCount: number}}
+   */
+  function reviewBarSelection() {
+    if (!moduleData || !reviewerView()) return { items: [], hiddenCount: 0 };
+    const tbody = document.getElementById('segments-body');
+    const shownSegmentIds = tbody
+      ? [...tbody.children].map((tr) => tr.getAttribute('data-segment-id')).filter(Boolean)
+      : [];
+    const dirtySegmentIds = moduleData.segments
+      .map((s) => s.segmentId)
+      .filter((id) => keepsRowInPlace(id));
+    return unitRows.reviewBarItems(moduleData, { shownSegmentIds, dirtySegmentIds });
+  }
+
+  /**
+   * Draw the review bar above the table: hidden when nothing shown may be approved; otherwise how many waiting edits
+   * may be approved, how many more the filters hide, and "Samþykkja allar N". Called after every full render
+   * (renderSegments), every in-place update (applyUnit), and every change to the unsaved texts
+   * (updateSaveStatusBar). Safe with no unit open.
+   */
+  function renderReviewBar() {
+    const bar = document.getElementById('review-bar');
+    if (!bar) return;
+    const { items, hiddenCount } = reviewBarSelection();
+    if (items.length === 0) {
+      bar.hidden = true;
+      return;
+    }
+    document.getElementById('review-bar-text').textContent = UI.unitReview.summary(
+      items.length,
+      hiddenCount
+    );
+    const button = document.getElementById('review-bar-approve');
+    button.textContent = UI.unitReview.approveAll(items.length);
+    button.disabled = unitApprovalInFlight;
+    bar.hidden = false;
+  }
+
+  // Why an edit was left out of a unit approval, by the code the server answers (spec §8).
+  const UNIT_LEFT_OUT_TEXT = {
+    NOT_PENDING: UI.unitReview.leftOutNotPending,
+    SELF_APPROVAL: UI.unitReview.leftOutSelfApproval,
+    REVIEW_TEXT_CHANGED: UI.unitReview.leftOutTextChanged,
+    SUPERSEDED_BY_NEWER: UI.unitReview.leftOutSuperseded,
+  };
+
+  /**
+   * "Samþykkja allar N" (spec §8, §10): approve, in one request, every edit the bar counts at the press. The
+   * selection is made again here, so what is sent is what is shown now: a row the filters hide, or whose pane holds
+   * unsaved text, is never sent. Each item carries the hash of the edit as its row draws it (reviewedEditSha256For,
+   * spec §7; null when no row draws it, which the server refuses for that item). One confirmation; the button stays
+   * disabled until the answer. The answer's rows are applied in place, only in the unit the press was made in (R1);
+   * an answer the rows cannot carry (ruling P13: an edit withdrawn meanwhile) or that covers no row reloads the unit.
+   */
+  async function approveShownEdits() {
+    if (unitApprovalInFlight) return;
+    const { items, hiddenCount } = reviewBarSelection();
+    if (items.length === 0) {
+      renderReviewBar();
+      return;
+    }
+    if (!confirm(UI.unitReview.confirm(items.length, hiddenCount))) return;
+    const unit = openUnit();
+    const requestBody = unitRows.unitApprovalBody(items, reviewedEditSha256For);
+    unitApprovalInFlight = true;
+    renderReviewBar();
+    try {
+      const body = await fetchJson(
+        `${API_BASE}/${currentBook}/${currentChapter}/${currentModuleId}/approve-edits`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(requestBody),
+        }
+      );
+      if (openUnit() !== unit) return;
+      const applied = !unitRows.unitApprovalNeedsReload(items, body) && applyUnit(body.unit);
+      const reasons = unitRows.leftOutCounts(body.leftOut).map(({ code, count }) => ({
+        text: UNIT_LEFT_OUT_TEXT[code] || UI.unitReview.leftOutOther,
+        count,
+      }));
+      const approved = Array.isArray(body.approved) ? body.approved.length : 0;
+      saveRetry.showToast(
+        UI.unitReview.result(approved, reasons),
+        reasons.length > 0 ? 'info' : 'success'
+      );
+      if (!applied) await reloadIfOpen(unit, { force: true });
+    } catch (err) {
+      if (openUnit() === unit) alert(UI.common.errorPrefix + err.message);
+    } finally {
+      unitApprovalInFlight = false;
+      renderReviewBar();
+    }
+  }
+
+  /**
+   * Ctrl+Enter outside an edit box (spec §10): move the cursor to the next row, after it, whose displayed edit this
+   * reader may approve (unitRows.nextApprovableAfter), and scroll to it. Nothing is approved. A row the filters hide
+   * is passed over, as saveAndOpenNext passes one over: the cursor is also Ctrl+Shift+Enter's, and must not aim at a
+   * row the reader cannot see (jumpToSegment). Returns whether it moved.
+   * @returns {boolean}
+   */
+  function cursorToNextApprovable() {
+    if (!moduleData || !reviewerView()) return false;
+    const drawn = (id) => !!document.getElementById('row-' + cssId(id));
+    const tried = new Set();
+    let next = unitRows.nextApprovableAfter(moduleData, cursorSegmentId);
+    // `tried` ends the walk if a duplicated id ever led it back to a row it has passed.
+    while (next && !tried.has(next) && !drawn(next)) {
+      tried.add(next);
+      next = unitRows.nextApprovableAfter(moduleData, next);
+    }
+    if (!next || !drawn(next)) return false;
+    cursorSegmentId = next;
+    paintCursor();
+    return true;
+  }
+
+  /**
+   * Whether a key pressed with the focus here belongs to something other than the table: a text control (an edit box,
+   * a pane's note, the term lookup), anything inside an open pane, or an open dialog. A filter select is not one: the
+   * focus stays on it after a change, and the reviewer's Ctrl+Enter must still work there.
+   */
+  function focusOwnsKey(el) {
+    if (!el || el === document.body) return false;
+    if (['INPUT', 'TEXTAREA'].includes(el.tagName) || el.isContentEditable) return true;
+    return typeof el.closest === 'function' && !!el.closest('.edit-panel.active, dialog[open]');
+  }
+
   /**
    * The rows whose pane holds unsaved text that is not a refused save's kept text, by segment id. A re-render
    * never rebuilds them (interface audit 2026-11-13, ED-03): renderSegments used to ask closePanels, up to three
@@ -1888,6 +2037,7 @@
       }
     }
     pauseSuggestionButtons(); // every row may have moved, often with no click (an opening's term reload)
+    renderReviewBar(); // the rows shown, and so the review bar's count, change with every full render (s25)
     return true;
   }
 
@@ -2430,16 +2580,24 @@
               : ''
           }
           ${
-            // Head-editors/admins may review any pending edit, including their
-            // own (e.g. after "Breyta aftur") — self-approval is permitted for
-            // this tier; editors can't reach these actions at all.
+            // Head-editors/admins may reject or discuss any pending edit, their
+            // own included; editors can't reach these actions at all. The ✓ is
+            // drawn only when the server says this reader may approve this edit
+            // (`approvable`, G1.21 + s25 spec §6), never inferred from the role:
+            // in a book that refuses self-approval, a head editor's own edit
+            // shows a note instead (another head editor approves it).
             isHeadEditor && latestEdit.status === 'pending'
               ? `
             <div class="review-actions" style="margin-top: 0.25rem;">
-              <button class="btn btn-sm btn-approve" onclick="reviewEdit(${latestEdit.id}, 'approve')" title="Samþykkja">&#10003;</button>
+              ${
+                latestEdit.approvable === true
+                  ? `<button class="btn btn-sm btn-approve" onclick="reviewEdit(${latestEdit.id}, 'approve')" title="Samþykkja">&#10003;</button>`
+                  : ''
+              }
               <button class="btn btn-sm btn-reject" onclick="reviewEdit(${latestEdit.id}, 'reject')" title="Hafna">&#10007;</button>
               <button class="btn btn-sm btn-discuss" onclick="reviewEdit(${latestEdit.id}, 'discuss')" title="Ræða">&#128172;</button>
             </div>
+            ${latestEdit.approvable === true ? '' : `<div class="review-note">${escapeHtml(UI.unitReview.otherApproves)}</div>`}
           `
               : ''
           }
@@ -3382,6 +3540,9 @@
       const applied = openUnit() === unit && applyUnit(body && body.unit);
       if (!applied) await reloadIfOpen(unit);
     } catch (err) {
+      // s25 (spec §7): a refused approval (SELF_APPROVAL, REVIEW_TEXT_CHANGED, SUPERSEDED_BY_NEWER) answers with the
+      // row as it is now, so the reviewer sees the text that changed instead of pressing ✓ on the old one again.
+      if (err.data && err.data.unit && openUnit() === unit) applyUnit(err.data.unit);
       alert(UI.common.errorPrefix + err.message);
     }
   }
@@ -3629,6 +3790,7 @@
     rerenderRows(ids);
     renderStats();
     renderProgress();
+    renderReviewBar();
     schedulePanelRefresh();
     return true;
   }
@@ -3880,6 +4042,9 @@
   document.getElementById('filter-type').addEventListener('change', renderSegments);
   document.getElementById('filter-category').addEventListener('change', renderSegments);
   document.getElementById('filter-status').addEventListener('change', renderSegments);
+
+  // The unit review bar's "Samþykkja allar N" (G1.21 + s25, spec §10)
+  document.getElementById('review-bar-approve')?.addEventListener('click', approveShownEdits);
 
   // ================================================================
   // HELPERS
@@ -5119,7 +5284,8 @@
       return;
     }
 
-    // Ctrl+Enter in an edit box: save, then open the next unhandled row (G1.21, spec §10; saveAndOpenNext)
+    // Ctrl+Enter in an edit box: save, then open the next unhandled row (G1.21, spec §10; saveAndOpenNext).
+    // Outside one (s25): move the cursor to the next edit this reader may approve, approving nothing.
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.shiftKey) {
       const focused = document.activeElement;
       if (focused && focused.tagName === 'TEXTAREA' && focused.id.startsWith('textarea-')) {
@@ -5131,6 +5297,9 @@
           const segId = (row && row.getAttribute('data-segment-id')) || focused._segmentId;
           if (saveBtn && !saveBtn.disabled && segId) saveAndOpenNext(segId);
         }
+      } else if (!focusOwnsKey(focused) && cursorToNextApprovable()) {
+        // Only when it moved: otherwise the key does what it did before (on a focused button, for one).
+        e.preventDefault();
       }
     }
 

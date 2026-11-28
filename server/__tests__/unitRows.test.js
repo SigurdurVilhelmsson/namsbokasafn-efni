@@ -229,6 +229,95 @@ describe('reviewBarItems', () => {
   });
 });
 
+describe('unitApprovalBody (ruling P14: exactly { items }, the hash key always present)', () => {
+  const items = [
+    { editId: 11, segmentId: 's1' },
+    { editId: 12, segmentId: 's2' },
+    { editId: 13, segmentId: 's3' },
+  ];
+
+  it('carries only `items` at the top level', () => {
+    expect(Object.keys(U.unitApprovalBody(items, () => H))).toEqual(['items']);
+  });
+
+  it('sends each edit with the hash its row draws', () => {
+    const drawn = { 11: H, 12: 'b'.repeat(64) };
+    expect(U.unitApprovalBody(items.slice(0, 2), (id) => drawn[id]).items).toEqual([
+      { editId: 11, reviewedEditSha256: H },
+      { editId: 12, reviewedEditSha256: 'b'.repeat(64) },
+    ]);
+  });
+
+  it('sends null, never a missing key, when no row draws the edit', () => {
+    const body = U.unitApprovalBody(items, (id) => (id === 11 ? H : id === 12 ? null : undefined));
+    const sent = JSON.parse(JSON.stringify(body)).items;
+    expect(sent.map((i) => Object.keys(i))).toEqual([
+      ['editId', 'reviewedEditSha256'],
+      ['editId', 'reviewedEditSha256'],
+      ['editId', 'reviewedEditSha256'],
+    ]);
+    expect(sent.map((i) => i.reviewedEditSha256)).toEqual([H, null, null]);
+  });
+});
+
+describe('unitApprovalNeedsReload (ruling P13)', () => {
+  const items = [
+    { editId: 11, segmentId: 's1' },
+    { editId: 12, segmentId: 's2' },
+  ];
+  const unit = (segmentIds) => ({ book: 'efnafraedi', chapter: 1, moduleId: 'm1', segmentIds });
+
+  it('applies in place when every answered edit is on a covered segment', () => {
+    const answer = {
+      approved: [11],
+      leftOut: [{ editId: 12, code: 'REVIEW_TEXT_CHANGED' }],
+      unit: unit(['s1', 's2']),
+    };
+    expect(U.unitApprovalNeedsReload(items, answer)).toBe(false);
+  });
+
+  it('reloads when a left-out edit is on a segment the unit does not cover (a withdrawn edit)', () => {
+    const answer = {
+      approved: [11],
+      leftOut: [{ editId: 12, code: 'NOT_PENDING' }],
+      unit: unit(['s1']),
+    };
+    expect(U.unitApprovalNeedsReload(items, answer)).toBe(true);
+  });
+
+  it('reloads when an approved edit is on an uncovered segment, or an answered id was not sent', () => {
+    expect(U.unitApprovalNeedsReload(items, { approved: [11, 12], unit: unit(['s2']) })).toBe(true);
+    expect(U.unitApprovalNeedsReload(items, { approved: [99], unit: unit(['s1', 's2']) })).toBe(
+      true
+    );
+  });
+
+  it('reloads when the answer carries no unit', () => {
+    expect(U.unitApprovalNeedsReload(items, { approved: [11], leftOut: [] })).toBe(true);
+    expect(U.unitApprovalNeedsReload(items, null)).toBe(true);
+  });
+});
+
+describe('leftOutCounts (the toast names each reason once)', () => {
+  it('counts by code, in the order each code first appears', () => {
+    expect(
+      U.leftOutCounts([
+        { editId: 1, code: 'REVIEW_TEXT_CHANGED' },
+        { editId: 2, code: 'NOT_PENDING' },
+        { editId: 3, code: 'REVIEW_TEXT_CHANGED' },
+      ])
+    ).toEqual([
+      { code: 'REVIEW_TEXT_CHANGED', count: 2 },
+      { code: 'NOT_PENDING', count: 1 },
+    ]);
+  });
+
+  it('reads a missing list as none', () => {
+    expect(U.leftOutCounts(undefined)).toEqual([]);
+    expect(U.leftOutCounts([])).toEqual([]);
+  });
+});
+
 describe('changedIds (a background refresh redraws only the rows it changed)', () => {
   const before = { s1: { matches: [1] }, s2: { matches: [2] }, s3: { matches: [3] } };
 
