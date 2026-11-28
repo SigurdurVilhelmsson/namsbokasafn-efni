@@ -1615,6 +1615,7 @@ router.get('/review-list', requireAuth, requireRole(ROLES.EDITOR), (req, res) =>
   try {
     const modules = dashboardReadModel.getModulesWithPendingEdits({
       books: readableLogBooks(req.user),
+      excludeOwnFor: { userId: req.user.id },
     });
     const byBook = new Map();
     for (const m of modules) {

@@ -21,6 +21,7 @@ const fs = require('fs');
 const resolveDbPath = require('../lib/dbPath');
 const { faithfulWriteHold } = require('../lib/applyHold');
 const { byName } = require('../lib/personOrder');
+const { refusesSelfApproval, isSameAuthor } = require('../lib/reviewPolicy');
 
 const DB_PATH = resolveDbPath();
 
@@ -249,24 +250,61 @@ function getReadyToApply() {
  * list is of pending edits, not of modules sent for review). A discussed or rejected edit waits on its editor,
  * not on a decision, and is not counted.
  *
- * @param {{books?: (string[]|null)}} [opts] `books`: only these books; null = every book; [] = none.
+ * @param {{books?: (string[]|null), excludeOwnFor?: ({userId: (string|number)}|null)}} [opts] `books`: only these
+ * books; null = every book; [] = none. `excludeOwnFor`: leave out this user's own edits in books that refuse
+ * self-approval (they cannot act on them); null = count everything.
  * @returns {Array<{book: string, chapter: number, moduleId: string, pendingCount: number, oldestAt: string}>}
  */
-function getModulesWithPendingEdits({ books = null } = {}) {
+function getModulesWithPendingEdits({ books = null, excludeOwnFor = null } = {}) {
   const conn = getDb();
   if (!tableExists(conn, 'segment_edits')) return [];
   if (Array.isArray(books) && books.length === 0) return [];
   const bookList = books === null ? null : JSON.stringify(books);
-  return conn
-    .prepare(
-      `SELECT book, chapter, module_id AS moduleId, COUNT(*) AS pendingCount, MIN(created_at) AS oldestAt
+  const select = `SELECT book, chapter, module_id AS moduleId, COUNT(*) AS pendingCount, MIN(created_at) AS oldestAt
        FROM segment_edits
        WHERE status = 'pending'
          AND (? IS NULL OR book IN (SELECT value FROM json_each(?)))
        GROUP BY book, chapter, module_id
-       ORDER BY oldestAt ASC, book, chapter, moduleId`
+       ORDER BY oldestAt ASC, book, chapter, moduleId`;
+  if (!excludeOwnFor) return conn.prepare(select).all(bookList, bookList);
+
+  // Where self-approval is refused, the reader's own edits are not theirs to decide: leave them out.
+  // The author comparison is isSameAuthor's (numeric-aware: TEXT "99999.0" is user 99999), so it runs
+  // in JS rather than SQL.
+  const rows = conn
+    .prepare(
+      `SELECT book, chapter, module_id AS moduleId, editor_id AS editorId, created_at AS createdAt
+       FROM segment_edits
+       WHERE status = 'pending'
+         AND (? IS NULL OR book IN (SELECT value FROM json_each(?)))`
     )
     .all(bookList, bookList);
+  const units = new Map();
+  for (const r of rows) {
+    if (refusesSelfApproval(r.book) && isSameAuthor(r.editorId, excludeOwnFor.userId)) continue;
+    const key = JSON.stringify([r.book, r.chapter, r.moduleId]);
+    const u = units.get(key);
+    if (!u) {
+      units.set(key, {
+        book: r.book,
+        chapter: r.chapter,
+        moduleId: r.moduleId,
+        pendingCount: 1,
+        oldestAt: r.createdAt,
+      });
+    } else {
+      u.pendingCount += 1;
+      if (r.createdAt < u.oldestAt) u.oldestAt = r.createdAt;
+    }
+  }
+  const cmp = (x, y) => (x < y ? -1 : x > y ? 1 : 0);
+  return [...units.values()].sort(
+    (x, y) =>
+      cmp(x.oldestAt, y.oldestAt) ||
+      cmp(x.book, y.book) ||
+      cmp(x.chapter, y.chapter) ||
+      cmp(x.moduleId, y.moduleId)
+  );
 }
 
 // =====================================================================
