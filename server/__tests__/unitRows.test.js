@@ -174,6 +174,35 @@ describe('nextApprovableAfter', () => {
   });
 });
 
+describe('navigators with a duplicated segment id', () => {
+  function dup() {
+    const md = moduleData();
+    md.segments = [{ segmentId: 's1' }, { segmentId: 's2' }, { segmentId: 's1' }];
+    md.edits = { s2: [edit(2, 'pending', { approvable: false })] };
+    md.acceptances = {};
+    return md;
+  }
+
+  it('nextUnhandledAfter never returns the starting id again', () => {
+    const md = dup();
+    expect(U.nextUnhandledAfter(md, 's1')).toBeNull();
+  });
+
+  it('nextApprovableAfter never returns the starting id again', () => {
+    const md = dup();
+    md.edits.s1 = [edit(1)];
+    expect(U.nextApprovableAfter(md, 's1')).toBeNull();
+  });
+
+  it('control: still finds the next different row', () => {
+    const md = dup();
+    md.edits.s2 = [edit(2)];
+    expect(U.nextApprovableAfter(md, 's1')).toBe('s2');
+    md.edits.s2 = undefined;
+    expect(U.nextUnhandledAfter(md, 's1')).toBe('s2');
+  });
+});
+
 describe('reviewBarItems', () => {
   it('takes only the displayed edit, skips own (approvable false), dirty and hidden rows', () => {
     const md = moduleData();

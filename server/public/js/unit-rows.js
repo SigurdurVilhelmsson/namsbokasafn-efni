@@ -92,6 +92,8 @@
   function nextMatching(moduleData, segmentId, test) {
     const segments = Array.isArray(moduleData.segments) ? moduleData.segments : [];
     for (let i = indexAfter(segments, segmentId); i < segments.length; i++) {
+      // A duplicated id (G1.12) must not be returned as its own successor.
+      if (segments[i].segmentId === segmentId) continue;
       if (test(segments[i].segmentId)) return segments[i].segmentId;
     }
     return null;
