@@ -347,18 +347,30 @@ describe('the codes are checked in order: NOT_PENDING, SELF_APPROVAL, REVIEW_TEX
     expect([r.status, r.body.code]).toEqual([403, 'SELF_APPROVAL']);
   });
 
-  it("a superseded edit: 409 with today's message and unit, and nothing new recorded", async () => {
+  it("a superseded edit: 409 with today's message and unit, and one write-refused (controller ruling P9)", async () => {
     const editId = plant({ x: 'h', text: 'Eldri h', editor: EDITOR_A });
     plant({ x: 'h', text: 'Nýrri h', editor: 'p-c', status: 'approved', reviewer: OTHER_HE.id });
+    const hash = sha256Text('Eldri h');
     const mark = eventMark();
-    const r = await review('approve', OTHER_HE, editId, {
-      reviewedEditSha256: sha256Text('Eldri h'),
-    });
+    const r = await review('approve', OTHER_HE, editId, { reviewedEditSha256: hash });
     expect(r.status).toBe(409);
+    expect(Object.keys(r.body).sort()).toEqual(['error', 'unit']); // today's body, plus unit
     expect(r.body.error).toBe(MSG.superseded);
     expect(rowOf(editId).status).toBe('pending');
-    expect(eventsSince(mark)).toEqual([]);
+    expect(eventsSince(mark).map(pick)).toEqual([
+      approvalRefusalEvent('SUPERSEDED_BY_NEWER', hash, hash, sid(M, 'h')),
+    ]);
     await expectUnitIsGetSlice(r.body, OTHER_HE, sid(M, 'h'));
+
+    // Control: a NOT_PENDING approval (someone decided it already) is not a refusal and writes none.
+    const decided = plant({ x: 'q', text: 'Texti q', editor: EDITOR_A, status: 'rejected' });
+    const mark2 = eventMark();
+    const np = await review('approve', OTHER_HE, decided, {
+      reviewedEditSha256: sha256Text('Texti q'),
+    });
+    expect(np.status).toBe(400);
+    expect(np.body).toEqual({ error: MSG.notPending });
+    expect(eventsSince(mark2)).toEqual([]);
   });
 });
 

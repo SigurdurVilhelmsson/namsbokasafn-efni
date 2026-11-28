@@ -128,10 +128,15 @@ function unitForEdit(req, edit) {
   }
 }
 
-// G1.21 + s25 (spec §6, §7): the checked approval's refusals that answer with a status of their own
-// and are recorded as `write-refused`. NOT_PENDING keeps the route's 400 and is not a refusal (someone
-// decided the edit already); SUPERSEDED_BY_NEWER keeps its 409 and records nothing, as before.
-const APPROVAL_REFUSAL_STATUS = Object.freeze({ SELF_APPROVAL: 403, REVIEW_TEXT_CHANGED: 409 });
+// G1.21 + s25 (spec §6, §7, §8): the checked approval's refusals, each recorded as one
+// `write-refused` (decision 49), with the status each answers. NOT_PENDING is not among them: it keeps
+// the route's 400 and is not a refusal (someone decided the edit already). SUPERSEDED_BY_NEWER is
+// recorded like the others, as the unit approval records it (controller ruling P9).
+const APPROVAL_REFUSAL_STATUS = Object.freeze({
+  SELF_APPROVAL: 403,
+  REVIEW_TEXT_CHANGED: 409,
+  SUPERSEDED_BY_NEWER: 409,
+});
 
 // ─── Book data lookup (slug → chapter/module metadata) ───────────────
 const { enrichChapters, enrichModules } = require('../services/bookDataLoader');
@@ -1713,36 +1718,34 @@ router.post(
 
 /**
  * The approve route's answer to a thrown approveEditChecked (G1.21 + s25; spec §6, §7). A
- * SELF_APPROVAL or REVIEW_TEXT_CHANGED refusal is recorded as one `write-refused` at the edit row's
- * place (after the transaction ended, before the response) and answers `{ error, code, message,
- * unit }`, so the reviewer sees the row as it is now. SUPERSEDED_BY_NEWER answers its 409 as before,
- * with `unit`. Anything else (NOT_PENDING included) answers 400 with its message, as before.
+ * SELF_APPROVAL, REVIEW_TEXT_CHANGED or SUPERSEDED_BY_NEWER refusal is recorded as one
+ * `write-refused` at the edit row's place (after the transaction ended, before the response) and
+ * answers with `unit`, so the reviewer sees the row as it is now. SELF_APPROVAL and
+ * REVIEW_TEXT_CHANGED answer `{ error, code, message, unit }`; SUPERSEDED_BY_NEWER keeps the 409
+ * body it had, `{ error, unit }`. Anything else (NOT_PENDING included) answers 400 with its
+ * message, as before, and records nothing.
  */
 function sendApprovalRefusal(req, res, err, reviewedEditSha256) {
   const status = APPROVAL_REFUSAL_STATUS[err.code];
-  if (status && err.edit) {
-    const e = err.edit;
-    researchEmission.emitRefused(req, {
-      action: 'approve',
-      segmentId: e.segment_id,
-      refusal: {
-        code: err.code,
-        echoedSha256: reviewedEditSha256,
-        currentSha256: err.currentSha256,
-      },
-      place: { book: e.book, chapter: e.chapter, moduleId: e.module_id },
-    });
-    return res.status(status).json({
-      error: err.message,
+  if (!status || !err.edit) return res.status(400).json({ error: err.message });
+  const e = err.edit;
+  researchEmission.emitRefused(req, {
+    action: 'approve',
+    segmentId: e.segment_id,
+    refusal: {
       code: err.code,
-      message: err.message,
-      unit: unitForEdit(req, e),
-    });
-  }
+      echoedSha256: reviewedEditSha256,
+      currentSha256: err.currentSha256,
+    },
+    place: { book: e.book, chapter: e.chapter, moduleId: e.module_id },
+  });
+  const unit = unitForEdit(req, e);
   if (err.code === 'SUPERSEDED_BY_NEWER') {
-    return res.status(409).json({ error: err.message, unit: unitForEdit(req, err.edit) });
+    return res.status(status).json({ error: err.message, unit });
   }
-  return res.status(400).json({ error: err.message });
+  return res
+    .status(status)
+    .json({ error: err.message, code: err.code, message: err.message, unit });
 }
 
 /**
