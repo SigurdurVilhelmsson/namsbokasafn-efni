@@ -141,9 +141,16 @@ segments it touched.
   pins it: the unit GET response on a fixture, before and after the refactor, equal apart from `approvable`.
 - **No serve steps in the builder:** no `recordServe`, no `openOnServe`, no `module-opened`, no Fable flags. Fable
   flags are fixed at the opening and are not changed by an edit, so a row update leaves them as the client holds them.
-- **Suggestions need each segment's `occurrence`.** Today the GET adds it through `recordServe`. If it cannot be read
-  without minting, factor the occurrence computation out so that both paths use it. The builder may parse the module
-  read-only (`segmentParser.loadModuleForEditing`).
+- **Suggestions need each segment's `occurrence` and `baseSha256`** (`staticGroupsFor` compares the base with the
+  suggestion log). Get both from `servedVersions.annotateServed` on a read-only parse
+  (`segmentParser.loadModuleForEditing`). It is pure: it returns the rows `recordServe` would mint, and the builder
+  discards them.
+- **What is recomputed.** `stats` and `otherPendingSegments` are recomputed for the whole unit on every action. Both
+  are SQL aggregates over the unit's edits, as in the GET today. Suggestions are computed only for the touched
+  segments.
+- **Measure it.** Time one save on the largest unit (`m68865`, 1,485 segments) and report it beside the time of
+  today's reload on that unit. *(Claude's call: no incremental form unless that measurement asks for one.)*
+- **`approvable` appears only in the unit GET and in `unit`.** No other endpoint carries it.
 - **Every action response that succeeds carries the builder's output** for the segments the action touched, under
   the key `unit`. A propagation touches its source plus every segment it created an edit in (`pr.created`).
 
@@ -183,9 +190,13 @@ self-approval. Its test covers the numeric-string forms and a non-numeric provid
 **Enforced on the server, drawn from the server.**
 - The approve route and the unit approval both refuse a self-authored edit in a listed book: `403`, code
   `SELF_APPROVAL`.
+- **One head-editor predicate.** Extract `isHeadEditorForBook(user, book)` from `requireHeadEditorFor`
+  (`server/middleware/requireRole.js`): true when the role is at least head editor and the user is an admin or the
+  book is in `user.books`. The middleware calls the predicate, so the route's refusal and the `approvable` flag cannot
+  disagree.
 - The builder sets `approvable: true` on an edit when every one of these holds:
   - it is `pending`;
-  - the viewer passes the same head-editor check `requireHeadEditorFor` makes for the book;
+  - `isHeadEditorForBook(viewer, book)` is true;
   - the book is open;
   - the self-approval rule allows it.
 - The client shows ✓ and counts an edit in the review bar **only** when `approvable` is true. It never infers this
@@ -197,8 +208,11 @@ the act that makes text count as reviewed; reject and discuss of one's own edit 
 ## 7. An approval is of the text the reviewer saw
 
 **The rule ([USER] 2026-11-28, as SD4's decision that the 2026-11-03 spec deferred to).**
-- **The check.** An approval carries the `reviewedEditSha256` of the row on screen. The server compares it with the
-  sha256 of the edit's current `edited_content`, inside the write transaction.
+- **The check.** An approval carries a `reviewedEditSha256` for the specific edit being approved. The server compares
+  it with the sha256 of that edit's current `edited_content`, inside the write transaction.
+- **Where the hash comes from.** It is read from the row's rendered attributes, and only when that row displays that
+  edit, as `reviewedEditSha256For` does today. It is never read from `moduleData`. If the row displays a different
+  edit, the hash is null and the approval is refused, so "the text the reviewer saw" is the row as drawn.
 - **On a mismatch or missing hash,** the edit is not approved:
   - a single approval answers `409`, code `REVIEW_TEXT_CHANGED`, with `unit` carrying the edit's current row, so the
     reviewer now sees the new text;
@@ -226,8 +240,16 @@ and `validateModule`.
 - its hash matches;
 - no newer approved edit outranks it (today's `SUPERSEDED_BY_NEWER` guard).
 
-Otherwise it is left out with a code: `NOT_PENDING`, `SELF_APPROVAL`, `REVIEW_TEXT_CHANGED` or `SUPERSEDED_BY_NEWER`.
+Otherwise it is left out with the first code that applies, checked in this order: `NOT_PENDING`, `SELF_APPROVAL`,
+`REVIEW_TEXT_CHANGED`, `SUPERSEDED_BY_NEWER`. The single approve route checks in the same order. *(Claude's call)*
 The approved rows are written exactly as `approveEdit` writes one row. Factor that write out rather than copying it.
+
+**The transaction holds only the status writes.** Every after-commit step below runs outside it, so other editors'
+saves are blocked only for those writes. Measure a 1,485-item request and report its time. *(Claude's call: one
+transaction and no batching unless that measurement asks for it.)*
+
+**No opening gate.** The unit approval has none, exactly like the single approve route today. This design does not
+change when a study unit counts as opened.
 
 **After the commit, for each approved edit,** everything a single approval does today, each step never-throw:
 - `closeLeftOpen`;
@@ -274,8 +296,11 @@ the capture path, run `verify-research-withdrawal`.
   EN …      | served → edited (word diff)                   |  ✓  ✗  💬
 ```
 
-- **Rows it counts.** Only rows that are currently shown and hold an `approvable` edit. Rows the filter hides are not
-  approved and are counted separately in the bar's text.
+- **Rows it counts.** Only rows that are currently shown, hold an `approvable` edit and have no dirty pane. Rows the
+  filter hides are not approved, and are counted separately in the bar's text. A row with a dirty pane is not counted
+  or sent either: the reviewer is typing there, so the pending edit is not what is on screen. *(Claude's call)*
+- **A row with a dirty pane** still has its data updated when `unit` arrives, but it is not re-rendered (ED-03). Its
+  rendered hash therefore stays as drawn, and §7's check catches any difference.
 - **Pressing the button** asks one confirmation. It then sends every counted edit with its row's `reviewedEditSha256`,
   applies `unit`, and shows a toast: how many were approved, and why any were left out (the text changed; already
   decided).
@@ -302,6 +327,9 @@ where the book is listed. A unit whose waiting edits are all the reader's own dr
   runs `npm run format:check`.
 - **Existing E2E specs that approve their own edit in `efnafraedi-2e`** (for example `review-cycle.spec.js`,
   `review-list.spec.js`) need a second head-editor fixture. Changing what they test is not the fix.
+  - First check whether the E2E seed already has a second book-scoped head editor.
+  - A head editor's book access is not a chapter assignment, so the assign gate (G1.13) is not involved. If the
+    seeding has to touch assignments, run `verify-assign-gate`.
 - **Do not reuse `POST /reviews/:reviewId/complete`.** It auto-applies, and applies are held.
 - **Server-side save and accept logic is unchanged.** Only their responses gain `unit`. If the build touches
   `tools/lib/mt-lock.cjs` or the first-save lock hook, run `verify-mt-lock`.
@@ -374,3 +402,17 @@ Each pairs a null with a control, per CLAUDE.md.
 - one activity row per approved edit (§8);
 - one notification per author per unit approval (§8);
 - `detail.via` on `edit-approve` (§9).
+
+**Added after the builder check (2026-11-28), also Claude's calls**
+- `stats` and `otherPendingSegments` recomputed unit-wide on each action, timed on `m68865` (§5);
+- the order in which left-out codes are checked (§8);
+- one transaction for the unit approval, timed at 1,485 items (§8);
+- rows with a dirty pane excluded from the review bar (§10).
+
+**The builder check's other questions, answered from the code**
+- `occurrence` comes from the pure `annotateServed` (§5);
+- one shared `isHeadEditorForBook` predicate (§6);
+- the hash is of the specific edit, read from the row as drawn (§7);
+- no opening gate, matching the single approve (§8);
+- `approvable` appears only in the unit payloads (§5);
+- E2E fixtures (§11).
