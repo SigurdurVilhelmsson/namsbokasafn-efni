@@ -249,6 +249,7 @@ describe('the unit GET, pinned (spec §5: equal before and after, apart from app
 const STUDY = 'efnafraedi-2e';
 const S1 = 'm97811'; // opened, edited, with a suggestion log
 const S2 = 'm97812'; // never served, for the mint and opening probe
+const S3 = 'm97813'; // never served, for the failed-read probe of the GET
 const sid = (m, x) => `${m}:para:${x}`;
 const SWITCH_AT = 1_700_000_001_000;
 const AFTER_SWITCH = SWITCH_AT + 500;
@@ -569,6 +570,37 @@ describe('buildUnitView (spec §5)', () => {
       Object.hasOwn(unit.edits, sid(S1, 'e')),
       Object.hasOwn(unit.edits, sid(S1, 'a')),
     ]).toEqual([false, true]);
+  });
+
+  it("the GET's row reads run before the opening: a failed one leaves no opening and no event", async () => {
+    // Between openOnServe's commit and the response only never-throw steps may run, so a serve
+    // that answers 500 never leaves an opening, its snapshot or a module-opened event behind.
+    plantStudyModule(S3);
+    const openings = () =>
+      db
+        .prepare('SELECT COUNT(*) AS n FROM module_openings WHERE book = ? AND module_id = ?')
+        .get(STUDY, S3).n;
+    const emitted = vi.spyOn(researchEmission, 'emitModuleOpened');
+    moduleOpenings._setTestClock(() => AFTER_SWITCH);
+    const fault = vi.spyOn(segmentEditor, 'getModuleStats').mockImplementation(() => {
+      throw new Error('stats read failed');
+    });
+    const faulted = await serveWire(STUDY, S3, ASSIGNED);
+    const afterFault = {
+      status: faulted.status,
+      openings: openings(),
+      emitted: emitted.mock.calls.length,
+    };
+    // Control: the same first serve without the fault records the opening and the event.
+    fault.mockRestore();
+    const served = await serveWire(STUDY, S3, ASSIGNED);
+    expect({
+      afterFault,
+      control: { status: served.status, openings: openings(), emitted: emitted.mock.calls.length },
+    }).toEqual({
+      afterFault: { status: 500, openings: 0, emitted: 0 },
+      control: { status: 200, openings: 1, emitted: 1 },
+    });
   });
 });
 

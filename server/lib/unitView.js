@@ -1,9 +1,16 @@
 /**
  * unitView — the row data of one unit, from one place (G1.21; spec §5, §6).
  *
- * The unit GET (`GET /:book/:chapter/:moduleId`) builds its rows here, for the whole unit, after
- * its serve steps. A write action builds the rows it touched here, so its response can update
- * those rows in place instead of the client reloading the unit.
+ * The unit GET (`GET /:book/:chapter/:moduleId`) builds its rows here, for the whole unit. A write
+ * action builds the rows it touched here (`buildUnitView`), so its response can update those rows
+ * in place instead of the client reloading the unit.
+ *
+ * TWO PARTS, BECAUSE OF THE OPENING. The GET records a study unit's opening (`openOnServe`) and
+ * then emits `module-opened`; between that commit and the response only steps that cannot throw
+ * may run, so a serve that answers 500 never leaves an opening behind. So the GET calls
+ * `buildUnitRows` (database reads, which can throw) BEFORE the opening, and
+ * `buildUnitSuggestions` (which never throws, and needs the opening) after it. `buildUnitView`
+ * is the two in a row, for callers that record no opening.
  *
  * NO SERVE STEP RUNS HERE: no `recordServe` (no served version is minted), no `openOnServe` (no
  * opening is recorded), no `module-opened` event, no Fable flags. Those belong to a serve, and an
@@ -24,6 +31,7 @@ const { isEditorWritableBook } = require('./editorScope');
 const { refusesSelfApproval, isSameAuthor } = require('./reviewPolicy');
 const { sha256Text } = require('./servedText');
 const { isNewer } = require('./editRecency');
+const log = require('./logger');
 
 /**
  * Whether `viewer` may approve `edit` (spec §6): it is pending, the viewer is a head editor of the
@@ -45,42 +53,37 @@ function isApprovable(edit, viewer, book) {
   );
 }
 
+/** The covered ids as a Set, or null for the whole unit; throws on anything else. */
+function coveredIds(segmentIds) {
+  if (segmentIds !== null && !Array.isArray(segmentIds)) {
+    throw new TypeError('unitView: segmentIds must be an array of ids, or null for the unit');
+  }
+  return segmentIds === null ? null : new Set(segmentIds);
+}
+
 /**
- * The rows of one unit, or of the segments an action touched.
+ * The row data that comes from the database: edits, acceptances, stats and other editors' pending
+ * segments. The unit GET calls it before the opening's commit (see the header).
  *
  * `segmentIds: null` is the whole unit: `edits` then holds every segment id the module's edit rows
  * carry, a segment the module no longer serves included, as the GET has always sent them. An array
- * covers those ids only, and a covered id absent from `edits`, `acceptances` or `suggestions` has
- * none. `stats` and `otherPendingSegments` are always the whole unit's.
+ * covers those ids only, and a covered id absent from `edits` or `acceptances` has none. `stats`
+ * and `otherPendingSegments` are always the whole unit's.
  *
- * `segments` is the GET's served segments (already carrying `occurrence` and `baseSha256`); omitted,
- * the unit is parsed read-only and annotated here. Occurrences are counted over the whole unit,
- * then the covered ids are kept.
+ * `editRows` is the module's edit rows as the caller already read them
+ * (`segmentEditor.getModuleEdits(book, moduleId)`, unfiltered); omitted, they are read here.
  *
- * Throws what the loader throws (an unknown module, FABLE_LAYER_MISSING) and on a damaged database.
+ * Throws on a damaged database.
  *
- * @param {import('better-sqlite3').Database} conn sessions.db (the suggestion view reads on it)
  * @param {{ book: string, chapter: number|string, moduleId: string, segmentIds: string[]|null,
- *   viewer: object, segments?: object[] }} input
- * @returns {{ book: string, chapter: number, moduleId: string, segmentIds: string[]|null,
- *   edits: Object<string, object[]>, acceptances: Object<string, object>,
- *   suggestions: Object<string, { groups: object[], tagged: object[] }>, stats: object,
+ *   viewer: object, editRows?: object[] }} input
+ * @returns {{ edits: Object<string, object[]>, acceptances: Object<string, object>, stats: object,
  *   otherPendingSegments: string[] }}
  */
-function buildUnitView(conn, { book, chapter, moduleId, segmentIds, viewer, segments }) {
-  if (segmentIds !== null && !Array.isArray(segmentIds)) {
-    throw new TypeError('buildUnitView: segmentIds must be an array of ids, or null for the unit');
-  }
+function buildUnitRows({ book, chapter, moduleId, segmentIds, viewer, editRows }) {
   const chapterNum = Number(chapter);
-  const covered = segmentIds === null ? null : new Set(segmentIds);
+  const covered = coveredIds(segmentIds);
   const inScope = (id) => covered === null || covered.has(id);
-
-  let served = segments;
-  if (!served) {
-    const data = segmentParser.loadModuleForEditing(book, chapterNum, moduleId);
-    servedVersions.annotateServed(data, { book, chapter: chapterNum, moduleId });
-    served = data.segments;
-  }
 
   // Build edit lookup by segmentId for quick access. The pane pre-fills
   // from edits[0] ("latestEdit"), so each segment's array is ordered by the
@@ -92,7 +95,7 @@ function buildUnitView(conn, { book, chapter, moduleId, segmentIds, viewer, segm
   // frontend branches on rejected/discuss/superseded to show reopen/re-edit
   // affordances).
   const editsBySegment = {};
-  for (const edit of segmentEditor.getModuleEdits(book, moduleId)) {
+  for (const edit of editRows || segmentEditor.getModuleEdits(book, moduleId)) {
     if (!inScope(edit.segment_id)) continue;
     if (!editsBySegment[edit.segment_id]) {
       editsBySegment[edit.segment_id] = [];
@@ -126,30 +129,99 @@ function buildUnitView(conn, { book, chapter, moduleId, segmentIds, viewer, segm
     .filter((e) => String(e.editor_id) !== String(currentUserId));
   const otherPendingSegments = [...new Set(otherEdits.map((e) => e.segment_id))];
 
-  // G1.23 (spec §5.4 step 5, index decision 7): the offered term-suggestion groups per segment,
-  // from the served segments and the edit rows above. Only a segment with a group or a tag gets an
-  // entry. offeredForModule never throws and returns no time.
-  const offered = suggestionView.offeredForModule(conn, {
+  return { edits: editsBySegment, acceptances, stats, otherPendingSegments };
+}
+
+/**
+ * G1.23 (spec §5.4 step 5, index decision 7): the offered term-suggestion groups per covered
+ * segment, from the served segments (carrying `occurrence` and `baseSha256`) and `editsBySegment`
+ * as `buildUnitRows` built it. Only a segment with a group or a tag gets an entry.
+ *
+ * NEVER THROWS: the unit GET runs it after the opening's commit. offeredForModule already catches
+ * everything; anything else that fails here also gives no suggestions, as offeredForModule does.
+ * Returns no time.
+ *
+ * @param {import('better-sqlite3').Database} conn sessions.db
+ * @param {{ book: string, chapter: number|string, moduleId: string, segmentIds: string[]|null,
+ *   segments: object[], editsBySegment: Object<string, object[]> }} input
+ * @returns {Object<string, { groups: object[], tagged: object[] }>}
+ */
+function buildUnitSuggestions(
+  conn,
+  { book, chapter, moduleId, segmentIds, segments, editsBySegment }
+) {
+  try {
+    const covered = coveredIds(segmentIds);
+    const offered = suggestionView.offeredForModule(conn, {
+      book,
+      chapter: Number(chapter),
+      moduleId,
+      segments: covered === null ? segments : segments.filter((s) => covered.has(s.segmentId)),
+      editsBySegment,
+    });
+    const suggestions = {};
+    for (const [segId, o] of offered) suggestions[segId] = o;
+    return suggestions;
+  } catch (err) {
+    log.warn(
+      { book, chapter, moduleId, reason: (err && (err.code || err.name)) || 'error' },
+      'unit suggestions failed; no suggestions for these segments'
+    );
+    return {};
+  }
+}
+
+/**
+ * The rows of one unit, or of the segments an action touched: `buildUnitRows` then
+ * `buildUnitSuggestions`, for a caller that records no opening (an action's response). A covered
+ * id absent from `edits`, `acceptances` or `suggestions` has none.
+ *
+ * `segments` is served segments already carrying `occurrence` and `baseSha256`; omitted, the unit
+ * is parsed read-only and annotated here. Occurrences are counted over the whole unit, then the
+ * covered ids are kept.
+ *
+ * Throws what the loader throws (an unknown module, FABLE_LAYER_MISSING) and on a damaged database.
+ *
+ * @param {import('better-sqlite3').Database} conn sessions.db (the suggestion view reads on it)
+ * @param {{ book: string, chapter: number|string, moduleId: string, segmentIds: string[]|null,
+ *   viewer: object, segments?: object[] }} input
+ * @returns {{ book: string, chapter: number, moduleId: string, segmentIds: string[]|null,
+ *   edits: Object<string, object[]>, acceptances: Object<string, object>,
+ *   suggestions: Object<string, { groups: object[], tagged: object[] }>, stats: object,
+ *   otherPendingSegments: string[] }}
+ */
+function buildUnitView(conn, { book, chapter, moduleId, segmentIds, viewer, segments }) {
+  const covered = coveredIds(segmentIds);
+  const chapterNum = Number(chapter);
+
+  let served = segments;
+  if (!served) {
+    const data = segmentParser.loadModuleForEditing(book, chapterNum, moduleId);
+    servedVersions.annotateServed(data, { book, chapter: chapterNum, moduleId });
+    served = data.segments;
+  }
+
+  const rows = buildUnitRows({ book, chapter: chapterNum, moduleId, segmentIds, viewer });
+  const suggestions = buildUnitSuggestions(conn, {
     book,
     chapter: chapterNum,
     moduleId,
-    segments: covered === null ? served : served.filter((s) => covered.has(s.segmentId)),
-    editsBySegment,
+    segmentIds,
+    segments: served,
+    editsBySegment: rows.edits,
   });
-  const suggestions = {};
-  for (const [segId, o] of offered) suggestions[segId] = o;
 
   return {
     book,
     chapter: chapterNum,
     moduleId,
     segmentIds: covered === null ? null : [...covered],
-    edits: editsBySegment,
-    acceptances,
+    edits: rows.edits,
+    acceptances: rows.acceptances,
     suggestions,
-    stats,
-    otherPendingSegments,
+    stats: rows.stats,
+    otherPendingSegments: rows.otherPendingSegments,
   };
 }
 
-module.exports = { buildUnitView, isApprovable };
+module.exports = { buildUnitView, buildUnitRows, buildUnitSuggestions, isApprovable };

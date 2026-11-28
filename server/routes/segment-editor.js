@@ -53,7 +53,7 @@ const suggestionView = require('../services/suggestionView');
 const suggestionLogs = require('../lib/suggestionLogs');
 const researchEmission = require('../services/researchEmission');
 const { isNotMintedBook } = require('../lib/servedText');
-const { buildUnitView } = require('../lib/unitView');
+const { buildUnitRows, buildUnitSuggestions } = require('../lib/unitView');
 
 // Notify an edit's author of a head-editor decision (fire-and-forget — a
 // notification failure must never fail the decision).
@@ -376,10 +376,23 @@ router.get(
         moduleId: req.params.moduleId,
       });
 
-      // The module's edit rows as this serve reads them: the opening's in-flight snapshot below is
-      // taken from these rows (spec §5.5). The rows the response sends are built after the serve
-      // steps, by the unit view builder.
+      // Get existing edits for this module: the opening's in-flight snapshot below is taken from
+      // these rows (spec §5.5), and so are the edit rows the response sends.
       const edits = segmentEditor.getModuleEdits(req.params.book, req.params.moduleId);
+
+      // G1.21 (spec §5): the row data — edits (each with contentSha256 and approvable), stats,
+      // acceptances, other editors' pending segments — from the builder action responses also use.
+      // These are database reads that can throw, so they run BEFORE the opening's commit: from
+      // that commit to the response only steps that never throw may run, so a serve that answers
+      // 500 never leaves an opening or a module-opened event behind.
+      const rows = buildUnitRows({
+        book: req.params.book,
+        chapter: req.chapterNum,
+        moduleId: req.params.moduleId,
+        segmentIds: null,
+        viewer: req.user,
+        editRows: edits,
+      });
 
       // ── spec §5.4 step 4 and §5.5: the opening record (PR2). A serve that meets the predicate
       //    (a study book, no opening yet, and a users row holding a user_chapter_assignments row
@@ -421,29 +434,26 @@ router.get(
         moduleId: req.params.moduleId,
         segments: data.segments,
       });
-      // G1.21 (spec §5): the rows — edits, stats, acceptances, other editors' pending segments and
-      // G1.23's suggestions (spec §5.4 step 5) — from the one builder action responses also use,
-      // for the whole unit and the segments as served above. Only a segment with a suggestion
-      // group or a tag carries the key.
-      const unit = buildUnitView(conn, {
+      // G1.23 (spec §5.4 step 5, index decision 7): the offered term-suggestion groups per segment,
+      // from the segments as served above and the edit rows as sent below. Only a segment with a
+      // group or a tag carries the key. buildUnitSuggestions never throws and returns no time.
+      const suggestions = buildUnitSuggestions(conn, {
         book: req.params.book,
         chapter: req.chapterNum,
         moduleId: req.params.moduleId,
         segmentIds: null,
-        viewer: req.user,
         segments: data.segments,
+        editsBySegment: rows.edits,
       });
       for (const s of data.segments) {
-        if (Object.hasOwn(unit.suggestions, s.segmentId)) {
-          s.suggestions = unit.suggestions[s.segmentId];
-        }
+        if (Object.hasOwn(suggestions, s.segmentId)) s.suggestions = suggestions[s.segmentId];
       }
       res.json({
         ...data,
-        edits: unit.edits,
-        stats: unit.stats,
-        acceptances: unit.acceptances,
-        otherPendingSegments: unit.otherPendingSegments,
+        edits: rows.edits,
+        stats: rows.stats,
+        acceptances: rows.acceptances,
+        otherPendingSegments: rows.otherPendingSegments,
         // The reader's own latest "Merkja sem lokið" in this unit (register §C222); never anyone else's.
         myLastDoneAt: lastDoneAt(req.user, req.params.book, req.chapterNum, req.params.moduleId),
       });
