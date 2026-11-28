@@ -259,12 +259,17 @@ database must never cover research copies. Before any consent is collected, a re
 whole-disk backup or `tar` job also copies the file (design §9).*
 
 **Conditional on SD4 (b), before approvals begin:**
+✏️ *2026-11-28 ([record](../decisions/2026-11-28-one-sign-off-per-unit-head-editors-own-terms.md)): SD4 (b) adapted to **one sign-off per unit**. A head editor who is not the unit's
+owner approves its edited segments as one list, and head editors decide terminology alone through the book glossary.
+The self-approval refusal and the `/assignments` fix stand. "Approval rights without pipeline or publication rights"
+no longer serves a purpose, since only head editors approve.*
 - a per-book refusal of self-approval (head editors may approve their own edits today, `segmentEditorService.js:404`);
 - approval rights without pipeline or publication rights;
 - the fix for a book-scoped head editor's `/assignments` page, which returns 403 on first load (the frozen UX audit, PR #367, finding 4).
 
 **After the first unit, as pre-registered dated interventions that reach every editor at once:**
-- bulk approve per module from its diff list;
+- bulk approve per module from its diff list; ✏️ *2026-11-28: moved into the editing gate, part of the task from the
+  first unit ([record](../decisions/2026-11-28-one-sign-off-per-unit-head-editors-own-terms.md)).*
 - editor and reviewer notes shown in the row;
 - one module parse per save;
 - an editor's home page listing their units;
@@ -769,7 +774,7 @@ snapshot tool reaches production late, run it on that copy.*
 
 | # | Decision | Recommendation |
 |---|---|---|
-| SD4 | Who approves edits: (a) [USER] alone; (b) the three editors review each other's work, as chemistry head editors with self-approval refused, while [USER] spot-checks; (c) self-approval | **(b)**, with the three conditions in §3.1 built first. Under (a), [USER] is a click on every edited segment of 134 units. Review-mode time is reported separately (G1.3) |
+| SD4 | Who approves edits: (a) [USER] alone; (b) the three editors review each other's work, as chemistry head editors with self-approval refused, while [USER] spot-checks; (c) self-approval | **(b)**, with the three conditions in §3.1 built first. Under (a), [USER] is a click on every edited segment of 134 units. Review-mode time is reported separately (G1.3) ✏️ *2026-11-28: adapted to one sign-off per unit by a head editor who is not the owner; head editors decide terms alone, reversibly ([record](../decisions/2026-11-28-one-sign-off-per-unit-head-editors-own-terms.md)).* |
 | SD5 | The acceptance rule, and what 21,251 counts | **Keep per-segment acceptance:** the 2026-07-19 lead decision (`docs/superpowers/specs/2026-07-19-mt-acceptance-design.md`) refused accept-all, because an acceptance means "a human read this segment". G1.21 makes each acceptance cheap. **21,251 has two readings:** (i) the size of the released EN–IS parallel corpus (the metric was derived from the corpus export's rows), with the human-verified count reported beside it; (ii) 21,251 human-verified units, reachable only if every chapter is reviewed, ch01–ch02 included (D13). **Report both,** and treat (ii) as the target that a shortfall must explain |
 | SD6 | Protocol parameters (G1.5): the estimand; the idle threshold and range; the lookup limit; the cell rule; whether [USER] is a participant; the consent text and its review by the school's data protection officer; the deletion date | Reading time counts. Review-mode and lookup time are reported separately. ch01–ch02 form their own stratum. Assists are their own category. Cells span at least three editors and are never by chapter or period. The threshold is fixed before any data. Raw rows are deleted on a stated date after the last planned publication, and a de-identified derived dataset is kept ✏️ *2026-11-26: the cell floor was "at least two editors". [USER] ruled **three**, while checking the consent text against the data protection act (Act 90/2018, 8. gr. 1. mgr. 3. tölul., data minimisation): with about five editors, a cell of two lets each member work out the other's figures by subtraction. The consent text's aggregation promise now says three. The served-version spec (§6 list, item 7) and the 2026-10-28 AI-term-pass record still say two; both are frozen, and this row supersedes them on the floor.* |
 | SD7 | The per-editor tables, timelines and event lists | **Admin only, with no ranking by volume and never any time or distance.** Viewers see none. B1 data is never used to verify anyone's hours, pay or workload. ✏️ *2026-11-08: [USER] chose **admin plus each book's head editors, for that book's editors only**, under the same rules ([record](../decisions/2026-11-08-editing-gates-and-housekeeping-answers.md))* ✏️ *2026-11-21: SD7 governs per-person figures and research data; the activity log's rows follow the 14 Nov rule (the reader's books). Per-person counts are listed by name; "never any time" drops each person's "last active" and keeps the review queue's waiting time ([record](../decisions/2026-11-21-g115-editor-privacy-split-and-sd7-scope.md))* |

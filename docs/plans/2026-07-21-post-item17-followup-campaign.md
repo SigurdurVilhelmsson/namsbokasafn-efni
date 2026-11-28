@@ -4,6 +4,28 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-11-28 (the editing workflow decided: one sign-off per unit; head editors decide terminology alone) — ADDS TO THE EDITING GATE (SD4) AND G1.21; IT DOES NOT CHANGE THE OTHER ENTRIES OR THEIR NEXT
+- **[USER] decided on 2026-11-28,** from three laid-out options:
+  [`docs/decisions/2026-11-28-one-sign-off-per-unit-head-editors-own-terms.md`](../decisions/2026-11-28-one-sign-off-per-unit-head-editors-own-terms.md).
+  - Each chapter has one editor, its owner; head editors also own chapters.
+  - The owner edits or accepts every segment and marks the unit done.
+  - A **head editor who is not the owner** approves the unit's **edited** segments as one list, sending individual
+    segments back. Accepted segments are not re-reviewed.
+  - **Terminology:** one head editor's decision is enough. It is made through the book glossary layer, is reversible
+    from its history, is propagated by B3 and is confirmed in batches by the terminology committee.
+- **The Skerfur plan carries dated notes** at SD4, at §3.1's "Conditional on SD4 (b)", and at the bulk-approve line,
+  which moves from a post-first-unit intervention into the editing gate.
+- **Editing-gate work this creates** (before approvals begin):
+  1. a per-book refusal of self-approval covering admins (SD4's condition; self-approval is permitted today);
+  2. the **unit review list**, in the task from the first unit: approve a unit's edited segments together, send
+     individual ones back;
+  3. **G1.21** now includes the review actions: approve, send back and reject update the row in place, like save and
+     accept. Its brainstorm resumes on this basis.
+- **No longer needed:** SD4 (b)'s "approval rights without pipeline or publication rights", since only head editors
+  approve. The `/assignments` 403 fix still stands.
+- **Unchanged:** head editors may still edit anywhere in their book (the chapter check exempts them); one assignee per
+  chapter (`setChapterAssignee`).
+
 ### ⏭ 2026-11-28 (Miðeind's open-source tools checked against packages B1–B3 and C; SD9's record found never written, then written on [USER]'s word with the Greynir sidecar deleted, both in [PR #834](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/834)) — ADDS EVIDENCE, TWO PROPOSED SPIKES AND SD9; IT DOES NOT CHANGE THE OTHER ENTRIES OR THEIR NEXT
 - **✅ SD9 IS WRITTEN AND THE SIDECAR IS DELETED, on [USER]'s ruling of 2026-11-28 ("Write SD9 and delete it"):** [`docs/decisions/2026-11-28-sd9-python-offline-only-sidecar-deleted.md`](../decisions/2026-11-28-sd9-python-offline-only-sidecar-deleted.md). Both are in [PR #834](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/834), which is **not merged** at the time of writing.
   - **What the record decides:** nothing new runs on production; B2's index and C's chain run as offline batches on the development box; a Nefnir port may run in the server only as the fallback.
