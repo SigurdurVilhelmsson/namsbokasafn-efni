@@ -377,6 +377,28 @@ describe('the codes are checked in order: NOT_PENDING, SELF_APPROVAL, REVIEW_TEX
     expect(np.body.error).toBe(MSG.notPending);
   });
 
+  // §C262 (deferred Task 3 minor): without these two, swapping the last two checks passed every test.
+  it('a stale and superseded edit: 409 REVIEW_TEXT_CHANGED (the text check comes before the newer-approved one)', async () => {
+    const editId = plant({ x: 'v', text: 'Eldri v', editor: EDITOR_A });
+    plant({ x: 'v', text: 'Nýrri v', editor: 'p-c', status: 'approved', reviewer: OTHER_HE.id });
+    const stale = sha256Text('annað v');
+    const mark = eventMark();
+    const r = await review('approve', OTHER_HE, editId, { reviewedEditSha256: stale });
+    expect([r.status, r.body.code]).toEqual([409, 'REVIEW_TEXT_CHANGED']);
+    expect(rowOf(editId).status).toBe('pending');
+    expect(eventsSince(mark).map(pick)).toEqual([
+      approvalRefusalEvent('REVIEW_TEXT_CHANGED', stale, sha256Text('Eldri v'), sid(M, 'v')),
+    ]);
+  });
+
+  it('in a book not on the self-approval list, a stale hash on your own edit: 409 REVIEW_TEXT_CHANGED', async () => {
+    expect(refusesSelfApproval(BIO)).toBe(false); // precondition: self-approval is permitted here
+    const editId = plant({ book: BIO, moduleId: MB, x: 'b', text: 'Eigin b', editor: ADM.id });
+    const r = await review('approve', ADM, editId, { reviewedEditSha256: sha256Text('annað b') });
+    expect([r.status, r.body.code]).toEqual([409, 'REVIEW_TEXT_CHANGED']);
+    expect(rowOf(editId).status).toBe('pending');
+  });
+
   it('a ✓ on an edit someone already decided: 400 with its message and unit, so the row loses its ✓', async () => {
     const editId = plant({ x: 'r', text: 'Texti r', editor: EDITOR_A });
     const hash = sha256Text('Texti r');

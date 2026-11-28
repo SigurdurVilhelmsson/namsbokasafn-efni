@@ -97,6 +97,67 @@ describe('applyUnitPayload', () => {
     expect(JSON.stringify(md)).toBe(before);
   });
 
+  // §C262 (deferred Task 7 minor): the case above varies only the unit id, so a book or chapter comparison could be
+  // dropped from sameUnit with every test green.
+  it('ignores a payload for the same unit id in another book, or in another chapter', () => {
+    for (const other of [{ book: 'liffraedi' }, { chapter: 2 }]) {
+      const md = moduleData();
+      const before = JSON.stringify(md);
+      const r = U.applyUnitPayload(md, {
+        book: 'efnafraedi',
+        chapter: 1,
+        moduleId: 'm1',
+        segmentIds: ['s1'],
+        edits: {},
+        acceptances: {},
+        suggestions: {},
+        stats: {},
+        otherPendingSegments: [],
+        ...other,
+      });
+      expect(r, JSON.stringify(other)).toEqual([]);
+      expect(JSON.stringify(md), JSON.stringify(other)).toBe(before);
+    }
+  });
+
+  it('a module with no edits or acceptances yet gets them from the payload', () => {
+    const md = moduleData();
+    delete md.edits;
+    delete md.acceptances;
+    const r = U.applyUnitPayload(md, {
+      book: 'efnafraedi',
+      chapter: 1,
+      moduleId: 'm1',
+      segmentIds: ['s1', 's2'],
+      edits: { s1: [edit(1)] },
+      acceptances: { s2: { id: 3 } },
+      suggestions: {},
+      stats: {},
+      otherPendingSegments: [],
+    });
+    expect(r).toEqual(['s1', 's2']);
+    expect(md.edits).toEqual({ s1: [edit(1)] });
+    expect(md.acceptances).toEqual({ s2: { id: 3 } });
+  });
+
+  it('segmentIds that is not a list covers no row (only the GET builds a whole-unit view)', () => {
+    const md = moduleData();
+    const edits = JSON.stringify(md.edits);
+    const r = U.applyUnitPayload(md, {
+      book: 'efnafraedi',
+      chapter: 1,
+      moduleId: 'm1',
+      segmentIds: null,
+      edits: {},
+      acceptances: {},
+      suggestions: {},
+      stats: {},
+      otherPendingSegments: [],
+    });
+    expect(r).toEqual([]);
+    expect(JSON.stringify(md.edits)).toBe(edits);
+  });
+
   it('matches a number chapter against a string chapter (P1)', () => {
     const md = moduleData();
     const r = U.applyUnitPayload(md, {
@@ -171,6 +232,26 @@ describe('nextApprovableAfter', () => {
     md.edits.s2 = [edit(2, 'pending')];
     expect(U.nextApprovableAfter(md, null)).toBe('s2');
     expect(U.nextApprovableAfter(md, 's2')).toBeNull();
+  });
+
+  it('a segment whose edit list is empty is passed over, and counts as unhandled (§C262)', () => {
+    const md = moduleData();
+    md.edits.s1 = [];
+    md.edits.s2 = [edit(2, 'rejected', { approvable: false })];
+    md.edits.s3 = [edit(3)];
+    expect(U.nextApprovableAfter(md, null)).toBe('s3');
+    expect(U.isHandled(md, 's1')).toBe(false);
+  });
+});
+
+describe('navigators from an id the module does not hold (§C262)', () => {
+  it('find nothing, rather than starting over from the top', () => {
+    const md = moduleData();
+    expect(U.nextUnhandledAfter(md, 'ghost')).toBeNull();
+    expect(U.nextApprovableAfter(md, 'ghost')).toBeNull();
+    // Control: from no id at all, both find rows.
+    expect(U.nextUnhandledAfter(md, null)).toBe('s4');
+    expect(U.nextApprovableAfter(md, null)).toBe('s1');
   });
 });
 
