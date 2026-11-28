@@ -4,6 +4,21 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-11-28 (§C262's editor fixes and test tightening merged as #838; NOT deployed) — RECORDS A MERGE; IT DOES NOT CHANGE THE OTHER ENTRIES OR THEIR NEXT
+- **Merged as PR #838** (merge commit `5ebba60c3`, 2026-11-28 22:15Z), CI green on head `0be64f34e`: test, e2e, lint
+  and audit.
+- **What changes for editors** (before the first unit opens, so B1 measures one task throughout):
+  - Ctrl+Enter on an unchanged pane accepts nothing; where Ctrl+Shift+Enter would accept the row, it puts the cursor
+    there and says so (both wordings approved by [USER] 2026-11-28);
+  - while the version history is open, Ctrl+Enter and Ctrl+Shift+Enter leave the table alone;
+  - a unit approval that answers after the reviewer left the unit says so in a toast naming the unit;
+  - a refused ✓ whose answer carries no rows reloads the unit.
+- **The detail, the measurement and the tests:** §C262.
+- **Not deployed.** It reaches editors only with [USER]'s next `./scripts/deploy.sh`, and it must be live **before the
+  first unit opens**. No migration.
+- ⚠️ The merge put prod one commit behind `main`: the next content backup with anything to push is rejected until that
+  deploy.
+
 ### ⏭ 2026-11-28 (deploy: #834–#836 live; G1.21 + s25 in production before the first unit opens) — RECORDS A DEPLOY THAT CLOSES G1.21, s25 AND SD9'S SIDECAR DELETION; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 - **[USER] ran `./scripts/deploy.sh` on 2026-11-28. Checked read-only over ssh at 20:56Z:**
   - production's `HEAD` is `186b4c0d2` (#836's merge), and `pipeline-output/.deployed-commit` names it;
@@ -361,7 +376,7 @@
       check), an unknown starting id (restart from the top) and an empty edit list (counted as handled). A fifth
       mutant (`displayedEdit` reading an empty list as an edit) survives because it is equivalent: the stand-in is
       not approvable either;
-    - the hint's wording, for [USER] to read in the PR: MT "Textinn er óbreyttur — engin breyting er vistuð. Ef
+    - the hint's wording, **approved by [USER] 2026-11-28** (read in PR #838): MT "Textinn er óbreyttur — engin breyting er vistuð. Ef
       vélþýðingin er rétt eins og hún er, ýttu á Ctrl+Shift+Enter til að staðfesta hana."; Fable (chemistry) the
       same with "Ef upphafstextinn er réttur eins og hann er, … staðfesta hann." The late-answer toast reuses the
       approved result text behind the unit's id, so it adds no new words.
