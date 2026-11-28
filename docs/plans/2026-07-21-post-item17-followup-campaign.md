@@ -4,6 +4,18 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-11-28 (G1.21 + s25 merged as #836; NOT deployed) — RECORDS A MERGE; IT DOES NOT CHANGE THE OTHER ENTRIES OR THEIR NEXT
+- **Merged as PR #836** (merge commit `186b4c0d2`, 2026-11-28 19:22Z), CI green on head `8aaf8e92b`: test, e2e, lint,
+  audit and check-docs.
+- **Before merge, at [USER]'s request, three §C262 copy points were fixed** (`4d5ee191a`, `8aaf8e92b`):
+  - the batch notification's title now uses the message's singular rule;
+  - the review bar's summary no longer says "eftir aðra";
+  - the row note shows only on the reader's own pending edit.
+- **Not deployed.** It reaches editors only with [USER]'s next `./scripts/deploy.sh`, and it must be live **before the
+  first unit opens** (B1 measures the task). No migration.
+- ⚠️ The merge put prod one commit behind `main`: the next content backup with anything to push is rejected until that
+  deploy.
+
 ### ⏭ 2026-11-28 (G1.21 + s25 built and reviewed on feat/g121-in-place-rows-unit-review; NOT pushed) — ADVANCES THE EDITING GATE (G1.21, s25); IT DOES NOT CHANGE THE OTHER ENTRIES OR THEIR NEXT
 - **Built on branch `feat/g121-in-place-rows-unit-review`** (worktree `.worktrees/g121`), from the design
   [`docs/superpowers/specs/2026-11-28-g121-in-place-rows-and-unit-review-design.md`](../superpowers/specs/2026-11-28-g121-in-place-rows-and-unit-review-design.md)
