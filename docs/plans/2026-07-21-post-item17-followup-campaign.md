@@ -4,7 +4,7 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
-### ⏭ 2026-11-28 (deploy: #834–#836 live; G1.21 + s25 in production before the first unit opens) — RECORDS A DEPLOY; IT DOES NOT CHANGE THE OTHER ENTRIES OR THEIR NEXT
+### ⏭ 2026-11-28 (deploy: #834–#836 live; G1.21 + s25 in production before the first unit opens) — RECORDS A DEPLOY THAT CLOSES G1.21, s25 AND SD9'S SIDECAR DELETION; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 - **[USER] ran `./scripts/deploy.sh` on 2026-11-28. Checked read-only over ssh at 20:56Z:**
   - production's `HEAD` is `186b4c0d2` (#836's merge), and `pipeline-output/.deployed-commit` names it;
   - the reflog shows `rebase (start)` and `rebase (finish)` at 20:52:51Z; `ritstjorn` is active since 20:53:30Z;
@@ -13,7 +13,7 @@
 - **G1.21 + s25 answer on production:**
   - an unauthenticated `POST …/efnafraedi-2e/1/m68664/approve-edits` returns 401, while a made-up action under the same
     prefix returns 404, so the route exists and asks for sign-in;
-  - `/js/unit-rows.js` is served (200), with the same sha256 as `main`'s copy.
+  - `/js/unit-rows.js` is served (200), and the served bytes have the same sha256 as `main`'s copy.
 - **What it shipped** (all merged 2026-11-28):
   - #835 `c68cf9370`: §C258, the research backup's remote must be of type `crypt`;
   - #834 `131469e8e`: SD9, the Python language tools run offline only and the Greynir sidecar is deleted;
@@ -28,8 +28,6 @@
   only on a deploy before the first unit opens. From here, any change to the editing task after the first unit opens is
   a confound for B1. The build's open findings stay where they are: §C260, §C261 and §C262. §C258 stays open until its
   00:45Z `ok` line.
-- ⚠️ This register entry is not on `main` yet. Pushing it puts prod one commit behind until the next deploy (see CLAUDE.md
-  § Content delivery).
 
 ### ⏭ 2026-11-28 (G1.21 + s25 merged as #836; NOT deployed) — RECORDS A MERGE; IT DOES NOT CHANGE THE OTHER ENTRIES OR THEIR NEXT
 - **Merged as PR #836** (merge commit `186b4c0d2`, 2026-11-28 19:22Z), CI green on head `8aaf8e92b`: test, e2e, lint,
