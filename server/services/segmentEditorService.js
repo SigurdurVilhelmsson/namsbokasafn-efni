@@ -625,6 +625,80 @@ function approveEditChecked(editId, { reviewerId, reviewerUsername, note, review
     .immediate();
 }
 
+const EDIT_OUTSIDE_UNIT_MESSAGE = 'Breyting í beiðninni tilheyrir ekki þessari einingu.';
+
+/**
+ * Approve a unit's waiting edits together, in one action (G1.21 + s25; spec §8). One IMMEDIATE
+ * transaction reads, decides and writes every item, so other editors' saves wait only for these
+ * status writes; the caller runs every side effect after it returns.
+ *
+ * - First every item's row is read. An EXISTING edit whose book, chapter (compared as numbers) or
+ *   module is not the unit's throws an Error with `code: 'EDIT_OUTSIDE_UNIT'` (and `editIds`)
+ *   before anything is written, whatever that edit's status. `chapter-metadata` is one module id
+ *   shared by every chapter (§C209), so the chapter is part of the unit.
+ * - Then each item, in request order, is decided by `approvalRefusal` and, when nothing refuses it,
+ *   written by `writeApproval` before the next item is decided. An approval earlier in the batch is
+ *   therefore seen by a later item's SUPERSEDED_BY_NEWER check, exactly as the same approvals made
+ *   one by one would see it.
+ * - An edit that no longer exists (withdrawn after the list opened) is left out as NOT_PENDING.
+ *
+ * The caller has validated `items` (1 to 2,000, integer ids, no duplicates, a string or null hash).
+ *
+ * @param {{ book: string, chapter: number|string, moduleId: string,
+ *   items: Array<{ editId: number, reviewedEditSha256: string|null }>,
+ *   reviewerId: string|number, reviewerUsername: string }} batch
+ * @returns {{ approved: object[], leftOut: object[] }} in request order:
+ *   - `approved`: each row after the write, with `before` (the row before it) and
+ *     `reviewedEditSha256` (that item's echo);
+ *   - `leftOut`: `{ editId, code, echoedSha256, currentSha256, edit }`, where `edit` is the row as
+ *     read in the transaction, or null for an edit that no longer exists (the caller needs its
+ *     segment and place; it is never sent to a client).
+ */
+function approveEdits({ book, chapter, moduleId, items, reviewerId, reviewerUsername }) {
+  const conn = getDb();
+  const chapterNum = Number(chapter);
+  const read = conn.prepare(`SELECT * FROM segment_edits WHERE id = ?`);
+  return conn
+    .transaction(() => {
+      const rows = items.map((item) => read.get(item.editId));
+      const outside = rows.filter(
+        (row) =>
+          row &&
+          !(row.book === book && Number(row.chapter) === chapterNum && row.module_id === moduleId)
+      );
+      if (outside.length > 0) {
+        const err = new Error(EDIT_OUTSIDE_UNIT_MESSAGE);
+        err.code = 'EDIT_OUTSIDE_UNIT';
+        err.editIds = outside.map((row) => row.id);
+        throw err;
+      }
+
+      const approved = [];
+      const leftOut = [];
+      items.forEach(({ editId, reviewedEditSha256 }, i) => {
+        const edit = rows[i];
+        const code = approvalRefusal(conn, edit, { reviewerId, reviewedEditSha256 });
+        if (code) {
+          leftOut.push({
+            editId,
+            code,
+            echoedSha256: reviewedEditSha256,
+            currentSha256: edit ? sha256Text(edit.edited_content) : null,
+            edit: edit || null,
+          });
+          return;
+        }
+        approved.push({
+          ...writeApproval(conn, edit, { reviewerId, reviewerUsername, note: null }),
+          before: edit,
+          reviewedEditSha256,
+        });
+      });
+      return { approved, leftOut };
+    })
+    .immediate();
+}
+
 /**
  * Reject a segment edit.
  */
@@ -1954,6 +2028,7 @@ module.exports = {
   // Review actions
   approveEdit,
   approveEditChecked,
+  approveEdits,
   approvalRefusal,
   writeApproval,
   rejectEdit,

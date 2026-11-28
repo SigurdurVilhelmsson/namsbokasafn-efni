@@ -16,6 +16,7 @@ const fs = require('fs');
 const log = require('../lib/logger');
 const { escapeHtml } = require('./htmlUtils');
 const resolveDbPath = require('../lib/dbPath');
+const { isSameAuthor } = require('../lib/reviewPolicy');
 
 // Database path
 const DB_PATH = resolveDbPath();
@@ -798,6 +799,78 @@ async function notifyEditDecision(edit, decision, reviewerId, reviewerUsername, 
 }
 
 /**
+ * The in-app notifications for a unit approval (G1.21 + s25; spec §8): one per distinct author of
+ * `edits`, saying how many of their edits in the unit were approved, instead of one per edit. The
+ * reviewer's own edits (a book that permits self-approval) notify nobody, as a single self-decision
+ * notifies nobody. Two stored forms of one author ("99999.0" and 99999) are one author
+ * (`isSameAuthor`); the notification is addressed as the single path addresses it, as
+ * `String(editor_id)` of that author's first edit. The type is the single approval's, so the
+ * author's preferences for it apply unchanged.
+ *
+ * @param {object[]} edits segment_edits rows after the write, in request order, all of one unit
+ * @param {string|number} reviewerId
+ * @param {string} reviewerUsername
+ * @returns {object[]} createNotification options, one per author, in order of first appearance
+ */
+function buildEditsApprovedNotifications(edits, reviewerId, reviewerUsername) {
+  const authors = [];
+  for (const edit of edits) {
+    if (!edit || edit.editor_id == null || isSameAuthor(edit.editor_id, reviewerId)) continue;
+    let author = authors.find((a) => isSameAuthor(a.editorId, edit.editor_id));
+    if (!author) {
+      author = { editorId: edit.editor_id, edits: [] };
+      authors.push(author);
+    }
+    author.edits.push(edit);
+  }
+  return authors.map(({ editorId, edits: own }) => {
+    const first = own[0];
+    const count = own.length;
+    // Icelandic agreement: a count ending in 1 (but not 11) takes the singular.
+    const singular = count % 10 === 1 && count % 100 !== 11;
+    const what = singular ? 'breytingu þína' : 'breytingar þínar';
+    return {
+      userId: String(editorId),
+      type: NOTIFICATION_TYPES.EDIT_APPROVED,
+      title: count === 1 ? 'Breyting samþykkt' : 'Breytingar samþykktar',
+      message: `${reviewerUsername} samþykkti ${count} ${what} í einingu ${first.module_id}.`,
+      link: `/segment-editor?book=${first.book}&chapter=${first.chapter}&module=${first.module_id}`,
+      metadata: { decision: 'approved', via: 'unit', count, editIds: own.map((e) => e.id) },
+    };
+  });
+}
+
+/**
+ * Notify each author of a unit approval once (G1.21 + s25; spec §8), through createNotification, so
+ * each author's preferences apply. Never rejects: a failure to build or to send is logged, and the
+ * other authors are still notified. Each author's in-app row is written synchronously within this
+ * call (createNotification awaits nothing before its insert, and these carry no email address).
+ *
+ * @param {object[]} edits the approved segment_edits rows
+ * @param {string|number} reviewerId
+ * @param {string} reviewerUsername
+ * @returns {Promise<{ authors: number, failed: number }>}
+ */
+async function notifyEditsApproved(edits, reviewerId, reviewerUsername) {
+  let options;
+  try {
+    options = buildEditsApprovedNotifications(edits, reviewerId, reviewerUsername);
+  } catch (err) {
+    log.error({ err }, 'Unit-approval notifications could not be built; none were sent');
+    return { authors: 0, failed: 0 };
+  }
+  const results = await Promise.all(
+    options.map((o) =>
+      createNotification(o).catch((err) => {
+        log.error({ err, userId: o.userId }, 'Unit-approval notification failed');
+        return null;
+      })
+    )
+  );
+  return { authors: options.length, failed: results.filter((r) => r === null).length };
+}
+
+/**
  * Has the user already received a notification of this type today (UTC)?
  * Used to keep the daily digest from re-sending on server restarts.
  * @param {string} userId
@@ -819,6 +892,8 @@ module.exports = {
   NOTIFICATION_CATEGORIES,
   buildEditDecisionNotification,
   notifyEditDecision,
+  buildEditsApprovedNotifications,
+  notifyEditsApproved,
   sentToday,
   DEFAULT_PREFERENCES,
   STAGE_LABELS,

@@ -1705,56 +1705,94 @@ router.post(
     }
     try {
       const edit = withoutResearchKeys(result);
-      // Close the groups the approved edit did not take; never throws, never changes the response.
-      const leftOpen = suggestionView.closeLeftOpen(segmentEditor.getDb(), {
-        book: result.book,
-        chapter: result.chapter,
-        moduleId: result.module_id,
-        segmentId: result.segment_id,
-        occurrence: result.occurrence ?? null,
-        servedVersionId: result.served_version_id ?? null,
-        act: 'approval',
-        finishingKind: 'segment_edit',
-        finishingId: result.id,
-        finishedText: result.edited_content,
-        acceptedOps: suggestionView.acceptedOpIds(result.accepted_suggestions, result.occurrence, {
-          book: result.book,
-          chapter: result.chapter,
-          moduleId: result.module_id,
-          segmentId: result.segment_id,
-        }),
-        closedBy: String(req.user.id),
-        nowMs: Date.now(),
-      });
-      activityLog.log({
-        type: 'segment_edit_approved',
-        userId: String(req.user.id),
-        username: req.user.username,
-        book: edit.book,
-        chapter: edit.chapter,
-        section: edit.module_id,
-        description: `${req.user.username} samþykkti breytingu á ${edit.module_id}:${edit.segment_id}`,
-      });
+      afterApproval(req, result, { reviewedEditSha256, via: 'row' });
       notifyDecision(edit, 'approved', req);
-      // G1.2: emitted after the act committed and before the response (spec §5.11); `before` is the
-      // research event's and never reaches the response (decision 44).
-      researchEmission.emitReview(req, 'edit-approve', {
-        edit: result,
-        before: result.before,
-        reviewedEditSha256,
-        via: 'row',
-      });
-      researchEmission.emitSuggestionLeftOpen(req, {
-        rows: leftOpen,
-        act: 'approval',
-        servedVersionId: result.served_version_id ?? null,
-      });
       res.json({ success: true, edit, unit: unitForEdit(req, result) });
     } catch (err) {
       res.status(400).json({ error: err.message });
     }
   }
 );
+
+/**
+ * Everything one approval does after its commit and before the response, apart from telling the
+ * author (G1.21 + s25; spec §8). The single approve route and the unit approval both call it, so a
+ * unit approval records exactly what the same approvals made one by one record:
+ * - close the suggestion groups the approved edit did not take;
+ * - write its `segment_edit_approved` activity row;
+ * - record `edit-approve`, with the hash the reviewer echoed for this edit and the route (`via`);
+ * - record `suggestion-left-open` for each group it closed.
+ *
+ * Every step is never-throw. `before` is the research event's and never reaches a response
+ * (decision 44).
+ *
+ * @param {object} req the approving request (req.user is the reviewer)
+ * @param {object} result the row after the write, with `before` (the row before it)
+ * @param {{ reviewedEditSha256: string|null, via: 'row'|'unit' }} approval
+ * @returns {void}
+ */
+function afterApproval(req, result, { reviewedEditSha256, via }) {
+  const place = {
+    book: result.book,
+    chapter: result.chapter,
+    moduleId: result.module_id,
+    segmentId: result.segment_id,
+  };
+  const leftOpen = suggestionView.closeLeftOpen(segmentEditor.getDb(), {
+    ...place,
+    occurrence: result.occurrence ?? null,
+    servedVersionId: result.served_version_id ?? null,
+    act: 'approval',
+    finishingKind: 'segment_edit',
+    finishingId: result.id,
+    finishedText: result.edited_content,
+    acceptedOps: suggestionView.acceptedOpIds(
+      result.accepted_suggestions,
+      result.occurrence,
+      place
+    ),
+    closedBy: String(req.user.id),
+    nowMs: Date.now(),
+  });
+  activityLog.log({
+    type: 'segment_edit_approved',
+    userId: String(req.user.id),
+    username: req.user.username,
+    book: result.book,
+    chapter: result.chapter,
+    section: result.module_id,
+    description: `${req.user.username} samþykkti breytingu á ${result.module_id}:${result.segment_id}`,
+  });
+  researchEmission.emitReview(req, 'edit-approve', {
+    edit: result,
+    before: result.before,
+    reviewedEditSha256,
+    via,
+  });
+  researchEmission.emitSuggestionLeftOpen(req, {
+    rows: leftOpen,
+    act: 'approval',
+    servedVersionId: result.served_version_id ?? null,
+  });
+}
+
+/**
+ * One refused approval's `write-refused` (decision 49) at the edit row's place, with the echoed and
+ * the current hash (G1.21 + s25; spec §7; controller ruling P9). Never throws.
+ *
+ * @param {object} req the approving request
+ * @param {object} edit the refused edit's row
+ * @param {{ code: string, echoedSha256: string|null, currentSha256: string|null }} refusal
+ * @returns {void}
+ */
+function emitApprovalRefusal(req, edit, { code, echoedSha256, currentSha256 }) {
+  researchEmission.emitRefused(req, {
+    action: 'approve',
+    segmentId: edit.segment_id,
+    refusal: { code, echoedSha256, currentSha256 },
+    place: { book: edit.book, chapter: edit.chapter, moduleId: edit.module_id },
+  });
+}
 
 /**
  * The approve route's answer to a thrown approveEditChecked (G1.21 + s25; spec §6, §7). A
@@ -1769,15 +1807,10 @@ function sendApprovalRefusal(req, res, err, reviewedEditSha256) {
   const status = APPROVAL_REFUSAL_STATUS[err.code];
   if (!status || !err.edit) return res.status(400).json({ error: err.message });
   const e = err.edit;
-  researchEmission.emitRefused(req, {
-    action: 'approve',
-    segmentId: e.segment_id,
-    refusal: {
-      code: err.code,
-      echoedSha256: reviewedEditSha256,
-      currentSha256: err.currentSha256,
-    },
-    place: { book: e.book, chapter: e.chapter, moduleId: e.module_id },
+  emitApprovalRefusal(req, e, {
+    code: err.code,
+    echoedSha256: reviewedEditSha256,
+    currentSha256: err.currentSha256,
   });
   const unit = unitForEdit(req, e);
   if (err.code === 'SUPERSEDED_BY_NEWER') {
@@ -1787,6 +1820,149 @@ function sendApprovalRefusal(req, res, err, reviewedEditSha256) {
     .status(status)
     .json({ error: err.message, code: err.code, message: err.message, unit });
 }
+
+// G1.21 + s25 (spec §8): one unit approval carries 1 to 2,000 items (the largest chemistry unit has
+// 1,485 segments).
+const MAX_UNIT_APPROVAL_ITEMS = 2000;
+const UNIT_APPROVAL_FAILED_MESSAGE = 'Samþykkt mistókst. Engin breyting var samþykkt.';
+
+/**
+ * The unit approval's body, validated at the boundary before the service is called (spec §8):
+ * `{ items: [{ editId, reviewedEditSha256 }] }`, 1 to 2,000 items, each id a positive integer and
+ * none twice, each hash a string or null (a null hash is decided, and refused, per item).
+ *
+ * Nothing else may sit at the top level: the review emitters read `note` from the body, and the unit
+ * approval writes none, so a stray note would be recorded on every event while no row held it.
+ *
+ * @param {unknown} body req.body
+ * @returns {{ items: Array<{ editId: number, reviewedEditSha256: string|null }> } | { error: string }}
+ */
+function readUnitApprovalBody(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { error: 'Beiðnin þarf að vera hlutur með lista af breytingum (items).' };
+  }
+  if (Object.keys(body).some((key) => key !== 'items')) {
+    return { error: 'Beiðnin má aðeins innihalda lista af breytingum (items).' };
+  }
+  const { items } = body;
+  if (!Array.isArray(items) || items.length < 1 || items.length > MAX_UNIT_APPROVAL_ITEMS) {
+    return { error: `Senda þarf 1 til ${MAX_UNIT_APPROVAL_ITEMS} breytingar.` };
+  }
+  const seen = new Set();
+  const read = [];
+  for (const item of items) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      return { error: 'Hver breyting þarf að hafa auðkenni (editId) og hakkagildi.' };
+    }
+    const { editId, reviewedEditSha256 } = item;
+    if (!Number.isSafeInteger(editId) || editId < 1) {
+      return { error: 'Auðkenni breytingar (editId) þarf að vera jákvæð heiltala.' };
+    }
+    if (seen.has(editId)) return { error: `Breyting ${editId} er send tvisvar.` };
+    seen.add(editId);
+    if (typeof reviewedEditSha256 !== 'string' && reviewedEditSha256 !== null) {
+      return {
+        error: 'Hakkagildi breytingar (reviewedEditSha256) þarf að vera strengur eða null.',
+      };
+    }
+    read.push({ editId, reviewedEditSha256 });
+  }
+  return { items: read };
+}
+
+/**
+ * POST /:book/:chapter/:moduleId/approve-edits
+ * The unit approval (G1.21 + s25; spec §8, §9): a head editor who did not write a unit's waiting
+ * edits approves them together, in one action. Body: `{ items: [{ editId, reviewedEditSha256 }] }`.
+ *
+ * One IMMEDIATE transaction (`approveEdits`) decides and writes every item, in request order. An
+ * existing edit of another book, chapter or module answers 400 EDIT_OUTSIDE_UNIT with nothing
+ * written. After the commit and before the response, never-throw:
+ * - each approved edit gets what a single approval gives it (`afterApproval`, `via: 'unit'`);
+ * - each left-out item except NOT_PENDING (someone decided it already, which is not a refusal)
+ *   gets one `write-refused`;
+ * - each author gets one notification, saying how many of their edits were approved.
+ *
+ * No opening gate, as the single approve route has none.
+ *
+ * Answers `{ approved: [editId], leftOut: [{ editId, code }], unit }`, where `unit` covers every
+ * segment of an existing edit named in `items`, so a left-out row shows its current state.
+ */
+router.post(
+  '/:book/:chapter/:moduleId/approve-edits',
+  requireAuth,
+  validateBookChapter,
+  refuseClosedParamBook,
+  requireHeadEditorFor((req) => req.params.book),
+  validateModule,
+  (req, res) => {
+    const body = readUnitApprovalBody(req.body);
+    if (body.error) {
+      return res
+        .status(400)
+        .json({ error: body.error, code: 'INVALID_ITEMS', message: body.error });
+    }
+    const { book, moduleId } = req.params;
+    let result;
+    try {
+      result = segmentEditor.approveEdits({
+        book,
+        chapter: req.chapterNum,
+        moduleId,
+        items: body.items,
+        reviewerId: req.user.id,
+        reviewerUsername: req.user.username,
+      });
+    } catch (err) {
+      if (err.code === 'EDIT_OUTSIDE_UNIT') {
+        return res.status(400).json({
+          error: err.message,
+          code: err.code,
+          message: err.message,
+          editIds: err.editIds,
+        });
+      }
+      log.error({ err, book, moduleId }, 'Unit approval failed; nothing was approved');
+      return res.status(500).json({ error: UNIT_APPROVAL_FAILED_MESSAGE });
+    }
+
+    for (const approved of result.approved) {
+      // Each step is never-throw; the catch keeps one edit's surprise from costing the others
+      // their records, or the reviewer their answer, after the approvals have committed.
+      try {
+        afterApproval(req, approved, {
+          reviewedEditSha256: approved.reviewedEditSha256,
+          via: 'unit',
+        });
+      } catch (err) {
+        log.error(
+          { err, book, moduleId, editId: approved.id },
+          'An after-approval step failed in a unit approval'
+        );
+      }
+    }
+    for (const left of result.leftOut) {
+      if (left.edit && Object.hasOwn(APPROVAL_REFUSAL_STATUS, left.code)) {
+        emitApprovalRefusal(req, left.edit, left);
+      }
+    }
+    notifications
+      .notifyEditsApproved(result.approved.map(withoutResearchKeys), req.user.id, req.user.username)
+      .catch((err) => log.error({ err }, 'Unit-approval notifications failed'));
+
+    const segmentOf = new Map();
+    for (const a of result.approved) segmentOf.set(a.id, a.segment_id);
+    for (const l of result.leftOut) if (l.edit) segmentOf.set(l.editId, l.edit.segment_id);
+    const segmentIds = [
+      ...new Set(body.items.map((i) => segmentOf.get(i.editId)).filter((id) => id !== undefined)),
+    ];
+    res.json({
+      approved: result.approved.map((a) => a.id),
+      leftOut: result.leftOut.map(({ editId, code }) => ({ editId, code })),
+      unit: unitAt(req, { book, chapter: req.chapterNum, moduleId, segmentIds }),
+    });
+  }
+);
 
 /**
  * POST /edit/:editId/reject
