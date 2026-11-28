@@ -229,6 +229,28 @@ describe('reviewBarItems', () => {
   });
 });
 
+describe('changedIds (a background refresh redraws only the rows it changed)', () => {
+  const before = { s1: { matches: [1] }, s2: { matches: [2] }, s3: { matches: [3] } };
+
+  it('lists a changed, an added and a removed entry, and not an unchanged one', () => {
+    const after = { s1: { matches: [1] }, s2: { matches: [2, 5] }, s4: { matches: [4] } };
+    expect(U.changedIds(before, after).sort()).toEqual(['s2', 's3', 's4']);
+  });
+
+  it('lists nothing for two equal maps (control: the same maps with one change list one id)', () => {
+    const same = JSON.parse(JSON.stringify(before));
+    expect(U.changedIds(before, same)).toEqual([]);
+    same.s1.matches.push(9);
+    expect(U.changedIds(before, same)).toEqual(['s1']);
+  });
+
+  it('reads a missing map as empty', () => {
+    expect(U.changedIds(null, { s1: {} })).toEqual(['s1']);
+    expect(U.changedIds({ s1: {} }, undefined)).toEqual(['s1']);
+    expect(U.changedIds(null, null)).toEqual([]);
+  });
+});
+
 describe('the editor page loads the module before segment-editor.js', () => {
   it('has the script tag, in order', () => {
     const html = readFileSync(join(serverDir, 'views', 'segment-editor.html'), 'utf-8');

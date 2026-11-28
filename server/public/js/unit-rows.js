@@ -156,12 +156,39 @@
     return { items: items, hiddenCount: hiddenCount };
   }
 
+  /**
+   * The segment ids whose entry differs between two per-segment maps (the term data or the repetitions, before and
+   * after a background refresh), compared as JSON. A missing map is empty, and a missing entry equals a null one.
+   * The editor redraws only these rows, never the table: a full render would close a pane just opened and apply
+   * the filters to rows updated in place (plan ruling 5).
+   * @param {object|null} before
+   * @param {object|null} after
+   * @returns {string[]}
+   */
+  function changedIds(before, after) {
+    const a = before && typeof before === 'object' ? before : {};
+    const b = after && typeof after === 'object' ? after : {};
+    const seen = {};
+    const out = [];
+    Object.keys(a)
+      .concat(Object.keys(b))
+      .forEach(function (id) {
+        if (has(seen, id)) return;
+        seen[id] = true;
+        const was = JSON.stringify(has(a, id) ? a[id] : null);
+        const now = JSON.stringify(has(b, id) ? b[id] : null);
+        if (was !== now) out.push(id);
+      });
+    return out;
+  }
+
   const api = {
     applyUnitPayload: applyUnitPayload,
     isHandled: isHandled,
     nextUnhandledAfter: nextUnhandledAfter,
     nextApprovableAfter: nextApprovableAfter,
     reviewBarItems: reviewBarItems,
+    changedIds: changedIds,
   };
   if (typeof root !== 'undefined') root.unitRows = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

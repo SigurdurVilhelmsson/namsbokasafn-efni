@@ -314,3 +314,76 @@ describe("a left unit's draft that storage refused stays in memory for its next 
     expect(unload).toMatch(/storeUnwritten\(\);[\s\S]*unwrittenDrafts\.size > 0/);
   });
 });
+
+// G1.21 (spec §5, §10). PRESENCE ONLY, like the rest of this file: the values are unitRows.test.js and the
+// behaviour (no unit GET after an action, Ctrl+Enter) is Task 10's E2E.
+describe('a successful action draws its rows in place and reloads only without `unit` (G1.21)', () => {
+  const code = (s) => s.replace(/\/\/[^\n]*/g, '');
+  it('applyUnit folds the payload in, redraws the touched rows and the counters, and reloads nothing', () => {
+    const apply = code(fnBody('applyUnit', 'keepsRowInPlace'));
+    expect(apply).toMatch(
+      /const ids = unitRows\.applyUnitPayload\(moduleData, payload\);\s*if \(ids\.length === 0\) return false;\s*rerenderRows\(ids\);\s*renderStats\(\);\s*renderProgress\(\);\s*schedulePanelRefresh\(\);\s*return true;/
+    );
+    expect(apply).not.toMatch(/loadModule\(|reloadIfOpen\(|fetch|renderSegments\(/);
+  });
+  it('rerenderRows leaves a row with unsaved or kept text alone, marked, and applies no filter', () => {
+    expect(code(fnBody('keepsRowInPlace', 'rerenderRows'))).toMatch(
+      /dirtyEdits\.has\(segmentId\) \|\| heldDrafts\.has\(segmentId\) \|\| !!\(st && st\.refused\)/
+    );
+    const redraw = code(fnBody('rerenderRows', 'schedulePanelRefresh'));
+    expect(redraw).toContain("tr.getAttribute('data-segment-id')");
+    expect(redraw).toMatch(/keepsRowInPlace\(id\)[\s\S]*setAttribute\('data-render-skipped', ''\)/);
+    expect(redraw).toContain('renderSegmentRow(seg)');
+    expect(redraw).not.toMatch(/filteredSegments\(|renderSegments\(|loadModule\(/);
+  });
+  it('the panel refresh is debounced, checks the unit, redraws rows in place and never fetches the unit', () => {
+    const refresh = code(fnBody('schedulePanelRefresh', 'saveAndOpenNext'));
+    expect(refresh).toContain('if (openUnit() !== unit) return;');
+    expect(refresh.match(/\{ inPlace: true \}/g)).toHaveLength(2);
+    expect(refresh).not.toMatch(/loadModule\(|reloadIfOpen\(|fetch/);
+    const terms = code(fnBody('loadTermData', 'loadRepetitions'));
+    expect(terms).toMatch(
+      /if \(inPlace\) \{\s*rerenderRows\(unitRows\.changedIds\(before, termData\), \{ leaveOpenPanes: true \}\);\s*renderStats\(\);\s*return;\s*\}/
+    );
+  });
+  it('save, revoke, propagate and the review actions apply `unit` only in the unit they started in', () => {
+    const sites = {
+      saveEdit: [
+        code(fnBody('saveEdit', 'latestEditIdForSegment')),
+        'saveResult && saveResult.unit',
+      ],
+      revokeAcceptance: [code(fnBody('revokeAcceptance', 'openEditPanel')), 'body && body.unit'],
+      propagateSegment: [code(fnBody('propagateSegment', 'reviewEdit')), 'pr.unit'],
+      reviewEdit: [code(fnBody('reviewEdit', 'unapproveEdit')), 'body && body.unit'],
+      unapproveEdit: [code(fnBody('unapproveEdit', 'reopenEdit')), 'body && body.unit'],
+      reopenEdit: [
+        code(
+          src.slice(src.indexOf('function reopenEdit('), src.indexOf("getElementById('btn-done')"))
+        ),
+        'body && body.unit',
+      ],
+    };
+    for (const [name, [body, arg]] of Object.entries(sites)) {
+      expect(body, name).toContain(`const applied = openUnit() === unit && applyUnit(${arg});`);
+      expect(body, name).toMatch(/if \(!applied\) await reloadIfOpen\(unit/);
+    }
+    const accept = code(fnBody('acceptSegment', 'acceptSegmentAndAdvance'));
+    expect(accept).toMatch(
+      /if \(openUnit\(\) !== unit\) return;\s*lastServerSaveTime = Date\.now\(\);\s*if \(applyUnit\(body && body\.unit\)\)/
+    );
+  });
+  it('Ctrl+Enter saves and opens the next row by the progress-bar rule; Ctrl+Shift+Enter keeps its own rule', () => {
+    expect(src).toContain('if (saveBtn && !saveBtn.disabled && segId) saveAndOpenNext(segId);');
+    const next = code(fnBody('saveAndOpenNext', 'keepLeftText'));
+    expect(next).toMatch(
+      /const saved = await saveEdit\(segmentId\);\s*if \(saved !== true \|\| openUnit\(\) !== unit/
+    );
+    expect(next).toContain('unitRows.nextUnhandledAfter(moduleData, segmentId)');
+    expect(next).toContain('openEditPanel(next, { focus: true })');
+    // the keyboard-accept stream's own successor (ruling P2) is untouched
+    expect(code(fnBody('nextUnhandledAfter', 'paintCursor'))).toContain(
+      'if (isKeyboardAcceptTarget(segs[i])) return segs[i].segmentId;'
+    );
+    expect(code(fnBody('saveEdit', 'latestEditIdForSegment'))).toContain('return !typedOn;');
+  });
+});

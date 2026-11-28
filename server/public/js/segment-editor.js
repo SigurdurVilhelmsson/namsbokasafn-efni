@@ -827,8 +827,16 @@
     }
   }
 
-  async function loadTermData(moduleId) {
+  /**
+   * `inPlace` (G1.21, schedulePanelRefresh only): the answer redraws just the shown rows whose term data changed
+   * (rerenderRows, leaving a row with an open pane alone), never the table. A full render after an action would
+   * close the pane Ctrl+Enter just opened and apply the filters to rows updated in place (plan ruling 5). It also
+   * answers only into the unit it was asked from (Back does not change currentModuleId), and a failed refresh keeps
+   * the data the rows were drawn with.
+   */
+  async function loadTermData(moduleId, { inPlace = false } = {}) {
     const requestedModule = currentModuleId; // capture at call time
+    const requestedUnit = openUnit();
     try {
       const res = await fetch(`${API_BASE}/${currentBook}/${currentChapter}/${moduleId}/terms`, {
         credentials: 'include',
@@ -836,21 +844,30 @@
       if (!res.ok || currentModuleId !== requestedModule) return; // stale
       const data = await res.json();
       if (currentModuleId !== requestedModule) return; // stale after parse
+      if (inPlace && openUnit() !== requestedUnit) return; // the unit was left meanwhile
+      const before = termData;
       termData = data.termMatches || {};
+      if (inPlace) {
+        rerenderRows(unitRows.changedIds(before, termData), { leaveOpenPanes: true });
+        renderStats();
+        return;
+      }
 
       // Re-render to show term highlights and issues
       renderSegments();
       renderStats();
     } catch {
       // Term loading is non-critical, fail silently
-      termData = null;
+      if (!inPlace) termData = null;
     }
   }
 
   // Fetch exact-match review-deduplication suggestions: segments whose EN was
   // already approved elsewhere get a "þegar samþykkt" hint with one-click insert.
-  async function loadRepetitions(moduleId) {
+  // `inPlace`: as loadTermData's.
+  async function loadRepetitions(moduleId, { inPlace = false } = {}) {
     const requestedModule = currentModuleId;
+    const requestedUnit = openUnit();
     try {
       const res = await fetch(
         `${API_BASE}/${currentBook}/${currentChapter}/${moduleId}/repetitions`,
@@ -859,14 +876,20 @@
       if (!res.ok || currentModuleId !== requestedModule) return;
       const data = await res.json();
       if (currentModuleId !== requestedModule) return;
+      if (inPlace && openUnit() !== requestedUnit) return; // the unit was left meanwhile
+      const before = repetitionData;
       repetitionData = {};
       for (const rep of data.repetitions || []) {
         repetitionData[rep.segmentId] = rep;
       }
+      if (inPlace) {
+        rerenderRows(unitRows.changedIds(before, repetitionData), { leaveOpenPanes: true });
+        return;
+      }
       renderSegments();
     } catch {
       // Non-critical
-      repetitionData = {};
+      if (!inPlace) repetitionData = {};
     }
   }
 
@@ -2689,7 +2712,7 @@
     const unit = openUnit(); // R1: an answer after the unit was left reloads nothing
 
     try {
-      await saveRetry.attempt(
+      const body = await saveRetry.attempt(
         `acc:${currentBook}/${currentChapter}/${currentModuleId}:${segmentId}`,
         `${API_BASE}/${currentBook}/${currentChapter}/${currentModuleId}/accept`,
         {
@@ -2709,8 +2732,10 @@
       );
       if (openUnit() !== unit) return;
       lastServerSaveTime = Date.now();
-      await loadModule(currentModuleId, { force: true });
-      paintCursor();
+      // G1.21: the answer carries the row under `unit`; without it (or covering no row here) the unit reloads.
+      if (applyUnit(body && body.unit)) updateSaveStatusBar();
+      else await loadModule(currentModuleId, { force: true });
+      paintCursor(); // the cursor moved before the request (acceptSegmentAndAdvance)
     } catch (err) {
       if (err.status === 409) {
         // Content changed or an edit is in flight — reload to the fresh state
@@ -2765,12 +2790,14 @@
     if (!confirm(UI.acceptance.revokeConfirm)) return;
     const unit = openUnit();
     try {
-      await fetchJson(`${API_BASE}/acceptance/${acceptanceId}/revoke`, {
+      const body = await fetchJson(`${API_BASE}/acceptance/${acceptanceId}/revoke`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
       });
-      await reloadIfOpen(unit, { force: true });
+      // G1.21: the row in place (R1: only in the unit it was pressed in); without `unit`, reload as before.
+      const applied = openUnit() === unit && applyUnit(body && body.unit);
+      if (!applied) await reloadIfOpen(unit, { force: true });
     } catch (err) {
       alert(UI.common.errorPrefix + err.message);
     }
@@ -2988,6 +3015,13 @@
     };
   }
 
+  /**
+   * Save the segment's pane. Resolves `true` only when the server took the save, the unit it was sent from is still
+   * open, and the pane holds nothing unsaved now (Ctrl+Enter then opens the next row, saveAndOpenNext). Anything
+   * else (nothing to save, a declined warning, a refusal, a queued retry, text typed on meanwhile) is not `true`.
+   * @param {string} segmentId
+   * @returns {Promise<boolean|undefined>}
+   */
   async function saveEdit(segmentId) {
     // O3: Guard against null moduleData if user navigated away mid-save
     if (!moduleData?.segments) return;
@@ -3137,10 +3171,12 @@
       if (openUnit() !== unit) return;
       applySaveEcho(segmentId, saveResult);
       // Interface audit ED-18: text typed after Vista was pressed was not in this save. The pane stays dirty, so
-      // the reload below leaves its row and that text alone (renderSegments); the row now carries this save's
-      // echo, so the next save is made over it. Its list of assists keeps what was done after the body was built.
+      // the in-place update below (rerenderRows), or the reload without one (renderSegments), leaves its row and that
+      // text alone; the row now carries this save's echo, so the next save is made over it. Its list of assists
+      // keeps what was done after the body was built.
       const typedSince = boxNow();
-      if (typedSince && typedSince.value !== editedContent) {
+      const typedOn = !!typedSince && typedSince.value !== editedContent;
+      if (typedOn) {
         const next = freshPaneState(segmentId);
         next.assists = paneAssists(segmentId).slice(assistsSent);
         paneState.set(segmentId, next);
@@ -3162,8 +3198,12 @@
       }, 4000);
       saveDraft(); // update draft (or clear if empty)
       updateSaveStatusBar();
-      // Reload module to refresh edits (O2: force bypass re-entrancy guard)
-      await reloadIfOpen(unit, { force: true });
+      // G1.21: the answer carries the saved row under `unit`, drawn in place (a pane still dirty is left alone,
+      // rerenderRows). Without it, reload the module as before (O2: force bypass re-entrancy guard).
+      const applied = openUnit() === unit && applyUnit(saveResult && saveResult.unit);
+      if (!applied) await reloadIfOpen(unit, { force: true });
+      // Ctrl+Enter moves on only from a pane this save emptied: text typed on meanwhile keeps the editor there.
+      return !typedOn;
     } catch (err) {
       savesInFlight.delete(segmentId); // answered: the next Vista need not wait for the reload below
       // Revert per-segment indicator on error
@@ -3307,7 +3347,11 @@
       );
       // The rows it wrote to are in this module: show them, so the next save on one names the edit it now
       // displays (a save that names none is refused, UNSEEN_EDIT). Rows with unsaved text are left alone.
-      if (pr.created.length > 0) await reloadIfOpen(unit, { force: true });
+      // G1.21: `unit` carries the source and every row it created an edit in, drawn in place; without it, reload.
+      if (pr.created.length > 0) {
+        const applied = openUnit() === unit && applyUnit(pr.unit);
+        if (!applied) await reloadIfOpen(unit, { force: true });
+      }
     } catch (err) {
       // A refusal answers { error: CODE, message } (sendRefusal; PR1 review C3), and fetchJson builds err.message
       // from the code: show the server's message when the body carries one, else what fetchJson read.
@@ -3327,14 +3371,16 @@
     const unit = openUnit();
 
     try {
-      await fetchJson(`${API_BASE}/edit/${editId}/${action}`, {
+      const body = await fetchJson(`${API_BASE}/edit/${editId}/${action}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({ note, reviewedEditSha256: reviewedEditSha256For(editId) }),
       });
 
-      await reloadIfOpen(unit);
+      // G1.21: the row in place, only in the unit it was pressed in (R1); without `unit`, reload as before.
+      const applied = openUnit() === unit && applyUnit(body && body.unit);
+      if (!applied) await reloadIfOpen(unit);
     } catch (err) {
       alert(UI.common.errorPrefix + err.message);
     }
@@ -3460,13 +3506,14 @@
     const unit = openUnit();
 
     try {
-      await fetchJson(`${API_BASE}/edit/${editId}/unapprove`, {
+      const body = await fetchJson(`${API_BASE}/edit/${editId}/unapprove`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
       });
 
-      await reloadIfOpen(unit);
+      const applied = openUnit() === unit && applyUnit(body && body.unit); // as reviewEdit (G1.21)
+      if (!applied) await reloadIfOpen(unit);
     } catch (err) {
       alert(UI.common.errorPrefix + err.message);
     }
@@ -3475,13 +3522,14 @@
   async function reopenEdit(editId) {
     const unit = openUnit();
     try {
-      await fetchJson(`${API_BASE}/edit/${editId}/return-to-pending`, {
+      const body = await fetchJson(`${API_BASE}/edit/${editId}/return-to-pending`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
       });
 
-      await reloadIfOpen(unit);
+      const applied = openUnit() === unit && applyUnit(body && body.unit); // as reviewEdit (G1.21)
+      if (!applied) await reloadIfOpen(unit);
     } catch (err) {
       alert(UI.common.errorPrefix + err.message);
     }
@@ -3559,6 +3607,147 @@
   /** Reload the unit an action started on, only while it is still the open one: never re-serve a unit left (R1). */
   function reloadIfOpen(unit, options) {
     return openUnit() === unit ? loadModule(currentModuleId, options) : Promise.resolve();
+  }
+
+  // ================================================================
+  // ROWS IN PLACE (G1.21, spec §5 and §10)
+  // ================================================================
+  /**
+   * Apply an action's `unit` (the rows it touched, built by the server) to the open unit instead of reloading it:
+   * the values go into moduleData (unitRows.applyUnitPayload), the touched rows are redrawn where they stand, the
+   * counters follow, and the side panels refresh in the background. Call it only for the unit the action started in
+   * (the caller's `openUnit() === unit`, R1). Returns whether it applied anything: false for a missing payload (a
+   * server that could not build it, ruling P10) or one covering no row of the open unit, and the caller then reloads
+   * as before.
+   * @param {object|undefined} payload the response's `unit`
+   * @returns {boolean}
+   */
+  function applyUnit(payload) {
+    if (!moduleData || !payload) return false;
+    const ids = unitRows.applyUnitPayload(moduleData, payload);
+    if (ids.length === 0) return false;
+    rerenderRows(ids);
+    renderStats();
+    renderProgress();
+    schedulePanelRefresh();
+    return true;
+  }
+
+  /**
+   * A row that is never redrawn under the editor: its pane holds unsaved text (dirtyEdits, ED-03), a refused save's
+   * kept text (its pane's state says so), or a kept text waiting in the hold. renderSegments re-installs a kept pane
+   * on its rebuilt row; rerenderRows has no such step, so it leaves all three alone.
+   */
+  function keepsRowInPlace(segmentId) {
+    const st = paneState.get(segmentId);
+    return dirtyEdits.has(segmentId) || heldDrafts.has(segmentId) || !!(st && st.refused);
+  }
+
+  /**
+   * Redraw the shown rows of these segments from moduleData with renderSegmentRow, each where it stands: no filter is
+   * applied, so a row that no longer matches the filters stays until the next full render (plan ruling 5), and a row
+   * the filters hide is not added. A row keepsRowInPlace protects is left as it is and marked, as renderSegments marks
+   * the rows it skips, so closing its pane rebuilds it (rebuildSkippedRow). `leaveOpenPanes` (a background refresh)
+   * also leaves a row whose pane is open, with or without changes: only an action's own rows close their panes, as
+   * the reload closed them. A duplicated segment id (G1.12) has a row per occurrence, found by data-segment-id and
+   * paired with its own segment by data-occurrence where the row carries one, else in module order.
+   * @param {string[]} ids
+   * @param {{leaveOpenPanes?: boolean}} [options]
+   */
+  function rerenderRows(ids, { leaveOpenPanes = false } = {}) {
+    const tbody = document.getElementById('segments-body');
+    if (!tbody || !moduleData || !ids || ids.length === 0) return;
+    const wanted = new Set(ids);
+    const rowsById = new Map();
+    for (const tr of [...tbody.children]) {
+      const id = tr.getAttribute('data-segment-id');
+      if (id === null || !wanted.has(id)) continue;
+      if (!rowsById.has(id)) rowsById.set(id, []);
+      rowsById.get(id).push(tr);
+    }
+    let redrawn = false;
+    for (const [id, rows] of rowsById) {
+      const keep =
+        keepsRowInPlace(id) ||
+        (leaveOpenPanes && rows.some((tr) => tr.querySelector('.edit-panel.active')));
+      if (keep) {
+        rows.forEach((tr) => tr.setAttribute('data-render-skipped', ''));
+        continue;
+      }
+      const unclaimed = moduleData.segments.filter((s) => s.segmentId === id);
+      if (unclaimed.length === 0) continue;
+      for (const tr of rows) {
+        if (unclaimed.length === 0) break; // more rows than occurrences: not drawn by renderSegments
+        const occurrence = segmentSaveState.readRowValues(tr).occurrence;
+        const at = unclaimed.findIndex((s) => occurrence !== null && s.occurrence === occurrence);
+        const seg = unclaimed.splice(at < 0 ? 0 : at, 1)[0];
+        if (lastFocusedTextarea && tr.contains(lastFocusedTextarea)) lastFocusedTextarea = null;
+        const tpl = document.createElement('template');
+        tpl.innerHTML = renderSegmentRow(seg);
+        tr.replaceWith(tpl.content);
+        redrawn = true;
+      }
+      paneState.delete(id); // its pane closed with the row; it held no unsaved text (keepsRowInPlace)
+    }
+    if (redrawn) pauseSuggestionButtons(); // rows below may have moved on a server answer, with no click
+  }
+
+  /** Side-panel refresh delay after an in-place update: one refresh after a burst of actions (spec §5). */
+  const PANEL_REFRESH_MS = 1500;
+  let panelRefreshTimer = null;
+
+  /**
+   * Refresh, once the actions stop for PANEL_REFRESH_MS, what an action can change outside its rows: the term data
+   * and the repetition hints (redrawn row by row, loadTermData's `inPlace`), and for a head editor the review summary
+   * and the apply status. Each loader keeps its own guard against a module switch mid-request; the timer also does
+   * nothing if the unit it was set in has been left. Never the unit GET.
+   */
+  function schedulePanelRefresh() {
+    const unit = openUnit();
+    if (!unit) return;
+    clearTimeout(panelRefreshTimer);
+    panelRefreshTimer = setTimeout(() => {
+      panelRefreshTimer = null;
+      if (openUnit() !== unit) return; // left, or another unit opened: its own load fetched these
+      loadTermData(currentModuleId, { inPlace: true });
+      loadRepetitions(currentModuleId, { inPlace: true });
+      if (['head-editor', 'admin'].includes(getEffectiveRole())) {
+        showReviewSummary();
+        loadApplyStatus();
+      }
+    }, PANEL_REFRESH_MS);
+  }
+
+  /**
+   * Ctrl+Enter in an edit box (spec §10): save, then open the next row the progress bar counts as unhandled
+   * (unitRows.nextUnhandledAfter, ruling P2; not the Ctrl+Shift+Enter stream's narrower nextUnhandledAfter) and
+   * focus its box. Nothing moves unless the save landed with its pane emptied (saveEdit resolves true) in the unit it
+   * was sent from, and not if the editor has put the focus somewhere else meanwhile. A next row the filters hide is
+   * passed over for the next shown one; with none, only the save happens.
+   * @param {string} segmentId
+   */
+  async function saveAndOpenNext(segmentId) {
+    const unit = openUnit();
+    const saved = await saveEdit(segmentId);
+    if (saved !== true || openUnit() !== unit || !moduleData) return;
+    const active = document.activeElement;
+    if (
+      active &&
+      active !== document.body &&
+      active.isConnected &&
+      active.id !== 'textarea-' + cssId(segmentId)
+    ) {
+      return;
+    }
+    const tried = new Set();
+    let next = unitRows.nextUnhandledAfter(moduleData, segmentId);
+    // `tried` ends the walk if a duplicated id ever led it back to a row it has passed.
+    while (next && !tried.has(next) && !document.getElementById('edit-' + cssId(next))) {
+      tried.add(next);
+      next = unitRows.nextUnhandledAfter(moduleData, next);
+    }
+    if (next && document.getElementById('edit-' + cssId(next)))
+      openEditPanel(next, { focus: true });
   }
 
   /**
@@ -4930,14 +5119,17 @@
       return;
     }
 
-    // Ctrl+Enter to save active edit
+    // Ctrl+Enter in an edit box: save, then open the next unhandled row (G1.21, spec §10; saveAndOpenNext)
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.shiftKey) {
       const focused = document.activeElement;
       if (focused && focused.tagName === 'TEXTAREA' && focused.id.startsWith('textarea-')) {
         const panel = focused.closest('.edit-panel');
         if (panel) {
           const saveBtn = panel.querySelector('.btn-primary');
-          if (saveBtn) saveBtn.click();
+          // A blocked pane's Vista is disabled (setSaveBlocked, R4): the key does nothing there, as a click did.
+          const row = panel.closest('tr');
+          const segId = (row && row.getAttribute('data-segment-id')) || focused._segmentId;
+          if (saveBtn && !saveBtn.disabled && segId) saveAndOpenNext(segId);
         }
       }
     }
