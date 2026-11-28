@@ -13,8 +13,9 @@ const { loginAs } = require('./helpers/auth');
  * auto-applied; register §C222 replaced both. See the note above the "marks the unit done" test.)
  *
  * Uses admin role for both actors (with different user IDs) to bypass
- * book-access checks and model an editor vs a reviewer. (Self-approval is now
- * permitted for the head-editor/admin tier, so same-id would also approve.)
+ * book-access checks and model an editor vs a reviewer. (The fixture book is not
+ * on SELF_APPROVAL_REFUSED_BOOKS, server/lib/reviewPolicy.js, so same-id would
+ * also approve here; in a book on that list it would not, G1.21 + s25 spec §6.)
  *
  * Uses unique IDs per test run to avoid collisions with stale DB state.
  */
@@ -101,8 +102,15 @@ test.describe.serial('§0.reg Pass 1 review cycle', () => {
   test('reviewer approves the edit', async ({ page }) => {
     await loginAs(page, 'admin', REVIEWER_ID);
 
+    // G1.21 + s25 (spec §7): an approval names the text the reviewer saw, as the hash the server computed for the
+    // edit it serves; without it the approval is refused (409 REVIEW_TEXT_CHANGED).
+    const loadRes = await page.request.get(`${API}/${BOOK}/${CHAPTER}/${MODULE}`);
+    expect(loadRes.ok()).toBe(true);
+    const shown = ((await loadRes.json()).edits[segmentId] || []).find((e) => e.id === editId);
+    expect(shown?.contentSha256).toMatch(/^[0-9a-f]{64}$/);
+
     const res = await page.request.post(`${API}/edit/${editId}/approve`, {
-      data: { note: 'Looks good — e2e test' },
+      data: { note: 'Looks good — e2e test', reviewedEditSha256: shown.contentSha256 },
     });
     const data = await res.json();
     expect(res.ok(), `Approve failed (${res.status()}): ${JSON.stringify(data)}`).toBe(true);

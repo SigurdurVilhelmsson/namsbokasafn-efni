@@ -122,8 +122,12 @@ test.describe.serial('Editor workflow', () => {
 
     const approveId = ourEdit.id || editId;
 
+    // G1.21 + s25 (spec §7): the approval names the text the reviewer saw, as the hash the server computed for this
+    // edit; without it the approval is refused (409 REVIEW_TEXT_CHANGED). The editor wrote the edit, not this head
+    // editor, so chemistry's refusal of self-approval does not apply.
+    expect(ourEdit.contentSha256).toMatch(/^[0-9a-f]{64}$/);
     const approveRes = await page.request.post(`/api/segment-editor/edit/${approveId}/approve`, {
-      data: { note: 'E2E approval' },
+      data: { note: 'E2E approval', reviewedEditSha256: ourEdit.contentSha256 },
     });
 
     const approveRaw = await approveRes.text();

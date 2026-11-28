@@ -14,6 +14,9 @@
 > no status. If it disagrees with the active register, the register wins. Do not sync it or edit it in place.
 > Supersede it with a new record instead.
 
+> **✏️ AMENDED 2026-11-28: an approval of changed text is refused, and `edit-approve` gains `detail.via`.** The
+> block sits in §5.18, under the table row it amends (the approve, reject and discuss bodies).
+
 > **✏️ AMENDED 2026-11-25: serving the Fable layer changes §5.2's layer, §5.9's event list and the integrity test's
 > classes.** The deciding documents are the serving design (`docs/superpowers/specs/2026-11-24-fable-layer-serving-design.md`,
 > §6.5, §6.6, §6.9) and [the record](../../decisions/2026-11-24-editors-start-from-fable-text.md).
@@ -1257,6 +1260,24 @@ All in `server/public/js/segment-editor.js` and `saveRetry.js`. **No hashing in 
 | The assist list per segment, from the panel opening: each insert, wrap, accepted suggestion group and restored draft adds items with the client time. It is cleared on a successful save, on revert, *Hætta við* or Escape, and on reload (a refused save first moves it into the draft) | §5.10 |
 | The accept body adds `acceptOrigin`: `keyboard-stream` from `acceptAtCursor` (`:1744`), `single` from the button's onclick (`:1514`); both reach `acceptSegmentAndAdvance` (`:1733`), which passes it on | Today both send identical bodies (`:1711`) |
 | The approve, reject and discuss bodies add `reviewedEditSha256` from the module response | The edit id survives a re-save, so a reviewer can act on text that changed after the page loaded. The event records both hashes; a mismatch is flagged, never refused *(Claude's call: refusing a review act is G2.1's or SD4's decision)* |
+
+> **✏️ AMENDED 2026-11-28: an approval of changed text is now refused, not flagged.** The table row above says a
+> mismatch is "flagged, never refused". That was Claude's call while SD4 was open. SD4, as adapted by the project lead
+> on 2026-11-28, now decides it for approvals
+> ([record](../../decisions/2026-11-28-one-sign-off-per-unit-head-editors-own-terms.md); design:
+> `docs/superpowers/specs/2026-11-28-g121-in-place-rows-and-unit-review-design.md`, §7 to §9). The row above is left
+> as written.
+>
+> - **Approve.** The server compares `reviewedEditSha256` with the hash of the edit's current text, inside the write
+>   transaction. A mismatch or a missing hash refuses the approval: the single route answers 409
+>   `REVIEW_TEXT_CHANGED`, and a unit approval leaves that edit out. This holds in every book.
+> - **Reject and discuss** are unchanged. A mismatch there is still flagged, never refused.
+> - **`edit-approve` gains `detail.via`:** `'row'` from the single approve route, `'unit'` from the unit approval. It is
+>   a value, not an event type, so `researchVocabulary.js` does not change. The event's `mismatch` flag is now always
+>   false, because an approval with a mismatch is not written.
+> - **A refused approval is a `write-refused` event** with `action: 'approve'`, its code, and the echoed and current
+>   hashes. The codes are `SELF_APPROVAL`, `REVIEW_TEXT_CHANGED` and `SUPERSEDED_BY_NEWER`. `NOT_PENDING` is never
+>   recorded: it means the edit was already decided, which is not a refusal.
 
 - **The save response returns the row's `baseSha256` and its displayed pair.** After G1.21 a save no longer reloads
   the module, and the next save from that row must echo the current values (G1.21 interface, §8).

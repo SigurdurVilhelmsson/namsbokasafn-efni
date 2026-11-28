@@ -53,6 +53,10 @@
  *      | suggestion-view.spec.js     | `efnafraedi-2e` chapter 2, and user id 90123 | G1.23 |
  *      | editor-workflow.spec.js     | `efnafraedi-2e` chapter 4 (m68710), and user id 88001 | G1.13 |
  *      | ux-phase2.spec.js (M5)      | `efnafraedi-2e` chapter 6 (m68729), and user id 88010 | G1.13 |
+ *      | unit-review.spec.js         | `efnafraedi-2e` unit m68704 (chapter 3) | G1.21/s25 |
+ *
+ *    unit-review.spec.js also owns the fixture book's third unit, m68670, which was added for it: its review
+ *    bar approves every waiting edit shown in a unit, so it cannot share one. No other spec may write there.
  *
  *    The two G1.13 rows: chemistry is always assignment-enforced, so a plain editor saves there only
  *    through a users row and a chapter assignment (seed-fixture.js). Such a user's first serve opens the
