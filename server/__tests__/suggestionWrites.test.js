@@ -1170,8 +1170,17 @@ describe('closing the open groups as left open at a finishing act (G1.23 PR2 tas
       user,
       body: { segmentId: SEG, acceptedContent: BASE, ...over },
     });
+  // G1.21 + s25 (spec §7): an approval echoes the hash of the text the reviewer saw, here the row's.
   const postApprove = (id, user = HEAD) =>
-    invoke(approve, { params: { editId: String(id) }, user, body: {} });
+    invoke(approve, {
+      params: { editId: String(id) },
+      user,
+      body: {
+        reviewedEditSha256: sha256Text(
+          db.prepare('SELECT edited_content FROM segment_edits WHERE id = ?').get(id).edited_content
+        ),
+      },
+    });
   const leftOpen = () => db.prepare('SELECT * FROM suggestion_left_open ORDER BY op_id').all();
   /** [opId, shown_at_finish] pairs, compared as a set. */
   const shownPairs = () =>
@@ -1524,7 +1533,15 @@ describe('closing the open groups as left open at a finishing act (G1.23 PR2 tas
     });
     const bRow = rowOf(B);
     await postApprove(aRow.id);
-    await postApprove(bRow.id);
+    // B wrote this one, and chemistry refuses self-approval (G1.21 + s25 spec §6): another head
+    // editor approves it.
+    const approved = await postApprove(bRow.id, {
+      id: OTHER,
+      username: 'O',
+      role: 'head-editor',
+      books: [BOOK],
+    });
+    expect(approved.status).toBe(200);
     expect(leftOpen().map((r) => r.ruling_id)).toEqual(['r-a', 'r-a']);
     expect(leftOpen().map((r) => r.op_id)).not.toContain(OP.b);
   });
@@ -1596,7 +1613,13 @@ describe('closing the open groups as left open at a finishing act (G1.23 PR2 tas
     const control = await postApprove(e2.id);
     expect(leftOpen()).toEqual([]);
     expect(control.status).toBe(closing.status);
-    expect(normalise(control.body)).toEqual(normalise(closing.body));
+    // `unit` (G1.21 spec §5) is the segment's rows as they now are, which differ here for a reason
+    // the closure has no part in (the control's segment holds both approvals): both carry one, of
+    // the same shape, and the rest of the body is compared whole.
+    const { unit: closingUnit, ...closingRest } = closing.body;
+    const { unit: controlUnit, ...controlRest } = control.body;
+    expect(Object.keys(controlUnit).sort()).toEqual(Object.keys(closingUnit).sort());
+    expect(normalise(controlRest)).toEqual(normalise(closingRest));
   });
 
   it('R22: recordRejection for a non-study book writes nothing and answers empty; the study book writes', () => {

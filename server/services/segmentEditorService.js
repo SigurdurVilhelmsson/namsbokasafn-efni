@@ -23,6 +23,8 @@ const resolveDbPath = require('../lib/dbPath');
 const DB_PATH = resolveDbPath();
 const { isNewer, pickLatest } = require('../lib/editRecency');
 const applyHold = require('../lib/applyHold');
+const { refusesSelfApproval, isSameAuthor } = require('../lib/reviewPolicy');
+const { sha256Text } = require('../lib/servedText');
 
 let db;
 function getDb() {
@@ -477,8 +479,92 @@ function deleteSegmentEdit(editId, editorId) {
 // REVIEW ACTIONS (Head Editor)
 // =====================================================================
 
+const SUPERSEDED_BY_NEWER_MESSAGE = 'Nýrri samþykkt breyting er þegar til á þessum bút.';
+
+// G1.21 + s25 (spec §6, §7): what the checked approval answers for each refusal. NOT_PENDING keeps
+// the single route's message from before the check existed; a missing edit keeps its own.
+const APPROVAL_REFUSAL_MESSAGES = Object.freeze({
+  NOT_PENDING: 'Edit is not pending',
+  SELF_APPROVAL:
+    'Þú getur ekki samþykkt eigin breytingu. Annar aðalritstjóri þarf að samþykkja hana.',
+  REVIEW_TEXT_CHANGED:
+    'Textanum var breytt eftir að þú sást hann. Lestu nýja textann áður en þú samþykkir.',
+  SUPERSEDED_BY_NEWER: SUPERSEDED_BY_NEWER_MESSAGE,
+});
+
 /**
- * Approve a segment edit.
+ * Item 13 guard: approving an edit a newer APPROVED edit already outranks is a meaningless act —
+ * convergent apply would supersede it immediately. A newer PENDING/discuss edit does NOT block
+ * (normal review freedom).
+ */
+function hasNewerApproved(conn, edit) {
+  return conn
+    .prepare(
+      `SELECT id, created_at FROM segment_edits
+       WHERE book = ? AND module_id = ? AND segment_id = ? AND status = 'approved'`
+    )
+    .all(edit.book, edit.module_id, edit.segment_id)
+    .some((e) => isNewer(e, edit));
+}
+
+/**
+ * Why `reviewerId` may not approve `edit` now, or null when they may (G1.21 + s25; spec §6–§8).
+ * The codes are checked in this order, and the first that applies is returned:
+ * - `NOT_PENDING`: the edit is gone, or already decided;
+ * - `SELF_APPROVAL`: the reviewer wrote it, in a book on SELF_APPROVAL_REFUSED_BOOKS (admins too);
+ * - `REVIEW_TEXT_CHANGED`: `reviewedEditSha256` is missing or is not the hash of the edit's text
+ *   now (all books);
+ * - `SUPERSEDED_BY_NEWER`: a newer approved edit already outranks it.
+ *
+ * Reads only; the caller runs it inside its write transaction, so the answer holds at the write.
+ *
+ * @param {import('better-sqlite3').Database} conn
+ * @param {object|undefined} edit the segment_edits row as read in that transaction
+ * @param {{ reviewerId: string|number, reviewedEditSha256: string|null|undefined }} who
+ * @returns {null|'NOT_PENDING'|'SELF_APPROVAL'|'REVIEW_TEXT_CHANGED'|'SUPERSEDED_BY_NEWER'}
+ */
+function approvalRefusal(conn, edit, { reviewerId, reviewedEditSha256 }) {
+  if (!edit || edit.status !== 'pending') return 'NOT_PENDING';
+  if (refusesSelfApproval(edit.book) && isSameAuthor(edit.editor_id, reviewerId)) {
+    return 'SELF_APPROVAL';
+  }
+  if (
+    typeof reviewedEditSha256 !== 'string' ||
+    reviewedEditSha256 !== sha256Text(edit.edited_content)
+  ) {
+    return 'REVIEW_TEXT_CHANGED';
+  }
+  if (hasNewerApproved(conn, edit)) return 'SUPERSEDED_BY_NEWER';
+  return null;
+}
+
+/**
+ * Write one approval of `edit` (the single write shared by every approval path). Opens no
+ * transaction: the caller holds one, and has already decided the approval may be written.
+ *
+ * @param {import('better-sqlite3').Database} conn
+ * @param {object} edit the segment_edits row
+ * @param {{ reviewerId: string|number, reviewerUsername: string, note?: string|null }} by
+ * @returns {object} the row after the write
+ */
+function writeApproval(conn, edit, { reviewerId, reviewerUsername, note }) {
+  conn
+    .prepare(
+      `UPDATE segment_edits
+       SET status = 'approved',
+           reviewer_id = ?,
+           reviewer_username = ?,
+           reviewer_note = ?,
+           reviewed_at = CURRENT_TIMESTAMP
+       WHERE id = ?`
+    )
+    .run(reviewerId, reviewerUsername, note || null, edit.id);
+  return conn.prepare(`SELECT * FROM segment_edits WHERE id = ?`).get(edit.id);
+}
+
+/**
+ * Approve a segment edit, unchecked: no self-approval rule and no seen-text check. The approve
+ * routes use approveEditChecked; this stays as the write test setups call.
  */
 function approveEdit(editId, reviewerId, reviewerUsername, reviewerNote) {
   const conn = getDb();
@@ -488,45 +574,53 @@ function approveEdit(editId, reviewerId, reviewerUsername, reviewerNote) {
     .transaction(() => {
       const edit = conn.prepare(`SELECT * FROM segment_edits WHERE id = ?`).get(editId);
       if (!edit) throw new Error('Edit not found');
-      // Self-approval is permitted for head-editors and admins (the only roles the
-      // approve route allows): on a small team the same person often both revises a
-      // published segment (edit-again) and approves it. The editor→head-editor
-      // separation still holds for the normal flow, where editors can't approve at all.
       if (edit.status !== 'pending') throw new Error('Edit is not pending');
 
-      // Item 13 guard: approving an edit a newer APPROVED edit already outranks
-      // is a meaningless act — convergent apply would supersede it immediately.
-      // Tell the head-editor now instead of silently flipping it later. A newer
-      // PENDING/discuss edit does NOT block (normal review freedom).
-      const newerApproved = conn
-        .prepare(
-          `SELECT id, created_at FROM segment_edits
-         WHERE book = ? AND module_id = ? AND segment_id = ? AND status = 'approved'`
-        )
-        .all(edit.book, edit.module_id, edit.segment_id)
-        .some((e) => isNewer(e, edit));
-      if (newerApproved) {
-        const err = new Error('Nýrri samþykkt breyting er þegar til á þessum bút.');
+      // Tell the head-editor now instead of silently flipping it later.
+      if (hasNewerApproved(conn, edit)) {
+        const err = new Error(SUPERSEDED_BY_NEWER_MESSAGE);
         err.code = 'SUPERSEDED_BY_NEWER';
         throw err;
       }
 
-      conn
-        .prepare(
-          `UPDATE segment_edits
-       SET status = 'approved',
-           reviewer_id = ?,
-           reviewer_username = ?,
-           reviewer_note = ?,
-           reviewed_at = CURRENT_TIMESTAMP
-       WHERE id = ?`
-        )
-        .run(reviewerId, reviewerUsername, reviewerNote || null, editId);
-
       return {
-        ...conn.prepare(`SELECT * FROM segment_edits WHERE id = ?`).get(editId),
+        ...writeApproval(conn, edit, {
+          reviewerId,
+          reviewerUsername,
+          note: reviewerNote,
+        }),
         before: edit,
       };
+    })
+    .immediate();
+}
+
+/**
+ * Approve a segment edit if `approvalRefusal` allows it (G1.21 + s25; spec §6, §7). The check and
+ * the write run in one IMMEDIATE transaction, so the text compared is the text approved.
+ *
+ * On a refusal it throws an Error whose `.code` is the refusal code, `.edit` the edit's current row
+ * (null when it is gone) and `.currentSha256` the hash of that row's text (null when it is gone).
+ *
+ * @param {number} editId
+ * @param {{ reviewerId: string|number, reviewerUsername: string, note?: string|null,
+ *   reviewedEditSha256: string|null }} approval
+ * @returns {object} the row after the write, with `before` (the row before it)
+ */
+function approveEditChecked(editId, { reviewerId, reviewerUsername, note, reviewedEditSha256 }) {
+  const conn = getDb();
+  return conn
+    .transaction(() => {
+      const edit = conn.prepare(`SELECT * FROM segment_edits WHERE id = ?`).get(editId);
+      const code = approvalRefusal(conn, edit, { reviewerId, reviewedEditSha256 });
+      if (code) {
+        const err = new Error(edit ? APPROVAL_REFUSAL_MESSAGES[code] : 'Edit not found');
+        err.code = code;
+        err.edit = edit || null;
+        err.currentSha256 = edit ? sha256Text(edit.edited_content) : null;
+        throw err;
+      }
+      return { ...writeApproval(conn, edit, { reviewerId, reviewerUsername, note }), before: edit };
     })
     .immediate();
 }
@@ -1859,6 +1953,9 @@ module.exports = {
   buildEffectiveSegments,
   // Review actions
   approveEdit,
+  approveEditChecked,
+  approvalRefusal,
+  writeApproval,
   rejectEdit,
   markForDiscussion,
   unapproveEdit,

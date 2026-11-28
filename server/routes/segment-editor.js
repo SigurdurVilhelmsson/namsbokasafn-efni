@@ -53,7 +53,7 @@ const suggestionView = require('../services/suggestionView');
 const suggestionLogs = require('../lib/suggestionLogs');
 const researchEmission = require('../services/researchEmission');
 const { isNotMintedBook } = require('../lib/servedText');
-const { buildUnitRows, buildUnitSuggestions } = require('../lib/unitView');
+const { buildUnitRows, buildUnitSuggestions, buildUnitView } = require('../lib/unitView');
 
 // Notify an edit's author of a head-editor decision (fire-and-forget — a
 // notification failure must never fail the decision).
@@ -93,6 +93,45 @@ function withoutResearchKeys(result) {
   delete rest.writes;
   return rest;
 }
+
+/**
+ * G1.21 (spec §5): the rows a row-keyed review action touched, for its response's `unit`, built at
+ * the edit row's own place for the requester. Never throws: the act has already committed and been
+ * recorded, so a builder failure (an unknown module, a missing layer) must not turn the answer into
+ * an error. It leaves `unit` out instead, and the editor reloads the unit as it does for a response
+ * without one.
+ *
+ * @param {object} req the request (req.user is the viewer)
+ * @param {object|null} edit a segment_edits row
+ * @returns {object|undefined} buildUnitView's output, or undefined (JSON then drops the key)
+ */
+function unitForEdit(req, edit) {
+  if (!edit) return undefined;
+  try {
+    return buildUnitView(segmentEditor.getDb(), {
+      book: edit.book,
+      chapter: edit.chapter,
+      moduleId: edit.module_id,
+      segmentIds: [edit.segment_id],
+      viewer: req.user,
+    });
+  } catch (err) {
+    log.warn(
+      {
+        book: edit.book,
+        moduleId: edit.module_id,
+        reason: (err && (err.code || err.name)) || 'error',
+      },
+      'unit view failed; the review response carries no unit'
+    );
+    return undefined;
+  }
+}
+
+// G1.21 + s25 (spec §6, §7): the checked approval's refusals that answer with a status of their own
+// and are recorded as `write-refused`. NOT_PENDING keeps the route's 400 and is not a refusal (someone
+// decided the edit already); SUPERSEDED_BY_NEWER keeps its 409 and records nothing, as before.
+const APPROVAL_REFUSAL_STATUS = Object.freeze({ SELF_APPROVAL: 403, REVIEW_TEXT_CHANGED: 409 });
 
 // ─── Book data lookup (slug → chapter/module metadata) ───────────────
 const { enrichChapters, enrichModules } = require('../services/bookDataLoader');
@@ -1607,13 +1646,19 @@ router.post(
   requireHeadEditorFor(bookFromEditId),
   refuseClosedEditBook,
   (req, res) => {
+    const reviewedEditSha256 = req.body?.reviewedEditSha256 ?? null;
+    let result;
     try {
-      const result = segmentEditor.approveEdit(
-        parseInt(req.params.editId, 10),
-        req.user.id,
-        req.user.username,
-        req.body?.note
-      );
+      result = segmentEditor.approveEditChecked(parseInt(req.params.editId, 10), {
+        reviewerId: req.user.id,
+        reviewerUsername: req.user.username,
+        note: req.body?.note,
+        reviewedEditSha256,
+      });
+    } catch (err) {
+      return sendApprovalRefusal(req, res, err, reviewedEditSha256);
+    }
+    try {
       const edit = withoutResearchKeys(result);
       // Close the groups the approved edit did not take; never throws, never changes the response.
       const leftOpen = suggestionView.closeLeftOpen(segmentEditor.getDb(), {
@@ -1648,19 +1693,57 @@ router.post(
       notifyDecision(edit, 'approved', req);
       // G1.2: emitted after the act committed and before the response (spec §5.11); `before` is the
       // research event's and never reaches the response (decision 44).
-      researchEmission.emitReview(req, 'edit-approve', { edit: result, before: result.before });
+      researchEmission.emitReview(req, 'edit-approve', {
+        edit: result,
+        before: result.before,
+        reviewedEditSha256,
+        via: 'row',
+      });
       researchEmission.emitSuggestionLeftOpen(req, {
         rows: leftOpen,
         act: 'approval',
         servedVersionId: result.served_version_id ?? null,
       });
-      res.json({ success: true, edit });
+      res.json({ success: true, edit, unit: unitForEdit(req, result) });
     } catch (err) {
-      const status = err.code === 'SUPERSEDED_BY_NEWER' ? 409 : 400;
-      res.status(status).json({ error: err.message });
+      res.status(400).json({ error: err.message });
     }
   }
 );
+
+/**
+ * The approve route's answer to a thrown approveEditChecked (G1.21 + s25; spec §6, §7). A
+ * SELF_APPROVAL or REVIEW_TEXT_CHANGED refusal is recorded as one `write-refused` at the edit row's
+ * place (after the transaction ended, before the response) and answers `{ error, code, message,
+ * unit }`, so the reviewer sees the row as it is now. SUPERSEDED_BY_NEWER answers its 409 as before,
+ * with `unit`. Anything else (NOT_PENDING included) answers 400 with its message, as before.
+ */
+function sendApprovalRefusal(req, res, err, reviewedEditSha256) {
+  const status = APPROVAL_REFUSAL_STATUS[err.code];
+  if (status && err.edit) {
+    const e = err.edit;
+    researchEmission.emitRefused(req, {
+      action: 'approve',
+      segmentId: e.segment_id,
+      refusal: {
+        code: err.code,
+        echoedSha256: reviewedEditSha256,
+        currentSha256: err.currentSha256,
+      },
+      place: { book: e.book, chapter: e.chapter, moduleId: e.module_id },
+    });
+    return res.status(status).json({
+      error: err.message,
+      code: err.code,
+      message: err.message,
+      unit: unitForEdit(req, e),
+    });
+  }
+  if (err.code === 'SUPERSEDED_BY_NEWER') {
+    return res.status(409).json({ error: err.message, unit: unitForEdit(req, err.edit) });
+  }
+  return res.status(400).json({ error: err.message });
+}
 
 /**
  * POST /edit/:editId/reject
@@ -1691,7 +1774,7 @@ router.post(
       });
       notifyDecision(edit, 'rejected', req);
       researchEmission.emitReview(req, 'edit-reject', { edit: result, before: result.before });
-      res.json({ success: true, edit });
+      res.json({ success: true, edit, unit: unitForEdit(req, result) });
     } catch (err) {
       res.status(400).json({ error: err.message });
     }
@@ -1727,7 +1810,7 @@ router.post(
       });
       notifyDecision(edit, 'discuss', req);
       researchEmission.emitReview(req, 'edit-discuss', { edit: result, before: result.before });
-      res.json({ success: true, edit });
+      res.json({ success: true, edit, unit: unitForEdit(req, result) });
     } catch (err) {
       res.status(400).json({ error: err.message });
     }
@@ -1748,7 +1831,7 @@ router.post(
       const result = segmentEditor.unapproveEdit(parseInt(req.params.editId, 10));
       const edit = withoutResearchKeys(result);
       researchEmission.emitReview(req, 'edit-unapprove', { edit: result, before: result.before });
-      res.json({ success: true, edit });
+      res.json({ success: true, edit, unit: unitForEdit(req, result) });
       activityLog.log({
         type: 'segment_edit_unapproved',
         userId: String(req.user.id),
@@ -1790,7 +1873,7 @@ router.post(
         edit: result,
         before: result.before,
       });
-      res.json({ success: true, edit });
+      res.json({ success: true, edit, unit: unitForEdit(req, result) });
     } catch (err) {
       res.status(err.code === 'PENDING_EXISTS' ? 409 : 400).json({ error: err.message });
     }

@@ -110,7 +110,12 @@ async function save(mod, user, x, text, extra = {}) {
 }
 
 async function review(handler, editId, body) {
-  const r = await act(() => invoke(handler, onEdit(PH, editId, body)));
+  // An approval echoes the hash of the text the reviewer saw (G1.21 + s25 spec §7): the row's own.
+  const sent =
+    handler === h.approve
+      ? { reviewedEditSha256: sha256Text(rowOf(editId).edited_content), ...body }
+      : body;
+  const r = await act(() => invoke(handler, onEdit(PH, editId, sent)));
   expect(r.status).toBe(200);
 }
 
