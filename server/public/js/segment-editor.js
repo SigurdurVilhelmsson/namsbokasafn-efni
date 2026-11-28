@@ -2602,7 +2602,13 @@
               <button class="btn btn-sm btn-reject" onclick="reviewEdit(${latestEdit.id}, 'reject')" title="Hafna">&#10007;</button>
               <button class="btn btn-sm btn-discuss" onclick="reviewEdit(${latestEdit.id}, 'discuss')" title="Ræða">&#128172;</button>
             </div>
-            ${latestEdit.approvable === true ? '' : `<div class="review-note">${escapeHtml(UI.unitReview.otherApproves)}</div>`}
+            ${
+              // §C262: "another head editor approves it" is true only of the reader's own edit, where self-approval is
+              // refused. A closed book or a head editor of another book also leaves `approvable` false; there no note.
+              latestEdit.approvable !== true && latestEdit.editor_username === userName
+                ? `<div class="review-note">${escapeHtml(UI.unitReview.otherApproves)}</div>`
+                : ''
+            }
           `
               : ''
           }

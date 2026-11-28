@@ -429,11 +429,13 @@ const UI = {
   },
 
   // ── The unit review bar (G1.21 + s25, spec §6, §10) ─────────
-  // A head editor approves, in one action, the waiting edits shown in the open unit that they may approve. The
-  // summary follows spec §10's wording. Drafted 2026-11-28, for [USER] to read in the PR. Number agreement follows
-  // the last digit, as contestedWaiting above: 1, 21 and 101 take the singular, 11 the plural.
+  // A head editor approves, in one action, the waiting edits shown in the open unit that they may approve. Drafted
+  // 2026-11-28, for [USER] to read in the PR. Number agreement follows the last digit, as contestedWaiting above: 1,
+  // 21 and 101 take the singular, 11 the plural.
   unitReview: {
     // With n = 0 every edit this reader may approve is hidden by the filters (ruling P16: the bar still says so).
+    // §C262: the summary does not say whose edits they are ("eftir aðra" was spec §10's draft wording). In a book that
+    // allows self-approval the reader's own edits are counted too, so "by others" would be untrue there.
     summary: function (n, hidden) {
       const one = n % 10 === 1 && n % 100 !== 11;
       const hiddenOne = hidden % 10 === 1 && hidden % 100 !== 11;
@@ -442,14 +444,14 @@ const UI = {
           'Yfirlestur: ' +
           hidden +
           (hiddenOne
-            ? ' breyting eftir aðra bíður, falin af síu'
-            : ' breytingar eftir aðra bíða, allar faldar af síu')
+            ? ' breyting bíður samþykktar, falin af síu'
+            : ' breytingar bíða samþykktar, allar faldar af síu')
         );
       }
       return (
         'Yfirlestur: ' +
         n +
-        (one ? ' breyting eftir aðra bíður' : ' breytingar eftir aðra bíða') +
+        (one ? ' breyting bíður samþykktar' : ' breytingar bíða samþykktar') +
         (hidden > 0 ? ' (' + hidden + (hiddenOne ? ' falin' : ' faldar') + ' af síu)' : '')
       );
     },

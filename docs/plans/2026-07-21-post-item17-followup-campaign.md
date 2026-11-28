@@ -284,8 +284,10 @@
   [`docs/superpowers/specs/2026-11-28-g121-build-rulings.md`](../superpowers/specs/2026-11-28-g121-build-rulings.md).
   None blocks merge; several are cheap test-precision items worth taking before the first unit opens.
 - **Icelandic copy for [USER] to read in the PR:**
-  - the review bar's text ("eftir aðra" is untrue in a book that allows self-approval; chemistry does not);
-  - the row note that another head editor approves an edit;
+  - the review bar's text (now "N breytingar bíða samþykktar", which says nothing about whose edits they are, so it is
+    true where self-approval is allowed too; fixed 2026-11-28 on [USER]'s request, before merge);
+  - the row note that another head editor approves an edit (now shown only on the reader's own pending edit, the one
+    case where it is true; fixed 2026-11-28 on [USER]'s request, before merge);
   - the single-edit button label;
   - the batch notification's wording (its title now uses the message's singular rule: 1, 21 and 31 singular; fixed
     2026-11-28 on [USER]'s request, before merge);

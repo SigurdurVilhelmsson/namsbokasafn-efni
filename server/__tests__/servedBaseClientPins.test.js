@@ -403,14 +403,16 @@ describe('a successful action draws its rows in place and reloads only without `
 // reloads, the toast's reasons) are unitRows.test.js, and the behaviour is Task 10's E2E.
 describe('the unit review bar, the ✓ by `approvable`, and the reviewer Ctrl+Enter (s25)', () => {
   const code = (s) => s.replace(/\/\/[^\n]*/g, '');
-  it('a row draws its ✓ only when the server says this reader may approve the edit, else a note', () => {
+  it("a row draws its ✓ only when the server says this reader may approve the edit; the note only on the reader's own edit", () => {
     const row = code(fnBody('renderSegmentRow', 'eligibilityView'));
     expect(row).toMatch(
       /latestEdit\.approvable === true\s*\?\s*`<button class="btn btn-sm btn-approve" onclick="reviewEdit\(\$\{latestEdit\.id\}, 'approve'\)"/
     );
     expect(row.match(/reviewEdit\(\$\{latestEdit\.id\}, 'approve'\)/g)).toHaveLength(1);
+    // §C262: "another head editor approves it" is true only of the reader's own edit (self-approval refused). A closed
+    // book or a head editor of another book also leaves `approvable` false, and there the note would be untrue.
     expect(row).toMatch(
-      /latestEdit\.approvable === true \? '' : `<div class="review-note">\$\{escapeHtml\(UI\.unitReview\.otherApproves\)\}<\/div>`/
+      /latestEdit\.approvable !== true && latestEdit\.editor_username === userName\s*\?\s*`<div class="review-note">\$\{escapeHtml\(UI\.unitReview\.otherApproves\)\}<\/div>`\s*:\s*''/
     );
     // reject and discuss are not gated on it
     expect(row).toContain(`onclick="reviewEdit(\${latestEdit.id}, 'reject')"`);
