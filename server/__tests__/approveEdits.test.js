@@ -654,6 +654,20 @@ describe('notifyEditsApproved (spec §8)', () => {
     ]);
   });
 
+  it('the title agrees in number with the message: 1, 21 and 31 singular; 2, 11 and 12 plural (§C262)', () => {
+    const titleFor = (n) => {
+      const own = Array.from({ length: n }, (_, i) => edit(1000 + i, 'p-count'));
+      const [built] = notifications.buildEditsApprovedNotifications(
+        own,
+        OTHER_HE.id,
+        OTHER_HE.username
+      );
+      return [built.title, built.message.includes('breytingu þína')];
+    };
+    for (const n of [1, 21, 31]) expect(titleFor(n)).toEqual(['Breyting samþykkt', true]);
+    for (const n of [2, 11, 12]) expect(titleFor(n)).toEqual(['Breytingar samþykktar', false]);
+  });
+
   it("a failed author's journal line carries no identifier of that author (final review, minor 8)", async () => {
     const FAILS = 'p-notify-fails';
     // A real trigger, not TEMP: the notifications service writes on its own connection.

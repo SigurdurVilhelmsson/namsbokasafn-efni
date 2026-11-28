@@ -287,7 +287,8 @@
   - the review bar's text ("eftir aðra" is untrue in a book that allows self-approval; chemistry does not);
   - the row note that another head editor approves an edit;
   - the single-edit button label;
-  - the batch notification, whose title and message use different singular/plural rules (21 reads plural, then singular);
+  - the batch notification's wording (its title now uses the message's singular rule: 1, 21 and 31 singular; fixed
+    2026-11-28 on [USER]'s request, before merge);
   - the two refusal messages (self-approval, changed text).
 - **Done when:** the copy is approved or changed, and each list item is fixed or dropped.
 

@@ -826,13 +826,14 @@ function buildEditsApprovedNotifications(edits, reviewerId, reviewerUsername) {
   return authors.map(({ editorId, edits: own }) => {
     const first = own[0];
     const count = own.length;
-    // Icelandic agreement: a count ending in 1 (but not 11) takes the singular.
+    // Icelandic agreement: a count ending in 1 (but not 11) takes the singular, in the title and the
+    // message alike (§C262: the title once switched on count === 1, so 21 read plural, then singular).
     const singular = count % 10 === 1 && count % 100 !== 11;
     const what = singular ? 'breytingu þína' : 'breytingar þínar';
     return {
       userId: String(editorId),
       type: NOTIFICATION_TYPES.EDIT_APPROVED,
-      title: count === 1 ? 'Breyting samþykkt' : 'Breytingar samþykktar',
+      title: singular ? 'Breyting samþykkt' : 'Breytingar samþykktar',
       message: `${reviewerUsername} samþykkti ${count} ${what} í einingu ${first.module_id}.`,
       link: `/segment-editor?book=${first.book}&chapter=${first.chapter}&module=${first.module_id}`,
       metadata: { decision: 'approved', via: 'unit', count, editIds: own.map((e) => e.id) },
