@@ -20,6 +20,9 @@ they saw.
 authority). The decision behind it:
 `docs/decisions/2026-11-28-one-sign-off-per-unit-head-editors-own-terms.md`.
 
+**Build rulings (frozen, 2026-11-28):** the controller's rulings P1–P19 and every deferred review finding are in
+`docs/superpowers/specs/2026-11-28-g121-build-rulings.md`; code comments citing "ruling P<n>" or "final review, minor <n>" refer to it.
+
 ## Global Constraints
 
 **Values the spec pins**

@@ -247,6 +247,7 @@
 | GET | `/review-list` |
 | GET | `/review-queue` |
 | POST | `/edit/:editId/approve` |
+| POST | `/:book/:chapter/:moduleId/approve-edits` |
 | POST | `/edit/:editId/reject` |
 | POST | `/edit/:editId/discuss` |
 | POST | `/edit/:editId/unapprove` |
