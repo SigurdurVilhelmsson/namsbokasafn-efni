@@ -21,7 +21,7 @@
 Which editing and approval workflow does the chemistry project use for its whole duration?
 
 It must meet several requirements:
-- Skerfur's deliverables: B1's approved final text per unit; the human-verified count (SD5); the module completion
+- The follow-on grant's deliverables: B1's approved final text per unit; the human-verified count (SD5); the module completion
   rule (SD8); B3's propagation of term decisions, confirmed by the chemistry society's terminology committee.
 - It must put **consistent terminology first**.
 - Changes and corrections must stay easy, and must propagate through the translated text when revised.
