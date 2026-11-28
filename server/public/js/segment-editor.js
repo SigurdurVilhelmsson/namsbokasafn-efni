@@ -70,6 +70,7 @@
       noneLeftContested: UI.acceptance.noneLeftContested,
       unchangedNothingSaved: UI.acceptance.unchangedNothingSaved,
       unchangedWithdrawConfirm: UI.acceptance.unchangedWithdrawConfirm,
+      unchangedCtrlEnterHint: UI.acceptance.unchangedCtrlEnterHint,
       revertTooltip: UI.segmentEditor.revertTooltip,
       sourceTypes: UI.tooltips.sourceTypes,
     };
@@ -1799,6 +1800,7 @@
     }
     if (!confirm(UI.unitReview.confirm(items.length, hiddenCount))) return;
     const unit = openUnit();
+    const pressedModuleId = currentModuleId;
     const requestBody = unitRows.unitApprovalBody(items, reviewedEditSha256For);
     unitApprovalInFlight = true;
     renderReviewBar();
@@ -1812,20 +1814,26 @@
           body: JSON.stringify(requestBody),
         }
       );
-      if (openUnit() !== unit) return;
-      const applied = !unitRows.unitApprovalNeedsReload(items, body) && applyUnit(body.unit);
       const reasons = unitRows.leftOutCounts(body.leftOut).map(({ code, count }) => ({
         text: UNIT_LEFT_OUT_TEXT[code] || UI.unitReview.leftOutOther,
         count,
       }));
       const approved = Array.isArray(body.approved) ? body.approved.length : 0;
-      saveRetry.showToast(
-        UI.unitReview.result(approved, reasons),
-        reasons.length > 0 ? 'info' : 'success'
-      );
+      const message = UI.unitReview.result(approved, reasons);
+      const kind = reasons.length > 0 ? 'info' : 'success';
+      if (openUnit() !== unit) {
+        // §C262: the reviewer left the unit before the answer came. Say what happened, naming the unit, and touch
+        // nothing else: its rows are not drawn here and the unit left is not served again (R1).
+        saveRetry.showToast(`${pressedModuleId}: ${message}`, kind);
+        return;
+      }
+      const applied = !unitRows.unitApprovalNeedsReload(items, body) && applyUnit(body.unit);
+      saveRetry.showToast(message, kind);
       if (!applied) await reloadIfOpen(unit, { force: true });
     } catch (err) {
       if (openUnit() === unit) alert(UI.common.errorPrefix + err.message);
+      else
+        saveRetry.showToast(`${pressedModuleId}: ${UI.common.errorPrefix}${err.message}`, 'error');
     } finally {
       unitApprovalInFlight = false;
       renderReviewBar();
@@ -1868,6 +1876,16 @@
     if (['BUTTON', 'A'].includes(el.tagName)) return true;
     if (typeof el.getAttribute === 'function' && el.getAttribute('role') === 'button') return true;
     return typeof el.closest === 'function' && !!el.closest('.edit-panel.active, dialog[open]');
+  }
+
+  /**
+   * Whether the version history is open (§C262). It is a class-toggled overlay, not a <dialog>, and a click on its
+   * list leaves the focus on the page under it, where focusOwnsKey cannot see it; it is the view's only such overlay.
+   * While it is open, Ctrl+Enter leaves the table behind it alone.
+   */
+  function historyOverlayOpen() {
+    const overlay = document.getElementById('vh-overlay');
+    return !!overlay && overlay.classList.contains('active');
   }
 
   /**
@@ -3186,10 +3204,12 @@
 
   /**
    * Save the segment's pane. Resolves `true` only when the server took the save, the unit it was sent from is still
-   * open, and the pane holds nothing unsaved now (Ctrl+Enter then opens the next row, saveAndOpenNext). Anything
-   * else (nothing to save, a declined warning, a refusal, a queued retry, text typed on meanwhile) is not `true`.
+   * open, and the pane holds nothing unsaved now (Ctrl+Enter then opens the next row, saveAndOpenNext). It resolves
+   * `'unchanged'` when the pane was closed with nothing to save (no change, no note, no edit to withdraw), so
+   * Ctrl+Enter can say so (§C262). Anything else (a declined warning, a refusal, a queued retry, text typed on
+   * meanwhile) is neither.
    * @param {string} segmentId
-   * @returns {Promise<boolean|undefined>}
+   * @returns {Promise<boolean|'unchanged'|undefined>}
    */
   async function saveEdit(segmentId) {
     // O3: Guard against null moduleData if user navigated away mid-save
@@ -3223,7 +3243,7 @@
     const hasPendingEdit = existingEdits.some((e) => e.status === 'pending');
     if (editedContent === shownIs && !category && !editorNote && !hasPendingEdit) {
       closeEditPanel(segmentId, { unchanged: true });
-      return; // No change from original, no annotation, no edit to withdraw
+      return 'unchanged'; // No change from original, no annotation, no edit to withdraw
     }
 
     // Withdraw-branch honesty (item 20b, spec §6): an unchanged save that
@@ -3554,8 +3574,15 @@
       // s25 (spec §7): a refused approval (SELF_APPROVAL, REVIEW_TEXT_CHANGED, SUPERSEDED_BY_NEWER, or an edit someone
       // already decided) answers with the row as it is now, so the reviewer sees what changed instead of pressing ✓ on
       // the old one again.
-      if (err.data && err.data.unit && openUnit() === unit) applyUnit(err.data.unit);
+      const rowsShown =
+        !!(err.data && err.data.unit) && openUnit() === unit && applyUnit(err.data.unit);
       alert(UI.common.errorPrefix + err.message);
+      // §C262: a refused approval whose answer carries no rows the page could draw (the unit view failed to build,
+      // ruling P10) reloads the unit, as a unit approval's unplaceable answer does (P13), so the row shows what
+      // changed. Only when the server answered (err.status), and not for a lapsed sign-in, which redirects anyway.
+      if (action === 'approve' && err.status && err.status !== 401 && !rowsShown) {
+        await reloadIfOpen(unit, { force: true });
+      }
     }
   }
 
@@ -3900,12 +3927,18 @@
    * (unitRows.nextUnhandledAfter, ruling P2; not the Ctrl+Shift+Enter stream's narrower nextUnhandledAfter) and
    * focus its box. Nothing moves unless the save landed with its pane emptied (saveEdit resolves true) in the unit it
    * was sent from, and not if the editor has put the focus somewhere else meanwhile. A next row the filters hide is
-   * passed over for the next shown one; with none, only the save happens.
+   * passed over for the next shown one; with none, only the save happens. An unchanged pane accepts nothing and
+   * opens nothing (§C262, ruled 2026-11-28: an acceptance is a recorded act, so it stays deliberate): it puts the
+   * cursor on the row and says that Ctrl+Shift+Enter accepts it, only where that key would.
    * @param {string} segmentId
    */
   async function saveAndOpenNext(segmentId) {
     const unit = openUnit();
     const saved = await saveEdit(segmentId);
+    if (saved === 'unchanged') {
+      pointAtAcceptKey(segmentId, unit);
+      return;
+    }
     if (saved !== true || openUnit() !== unit || !moduleData) return;
     const active = document.activeElement;
     if (
@@ -3925,6 +3958,23 @@
     }
     if (next && document.getElementById('edit-' + cssId(next)))
       openEditPanel(next, { focus: true });
+  }
+
+  /**
+   * After Ctrl+Enter closed an unchanged pane (§C262): where Ctrl+Shift+Enter would accept this row
+   * (isKeyboardAcceptTarget, the test acceptAtCursor applies to the row under its cursor), put the cursor on it, so
+   * that key acts on this row and no other, and say so. On any other row, nothing more happens: the hint would
+   * promise what the key does not do.
+   * @param {string} segmentId
+   * @param {string|null} unit openUnit() when the key was pressed
+   */
+  function pointAtAcceptKey(segmentId, unit) {
+    if (openUnit() !== unit || !moduleData) return;
+    const seg = moduleData.segments.find((s) => s.segmentId === segmentId);
+    if (!seg || !isKeyboardAcceptTarget(seg)) return;
+    cursorSegmentId = segmentId;
+    paintCursor();
+    saveRetry.showToast(editorLabels().unchangedCtrlEnterHint, 'info');
   }
 
   /**
@@ -5295,6 +5345,9 @@
     // Ctrl/Cmd+Shift+Enter: accept-and-advance (Staðfesta MT, item 20b)
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.shiftKey) {
       e.preventDefault();
+      // §C262 (ruled 2026-11-28): not while the version history covers the table. The row under the cursor is out
+      // of sight there, and an acceptance is a recorded act.
+      if (historyOverlayOpen()) return;
       acceptAtCursor();
       return;
     }
@@ -5312,8 +5365,9 @@
           const segId = (row && row.getAttribute('data-segment-id')) || focused._segmentId;
           if (saveBtn && !saveBtn.disabled && segId) saveAndOpenNext(segId);
         }
-      } else if (!focusOwnsKey(focused) && cursorToNextApprovable()) {
-        // Only when it moved: otherwise the key does what it did before. A focused button or link owns it (focusOwnsKey).
+      } else if (!focusOwnsKey(focused) && !historyOverlayOpen() && cursorToNextApprovable()) {
+        // Only when it moved: otherwise the key does what it did before. A focused button or link owns it
+        // (focusOwnsKey), and the open version history does too (historyOverlayOpen, §C262).
         e.preventDefault();
       }
     }

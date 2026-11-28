@@ -155,6 +155,11 @@ const UI = {
       'Textinn er aftur eins og upprunalega — breytingin í bið verður dregin til baka og ' +
       'flokkur/athugasemd falla niður.\n\n' +
       'Ef vélþýðingin er rétt eins og hún er, notaðu „Staðfesta MT".\n\nHalda áfram?',
+    // §C262 (ruled 2026-11-28): Ctrl+Enter on an unchanged pane accepts nothing; it says so and points at the key
+    // that would. Shown only where Ctrl+Shift+Enter would accept the row.
+    unchangedCtrlEnterHint:
+      'Textinn er óbreyttur — engin breyting er vistuð. ' +
+      'Ef vélþýðingin er rétt eins og hún er, ýttu á Ctrl+Shift+Enter til að staðfesta hana.',
   },
 
   // ── The same labels on a Fable-served unit (chemistry) ─────
@@ -176,6 +181,9 @@ const UI = {
       'Textinn er aftur eins og upprunalega — breytingin í bið verður dregin til baka og ' +
       'flokkur/athugasemd falla niður.\n\n' +
       'Ef upphafstextinn er réttur eins og hann er, notaðu „Staðfesta upphafstexta".\n\nHalda áfram?',
+    unchangedCtrlEnterHint:
+      'Textinn er óbreyttur — engin breyting er vistuð. ' +
+      'Ef upphafstextinn er réttur eins og hann er, ýttu á Ctrl+Shift+Enter til að staðfesta hann.',
     revertTooltip: 'Endurstilla bútinn í síðast vistaða útgáfu (eða upphafstextann)',
     sourceTypes:
       'Upphafstexti = vélþýðing yfirfarin af gervigreind · Yfirlesið = mannlegur yfirlestur lokinn · Staðfærð = aðlöguð að Íslandi',

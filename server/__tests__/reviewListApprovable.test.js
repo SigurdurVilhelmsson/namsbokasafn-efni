@@ -147,3 +147,40 @@ describe("getModulesWithPendingEdits({ excludeOwnFor }) counts only each segment
     expect(readModel.getModulesWithPendingEdits().map((r) => r.pendingCount)).toEqual([1]);
   });
 });
+
+describe('the reader-aware path orders units as the SQL path does (§C262, deferred Task 6 minor)', () => {
+  /** One pending edit in its own segment, with the unit and time given. */
+  function put({ book, chapter, module, at }) {
+    n += 1;
+    db.prepare(
+      `INSERT INTO segment_edits (book, chapter, module_id, segment_id, original_content, edited_content,
+         category, status, editor_id, editor_username, created_at)
+       VALUES (?, ?, ?, ?, 'o', 'e', 'accuracy', 'pending', '12345', 'u', ?)`
+    ).run(book, chapter, module, `${module}:para:s${n}`, at);
+  }
+  const order = (rows) => rows.map((r) => `${r.book}/${r.chapter}/${r.moduleId}`);
+
+  it('oldest first; a tie goes by book, then chapter, then unit', () => {
+    // Built so that dropping any one key of the comparator changes the order: within the 2 Nov tie, the chapter-3
+    // unit has the lowest unit id, the two chapter-2 units go in out of order, and the other book's unit has the
+    // lowest chapter.
+    put({ book: OTHER, chapter: 2, module: 'm00005', at: '2026-11-03 10:00:00' });
+    put({ book: REFUSING, chapter: 3, module: 'm00002', at: '2026-11-02 10:00:00' });
+    put({ book: REFUSING, chapter: 2, module: 'm00004', at: '2026-11-02 10:00:00' });
+    put({ book: REFUSING, chapter: 2, module: 'm00003', at: '2026-11-02 10:00:00' });
+    put({ book: OTHER, chapter: 1, module: 'm00001', at: '2026-11-02 10:00:00' });
+    put({ book: REFUSING, chapter: 9, module: 'm00009', at: '2026-11-01 10:00:00' });
+
+    const readerAware = readModel.getModulesWithPendingEdits({ excludeOwnFor: { userId: 1 } });
+    expect(order(readerAware)).toEqual([
+      'efnafraedi-2e/9/m00009',
+      'efnafraedi-2e/2/m00003',
+      'efnafraedi-2e/2/m00004',
+      'efnafraedi-2e/3/m00002',
+      'liffraedi-2e/1/m00001',
+      'liffraedi-2e/2/m00005',
+    ]);
+    // Control: the SQL path, which every reader without excludeOwnFor gets, orders them the same way.
+    expect(order(readerAware)).toEqual(order(readModel.getModulesWithPendingEdits()));
+  });
+});

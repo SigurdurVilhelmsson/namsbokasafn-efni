@@ -150,6 +150,17 @@ async function saveInPane(page, segmentId, text) {
 
 const statusOf = (page, segmentId) => rowOf(page, segmentId).locator('.edit-status').first();
 const toast = (page, text) => page.locator('#toast-container .toast', { hasText: text });
+/** The stat chip whose label is exactly `label` ("samþykkt", "staðfest"), and so its number alone. */
+const statChip = (page, label) =>
+  page
+    .locator('#stats-bar .stat-chip')
+    .filter({ hasText: new RegExp(`^\\s*\\d+\\s+${label}\\s*$`) });
+
+// §C262: the hint on an unchanged pane in a unit served from MT (the fixture unit is). Chemistry's Fable wording is
+// pinned in ui-strings.test.js.
+const HINT_MT =
+  'Textinn er óbreyttur — engin breyting er vistuð. ' +
+  'Ef vélþýðingin er rétt eins og hún er, ýttu á Ctrl+Shift+Enter til að staðfesta hana.';
 
 test.describe.serial('G1.21 + s25: rows in place and the unit review (fixture m68670)', () => {
   test('save, accept and approve make no unit GET; opening the unit makes one', async ({
@@ -199,9 +210,13 @@ test.describe.serial('G1.21 + s25: rows in place and the unit review (fixture m6
     expect(gets, 'no save, accept or approve fetched the unit again').toHaveLength(1);
 
     // The counters follow the rows.
-    const stats = page.locator('#stats-bar');
-    await expect(stats).toContainText(`${(data.stats.approved || 0) + 1} samþykkt`);
-    await expect(stats).toContainText(`${(data.stats.accepted || 0) + 1} staðfest`);
+    // Each chip's own number, exactly (§C262: a substring check let "1 samþykkt" match "11 samþykkt").
+    await expect(statChip(page, 'samþykkt').locator('strong')).toHaveText(
+      String((data.stats.approved || 0) + 1)
+    );
+    await expect(statChip(page, 'staðfest').locator('strong')).toHaveText(
+      String((data.stats.accepted || 0) + 1)
+    );
     await expect(page.locator('#module-progress-text')).toHaveText(
       `${handledBefore + 2}/${data.segments.length} bútar breytt`
     );
@@ -479,6 +494,243 @@ test.describe.serial('G1.21 + s25: rows in place and the unit review (fixture m6
       expect(final.edits[typed.segmentId][0]).toMatchObject({ id: typedEditId, status: 'pending' });
       expect(final.edits[later.segmentId][0]).toMatchObject({ id: laterEditId, status: 'pending' });
       expect(errorsB).toEqual([]);
+    } finally {
+      await contextB.close();
+    }
+  });
+
+  // §C262 (ruled 2026-11-28): Ctrl+Enter on an unchanged pane accepts nothing. It says what Ctrl+Shift+Enter would
+  // do, and only where that key would accept the row: an acceptance is a recorded act, so it stays deliberate.
+  test('Ctrl+Enter on an unchanged pane saves nothing, says so, and readies that row for Ctrl+Shift+Enter', async ({
+    page,
+  }) => {
+    await signInAdmin(page, ADMIN_A);
+    const data = await getUnit(page.request);
+    const [plain, attested] = virginRows(data);
+    expect(plain && attested).toBeTruthy();
+
+    const errors = collectPageErrors(page);
+    const editPosts = [];
+    page.on('request', (r) => {
+      if (r.method() === 'POST' && pathOf(r.url()) === `${MODULE_URL}/edit`)
+        editPosts.push(r.url());
+    });
+    await openUnit(page, { waitRow: plain.segmentId });
+
+    // Control row: once accepted, Ctrl+Shift+Enter would not accept it again, so its unchanged pane gets no hint.
+    const acceptedRes = nextPost(page, `${MODULE_URL}/accept`);
+    await rowOf(page, attested.segmentId).locator('.btn-accept').click();
+    expect((await acceptedRes).status()).toBe(200);
+    const attestedRow = rowOf(page, attested.segmentId);
+    await expect(attestedRow.locator('.edit-status.accepted')).toHaveCount(1);
+    await attestedRow.locator('.btn-edit').click();
+    await attestedRow.locator('textarea').focus();
+    await attestedRow.locator('textarea').press('Control+Enter');
+    await expect(attestedRow.locator('.edit-panel.active')).toHaveCount(0);
+
+    // The row Ctrl+Shift+Enter would accept: the hint, the cursor on it, no save and no next pane.
+    const row = rowOf(page, plain.segmentId);
+    await row.locator('.btn-edit').click();
+    await row.locator('textarea').focus();
+    await row.locator('textarea').press('Control+Enter');
+    await expect(toast(page, HINT_MT)).toHaveCount(1); // one: the control row above showed none
+    await expect(row.locator('.edit-panel.active')).toHaveCount(0);
+    await expect(page.locator('#segments-body .edit-panel.active')).toHaveCount(0);
+    await expect(row).toHaveClass(/kbd-cursor/);
+    expect(editPosts, 'an unchanged pane sends no save').toEqual([]);
+
+    // One Ctrl+Shift+Enter accepts that row, and no other.
+    const accepted = nextPost(page, `${MODULE_URL}/accept`);
+    await page.keyboard.press('Control+Shift+Enter');
+    const acc = await accepted;
+    expect(acc.status(), await acc.text()).toBe(200);
+    expect(acc.request().postDataJSON().segmentId).toBe(plain.segmentId);
+    await expect(row.locator('.edit-status.accepted')).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+
+  // §C262: the version history is not a <dialog>, so focusOwnsKey cannot see it; with the focus on the page under
+  // it (a click on its list moves the focus there), Ctrl+Enter must not move the cursor in the table behind it.
+  test('Ctrl+Enter leaves the rows alone while the version history is open', async ({ page }) => {
+    await signInAdmin(page, ADMIN_A);
+    const data = await getUnit(page.request);
+    const [target] = virginRows(data);
+    expect(target).toBeTruthy();
+    await apiSave(page.request, target, `${target.is}${SUFFIX}`);
+
+    await signInAdmin(page, ADMIN_B);
+    const errors = collectPageErrors(page);
+    await openUnit(page, { waitRow: target.segmentId });
+    await expect(rowOf(page, target.segmentId).locator('.btn-approve')).toHaveCount(1);
+    const cursorRows = page.locator('#segments-body tr.kbd-cursor');
+    await expect(cursorRows).toHaveCount(0);
+
+    await page.locator('#btn-history').click();
+    await expect(page.locator('#vh-overlay')).toHaveClass(/active/);
+    await page.locator('#vh-list').click(); // not focusable: the focus moves to the page
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+    await page.keyboard.press('Control+Enter');
+    // Control for the wait: the overlay's own Escape-free state is unchanged, and the cursor did not move.
+    await expect(page.locator('#vh-overlay')).toHaveClass(/active/);
+    await expect(cursorRows).toHaveCount(0);
+
+    // Control: with the history closed, the same key from the same focus moves the cursor.
+    await page.locator('#vh-close').click();
+    await expect(page.locator('#vh-overlay')).not.toHaveClass(/active/);
+    await page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement)?.blur());
+    await page.keyboard.press('Control+Enter');
+    await expect(cursorRows).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+
+  // §C262 (ruled 2026-11-28): Ctrl+Shift+Enter accepts the row under the cursor, and while the version history
+  // covers the table that row is out of sight, so the key does nothing there either. Measured before the fix: two
+  // presses with the history open sent one /accept.
+  test('Ctrl+Shift+Enter accepts nothing while the version history is open', async ({ page }) => {
+    await signInAdmin(page, ADMIN_A);
+    const data = await getUnit(page.request);
+    const [first] = virginRows(data);
+    expect(first).toBeTruthy();
+    const errors = collectPageErrors(page);
+    const accepts = [];
+    page.on('request', (r) => {
+      if (r.method() === 'POST' && pathOf(r.url()) === `${MODULE_URL}/accept`) {
+        accepts.push(r.postDataJSON().segmentId);
+      }
+    });
+    await openUnit(page, { waitRow: first.segmentId });
+
+    await page.locator('#btn-history').click();
+    await expect(page.locator('#vh-overlay')).toHaveClass(/active/);
+    await page.locator('#vh-list').click(); // not focusable: the focus moves to the page
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+    await page.keyboard.press('Control+Shift+Enter'); // would place the cursor
+    await page.keyboard.press('Control+Shift+Enter'); // would accept the row under it
+    await expect(page.locator('#vh-overlay')).toHaveClass(/active/);
+
+    // Control, and the wait for the assertion: with the history closed, the same two presses accept one row. Had
+    // the presses above accepted one, its request would have gone first and there would be two.
+    await page.locator('#vh-close').click();
+    await expect(page.locator('#vh-overlay')).not.toHaveClass(/active/);
+    await page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement)?.blur());
+    await page.keyboard.press('Control+Shift+Enter');
+    const accepted = nextPost(page, `${MODULE_URL}/accept`);
+    await page.keyboard.press('Control+Shift+Enter');
+    const res = await accepted;
+    expect(res.status(), await res.text()).toBe(200);
+    expect(accepts, 'only the press with the history closed accepted a row').toHaveLength(1);
+    await expect(rowOf(page, accepts[0]).locator('.edit-status.accepted')).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+
+  // §C262: a refused ✓ whose answer carries no rows (the unit view failed to build, ruling P10) reloads the unit,
+  // as a unit approval does (P13), instead of leaving the row as it was drawn.
+  test('a refused ✓ whose answer carries no rows reloads the unit and shows the new text', async ({
+    page,
+    browser,
+  }) => {
+    await signInAdmin(page, ADMIN_A);
+    const data = await getUnit(page.request);
+    const [target] = virginRows(data);
+    expect(target).toBeTruthy();
+    const editId = (await apiSave(page.request, target, `${target.is}${SUFFIX}`)).editId;
+
+    const contextB = await browser.newContext();
+    try {
+      const pageB = await contextB.newPage();
+      await signInAdmin(pageB, ADMIN_B);
+      const errors = collectPageErrors(pageB);
+      await openUnit(pageB, { waitRow: target.segmentId });
+      const rowB = rowOf(pageB, target.segmentId);
+      await expect(rowB.locator('.btn-approve')).toHaveCount(1);
+
+      // A re-saves the row after B's page drew it, so B's ✓ is refused (REVIEW_TEXT_CHANGED).
+      const shown = (await getUnit(page.request)).edits[target.segmentId][0];
+      const revised = `${target.is}${SUFFIX} endurskoðað`;
+      await apiSave(page.request, target, revised, {
+        displayedEditId: shown.id,
+        displayedEditSha256: shown.contentSha256,
+      });
+
+      // The refusal as the server sends it, less its rows.
+      await pageB.route(`**${API}/edit/${editId}/approve`, async (route) => {
+        const response = await route.fetch();
+        const body = await response.json();
+        delete body.unit;
+        await route.fulfill({ response, json: body });
+      });
+      const gets = countUnitGets(pageB);
+      pageB.once('dialog', (d) => d.accept());
+      const refused = nextPost(pageB, `${API}/edit/${editId}/approve`);
+      await rowB.locator('.btn-approve').click();
+      const res = await refused;
+      expect(res.status()).toBe(409);
+      expect((await res.json()).unit, 'control: the answer the page read carried no rows').toBe(
+        undefined
+      );
+
+      await expect.poll(() => gets.length, { message: 'the unit was reloaded' }).toBe(1);
+      await expect(rowB).toContainText('endurskoðað');
+      await expect(statusOf(pageB, target.segmentId)).toHaveText('Bíður');
+      expect(errors).toEqual([]);
+    } finally {
+      await contextB.close();
+    }
+  });
+
+  // §C262: a unit approval that answers after the reviewer left the unit says what happened, naming the unit, and
+  // touches nothing else: no rows applied and no reload of the unit left (R1). Runs last here: it approves every
+  // waiting edit the bar shows in this unit.
+  test('a unit approval that finishes after B left the unit says so in a toast and re-serves nothing', async ({
+    page,
+    browser,
+  }) => {
+    await signInAdmin(page, ADMIN_A);
+    const data = await getUnit(page.request);
+    const rows = virginRows(data).slice(0, 2);
+    expect(rows).toHaveLength(2);
+    for (const seg of rows) await apiSave(page.request, seg, `${seg.is}${SUFFIX}`);
+
+    const contextB = await browser.newContext();
+    try {
+      const pageB = await contextB.newPage();
+      await signInAdmin(pageB, ADMIN_B);
+      const errors = collectPageErrors(pageB);
+      await openUnit(pageB, { waitRow: rows[0].segmentId });
+      const button = pageB.locator('#review-bar-approve');
+      await expect(button).toBeEnabled();
+
+      // Hold the answer until B has left the unit.
+      let release = () => {};
+      const held = new Promise((resolve) => (release = resolve));
+      await pageB.route(`**${MODULE_URL}/approve-edits`, async (route) => {
+        await held;
+        await route.continue();
+      });
+      pageB.once('dialog', (d) => d.accept());
+      const sent = pageB.waitForRequest(
+        (r) => r.method() === 'POST' && pathOf(r.url()) === `${MODULE_URL}/approve-edits`
+      );
+      const answered = pageB.waitForResponse(
+        (r) => r.request().method() === 'POST' && pathOf(r.url()) === `${MODULE_URL}/approve-edits`
+      );
+      await button.click();
+      await sent;
+
+      await pageB.locator('#btn-back').click();
+      await expect(pageB.locator('#module-selector')).toBeVisible();
+      const getsAfterLeaving = countUnitGets(pageB);
+
+      release();
+      const res = await answered;
+      expect(res.status(), await res.text()).toBe(200);
+      const body = await res.json();
+      expect(body.approved.length).toBeGreaterThanOrEqual(2);
+      const note = toast(pageB, `${MODULE}: `);
+      await expect(note).toHaveCount(1);
+      await expect(note).toContainText(`${body.approved.length} breytingar samþykktar`);
+      expect(getsAfterLeaving, 'the unit left is not served again').toEqual([]);
+      expect(errors).toEqual([]);
     } finally {
       await contextB.close();
     }
