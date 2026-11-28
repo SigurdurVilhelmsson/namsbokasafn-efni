@@ -1,0 +1,210 @@
+/**
+ * G1.21 / s25 client value rules (spec §5, §10), tested without a DOM.
+ * segment-editor.js cannot be required, so the rules that decide VALUES live in
+ * public/js/unit-rows.js (the segment-save-state.js idiom).
+ */
+import { describe, it, expect } from 'vitest';
+import { createRequire } from 'module';
+import { readFileSync } from 'fs';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
+
+const require = createRequire(import.meta.url);
+const U = require('../public/js/unit-rows');
+const serverDir = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+const H = 'a'.repeat(64);
+const edit = (id, status = 'pending', extra = {}) => ({
+  id,
+  status,
+  editor_id: 1,
+  approvable: true,
+  contentSha256: H,
+  ...extra,
+});
+
+function moduleData() {
+  return {
+    book: 'efnafraedi',
+    chapter: 1,
+    moduleId: 'm1',
+    segments: [{ segmentId: 's1' }, { segmentId: 's2' }, { segmentId: 's3' }, { segmentId: 's4' }],
+    edits: { s1: [edit(1)], s2: [edit(2, 'rejected')] },
+    acceptances: { s3: { id: 9 } },
+    stats: { old: true },
+    otherPendingSegments: ['sX'],
+  };
+}
+
+describe('applyUnitPayload', () => {
+  it('applies edits, acceptances, suggestions, stats and otherPendingSegments for covered ids', () => {
+    const md = moduleData();
+    const unit = {
+      book: 'efnafraedi',
+      chapter: 1,
+      moduleId: 'm1',
+      segmentIds: ['s1', 's4'],
+      edits: { s4: [edit(4)] },
+      acceptances: { s1: { id: 7 } },
+      suggestions: { s4: [{ rulingId: 'r' }] },
+      stats: { fresh: true },
+      otherPendingSegments: ['s2'],
+    };
+    expect(U.applyUnitPayload(md, unit)).toEqual(['s1', 's4']);
+    expect(md.edits.s4[0].id).toBe(4);
+    expect(md.acceptances.s1.id).toBe(7);
+    expect(md.segments[3].suggestions).toEqual([{ rulingId: 'r' }]);
+    expect(md.stats).toEqual({ fresh: true });
+    expect(md.otherPendingSegments).toEqual(['s2']);
+  });
+
+  it('removes edits and acceptance of a covered id the payload leaves out', () => {
+    const md = moduleData();
+    md.segments[0].suggestions = [{ rulingId: 'old' }];
+    md.acceptances.s1 = { id: 5 };
+    U.applyUnitPayload(md, {
+      book: 'efnafraedi',
+      chapter: 1,
+      moduleId: 'm1',
+      segmentIds: ['s1'],
+      edits: {},
+      acceptances: {},
+      suggestions: {},
+      stats: {},
+      otherPendingSegments: [],
+    });
+    expect(md.edits.s1).toBeUndefined();
+    expect(md.acceptances.s1).toBeUndefined();
+    expect('suggestions' in md.segments[0]).toBe(false);
+    expect(md.edits.s2).toBeDefined(); // uncovered ids untouched
+  });
+
+  it('ignores a payload for another unit', () => {
+    const md = moduleData();
+    const before = JSON.stringify(md);
+    const r = U.applyUnitPayload(md, {
+      book: 'efnafraedi',
+      chapter: 1,
+      moduleId: 'm2',
+      segmentIds: ['s1'],
+      edits: {},
+      acceptances: {},
+      suggestions: {},
+      stats: {},
+      otherPendingSegments: [],
+    });
+    expect(r).toEqual([]);
+    expect(JSON.stringify(md)).toBe(before);
+  });
+
+  it('matches a number chapter against a string chapter (P1)', () => {
+    const md = moduleData();
+    const r = U.applyUnitPayload(md, {
+      book: 'efnafraedi',
+      chapter: '1',
+      moduleId: 'm1',
+      segmentIds: ['s1'],
+      edits: {},
+      acceptances: {},
+      suggestions: {},
+      stats: {},
+      otherPendingSegments: [],
+    });
+    expect(r).toEqual(['s1']);
+  });
+
+  it('puts suggestions on every entry of a duplicated segment id', () => {
+    const md = moduleData();
+    md.segments.push({ segmentId: 's1' });
+    U.applyUnitPayload(md, {
+      book: 'efnafraedi',
+      chapter: 1,
+      moduleId: 'm1',
+      segmentIds: ['s1'],
+      edits: { s1: [edit(1)] },
+      acceptances: {},
+      suggestions: { s1: [{ rulingId: 'r' }] },
+      stats: {},
+      otherPendingSegments: [],
+    });
+    expect(md.segments[0].suggestions).toEqual([{ rulingId: 'r' }]);
+    expect(md.segments[4].suggestions).toEqual([{ rulingId: 'r' }]);
+  });
+
+  it('returns only covered ids that exist in the module', () => {
+    const md = moduleData();
+    const r = U.applyUnitPayload(md, {
+      book: 'efnafraedi',
+      chapter: 1,
+      moduleId: 'm1',
+      segmentIds: ['s1', 'ghost'],
+      edits: {},
+      acceptances: {},
+      suggestions: {},
+      stats: {},
+      otherPendingSegments: [],
+    });
+    expect(r).toEqual(['s1']);
+  });
+});
+
+describe('isHandled / nextUnhandledAfter', () => {
+  it('handled = any edit (rejected included) or an acceptance', () => {
+    const md = moduleData();
+    expect(U.isHandled(md, 's1')).toBe(true);
+    expect(U.isHandled(md, 's2')).toBe(true);
+    expect(U.isHandled(md, 's3')).toBe(true);
+    expect(U.isHandled(md, 's4')).toBe(false);
+  });
+
+  it('nextUnhandledAfter skips handled rows and returns null at the end', () => {
+    const md = moduleData();
+    expect(U.nextUnhandledAfter(md, 's1')).toBe('s4');
+    expect(U.nextUnhandledAfter(md, 's4')).toBeNull();
+  });
+});
+
+describe('nextApprovableAfter', () => {
+  it('from null finds the first approvable displayed edit', () => {
+    const md = moduleData();
+    md.edits.s1[0].approvable = false;
+    md.edits.s2 = [edit(2, 'pending')];
+    expect(U.nextApprovableAfter(md, null)).toBe('s2');
+    expect(U.nextApprovableAfter(md, 's2')).toBeNull();
+  });
+});
+
+describe('reviewBarItems', () => {
+  it('takes only the displayed edit, skips own (approvable false), dirty and hidden rows', () => {
+    const md = moduleData();
+    md.edits.s1 = [edit(11), edit(10)]; // displayed = newest
+    md.edits.s2 = [edit(2, 'pending', { approvable: false })];
+    md.edits.s3 = [edit(3)];
+    md.edits.s4 = [edit(4)];
+    const r = U.reviewBarItems(md, {
+      shownSegmentIds: ['s1', 's2', 's3'],
+      dirtySegmentIds: ['s3'],
+    });
+    expect(r.items).toEqual([{ editId: 11, segmentId: 's1' }]);
+    expect(r.hiddenCount).toBe(1); // s4: approvable but not shown
+  });
+
+  it('yields one item for a duplicated segment id', () => {
+    const md = moduleData();
+    md.segments.push({ segmentId: 's1' });
+    const r = U.reviewBarItems(md, {
+      shownSegmentIds: ['s1'],
+      dirtySegmentIds: [],
+    });
+    expect(r.items).toEqual([{ editId: 1, segmentId: 's1' }]);
+  });
+});
+
+describe('the editor page loads the module before segment-editor.js', () => {
+  it('has the script tag, in order', () => {
+    const html = readFileSync(join(serverDir, 'views', 'segment-editor.html'), 'utf-8');
+    const mod = html.indexOf('<script src="/js/unit-rows.js"></script>');
+    expect(mod).toBeGreaterThan(-1);
+    expect(mod).toBeLessThan(html.indexOf('<script src="/js/segment-editor.js"></script>'));
+  });
+});
