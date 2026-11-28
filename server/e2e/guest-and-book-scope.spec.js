@@ -13,6 +13,11 @@ test.describe('Framvinda: the timeline of a book the reader does not work on', (
     // The helper's editor has no account row, so works on no book.
     await loginAs(page, 'editor');
     await page.goto('/progress?book=' + BOOK);
+    // The tab loads the timeline for the book the select holds when it is clicked, and the select fills after the
+    // page loads (bookSelector.js: the stored choice or the first book listed; this page does not read ?book=).
+    // Clicked earlier, it asks for no book and shows the empty-log text, a race seen under the whole suite's load
+    // on 2026-11-28. Any book will do: this editor works on none.
+    await expect(page.locator('#book-select')).not.toHaveValue('');
     await page.getByRole('tab', { name: 'Tímalína' }).click();
 
     await expect(page.locator('#timeline-list')).toContainText(
@@ -23,6 +28,7 @@ test.describe('Framvinda: the timeline of a book the reader does not work on', (
   test('control: an admin gets the timeline, with no such line', async ({ page }) => {
     await loginAs(page, 'admin');
     await page.goto('/progress?book=' + BOOK);
+    await expect(page.locator('#book-select')).not.toHaveValue(''); // as above: the request names a book
     const answered = page.waitForResponse((r) => r.url().includes('/api/status/activity/timeline'));
     await page.getByRole('tab', { name: 'Tímalína' }).click();
     expect((await answered).status()).toBe(200);
