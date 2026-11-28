@@ -1190,3 +1190,18 @@ a079e8d17 docs(register): §C244 — the test minors closed (a8cb03f87, 078de526
 **Why:** [USER] wants backups that survive accidental changes, deletions and server incidents, and a way to get a segment back from a while back. For chemistry the editors' work lives only in sessions.db (faithful writes are held, §C203; a re-saved pending edit overwrites its row), so the copies are the only history. Chose layout B: every 6-hourly copy kept ~12 months in a COMPLIANCE-locked Paris bucket (lock set by the bucket, never by code), a lifecycle rule plus a server-side delete as the cap, a fail-closed health check. Reviews added three guards the plan lacked (remote TYPE check against an unencrypted swapped pair; Paris-only typos skip Paris not London; "fresh copy" proof ties the listing to the upload and bounds the clock). §C257 was a duplicate of §C252 and was folded. Prod deployed at 33f7b662a (#828–#832) mid-session. Next is [USER]'s: deploy, s04 + the live probe (runbook step 6), the move, the 350-day lock when the consent text is listed.
 
 ---
+
+## 2026-11-28 21:09 - G1.21 + s25 deployed and checked live; register and dashboard updated; g121 worktree and merged branches cleaned up
+
+**Branch:** main
+**Modified:**
+(clean)
+
+**Recent commits:**
+186b4c0d2 Merge pull request #836 from SigurdurVilhelmsson/feat/g121-in-place-rows-unit-review
+8aaf8e92b fix(review): the review bar's summary and the row note are true outside chemistry too (§C262)
+4d5ee191a fix(review): the unit-approval notification's title agrees in number with its message (§C262)
+
+**Why:** —
+
+---
