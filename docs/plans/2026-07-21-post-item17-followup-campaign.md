@@ -325,11 +325,57 @@
     true where self-approval is allowed too; fixed 2026-11-28 on [USER]'s request, before merge);
   - the row note that another head editor approves an edit (now shown only on the reader's own pending edit, the one
     case where it is true; fixed 2026-11-28 on [USER]'s request, before merge);
-  - the single-edit button label;
+  - the single-edit button label ("Samþykkja breytinguna"): **approved by [USER] 2026-11-28**;
   - the batch notification's wording (its title now uses the message's singular rule: 1, 21 and 31 singular; fixed
     2026-11-28 on [USER]'s request, before merge);
-  - the two refusal messages (self-approval, changed text).
-- **Done when:** the copy is approved or changed, and each list item is fixed or dropped.
+  - the two refusal messages (self-approval, changed text): **approved by [USER] 2026-11-28**.
+- **Triage of 2026-11-28, against the code on `main`** (the editing task must not change after the first unit opens,
+  because B1 compares units):
+  - **Closed (6):** the own-row reject witness and the approve route's dead catch (both in the fix wave; `unitAt` now
+    logs the error message, which settles the `unitForEdit` half); the `unitView` JSDoc on the approve predicates
+    (true since Task 3); the notification's number agreement (`4d5ee191a`); "quote ~1 s" (the PR and this register
+    say about 1 s); and **`unitAt`'s new log line cannot carry editor text or names**: the builder's only parses of
+    stored text (the Fable tags file, `accepted_suggestions`) catch and log a path and a line number, and its other
+    errors are file and database errors.
+  - **Half closed (2):** Ctrl+Enter on a focused button or link (fixed; the version-history overlay is not); the GET's
+    edit reads (now two, since P7 reuses the route's read; speed only).
+  - **The review bar's recount on every keystroke: measured, no change needed.** Method: Playwright, one page, an
+    admin with the role preview on and off in alternating rounds (the preview makes `reviewerView()` false, so the
+    recount returns at once), 500 synthetic keystrokes per arm. The recount costs ~0.7 ms median (~1.1 ms p95) at
+    1,485 rows (`m68865`, the largest chemistry unit) and ~0.1 ms at 441 (`m68710`). Limit: neither unit held a
+    waiting edit, so the per-edit half of `reviewBarItems` was timed apart, in Node, on 1,485 approvable rows: it
+    adds ~0.04 ms. Observation, not a finding: every role spends ~6 ms per keystroke at 1,485 rows outside the bar
+    (~2.4 ms at 441), under a frame.
+  - **Ruled by [USER] 2026-11-28, to build before the first unit opens:** Ctrl+Enter on an unchanged pane shows a
+    hint pointing at Ctrl+Shift+Enter and accepts nothing (an acceptance is a recorded act, so it stays deliberate);
+    Ctrl+Enter leaves the rows alone while the version-history overlay is open (and, ruled later the same day,
+    Ctrl+Shift+Enter too: see below); a unit approval that finishes after
+    the reviewer left the unit says so in a toast; a refused single ✓ that carries no rows reloads the unit; and the
+    test gaps that guard on-screen behaviour (Task 3's refusal order, Task 6's order across units, Task 7's guards
+    and its "another unit" test, the E2E stats checks' anchoring). Built on `feat/c262-editor-minors`:
+    - each fix has an E2E case in `server/e2e/unit-review.spec.js`, run red on the unfixed code first (the hint never
+      showed; Ctrl+Enter moved the cursor under the open history; the refused ✓ fetched nothing; the late answer
+      showed no toast) and green after;
+    - each tightened test was run against a mutant it must catch: the refusal order (the last two checks swapped),
+      Yfirlestrar's unit order (each of its three tie-breaks dropped), `sameUnit` (its book check, its chapter
+      check), an unknown starting id (restart from the top) and an empty edit list (counted as handled). A fifth
+      mutant (`displayedEdit` reading an empty list as an edit) survives because it is equivalent: the stand-in is
+      not approvable either;
+    - the hint's wording, for [USER] to read in the PR: MT "Textinn er óbreyttur — engin breyting er vistuð. Ef
+      vélþýðingin er rétt eins og hún er, ýttu á Ctrl+Shift+Enter til að staðfesta hana."; Fable (chemistry) the
+      same with "Ef upphafstextinn er réttur eins og hann er, … staðfesta hann." The late-answer toast reuses the
+      approved result text behind the unit's id, so it adds no new words.
+  - **Found while building, then ruled by [USER] 2026-11-28 and built on the same branch:** Ctrl+Shift+Enter also
+    acted on the table under the open version history. Measured in the E2E browser with the history open and the
+    focus on the page: two presses sent one `/accept`, so an editor could record an acceptance of a row they could
+    not see; its handler checked neither focus nor the overlay. It now takes the same `historyOverlayOpen()` guard.
+    Its E2E case ran red first (the two presses accepted a row and moved the cursor on: three acceptances where the
+    closed-history control alone makes one) and green after.
+  - **Everything else stays open and can wait:** the rare races that heal on the next action, the two head-editor
+    design choices (no wrap from the last approvable row; the bar hides when every approvable row is dirty), and the
+    server, test and comment items.
+- **Done when:** the copy is approved or changed, and each list item is fixed or dropped. ✏️ *2026-11-28: the copy is
+  approved; the list items are as triaged above.*
 
 ### ⏭ 2026-11-26 (consent text against the data protection act: the no-AI-reads rule merged as #821, the SD6 cell floor raised to three as #822, and the derived dataset given contents and an end date; one new item, §C255) — ADDS ONE ITEM; IT DOES NOT CHANGE THE OTHER ENTRIES OR THEIR NEXT
 - **Merged 2026-11-26 and DEPLOYED (docs only; prod at `5cc033d08`, #825's merge: `rebase (finish)` 15:37:16Z, restart 15:38:34Z, `/api/health` ok, 0 ahead / 0 behind; with #823–#825):** [#821](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/821) (`e54ce602d`), CLAUDE.md § Purpose's rule that no Claude Code session reads the research database, named editing rows or logs that name editors, in force once a consent text is approved; [#822](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/822) (`a896104bd`), SD6 and the cell rule in the Skerfur plan now say at least **three** editors ([USER] ruling 2026-11-26).
