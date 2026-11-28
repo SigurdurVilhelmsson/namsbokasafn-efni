@@ -52,8 +52,8 @@ const { applyFableFlags, isFlagVisibleNow } = require('../services/fableFlags');
 const suggestionView = require('../services/suggestionView');
 const suggestionLogs = require('../lib/suggestionLogs');
 const researchEmission = require('../services/researchEmission');
-const { sha256Text, isNotMintedBook } = require('../lib/servedText');
-const { isNewer } = require('../lib/editRecency');
+const { isNotMintedBook } = require('../lib/servedText');
+const { buildUnitView } = require('../lib/unitView');
 
 // Notify an edit's author of a head-editor decision (fire-and-forget — a
 // notification failure must never fail the decision).
@@ -376,56 +376,10 @@ router.get(
         moduleId: req.params.moduleId,
       });
 
-      // Get existing edits for this module
+      // The module's edit rows as this serve reads them: the opening's in-flight snapshot below is
+      // taken from these rows (spec §5.5). The rows the response sends are built after the serve
+      // steps, by the unit view builder.
       const edits = segmentEditor.getModuleEdits(req.params.book, req.params.moduleId);
-
-      // Build edit lookup by segmentId for quick access. The pane pre-fills
-      // from edits[0] ("latestEdit"), so each segment's array is ordered by the
-      // canonical recency comparator (same rule preview/apply pick winners
-      // with) — newest first, id breaking a same-second tie. Without the id
-      // tiebreak a same-second tie could pre-fill the losing edit while
-      // preview/apply publish the winner. NOTE: unlike buildEffectiveSegments,
-      // no status filter here — every status must still reach edits[0] (the
-      // frontend branches on rejected/discuss/superseded to show reopen/re-edit
-      // affordances).
-      const editsBySegment = {};
-      for (const edit of edits) {
-        if (!editsBySegment[edit.segment_id]) {
-          editsBySegment[edit.segment_id] = [];
-        }
-        // contentSha256 (spec §5.4 step 6): the hash of the row's text, computed here and never
-        // stored. The client echoes it as displayedEditSha256 when it saves over this row.
-        editsBySegment[edit.segment_id].push({
-          ...edit,
-          contentSha256: sha256Text(edit.edited_content),
-        });
-      }
-      for (const segId of Object.keys(editsBySegment)) {
-        editsBySegment[segId].sort((a, b) => (isNewer(a, b) ? -1 : isNewer(b, a) ? 1 : 0));
-      }
-
-      // Get stats — this chapter's rows (they gate the submit button, §C209)
-      const stats = segmentEditor.getModuleStats(
-        req.params.book,
-        req.params.moduleId,
-        req.chapterNum
-      );
-
-      // Active MT acceptances keyed by segmentId (item 20b)
-      const acceptances = {};
-      for (const a of acceptanceService.getModuleAcceptances(
-        req.params.book,
-        req.params.moduleId
-      )) {
-        acceptances[a.segment_id] = a;
-      }
-
-      // Identify segments with pending edits from OTHER editors (cross-editor awareness)
-      const currentUserId = req.user?.id;
-      const otherEdits = segmentEditor
-        .getModuleEdits(req.params.book, req.params.moduleId, 'pending')
-        .filter((e) => String(e.editor_id) !== String(currentUserId));
-      const otherPendingSegments = [...new Set(otherEdits.map((e) => e.segment_id))];
 
       // ── spec §5.4 step 4 and §5.5: the opening record (PR2). A serve that meets the predicate
       //    (a study book, no opening yet, and a users row holding a user_chapter_assignments row
@@ -467,26 +421,29 @@ router.get(
         moduleId: req.params.moduleId,
         segments: data.segments,
       });
-      // G1.23 (spec §5.4 step 5, index decision 7): the offered term-suggestion groups per segment,
-      // from the segments as served above and the edit rows as sent below. Only a segment with a
-      // group or a tag carries the key. offeredForModule never throws and returns no time.
-      const offered = suggestionView.offeredForModule(conn, {
+      // G1.21 (spec §5): the rows — edits, stats, acceptances, other editors' pending segments and
+      // G1.23's suggestions (spec §5.4 step 5) — from the one builder action responses also use,
+      // for the whole unit and the segments as served above. Only a segment with a suggestion
+      // group or a tag carries the key.
+      const unit = buildUnitView(conn, {
         book: req.params.book,
         chapter: req.chapterNum,
         moduleId: req.params.moduleId,
+        segmentIds: null,
+        viewer: req.user,
         segments: data.segments,
-        editsBySegment,
       });
       for (const s of data.segments) {
-        const o = offered.get(s.segmentId);
-        if (o) s.suggestions = o;
+        if (Object.hasOwn(unit.suggestions, s.segmentId)) {
+          s.suggestions = unit.suggestions[s.segmentId];
+        }
       }
       res.json({
         ...data,
-        edits: editsBySegment,
-        stats,
-        acceptances,
-        otherPendingSegments,
+        edits: unit.edits,
+        stats: unit.stats,
+        acceptances: unit.acceptances,
+        otherPendingSegments: unit.otherPendingSegments,
         // The reader's own latest "Merkja sem lokið" in this unit (register §C222); never anyone else's.
         myLastDoneAt: lastDoneAt(req.user, req.params.book, req.chapterNum, req.params.moduleId),
       });
