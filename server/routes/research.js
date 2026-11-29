@@ -151,9 +151,12 @@ router.post('/session', requireAuth, (req, res) => {
   }
 });
 
-// The tick ingest (B1 spec §7.5). `{ capture: false }` tells the page to stop; every other outcome, a throw
-// included, is 204: a broken ingest must never stop a consenting page, and its lost sequence numbers are the loss
-// record. Never logs.
+// The tick ingest (B1 spec §7.5). `{ capture: false }` tells the page to stop: the ingest answers it when it cannot
+// confirm the caller's consent (not consenting, the consent read failed, or the ingest failed unexpectedly: when
+// consent cannot be confirmed, nothing is recorded), when the session is not the caller's, and when the input is
+// malformed. Every other outcome is 204: an unavailable research file or a failed write never stops a consenting
+// page, and its lost sequence numbers are the loss record. ingestTicks never throws; were it to, the answer would
+// be 204. Never logs.
 router.post('/ticks', requireAuth, (req, res) => {
   let answer = null;
   try {

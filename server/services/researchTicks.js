@@ -31,7 +31,12 @@ const MAX_SEQ = 2 ** 31 - 1;
 /** The one refusal (§7.2; plan call 3): no reason, so every refused page looks the same to the browser. */
 const refusal = () => ({ capture: false, retryMs: B1_PARAMS.SESSION_RETRY_MS });
 
-/** The ingest's two answers (§7.5). `capture: false` is a statement about the caller, never about the file. */
+/**
+ * The ingest's two answers (§7.5). `capture: false` means nothing is recorded for this caller: they are not
+ * consenting, their consent cannot be confirmed (a failed sessions.db read, or any other unexpected failure in the
+ * ingest, answers it too: when consent cannot be confirmed, nothing is recorded), the session is not theirs, or the
+ * arguments are malformed. An unavailable research file or a failed write answers `capture: true`.
+ */
 const notCapturing = () => ({ capture: false });
 const capturing = () => ({ capture: true });
 
