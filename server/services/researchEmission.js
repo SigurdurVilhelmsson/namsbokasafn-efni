@@ -271,6 +271,21 @@ const NONE = Object.freeze({
   ...NO_CLIENT,
 });
 
+const SESSION_ID_RE = /^[0-9a-f]{32}$/;
+
+/**
+ * The tick session id a request body names (spec §7.7): the string only when it is exactly 32 lowercase hex
+ * characters; anything else (absent, wrong type, wrong length, upper case) is null. Only the shape is judged here;
+ * researchLog.writeEvent keeps the id only when the session belongs to the event's own editor key.
+ *
+ * @param {unknown} body A request body, or anything.
+ * @returns {string | null}
+ */
+function readSessionId(body) {
+  const v = body && typeof body === 'object' ? body.sessionId : undefined;
+  return typeof v === 'string' && SESSION_ID_RE.test(v) ? v : null;
+}
+
 /**
  * @param {{user: {id: string}}} req
  * @param {string} eventType
@@ -278,7 +293,14 @@ const NONE = Object.freeze({
  * @returns {{actorProviderId: string, eventType: string, book: string, chapter: number, moduleId: string}}
  */
 function headFor(req, eventType, { book, chapter, moduleId }) {
-  return { actorProviderId: req.user.id, eventType, book, chapter, moduleId };
+  return {
+    actorProviderId: req.user.id,
+    eventType,
+    book,
+    chapter,
+    moduleId,
+    sessionId: readSessionId(req.body),
+  };
 }
 
 /**
@@ -301,6 +323,7 @@ function emit(headFn, build) {
       book: raw.book,
       chapter: raw.chapter,
       moduleId: raw.moduleId,
+      sessionId: typeof raw.sessionId === 'string' ? raw.sessionId : null,
     };
     const fields = build();
     if (fields === null) return;
@@ -360,7 +383,6 @@ function emitSave(req, { segmentId, editedContent, category, editorNote, saved }
         editingKind: 'segment_edit',
         editingId: saved.editId,
         origin: 'editor-save',
-        sessionId: null,
         ...clientOf(req),
       };
       if (eventType === 'edit-withdraw') {
@@ -470,7 +492,6 @@ function emitRefused(req, { action, segmentId, refusal, origin = null, place }) 
         content: null,
         before: null,
         items: null,
-        sessionId: null,
         detail: {
           reason: refusal.code,
           echoedSha256,
@@ -524,7 +545,6 @@ function emitAccept(req, { result }) {
         content: null,
         before: null,
         items: null,
-        sessionId: null,
         detail: { acceptOrigin: readAcceptOrigin(req.body) },
         ...clientOf(req),
       };
@@ -568,7 +588,6 @@ function emitSuggestionReject(req, act) {
           origin: null,
           content: null,
           before: null,
-          sessionId: null,
           items: [
             {
               itemType: 'ai-suggestion',
@@ -622,7 +641,6 @@ function emitSuggestionLeftOpen(req, input) {
         origin: null,
         content: null,
         before: null,
-        sessionId: null,
         items: [
           {
             itemType: 'ai-suggestion',
@@ -760,7 +778,6 @@ function emitRevoke(req, { row, before }) {
       content: null,
       before: { table: 'segment_acceptances', row: before },
       items: null,
-      sessionId: null,
       detail: null,
       ...NO_CLIENT,
     })
@@ -987,6 +1004,7 @@ function emitModuleOpened(req, { detail }) {
 }
 
 module.exports = {
+  readSessionId,
   NO_CLIENT,
   NONE,
   headFor,

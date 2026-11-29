@@ -30,6 +30,7 @@ const head = {
   book: 'efnafraedi-2e',
   chapter: 1,
   moduleId: 'm1',
+  sessionId: null, // §7.7: the head always carries it, null when the body names none
 };
 let recordSpy;
 let errorSpy;
@@ -185,6 +186,18 @@ describe('shared field sets and headFor', () => {
       book: 'b',
       chapter: -1,
       moduleId: 'm',
+      sessionId: null,
     });
+  });
+  it('headFor carries a well-formed session id from the body and nothing else', () => {
+    const sid = 'a1'.repeat(16);
+    const place = { book: 'b', chapter: 1, moduleId: 'm' };
+    expect(
+      E.headFor({ user: { id: 'p' }, body: { sessionId: sid } }, 'apply', place).sessionId
+    ).toBe(sid);
+    expect(
+      E.headFor({ user: { id: 'p' }, body: { sessionId: sid.toUpperCase() } }, 'apply', place)
+        .sessionId
+    ).toBeNull();
   });
 });

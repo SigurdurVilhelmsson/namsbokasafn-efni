@@ -592,6 +592,24 @@ function randomEventId() {
 }
 
 /**
+ * §7.7: an event keeps the session id its request named only when research_sessions holds it under the event's own
+ * editor key; any other case, and any failed lookup, is null. Never throws and never changes whether the event is
+ * written. The key is compared as a string (the handle reads integers as BigInt; keys are text, but be explicit).
+ */
+function ownedSessionId(db, sessionId, key) {
+  if (typeof sessionId !== 'string') return null;
+  try {
+    // Prepared here, not with the other statements, so a research file without the table can never fail the event.
+    const found = db
+      .prepare('SELECT editor_key FROM research_sessions WHERE session_id = ?')
+      .get(sessionId);
+    return found && String(found.editor_key) === String(key) ? sessionId : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Step 5: the event and its items in one BEGIN IMMEDIATE transaction (decision 5), so the key_seq
  * read and the insert are atomic against any other connection. A duplicate is found by a SELECT
  * before the insert, never by catching UNIQUE (decision 6): a duplicate is not a loss.
@@ -612,7 +630,8 @@ function writeEvent(intervalId, row, items) {
       // key_seq is a per-key counter, not an id: on this safe-integer handle MAX reads as a BigInt.
       const keySeq = Number(s.maxSeq.get(key).m) + 1;
       const id = randomEventId();
-      s.insertEvent.run({ ...row, id, editor_key: key, key_seq: keySeq });
+      const sessionId = ownedSessionId(db, row.session_id, key);
+      s.insertEvent.run({ ...row, id, editor_key: key, key_seq: keySeq, session_id: sessionId });
       items.forEach((it) => s.insertItem.run({ ...it, event_id: id }));
       return { status: 'written', eventId: id };
     })
