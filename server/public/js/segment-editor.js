@@ -760,6 +760,49 @@
   });
 
   // ================================================================
+  // ACTIVITY TICKS (B1 spec §7.3, §7.7, §7.8)
+  // ================================================================
+  /**
+   * Ask for a tick session for the open unit's book (activity-ticks.js). Called at every unit load: the same book
+   * keeps the session, another book ends it and asks for a new one (§7.2). A page without the tick client does
+   * nothing.
+   */
+  function startTicks() {
+    if (!window.ActivityTicks) return;
+    window.ActivityTicks.start({
+      page: 'segment-editor',
+      book: currentBook,
+      getContext: tickContext,
+    });
+  }
+
+  /**
+   * An act's body with the tick session id while a session captures (§7.7; segmentSaveState.withSessionId). Guarded:
+   * a cached segment-save-state.js older than this file has no withSessionId, and a tick never fails an act.
+   */
+  function withTickSession(body) {
+    if (typeof segmentSaveState.withSessionId !== 'function') return body;
+    return segmentSaveState.withSessionId(body, window.ActivityTicks);
+  }
+
+  /**
+   * Where the editor is, for each tick (§7.3): the open pane's segment, else the row holding the keyboard cursor.
+   * With several panes open, the one holding the focus, else the first in the table. Every field is null while no
+   * unit is open: leaveModule nulls moduleData, and currentModuleId outlives it.
+   */
+  function tickContext() {
+    const panes = [...document.querySelectorAll('#segments-body .edit-panel.active')];
+    const pane = panes.find((p) => p.contains(document.activeElement)) || panes[0];
+    const tr = pane ? pane.closest('tr') : document.querySelector('#segments-body tr.kbd-cursor');
+    return segmentSaveState.tickContext({
+      unitOpen: !!moduleData,
+      chapter: currentChapter,
+      moduleId: currentModuleId,
+      row: segmentSaveState.readRowValues(tr),
+    });
+  }
+
+  // ================================================================
   // LOAD MODULE
   // ================================================================
   async function loadModule(moduleId, { force = false } = {}) {
@@ -811,6 +854,8 @@
       // Show save status bar and update it
       document.getElementById('save-status-bar').style.display = 'flex';
       updateSaveStatusBar();
+      // The consent line sits beside it and shows only while a session captures (§7.8).
+      startTicks();
 
       // Load term data + repetition suggestions in background (non-blocking)
       loadTermData(moduleId);
@@ -1842,7 +1887,7 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
-          body: JSON.stringify(requestBody),
+          body: JSON.stringify(withTickSession(requestBody)),
         }
       );
       const reasons = unitRows.leftOutCounts(body.leftOut).map(({ code, count }) => ({
@@ -2938,13 +2983,15 @@
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
           body: JSON.stringify(
-            segmentSaveState.buildAcceptBody({
-              segmentId,
-              row,
-              acceptOrigin,
-              clientActionId: segmentSaveState.newClientActionId(window.crypto),
-              clientActionTime: Date.now(),
-            })
+            withTickSession(
+              segmentSaveState.buildAcceptBody({
+                segmentId,
+                row,
+                acceptOrigin,
+                clientActionId: segmentSaveState.newClientActionId(window.crypto),
+                clientActionTime: Date.now(),
+              })
+            )
           ),
         }
       );
@@ -3320,22 +3367,24 @@
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
       body: JSON.stringify(
-        segmentSaveState.buildSaveBody({
-          segmentId,
-          row,
-          editedContent,
-          category,
-          editorNote,
-          assists: paneAssists(segmentId),
-          // G1.23 §7: the pane's accepted groups whose words are still in the saved text ([] without suggestions).
-          acceptedSuggestions: segmentSaveState.acceptedFromAssists(
-            paneAssists(segmentId),
+        withTickSession(
+          segmentSaveState.buildSaveBody({
+            segmentId,
+            row,
             editedContent,
-            suggestionChangesByOpId(seg)
-          ),
-          clientActionId: segmentSaveState.newClientActionId(window.crypto),
-          clientActionTime: Date.now(),
-        })
+            category,
+            editorNote,
+            assists: paneAssists(segmentId),
+            // G1.23 §7: the pane's accepted groups whose words are still in the saved text ([] without suggestions).
+            acceptedSuggestions: segmentSaveState.acceptedFromAssists(
+              paneAssists(segmentId),
+              editedContent,
+              suggestionChangesByOpId(seg)
+            ),
+            clientActionId: segmentSaveState.newClientActionId(window.crypto),
+            clientActionTime: Date.now(),
+          })
+        )
       ),
     };
 
@@ -3549,7 +3598,9 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
-          body: JSON.stringify({ segmentId, editedContent, category: category || undefined }),
+          body: JSON.stringify(
+            withTickSession({ segmentId, editedContent, category: category || undefined })
+          ),
         }
       );
       const applyScope = scopeSkipCounts(pr.skipped);
@@ -3596,7 +3647,9 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ note, reviewedEditSha256: reviewedEditSha256For(editId) }),
+        body: JSON.stringify(
+          withTickSession({ note, reviewedEditSha256: reviewedEditSha256For(editId) })
+        ),
       });
 
       // G1.21: the row in place, only in the unit it was pressed in (R1); without `unit`, reload as before.

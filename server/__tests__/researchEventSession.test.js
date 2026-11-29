@@ -31,6 +31,8 @@ const {
   readResearch,
 } = require('./helpers/researchFixture.cjs');
 const { eventMark, eventsSince } = require('./helpers/researchEventsFixture.cjs');
+const { plantAssignment } = require('./helpers/plantAssignment.cjs');
+const Database = require('better-sqlite3');
 
 const CHEM = 'efnafraedi-2e';
 const M = 'm97201';
@@ -159,5 +161,151 @@ describe('an event carries the actor own session id (spec §7.7)', () => {
     expect(r.status).toBe(200);
     expect(events).toHaveLength(1);
     expect(events[0].session_id).toBeNull();
+  });
+});
+
+/**
+ * B1 PR 2 Task 13: the page sends the session id with every act of §7.7, so every one of those routes must take it
+ * and its event must carry it. The save is covered above; these are the MT acceptance, the three review actions, the
+ * unit approval (whose body validation admitted `items` alone until Task 13) and the propagation. The reviewer acts
+ * with a session of the reviewer's own key.
+ */
+describe("every act of §7.7 records the actor's own session (Task 13)", () => {
+  const M2 = 'm97202'; // review and unit approval
+  const SRC = 'm97203'; // propagation source
+  const TGT = 'm97204'; // propagation target
+  const ROWS = ['r1', 'r2', 'r3', 'r4'];
+  const HE = Object.freeze({ id: 'p-sh', username: 'p-sh', role: 'admin', books: [] });
+  const on = (moduleId) => ({ book: CHEM, chapter: '1', moduleId });
+  let hOwn; // HE's own session id
+  let h;
+
+  beforeAll(() => {
+    writeModule(root, {
+      book: CHEM,
+      chapterDir: 'ch01',
+      moduleId: M2,
+      en: ROWS.map((x) => [`${M2}:para:${x}`, `EN ${x}`]),
+      mt: ROWS.map((x) => [`${M2}:para:${x}`, `IS ${x}`]),
+    });
+    writeModule(root, {
+      book: CHEM,
+      chapterDir: 'ch01',
+      moduleId: SRC,
+      en: [[`${SRC}:para:p`, 'Recurring in Task 13.']],
+      mt: [[`${SRC}:para:p`, 'Endurtekið.']],
+    });
+    writeModule(root, {
+      book: CHEM,
+      chapterDir: 'ch01',
+      moduleId: TGT,
+      en: [[`${TGT}:para:q`, 'Recurring in Task 13.']],
+      mt: [[`${TGT}:para:q`, 'IS q']],
+    });
+    hOwn = plantTicks(keyOf(consent(makeUser('p-sh'))), 'ev-he').sessionIds[0];
+    // G1.13: chemistry is assignment-enforced; the propagation writes only into chapters its editor holds.
+    const db = new Database(process.env.SESSIONS_DB_PATH);
+    try {
+      const user = db.prepare('SELECT id FROM users WHERE provider_id = ?').get('p-s1');
+      plantAssignment(db, { userId: user.id, book: CHEM, chapter: 1 });
+    } finally {
+      db.close();
+    }
+    const router = require('../routes/segment-editor');
+    h = {
+      accept: handlerFor(router, 'post', '/:book/:chapter/:moduleId/accept'),
+      approve: handlerFor(router, 'post', '/edit/:editId/approve'),
+      reject: handlerFor(router, 'post', '/edit/:editId/reject'),
+      discuss: handlerFor(router, 'post', '/edit/:editId/discuss'),
+      unit: handlerFor(router, 'post', '/:book/:chapter/:moduleId/approve-edits'),
+      propagate: handlerFor(router, 'post', '/:book/:chapter/:moduleId/propagate'),
+    };
+  });
+
+  /** ED1 saves row x of `moduleId`; returns the edit id and the hash its row displays. */
+  async function authorSaves(moduleId, segmentId, text) {
+    const page = (await invoke(get, { params: on(moduleId), chapterNum: 1, user: ED1 })).body;
+    const r = await invoke(edit, {
+      params: on(moduleId),
+      chapterNum: 1,
+      user: ED1,
+      body: {
+        segmentId,
+        editedContent: text,
+        baseSha256: page.segments.find((s) => s.segmentId === segmentId).baseSha256,
+        clientActionId: `act-t13-${++n}`,
+      },
+    });
+    expect(r.status).toBe(200);
+    const after = (await invoke(get, { params: on(moduleId), chapterNum: 1, user: ED1 })).body;
+    return { editId: r.body.editId, sha: after.edits[segmentId][0].contentSha256 };
+  }
+
+  /** The events since `mark` of `type`, each with its session id. */
+  const sessionsOf = (mark, type) =>
+    eventsSince(mark)
+      .filter((e) => e.event_type === type)
+      .map((e) => e.session_id);
+
+  it('the MT acceptance', async () => {
+    const mark = eventMark();
+    const r = await invoke(h.accept, {
+      params: PARAMS,
+      chapterNum: 1,
+      user: ED1,
+      body: { segmentId: id('j'), acceptedContent: 'IS j', sessionId: own },
+    });
+    expect(r.status).toBe(200);
+    expect(sessionsOf(mark, 'mt-accept')).toEqual([own]);
+  });
+
+  it.each([
+    ['approve', 'r1', 'edit-approve'],
+    ['reject', 'r2', 'edit-reject'],
+    ['discuss', 'r3', 'edit-discuss'],
+  ])('the review action %s', async (action, x, type) => {
+    const { editId, sha } = await authorSaves(M2, `${M2}:para:${x}`, `IS ${x} breytt`);
+    const mark = eventMark();
+    const r = await invoke(h[action], {
+      params: { editId: String(editId) },
+      user: HE,
+      body: {
+        note: action === 'approve' ? null : 'athugasemd',
+        reviewedEditSha256: sha,
+        sessionId: hOwn,
+      },
+    });
+    expect(r.status).toBe(200);
+    expect(sessionsOf(mark, type)).toEqual([hOwn]);
+  });
+
+  it('the unit approval', async () => {
+    const { editId, sha } = await authorSaves(M2, `${M2}:para:r4`, 'IS r4 breytt');
+    const mark = eventMark();
+    const r = await invoke(h.unit, {
+      params: on(M2),
+      chapterNum: 1,
+      user: HE,
+      body: { items: [{ editId, reviewedEditSha256: sha }], sessionId: hOwn },
+    });
+    expect(r.status).toBe(200);
+    expect(r.body.approved).toEqual([editId]);
+    expect(sessionsOf(mark, 'edit-approve')).toEqual([hOwn]);
+  });
+
+  it('the propagation', async () => {
+    await authorSaves(SRC, `${SRC}:para:p`, 'Fjölgað í Task 13');
+    const mark = eventMark();
+    const r = await invoke(h.propagate, {
+      params: on(SRC),
+      chapterNum: 1,
+      user: ED1,
+      body: { segmentId: `${SRC}:para:p`, editedContent: 'Fjölgað í Task 13', sessionId: own },
+    });
+    expect(r.status).toBe(200);
+    expect(r.body.created.length).toBeGreaterThan(0); // control: something was written, so an event exists
+    const ids = sessionsOf(mark, 'propagation');
+    expect(ids.length).toBeGreaterThan(0);
+    for (const s of ids) expect(s).toBe(own);
   });
 });

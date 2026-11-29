@@ -2611,3 +2611,17 @@ a:focus-visible,
   font-size: 0.8rem;
   color: var(--text-secondary, #8a7e72);
 }
+
+/* B1 spec §7.8: the research consent line on the segment editor and the book glossary page. Static: no counter, no
+   time, no animation. activity-ticks.js shows it only while a tick session captures; [hidden] above keeps it out
+   otherwise. */
+.research-capture-line {
+  display: block;
+  margin: 0 0 var(--spacing-md);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.research-capture-line a {
+  color: inherit;
+}

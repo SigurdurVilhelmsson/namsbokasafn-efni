@@ -449,13 +449,13 @@ describe('the unit review bar, the ✓ by `approvable`, and the reviewer Ctrl+En
       "document.getElementById('review-bar-approve')?.addEventListener('click', approveShownEdits);"
     );
   });
-  it('the button sends exactly { items } with the hashes as drawn, in its own unit only, and reloads on P13', () => {
+  it('the button sends exactly { items } with the hashes as drawn (plus the tick session id, B1 §7.7), in its own unit only, and reloads on P13', () => {
     const send = code(fnBody('approveShownEdits', 'cursorToNextApprovable'));
     expect(send).toMatch(
       /const \{ items, hiddenCount \} = reviewBarSelection\(\);[\s\S]*if \(!askConfirm\('other', UI\.unitReview\.confirm\(items\.length, hiddenCount\)\)\) return;\s*const unit = openUnit\(\);\s*const pressedModuleId = currentModuleId;\s*const requestBody = unitRows\.unitApprovalBody\(items, reviewedEditSha256For\);/
     );
     expect(send).toContain('/approve-edits`');
-    expect(send).toContain('body: JSON.stringify(requestBody),');
+    expect(send).toContain('body: JSON.stringify(withTickSession(requestBody)),');
     // §C262: an answer after the reviewer left the unit is a toast naming the unit, and nothing else (R1): no rows
     // applied, no reload. An error then is a toast too, not an alert over another unit.
     expect(send).toMatch(

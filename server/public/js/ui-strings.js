@@ -856,4 +856,11 @@ const UI = {
     retryStarted: 'Leit að beygingum er hafin.',
     retryError: 'Ekki tókst að hefja leit að beygingum: ',
   },
+
+  // ── Research (B1) ───────────────────────────────────────────
+  research: {
+    // B1 spec §7.8: the consent line, shown while a tick session captures, as a link to /research. Approved by
+    // [USER] 2026-11-29.
+    captureLine: 'Virkur tími er skráður vegna rannsóknar.',
+  },
 };
