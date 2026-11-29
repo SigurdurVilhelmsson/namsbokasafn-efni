@@ -15,10 +15,10 @@
   ([2026-11-24](../../decisions/2026-11-24-editors-start-from-fable-text.md)) and that each unit has one sign-off by a
   head editor who is not its owner ([2026-11-28](../../decisions/2026-11-28-one-sign-off-per-unit-head-editors-own-terms.md)).
 
-> **✏️ AMENDED 2026-11-29: PR 2's plan departs from §7 in eight places.** The plan is
+> **✏️ AMENDED 2026-11-29: PR 2's plan departs from §7 in nine places.** The plan is
 > [`docs/superpowers/plans/2026-11-29-b1-pr2-ticks.md`](../plans/2026-11-29-b1-pr2-ticks.md); its "Calls beyond the
 > spec" give the reasons. [USER] approved the first two on 2026-11-29 and let the rest of the plan's calls stand; the
-> last four are the build's.
+> last five are the build's.
 > - **§7.9, §7.2, §7.5:** a session's end is a row in `research_session_ends (session_id, editor_key, final_seq,
 >   recorded_ms)`, inserted once after a duplicate check, not a `research_sessions.final_seq` column set later. Setting
 >   a column is an `UPDATE`, which the append-only guard forbids. Wherever this design says a body "sets
@@ -41,6 +41,10 @@
 >   `pagehide` gets no known end: it counts as *end unknown* (§7.5), which the loss record reports.
 > - **§7.2:** "Ticks naming another book are dropped" cannot arise: a record carries no book (§7.4), the stored book is
 >   the session's, and a book switch starts a new session.
+> - **§7.14, the residual:** "the session route shares that message" does not hold, because the session and tick
+>   routes never log (§7.5). The shared message now comes from the consent routes (the page's read among them, which
+>   any member visiting `/research` makes), `researchDeletion` and `researchLog.ensureKey`. It names no act, but a
+>   line's time still dates a failed consent-page request.
 
 ---
 
