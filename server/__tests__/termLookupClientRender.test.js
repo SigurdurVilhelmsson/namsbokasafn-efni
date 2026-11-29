@@ -80,6 +80,19 @@ describe("§C237: the editor's lookup box", () => {
     );
   });
 
+  it('no row is marked as a fallback: the lookup offers no out-of-chain answer (item 18)', () => {
+    const html = render([
+      winner({ domain: 'physics', alternatives: ['x'] }),
+      winner({
+        icelandic: null,
+        domain: null,
+        tied: [{ icelandic: 'y', domain: 'chemistry' }],
+      }),
+    ]);
+    expect(html).toContain('term-subject-badge'); // control: the badges are there
+    expect(html).not.toContain('term-subject-badge other');
+  });
+
   it('alternatives are listed after the answer, and are not inserted', () => {
     const html = render([winner({ alternatives: ['lútur'] })]);
     expect(html).toContain('(einnig: lútur)');

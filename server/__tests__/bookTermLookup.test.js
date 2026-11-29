@@ -12,7 +12,7 @@ import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const freshMigratedDb = require('./helpers/freshMigratedDb');
 const { addExclusion, addEntry } = require('../lib/bookGlossaryLayer');
-const { lookupBookTerms } = require('../services/bookTermLookup');
+const { lookupBookTerms, CONTAINS_SQL } = require('../services/bookTermLookup');
 
 const CHEM = 'efnafraedi-2e';
 const PHYS = 'edlisfraedi-2e';
@@ -186,6 +186,37 @@ describe("§C237: the editor's term lookup answers from the book's glossary", ()
   it('returns at most ten headwords', () => {
     for (let i = 0; i < 15; i++) concept('chemistry', `acid${String(i).padStart(2, '0')}`, `s${i}`);
     expect(look('acid')).toHaveLength(10);
+  });
+
+  it('a capitalised exact match outranks lower-case prefixes that fill the box', () => {
+    for (let i = 0; i < 12; i++)
+      concept('chemistry', `kelvin${String(i).padStart(2, '0')}`, `k${i}`);
+    concept('chemistry', 'Kelvin', 'hitakvarði'); // an Icelandic form the query does not match
+    const found = look('kelvin').map((t) => t.english);
+    expect(found).toHaveLength(10);
+    expect(found[0]).toBe('Kelvin');
+  });
+
+  it('when exact and prefix answers fill the box, the contains scan never runs', () => {
+    // The contains scan reads every Icelandic row (it must, for inflections); a common prefix
+    // should never pay for it. Measured on a synthetic 70k-concept bank before this split: a
+    // two-letter query took 0.6-1.8 s.
+    expect(typeof CONTAINS_SQL).toBe('string');
+    // Exactly ten: tier 1 runs out as the box fills, so only the check after it keeps tier 2 away.
+    for (let i = 0; i < 10; i++) concept('chemistry', `acid${String(i).padStart(2, '0')}`, `s${i}`);
+    const prepared = [];
+    const spy = new Proxy(db, {
+      get(target, key) {
+        if (key === 'prepare') return (sql) => (prepared.push(sql), target.prepare(sql));
+        const v = target[key];
+        return typeof v === 'function' ? v.bind(target) : v;
+      },
+    });
+    expect(lookupBookTerms(spy, CHEM, 'acid')).toHaveLength(10);
+    expect(prepared).not.toContain(CONTAINS_SQL);
+    prepared.length = 0;
+    expect(lookupBookTerms(spy, CHEM, 'cid0').length).toBeGreaterThan(0); // control: only contains answers
+    expect(prepared).toContain(CONTAINS_SQL);
   });
 
   it('a short query, an unknown book or no book: nothing', () => {
