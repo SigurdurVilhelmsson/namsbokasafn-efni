@@ -146,7 +146,11 @@ describe('isResearchPath', () => {
   it.each([
     ['/api/research', true],
     ['/api/research/ticks', true],
+    ['/API/RESEARCH/ticks', true],
+    ['/Api/Research', true],
+    ['/api/research/', true],
     ['/api/researchers', false],
+    ['/API/RESEARCHERS', false],
     ['/api/health', false],
   ])('%s -> %s', (p, expected) => {
     expect(isResearchPath(p)).toBe(expected);

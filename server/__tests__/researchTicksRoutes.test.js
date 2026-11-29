@@ -371,6 +371,15 @@ describe('research traffic leaves no request or error log line (spec §7.14; Tas
     expect(all.filter((l) => l.includes(TOKEN) || l.includes('/api/research'))).toEqual([]);
   });
 
+  it('the same malformed body to a mixed-case /API/RESEARCH/ticks leaves no timer line and no line with the token or path', async () => {
+    const spies = spyLogs();
+    const res = await send('/API/RESEARCH/ticks');
+    expect(res.status).toBe(400);
+    await new Promise((r) => setTimeout(r, 50));
+    const all = lines(spies);
+    expect(all.filter((l) => l.includes(TOKEN) || /\/api\/research/i.test(l))).toEqual([]);
+  });
+
   it('control: the same body to a non-research mounted path is logged with its path and the token', async () => {
     const spies = spyLogs();
     const res = await send('/api/probe-not-research');

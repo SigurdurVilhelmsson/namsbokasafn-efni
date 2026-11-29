@@ -28,16 +28,17 @@ function logResearchFailure(log, err) {
 const RESEARCH_PREFIX = '/api/research';
 
 /**
- * True for `/api/research` and anything under `/api/research/`, never for a sibling such as `/api/researchers`.
+ * True for `/api/research` and anything under `/api/research/`, in any letter case, never for a sibling such as `/api/researchers`.
  * The request timer and the error handler use it to leave no line for research traffic (§7.14): a line would put a
  * timestamp on a consenting editor's work, and a page sends a tick every few seconds.
  * @param {unknown} path a URL path without its query string
  * @returns {boolean}
  */
 function isResearchPath(path) {
-  return (
-    typeof path === 'string' && (path === RESEARCH_PREFIX || path.startsWith(`${RESEARCH_PREFIX}/`))
-  );
+  if (typeof path !== 'string') return false;
+  // Express routes case-insensitively, so /API/RESEARCH/ticks reaches the research router: compare lowercased.
+  const lower = path.toLowerCase();
+  return lower === RESEARCH_PREFIX || lower.startsWith(`${RESEARCH_PREFIX}/`);
 }
 
 module.exports = { RESEARCH_FAILURE_MESSAGE, RESEARCH_PREFIX, isResearchPath, logResearchFailure };
