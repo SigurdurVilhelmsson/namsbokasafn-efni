@@ -125,6 +125,49 @@ describe('tickHealth', () => {
     expect(run().modalTimeShare).toBeCloseTo(120000 / 145000, 12);
   });
 
+  describe('a sum of durations past 2^63 - 1 never aborts the report (SQLite SUM() raises integer overflow there)', () => {
+    const FIVE = [
+      'receivedShare',
+      'endUnknownShare',
+      'unassignedShare',
+      'modalTimeShare',
+      'clockAnomalies',
+    ];
+    const allFiveFinite = (r) => FIVE.every((k) => Number.isFinite(r[k]));
+
+    it('1025 modal records of Number.MAX_SAFE_INTEGER ms, each a duration the ingest accepts (plan call 5)', () => {
+      threeKeyFixture();
+      // 1024 * (2^53 - 1) still fits in 2^63 - 1; one more does not.
+      db.transaction(() => {
+        for (let seq = 10; seq < 10 + 1025; seq++) {
+          addTick(3, 2, seq, { kind: 'modal', mode: 'propagation', dur: Number.MAX_SAFE_INTEGER });
+        }
+      })();
+      const r = run();
+      expect(allFiveFinite(r)).toBe(true);
+      expect(r.modalTimeShare).toBeGreaterThan(0.99);
+    });
+
+    it('two corrupt modal rows of 2^62 ms each, which the schema admits and the ingest never writes', () => {
+      threeKeyFixture();
+      addTick(3, 2, 10, { kind: 'modal', mode: 'propagation', dur: 2n ** 62n });
+      addTick(3, 2, 11, { kind: 'modal', mode: 'propagation', dur: 2n ** 62n });
+      const r = run();
+      expect(allFiveFinite(r)).toBe(true);
+      expect(r.modalTimeShare).toBeGreaterThan(0.99);
+    });
+
+    it('two modal records of Number.MAX_SAFE_INTEGER ms: all five figures, modalTimeShare a finite number', () => {
+      // Below the overflow (2 * (2^53 - 1) < 2^63 - 1), so SUM() never failed here: the case as first described.
+      threeKeyFixture();
+      addTick(3, 2, 10, { kind: 'modal', mode: 'propagation', dur: Number.MAX_SAFE_INTEGER });
+      addTick(3, 2, 11, { kind: 'modal', mode: 'propagation', dur: Number.MAX_SAFE_INTEGER });
+      const r = run();
+      expect(allFiveFinite(r)).toBe(true);
+      expect(r.modalTimeShare).toBeGreaterThan(0.99);
+    });
+  });
+
   it('modalTimeShare is null when the in-window records hold no time; unassignedShare is still a number', () => {
     addSession(1, 0);
     addSession(2, 1);

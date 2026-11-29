@@ -24,6 +24,9 @@
  *   - modalTimeShare: over the same records, the share of TIME in modals (§7.11): the sum of dur_ms of the
  *     records with kind 'modal' over the sum of dur_ms of all of them, null when that sum is 0. A modal keeps its
  *     whole length (plan call 5), so a share of records would count a two-minute dialog as one five-second tick.
+ *     Both sums use TOTAL(), a float sum that is 0.0 over no rows and never throws: a modal's dur_ms is any safe
+ *     integer (plan call 5), and SUM() raises "integer overflow" once a sum passes 2^63 - 1, which would abort the
+ *     whole report.
  *   - clockAnomalies (controller ruling R30): adjacent-seq pairs, in one session, where
  *     |delta wall_ms - dur_ms - (away_ms of the later record, or 0)| exceeds 60 000 ms, skipping a pair whose
  *     earlier record shows ticking stopped for idle (idle_ms >= TICK_IDLE_CAP_MS - TICK_MS). As first built it
@@ -82,8 +85,8 @@ function tickHealth(db, { fromMs, toMs, belowFloor = false }) {
     .prepare(
       `SELECT COUNT(*) AS n,
               COALESCE(SUM(mode = 'unassigned'), 0) AS unassigned,
-              COALESCE(SUM(dur_ms), 0) AS durMs,
-              COALESCE(SUM(CASE WHEN kind = 'modal' THEN dur_ms END), 0) AS modalDurMs
+              TOTAL(dur_ms) AS durMs,
+              TOTAL(CASE WHEN kind = 'modal' THEN dur_ms END) AS modalDurMs
          FROM research_ticks WHERE server_time_ms >= ? AND server_time_ms < ?`
     )
     .get(fromMs, toMs);
