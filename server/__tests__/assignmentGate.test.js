@@ -30,6 +30,7 @@ const servedLayer = require('../lib/servedLayer');
 const { plantAssignment, plantAssignable } = require('./helpers/plantAssignment.cjs');
 const moduleOpenings = require('../services/moduleOpenings');
 const researchScope = require('../lib/researchScope');
+const { requireBookAccess } = require('../middleware/requireRole');
 
 userService._setTestDb(db);
 
@@ -381,6 +382,51 @@ describe('B-8: a head editor of the study book owns chapters', () => {
     expect(
       userService.canWriteChapter({ user: { ...user, books: [] }, book: CHEM, chapter: 5 })
     ).toBe(false);
+    // ...and that row is found: the account resolves, so the false above is "held to chapter 3"
+    expect(
+      userService.canWriteChapter({ user: { ...user, books: [] }, book: CHEM, chapter: 3 })
+    ).toBe(true);
+  });
+
+  it('requireBookAccess lets a row-holding head editor of the book into a chapter it does not hold', () => {
+    assignableHead();
+    plantAssignment(db, { userId: ids.headChem, book: CHEM, chapter: 3 });
+    const user = { id: 'p-gate-headChem', role: 'head-editor', books: [CHEM] };
+    const through = (u, chapter) => {
+      let passed = false;
+      const res = {
+        code: 200,
+        status(c) {
+          this.code = c;
+          return this;
+        },
+        json() {
+          return this;
+        },
+      };
+      requireBookAccess()(
+        { user: u, params: { book: CHEM, chapter: String(chapter) } },
+        res,
+        () => {
+          passed = true;
+        }
+      );
+      return passed ? 'next' : res.code;
+    };
+    expect(through(user, 5)).toBe('next');
+    // controls: without the token's book the same account is held to its row, which it does hold
+    expect(through({ ...user, books: [] }, 5)).toBe(403);
+    expect(through({ ...user, books: [] }, 3)).toBe('next');
+  });
+
+  it('the multi-chapter route refuses a later chapter without writing the earlier one', async () => {
+    assignableHead();
+    const r = await call('POST', `/api/admin/users/${ids.headChem}/chapters`, {
+      bookSlug: CHEM,
+      chapters: [5, 0],
+    });
+    expect([r.status, r.body.reason]).toEqual([409, 'chapter-not-editable']);
+    expect(rowsOf(ids.headChem)).toEqual([]);
   });
 
   // Chapter 1, module m68664, as server/verification/assign-gate/replay-findings.js uses.
@@ -399,6 +445,25 @@ describe('B-8: a head editor of the study book owns chapters', () => {
       });
     expect(serve('p-gate-editor').status).toBe('skipped'); // control first: no row, no opening
     expect(serve('p-gate-headChem').status).toBe('opened');
+  });
+
+  // The control the review asked for: a head editor of the book reading a unit someone else owns.
+  it('its serve of a unit someone else owns opens nothing; the owner’s serve opens it', () => {
+    assignableHead();
+    plantAssignment(db, { userId: ids.headChem, book: CHEM, chapter: 1 });
+    plantAssignment(db, { userId: ids.editor, book: CHEM, chapter: 2 });
+    const serve = (providerId) =>
+      moduleOpenings.openOnServe(db, {
+        book: CHEM,
+        chapter: 2,
+        moduleId: 'm68684',
+        providerId,
+        served: { mintOk: true },
+        segments: [],
+        edits: [],
+      });
+    expect(serve('p-gate-headChem')).toEqual({ status: 'skipped', reason: 'no-assignment' });
+    expect(serve('p-gate-editor').status).toBe('opened'); // control: the owner's serve does open it
   });
 
   it('a head editor of a writable book that is not a study book keeps bypass-role', () => {

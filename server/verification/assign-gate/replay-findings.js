@@ -159,6 +159,25 @@ function replayHeadEditorOwner() {
     steps.push(
       'SetRole: a head-editor users row + userService.assignBookAccess (head editor of the book)'
     );
+    // The fixture must be what B-8 is about: a head editor OF THIS BOOK, by the same lookup the
+    // gate uses (assignmentGate.js isBypassRole). In the study book a head editor is gated like an
+    // editor, so a fixture that is not one would pass every step below and prove nothing.
+    const isHeadOfBook =
+      conn.prepare('SELECT role FROM users WHERE id = ?').get(userId)?.role === 'head-editor' &&
+      !!conn
+        .prepare(
+          'SELECT 1 FROM user_book_access WHERE user_id = ? AND book_slug = ? AND role_for_book = ?'
+        )
+        .get(userId, BOOK, 'head-editor');
+    if (!isHeadOfBook) {
+      report(
+        'B-8 (a head editor of the book owns a chapter)',
+        'NOT A VALID FIXTURE: the user is not a head editor of the book',
+        steps
+      );
+      return false;
+    }
+    steps.push('Fixture checked: users.role and user_book_access both say head editor of the book');
     svc.licenceClauses.recordClause(conn, {
       userId,
       signedOn: '2026-11-01',

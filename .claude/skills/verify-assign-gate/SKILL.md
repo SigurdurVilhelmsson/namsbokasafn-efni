@@ -34,7 +34,7 @@ One **known finding** remains — the code does not keep it, by the spec's choic
 
 | Finding (TLA+ name) | The shortest path TLC finds, in the code's words |
 |---|---|
-| `OnlyOwnersHoldRows`, `OnlyOwnersOpen` | the editor records a consent decision → an admin records their licence → the editor is assigned the chapter → **an admin makes them admin** → they open the module, and the unit opens. Runbook line: the G1.13 design's amendment items 7(a) and 10. |
+| `OnlyOwnersHoldRows`, `OnlyOwnersOpen` | an editor records a consent decision → an admin records their licence → the editor is assigned the chapter → **an admin makes them admin** → they open the module, and the unit opens. Runbook line: the G1.13 design's amendment items 7(a) and 10. |
 
 Since B-8 (2026-11-29; B1 measurement design §5A) a head editor of the study book is an owner: the gate asks them
 for a consent decision, a licence clause and the Fable layer, as it asks an editor, and they may hold a row. So
@@ -141,10 +141,13 @@ action per line.
 **Sync commit: `dc735190b`** — the model was last confirmed to describe the code at this commit (moved from
 `22c5f0c01` for B-8, 2026-11-29, after checking each covered change between the two: `assignmentGate.js` gained the
 served-layer guard and B-8's study-book head editor, both in `GateAllows` in the code's order; `servedLayer.js` is a
-frozen map, the constant `Layer`; `admin.js` changed one message's wording; migration 015 now leaves newly
-registered books alone (§C250) and 061 touches only `served_text_versions`, so no migration adds a path that writes
-an assignment, consent, licence or role row in the study book. Before that it moved from `8a3540e15` after the
-licence-removal refusal).
+frozen map, the constant `Layer`; `admin.js` changed one message's wording. Twelve migrations changed: 015 and 016
+now leave newly registered books alone and skip retired tables (§C250), which narrows what they write; 061 touches
+only `served_text_versions`; and 002, 004, 013, 014, 020, 024, 025, 026 and 028 changed only so that a later boot no
+longer recreates retired legacy tables (§C250), and none of their changed lines names a table the model reads. So no
+migration adds a path that writes an assignment, consent, licence or role row in the study book. Before that it moved
+from `8a3540e15` after the licence-removal refusal). ✏️ *2026-11-29 (§C263): this note named only 015 and 061 until
+the list above was re-derived with `git diff --name-only 22c5f0c01 dc735190b -- server/migrations/`.*
 
 | Model action / rule | Code (open it to check) |
 |---|---|
