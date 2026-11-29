@@ -64,3 +64,39 @@ describe('rate-limit buckets', () => {
     expect(await post('/api/research/ticks')).toBe(429);
   });
 });
+
+describe('the research bucket meters only the session and tick POSTs (§7.2, §7.5)', () => {
+  it('with the research bucket exhausted by tick POSTs, a withdrawal from the same IP is not refused', async () => {
+    await exhaust('/api/research/ticks', CAP);
+    expect(await post('/api/research/ticks')).toBe(429); // the bucket is full
+    expect(await post('/api/research/consent/withdraw')).not.toBe(429);
+  });
+
+  it('the consent routes are metered by the general bucket: with it exhausted, a withdrawal is refused', async () => {
+    await exhaust('/api/other', MAX);
+    expect(await post('/api/research/consent/withdraw')).toBe(429);
+  });
+
+  it('isTickRequest: POST to the two routes only, from baseUrl + path, any case, one trailing slash', () => {
+    const { isTickRequest } = require('../middleware/rateLimits');
+    const req = (method, baseUrl, p) => ({ method, baseUrl, path: p });
+    expect(
+      [
+        req('POST', '', '/api/research/ticks'),
+        req('POST', '/API/RESEARCH', '/Session'),
+        req('POST', '/api/research', '/ticks/'),
+        req('GET', '', '/api/research/ticks'),
+        req('POST', '/api/research', '/consent/withdraw'),
+        req('POST', '', '/api/researchers/ticks'),
+        req('POST', '/api/research', '/'),
+      ].map(isTickRequest)
+    ).toEqual([true, true, true, false, false, false, false]);
+  });
+
+  it('session POSTs share the research bucket with tick POSTs, in any letter case, and spend none of the general one', async () => {
+    await exhaust('/api/research/session', CAP / 2);
+    await exhaust('/API/Research/Session', CAP / 2);
+    expect(await post('/api/research/ticks')).toBe(429);
+    expect(await get('/api/other')).toBe(200);
+  });
+});

@@ -142,8 +142,9 @@ app.use(
   })
 );
 
-// Rate limiting - the general limiter covers every route but research paths, which have their own
-// bucket so a ticking tab never spends the budget an editor's saves use (middleware/rateLimits.js).
+// Rate limiting - the general limiter covers every request but the session and tick POSTs, which have their
+// own bucket so a ticking tab never spends the budget an editor's saves use, and a flood of ticks never
+// refuses a consent route (middleware/rateLimits.js).
 const generalLimiter = createGeneralLimiter(config);
 const researchLimiter = createResearchLimiter(config);
 
