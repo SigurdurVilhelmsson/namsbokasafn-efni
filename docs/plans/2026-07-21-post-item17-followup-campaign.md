@@ -9,6 +9,38 @@
 - **§C140 ㉕, written on branch `claude/project-thread-wzmimg`:** value-only sidecar edits shaped like `applyApprovedFigureEdits` (`composerVersion` '6', `renderHash` recomputed, no `state`), in `CNX_Chem_03_01_alsulfatemass_img`, `_aspirin`, `_chloroform` (Element → *Frumefni*, Molecular mass → *Sameindamassi*, Average atomic mass → *Meðalatómmassi (amu)*), `CNX_Chem_04_01_rxn2` (Product side → *Myndefnamegin*, Product → *Myndefni*) and `CNX_Chem_04_04_limiting` (After reaction → *Eftir hvarf*). The values are ⑪'s list and the 2026-09-15 judging's best candidates. ⚠️ **NOT recomposed:** the artwork trees (`sources.local.json`) exist only on the local box, so the five `_IS.svg` still draw the old words. ▶ **[CODE], on the local box, 0 ISK, before 4.5's rebuild:** `figure-run.js --book efnafraedi-2e --chapter 3 --stale` and `--chapter 4 --stale` (the five figures, and argon, read stale now), then check each new word by value in its `_IS.svg`.
 - **The argon flag (`CNX_Chem_03_02_argon_img-9025`):** the 2026-11-02 prod backup added `state: flagged` and restamped `renderHash` under '6', so the figure reads stale; its blocks did not change. The flag's note is in production's `figure_review` row, not read here. The figure's wording differs from its two siblings in the same section (`copperMoles_img-a962`, `potassium_img-f1d1`): *Mól af Ar atómum* vs *Mól K atóma*, and *Margfaldaðu* vs *Deila*. ✅ **[USER] ruled 2026-11-29: align both siblings with potassium and with the 2026-10-07 infinitive.** Written on the same branch: argon *Mól Ar atóma (mól)* and *Margfalda með mólmassa (g/mól)*; copperMoles *Mól Cu atóma (mól)* and *Margfalda með tölu Avogadros (mól–1)*. Argon's `state: flagged` is left as it is: production's `figure_review` row owns the flag, and [USER] clears it in figure review once the recomposed figure is checked. Both figures read stale and join the ch03 `--stale` run above.
 
+### ⏭ 2026-11-29 (§C258 closed: the research backup's first two runs under the crypt check read `ok`) — CLOSES §C258; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+- **Read-only over ssh at 10:28Z, verdict lines only** (the job writes nothing else: 80 of the log's 80 lines are
+  verdict lines, each a UTC time and `ok` or `failed: <step>`):
+  - `2026-11-29T00:45:02Z research-backup: ok` and `2026-11-29T06:45:02Z research-backup: ok`, the first two runs
+    after #835 deployed (2026-11-28 20:52Z);
+  - `rclone listremotes --long` lists `research-secret` as `crypt`;
+  - production's `scripts/research-backup.sh` was last changed by `c90b20bed`, the §C258 fix.
+- **What this closes:** §C258 (its banner says so). Its done-when, the job refusing a remote whose type is not `crypt`
+  with its own test, was met by #835. Live, the check passes the real remote, so the job still runs.
+
+### ⏭ 2026-11-29 (deploy: #839–#842 live; B-8, head editors as chapter owners in the study book, in production) — RECORDS A DEPLOY THAT CLOSES B1'S PR 0; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+- **[USER] ran `./scripts/deploy.sh` on 2026-11-29. Checked read-only over ssh at 10:21Z:**
+  - production's `HEAD` is `433d9a90c` (#842's merge), and `pipeline-output/.deployed-commit` names it;
+  - the reflog shows `rebase (start)` and `rebase (finish)` at 10:19:48Z; `ritstjorn` is active since 10:20:01Z;
+  - `/api/health` reads `status: ok` with every check ok;
+  - 0 ahead and 0 behind `origin/main`, clean tree, no new stash (the newest is from April).
+- **The B-8 gate is the code on disk:** `server/services/assignmentGate.js` on production has the same sha256 as
+  `433d9a90c`'s file, and a different one from the previous deploy's (`5ebba60c3`). It carries the study-book check
+  in `isBypassRole` and the new `bypass-role` wording. The service started after the pull, so it runs that file.
+- **Not checked on production:** the gate's answer for a real head editor. Asking it needs a user and their book
+  rows, which names a person (CLAUDE.md § Purpose). The unit tests and the replay against the real code are the
+  evidence for the behaviour.
+- **What it shipped:** #839 `22526776d` (register: §C262's merge and deploy), #840 `ef4aa2d8c` (the B1 design and
+  PR 0's plan), #841 `5ea17435c` (PR 0, B-8) and #842 `433d9a90c` (register: PR 0's merge, §C255 decided, §C263).
+  No migration.
+- **What this closes:** B1's PR 0. A head editor can now be given a chapter of the study book, through the same
+  gate as an editor (consent decision, licence clause, Fable layer); assigning anyone still waits on G1.4's consent
+  text. ▶ B1's NEXT is unchanged: PR 1, the protocol draft (entry below).
+- **Content backup:** its last run, 10:00:09Z, came before the deploy and wrote its heartbeat, which it does only on
+  a healthy run, so no content commit was stranded by #839–#842. The first run after the deploy is at 12:00Z. The
+  previous deploy was `5ebba60c3` (#838), 22:18Z on 28 Nov.
+
 ### ⏭ 2026-11-29 (B1 measurement designed: the design and PR 0's plan merged as #840; PR 0, head editors as chapter owners in the study book, merged as #841, NOT deployed; one new item, §C263) — ADVANCES THE EDITING GATE (G1.3, G1.5, G1.6 designed; G1.13 amended by B-8) AND DECIDES §C255; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 - **The B1 measurement design, approved by [USER] 2026-11-29, merged as [PR #840](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/840)**
   (merge commit `ef4aa2d8c`): [`2026-11-28-b1-measurement-protocol-ticks-calibration-design.md`](../superpowers/specs/2026-11-28-b1-measurement-protocol-ticks-calibration-design.md).
@@ -41,8 +73,10 @@
     are §C263.
   - **Not deployed.** [USER] deploys it, **before any head editor is given a chapter of the study book.** No
     migration.
+    - ✏️ *2026-11-29 10:21Z: **DEPLOYED** at 10:19Z by [USER]; see the deploy entry above.*
 - ⚠️ #839, #840 and #841 put prod behind `main`: the next content backup with anything to push is rejected until that
   deploy.
+  - ✏️ *2026-11-29 10:21Z: the deploy came first; no content run was rejected (deploy entry above).*
 - **§C255 is decided** (B-4, design §6.3): see the dated note on §C255.
 
 #### §C263 (NEW, 2026-11-29) — B1 PR 0's deferred review minors, and one admin-page note (all can-wait)
@@ -109,6 +143,7 @@
 - **§C258's live check:** `rclone listremotes --long` on production lists `research-secret` as `crypt`, and production's
   `research-backup.sh` carries the type check. The last run under the old script (18:45Z) read `ok`. The first run under
   the new one is at 00:45Z on 2026-11-29; its `ok` line closes §C258's check.
+  - ✏️ *2026-11-29 10:30Z: it read `ok`, and so did 06:45Z; §C258 is CLOSED (its banner, and the newest entry).*
 - **SD9's deletion is live too:** production has no `greynir`/`sidecar` systemd unit and no `server/greynir-sidecar/`.
 - **So the editing task B1 measures is now the one editors will meet.** The previous deploy was `2af4ccdd2` (#833),
   2026-11-27 14:29Z.
@@ -328,7 +363,7 @@
   what G1.20 changes for it is there.
 
 #### §C258 (NEW, 2026-11-27) — the research backup's remote guard is its name prefix alone
-**✅ FIXED 2026-11-28 (`c90b20bed`), merged as [#835](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/835) on [USER]'s go once CI was green; deployed 2026-11-28 20:52Z. The remote reads `crypt` on production; the job's first `ok` under the new script (00:45Z, 2026-11-29) is still to read.**
+**✅ CLOSED 2026-11-29. FIXED 2026-11-28 (`c90b20bed`), merged as [#835](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/835) on [USER]'s go once CI was green; deployed 2026-11-28 20:52Z. The remote reads `crypt` on production, and the job's first two runs under the new script read `ok` (00:45Z and 06:45Z, 2026-11-29; read 10:28Z).** ✏️ *Until 2026-11-29 10:30Z this said the first `ok` under the new script was still to read.*
 - `scripts/research-backup.sh` reads `rclone listremotes --long` and requires `RESEARCH_REMOTE`'s remote to be of type
   `crypt`. It matches the name exactly; an unreadable listing is refused too. A refusal exits 2 (`failed: remote`) before
   the remote prune or the upload, and after the local prune.
