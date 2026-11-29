@@ -17,7 +17,7 @@
  * occurrence must be integers and moduleId and segmentId non-empty strings. An absent or empty field is sent as null.
  *
  * States: idle → requesting → capturing, or waiting (asking again every retryMs while visible; before any answer
- * has given retryMs, at the next activity or return to visible), or stopped (a 401). A capturing session ends at
+ * has given retryMs, at the 1st, 2nd, 4th, 8th, … activity after the failure or at a return to visible), or stopped (a 401). A capturing session ends at
  * pagehide or a book switch, at an ingest's { capture: false } (back to waiting) and at a 401 (stopped). A
  * back-forward-cache restore asks for a new session.
  *
@@ -62,6 +62,9 @@
   let retryTimer = null;
   let retryWhenVisible = false;
   let retryAtActivity = false;
+  let failStreak = 0; // session requests that failed in a row, since the last answer
+  let activityNeeded = 1; // qualifying activity events the next retry waits for: 1, 2, 4, 8, …
+  let activitySeen = 0;
   let listening = false;
 
   const now = () => performance.now();
@@ -237,6 +240,7 @@
     const read = res && res.ok ? readJson(res) : Promise.resolve(null);
     return read.then((answer) => {
       if (mine !== token) return endUnused(answer);
+      failStreak = answer && typeof answer === 'object' ? 0 : failStreak + 1; // any answer resets the backoff
       if (answer && isPositive(answer.retryMs)) retryMs = answer.retryMs;
       if (isCaptureAnswer(answer)) return begin(answer);
       return waitAndRetry();
@@ -253,9 +257,10 @@
 
   /**
    * Ask again every retryMs while visible. With no retryMs known yet (every answer so far failed: a rejected fetch,
-   * a non-2xx other than 401, an unparseable body), ask at the next activity or the next return to visible,
-   * whichever comes first: one request per such event, none while one is in flight, so a failing server is never
-   * asked in a loop and the page needs no constant of its own (plan call 3).
+   * a non-2xx other than 401, an unparseable body), ask at the 1st, 2nd, 4th, 8th, … qualifying activity
+   * event after the failure (the count doubles with each failed retry and any answer resets it) or at the next return to
+   * visible, whichever comes first: one request per burst, none while one is in flight, so a failing server is asked
+   * ever more rarely and the page needs no time constant of its own (plan call 3, R31).
    */
   function waitAndRetry() {
     clearRetry();
@@ -263,6 +268,8 @@
     if (!isPositive(retryMs)) {
       retryWhenVisible = true;
       retryAtActivity = true;
+      activitySeen = 0;
+      activityNeeded = 2 ** Math.min(Math.max(failStreak - 1, 0), 30);
       return;
     }
     retryTimer = setTimeout(
@@ -478,7 +485,8 @@
     try {
       if (!event || event.isTrusted !== true) return;
       if (retryAtActivity) {
-        retryAfterActivity();
+        activitySeen += 1;
+        if (activitySeen >= activityNeeded) retryAfterActivity();
         return;
       }
       if (!capturing()) return;

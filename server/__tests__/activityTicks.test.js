@@ -341,7 +341,7 @@ describe('activity-ticks.js: the session (§7.2, §7.3)', () => {
     expect(sessionRequests(world)).toHaveLength(4); // a capturing page asks no more
   });
 
-  it('a failed session request with no retryMs known is asked again at the next activity or return to visible, once per event, never in a loop', async () => {
+  it('a failed session request with no retryMs known is asked again at the next activity or return to visible, once per burst, backing off by doubling, never in a loop', async () => {
     const failures = [
       [
         'a rejected fetch',
@@ -374,7 +374,10 @@ describe('activity-ticks.js: the session (§7.2, §7.3)', () => {
       tab.act('mousedown');
       await world.advance(0);
       expect(sessionRequests(world), name).toHaveLength(2);
-      tab.act('wheel'); // it failed again: the next activity asks again
+      tab.act('wheel'); // it failed again: the next retry waits for the 2nd event after the failure (R31)
+      await world.advance(0);
+      expect(sessionRequests(world), name).toHaveLength(2);
+      tab.act('wheel');
       await world.advance(0);
       expect(sessionRequests(world), name).toHaveLength(3);
 
@@ -401,7 +404,8 @@ describe('activity-ticks.js: the session (§7.2, §7.3)', () => {
 
       // A capture answer: ticking starts, activity asks for no more sessions, and it counts again.
       world.answerSession = () => world.capture();
-      tab.act('input');
+      tab.hide(); // the backoff has grown past one event, so a return to visible is the quick way to ask
+      tab.show();
       await world.advance(0);
       expect(sessionRequests(world), name).toHaveLength(7);
       expect(tab.api.sessionId(), name).not.toBe(null);
@@ -412,6 +416,55 @@ describe('activity-ticks.js: the session (§7.2, §7.3)', () => {
         expect.objectContaining({ seq: 1, acts: ACTIVITY.length }),
       ]);
     }
+  });
+
+  it('with every session request failing, 100 activity events make at most ceil(log2 100) + 1 session requests, and the first activity after the first failure still retries', async () => {
+    const world = makeWorld();
+    world.answerSession = () => ({ status: 500 });
+    const tab = world.tab();
+    tab.start();
+    await flush();
+    expect(sessionRequests(world)).toHaveLength(1);
+    tab.act('keydown'); // the 1st event after the first failure retries (the M-1 behaviour)
+    await world.advance(0);
+    expect(sessionRequests(world)).toHaveLength(2);
+    for (let i = 0; i < 99; i += 1) {
+      tab.act('scroll');
+      await world.advance(0);
+    }
+    expect(sessionRequests(world).length).toBeLessThanOrEqual(Math.ceil(Math.log2(100)) + 1);
+    expect(sessionRequests(world).length).toBeGreaterThan(2); // a control: it does keep retrying
+  });
+
+  it('a successful answer resets the retry count: the next failure retries at the first activity again', async () => {
+    const world = makeWorld();
+    world.answerSession = () => ({ status: 500 });
+    const tab = world.tab();
+    tab.start();
+    await flush();
+    // Fail three retries in a row: the count has grown (the next wait needs 8 events).
+    const events = async (n) => {
+      for (let i = 0; i < n; i += 1) {
+        tab.act('scroll');
+        await world.advance(0);
+      }
+    };
+    await events(1);
+    await events(2);
+    await events(4);
+    const before = sessionRequests(world).length;
+    expect(before).toBe(4);
+    await events(7);
+    expect(sessionRequests(world)).toHaveLength(before); // not yet: 8 are needed
+    // An answer with no capture and no retryMs is a successful answer: it resets the count.
+    world.answerSession = () => ({ status: 200, body: { capture: false } });
+    await events(1);
+    expect(sessionRequests(world)).toHaveLength(before + 1); // the 8th event
+    world.answerSession = () => ({ status: 500 });
+    await events(1); // the success reset the count, so this asks again...
+    expect(sessionRequests(world)).toHaveLength(before + 2);
+    await events(1); // ...and, the answer having failed, the failure count restarts at one event
+    expect(sessionRequests(world)).toHaveLength(before + 3);
   });
 
   it('with retryMs known from an earlier answer, a failed session request is asked again every retryMs, and activity does not ask', async () => {
