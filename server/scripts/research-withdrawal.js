@@ -17,8 +17,9 @@
  *      for (the scan needs the key, so only the run that deleted it can do it).
  *   2. the interval's loss rows, in one sessions.db transaction. They go FIRST (decision 6): if
  *      this delete fails, it throws before the key is touched.
- *   3. in one immediate transaction on the research file: the interval's items, its events and,
- *      last, its key row (§5.16: events reference the key). Two files, no ATTACH (§5.1).
+ *   3. in one immediate transaction on the research file: the interval's items, its events, its
+ *      ticks, session ends and sessions (B1 spec §7.10) and, last, its key row (§5.16: every one of
+ *      those references the key). Two files, no ATTACH (§5.1).
  *   4. compact: checkpoint, vacuum, checkpoint, each required to report busy 0.
  *   5. byte scan: the research file and its -wal must not hold any deleted key.
  *   6. empty research-exports/ (served-version-exports/ is never touched).
@@ -114,7 +115,11 @@ function runWithdrawal({
             )
             .run(key);
           research.prepare('DELETE FROM research_events WHERE editor_key = ?').run(key);
-          research.prepare('DELETE FROM editor_keys WHERE editor_key = ?').run(key); // last: events reference it
+          // B1 spec §7.10: children before parents, so the foreign keys hold at each statement.
+          research.prepare('DELETE FROM research_ticks WHERE editor_key = ?').run(key);
+          research.prepare('DELETE FROM research_session_ends WHERE editor_key = ?').run(key);
+          research.prepare('DELETE FROM research_sessions WHERE editor_key = ?').run(key);
+          research.prepare('DELETE FROM editor_keys WHERE editor_key = ?').run(key); // last: every row above references it
         }
       })
       .immediate();

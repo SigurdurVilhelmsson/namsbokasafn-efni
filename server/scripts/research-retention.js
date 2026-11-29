@@ -10,8 +10,9 @@
  *   due, so the research backup job's every-cycle --write call changes nothing.
  *
  * DUE (decision 11; spec ✏️ AMENDED 2026-11-04): the date is set and has taken effect (00:00 UTC on
- * the day after it; G1.15(b) spec §4.1), and either a research row exists (an event, an item or a
- * key), or no retention deletion has been recorded at or after that moment. The second arm keeps a run that deleted every row but could not compact
+ * the day after it; G1.15(b) spec §4.1), and either a research row exists (an event, an item, a
+ * key, or a tick session, session end or tick: B1 spec §7.10), or no retention deletion has been
+ * recorded at or after that moment. The second arm keeps a run that deleted every row but could not compact
  * due: the deleted bytes may still be in free pages and the WAL, and with no row left the literal
  * rule would never select the file again.
  *
@@ -25,7 +26,8 @@
  * a relative one would need a working directory. --no-derived-dataset overrides the guard.
  *
  * THE ORDER, on --write, the withdrawal script's: pre-flight checkpoint (one frame first), every
- * item, event and key row in one immediate transaction (the key map last), compact, byte scan for
+ * item, event, tick, session end, session and key row in one immediate transaction (children before
+ * parents, the key map last; B1 spec §7.10), compact, byte scan for
  * every key the run held, empty research-exports/, and one research_deletions row (kind
  * 'retention', no interval) ONLY if all of that passed.
  *
@@ -128,7 +130,11 @@ function runRetention({
       .transaction(() => {
         research.prepare('DELETE FROM research_event_items').run();
         research.prepare('DELETE FROM research_events').run();
-        research.prepare('DELETE FROM editor_keys').run(); // last: events reference it
+        // B1 spec §7.10: children before parents, so the foreign keys hold at each statement.
+        research.prepare('DELETE FROM research_ticks').run();
+        research.prepare('DELETE FROM research_session_ends').run();
+        research.prepare('DELETE FROM research_sessions').run();
+        research.prepare('DELETE FROM editor_keys').run(); // last: every row above references it
       })
       .immediate();
     const compacted = steps.compact(research);

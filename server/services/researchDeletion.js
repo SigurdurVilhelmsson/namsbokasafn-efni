@@ -4,7 +4,8 @@
  *
  * The withdraw route, and a declined consent during a live interval (§5.14: declining while
  * consented is a withdrawal), call deleteIntervalRowsNow after their own commit. It deletes the
- * interval's events and their items by its key, and its loss rows. The key row stays:
+ * interval's events and their items by its key, its ticks, session ends and sessions (B1 spec
+ * §7.10), all in one transaction, and its loss rows. The key row stays:
  * research-withdrawal.js completes the deletion (compaction, byte scan, the key row last) and
  * records it, and until it does the interval stays due.
  *
@@ -37,6 +38,11 @@ function deleteIntervalRowsNow(intervalId) {
           'DELETE FROM research_event_items WHERE event_id IN (SELECT id FROM research_events WHERE editor_key = ?)'
         ).run(row.editor_key);
         db.prepare('DELETE FROM research_events WHERE editor_key = ?').run(row.editor_key);
+        // B1 spec §7.10: the key's ticks, session ends and sessions, children before parents, in this same
+        // transaction, so the withdrawal never leaves one kind of row behind while deleting another.
+        db.prepare('DELETE FROM research_ticks WHERE editor_key = ?').run(row.editor_key);
+        db.prepare('DELETE FROM research_session_ends WHERE editor_key = ?').run(row.editor_key);
+        db.prepare('DELETE FROM research_sessions WHERE editor_key = ?').run(row.editor_key);
         return 'deleted';
       })
       .immediate();

@@ -12,6 +12,7 @@
  *
  * Plain CJS so ESM vitest files can load it via createRequire.
  */
+const crypto = require('crypto');
 const Database = require('better-sqlite3');
 const userService = require('../../services/userService');
 const researchConsent = require('../../services/researchConsent');
@@ -142,6 +143,90 @@ function seedEdit({
   return Number(res.lastInsertRowid);
 }
 
+/**
+ * Empties every research table, children before parents: the foreign keys are live (CLAUDE.md § Tech Stack), so
+ * editor_keys can go only after every row that references it (spec §7.10).
+ * @param {import('better-sqlite3').Database} db a write handle on the research file
+ */
+function wipeResearchRows(db) {
+  db.exec(
+    `DELETE FROM research_ticks; DELETE FROM research_session_ends; DELETE FROM research_sessions;
+     DELETE FROM research_event_items; DELETE FROM research_events; DELETE FROM editor_keys;`
+  );
+}
+
+/** A fixed 32-hex session id for a tag, so one key's sessions never collide with another's. */
+const sessionIdFor = (tag) => crypto.createHash('sha256').update(tag).digest('hex').slice(0, 32);
+
+/**
+ * Plants two tick sessions under `key` by SQL, foreign keys on (so the key row must exist): two tick records each,
+ * and an end for the first session. Each record's segment_id is SENTINEL-TICK-<tag>-<session>-<seq>, so a byte check
+ * can aim at tick-table content rather than at the key, which editor_keys and the events also hold.
+ * @returns {{ sessionIds: string[], sentinels: string[] }}
+ */
+function plantTicks(key, tag) {
+  const db = new Database(resolveResearchDbPath().researchPath, { timeout: 1000 });
+  const sessionIds = [1, 2].map((n) => sessionIdFor(`${tag}-${n}`));
+  const sentinels = [];
+  try {
+    const session = db.prepare(
+      `INSERT INTO research_sessions (session_id, editor_key, page, book, issued_ms)
+       VALUES (?, ?, 'segment-editor', 'efnafraedi-2e', 1700000000000)`
+    );
+    const tick = db.prepare(
+      `INSERT INTO research_ticks (session_id, seq, editor_key, kind, mode, book, chapter, module_id, segment_id,
+         dur_ms, wall_ms, server_time_ms)
+       VALUES (?, ?, ?, 'tick', 'editing', 'efnafraedi-2e', 1, 'm98001', ?, 1000, ?, 1700000000500)`
+    );
+    db.transaction(() => {
+      sessionIds.forEach((sid, i) => {
+        session.run(sid, key);
+        for (const seq of [1, 2]) {
+          const sentinel = `SENTINEL-TICK-${tag}-${i + 1}-${seq}`;
+          sentinels.push(sentinel);
+          tick.run(sid, seq, key, sentinel, 1700000000000 + seq);
+        }
+      });
+      db.prepare(
+        `INSERT INTO research_session_ends (session_id, editor_key, final_seq, recorded_ms)
+         VALUES (?, ?, 2, 1700000000900)`
+      ).run(sessionIds[0], key);
+    })();
+  } finally {
+    db.close();
+  }
+  return { sessionIds, sentinels };
+}
+
+/** @returns {{ sessions: object[], ends: object[], ticks: object[] }} the key's tick-side rows, ordered */
+function tickRows(key) {
+  const db = readResearch();
+  try {
+    return {
+      sessions: db
+        .prepare('SELECT * FROM research_sessions WHERE editor_key = ? ORDER BY session_id')
+        .all(key),
+      ends: db
+        .prepare('SELECT * FROM research_session_ends WHERE editor_key = ? ORDER BY session_id')
+        .all(key),
+      ticks: db
+        .prepare('SELECT * FROM research_ticks WHERE editor_key = ? ORDER BY session_id, seq')
+        .all(key),
+    };
+  } finally {
+    db.close();
+  }
+}
+
+/** The shape plantTicks leaves for one key, as counts: a control that the rows exist before a deletion. */
+const PLANTED_COUNTS = Object.freeze({ sessions: 2, ends: 1, ticks: 4 });
+const countsOf = (rows) => ({
+  sessions: rows.sessions.length,
+  ends: rows.ends.length,
+  ticks: rows.ticks.length,
+});
+const NO_TICK_ROWS = Object.freeze({ sessions: [], ends: [], ticks: [] });
+
 module.exports = {
   APPROVED,
   makeUser,
@@ -152,4 +237,10 @@ module.exports = {
   readResearch,
   losses,
   seedEdit,
+  wipeResearchRows,
+  plantTicks,
+  tickRows,
+  countsOf,
+  PLANTED_COUNTS,
+  NO_TICK_ROWS,
 };

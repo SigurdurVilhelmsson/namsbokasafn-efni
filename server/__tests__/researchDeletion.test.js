@@ -29,6 +29,12 @@ const {
   saveEvent,
   readResearch,
   losses,
+  wipeResearchRows,
+  plantTicks,
+  tickRows,
+  countsOf,
+  PLANTED_COUNTS,
+  NO_TICK_ROWS,
 } = require('./helpers/researchFixture.cjs');
 
 const { researchPath, editorialPath } = resolveResearchDbPath();
@@ -104,9 +110,7 @@ beforeEach(() => {
     .exec('DELETE FROM research_consent; DELETE FROM research_capture_losses;');
   const w = new Database(researchPath, { timeout: 1000 });
   try {
-    w.exec(
-      'DELETE FROM research_event_items; DELETE FROM research_events; DELETE FROM editor_keys;'
-    );
+    wipeResearchRows(w);
   } finally {
     w.close();
   }
@@ -155,6 +159,60 @@ describe('researchDeletion.deleteIntervalRowsNow', () => {
       items: itemsOf(keyB),
       losses: losses().filter((l) => l.interval_id === B),
     }).toEqual(bBefore);
+  });
+
+  it("withdrawal at the route deletes the key's ticks, ends and sessions with its events, and nothing of another key", () => {
+    const keyA = keyOf(A);
+    const keyB = keyOf(B);
+    const plantedA = plantTicks(keyA, 'A');
+    plantTicks(keyB, 'B');
+    // The control: both keys hold sessions, ticks and an end before the deletion.
+    expect(countsOf(tickRows(keyA))).toEqual(PLANTED_COUNTS);
+    expect(countsOf(tickRows(keyB))).toEqual(PLANTED_COUNTS);
+    const bBefore = { events: eventsOf(keyB), items: itemsOf(keyB), ticks: tickRows(keyB) };
+
+    expect(deleteIntervalRowsNow(A)).toEqual({ research: 'deleted', losses: 'deleted' });
+    expect(tickRows(keyA)).toEqual(NO_TICK_ROWS);
+    expect(eventsOf(keyA)).toEqual([]);
+    expect(keyOf(A)).toBe(keyA); // the key row stays for research-withdrawal.js
+    withResearch((db) => {
+      const sids = db.prepare('SELECT session_id FROM research_ticks').pluck().all();
+      expect(sids.filter((s) => plantedA.sessionIds.includes(s))).toEqual([]);
+    });
+    // The other key is untouched, by value.
+    expect({ events: eventsOf(keyB), items: itemsOf(keyB), ticks: tickRows(keyB) }).toEqual(
+      bBefore
+    );
+  });
+
+  it("the tick-side deletes share the events' transaction: one that fails deletes none of the key's rows (§7.10)", () => {
+    const keyA = keyOf(A);
+    plantTicks(keyA, 'A');
+    const before = { events: eventsOf(keyA), items: itemsOf(keyA), ticks: tickRows(keyA) };
+    expect(before.events).toHaveLength(2);
+    expect(countsOf(before.ticks)).toEqual(PLANTED_COUNTS);
+    const alter = (sql) => {
+      const w = new Database(researchPath, { timeout: 1000 });
+      try {
+        w.exec(sql);
+      } finally {
+        w.close();
+      }
+    };
+    // Hide the session-end table: its delete fails after the items, events and ticks of the same key were deleted.
+    alter('ALTER TABLE research_session_ends RENAME TO rse_hidden');
+    let r;
+    try {
+      r = deleteIntervalRowsNow(A);
+    } finally {
+      alter('ALTER TABLE rse_hidden RENAME TO research_session_ends');
+    }
+    expect(r).toEqual({ research: 'failed', losses: 'deleted' });
+    expect({ events: eventsOf(keyA), items: itemsOf(keyA), ticks: tickRows(keyA) }).toEqual(before);
+    // Control: with the table back, the same call deletes them all.
+    expect(deleteIntervalRowsNow(A).research).toBe('deleted');
+    expect(eventsOf(keyA)).toEqual([]);
+    expect(tickRows(keyA)).toEqual(NO_TICK_ROWS);
   });
 
   it('an interval with no key still loses its loss rows', () => {

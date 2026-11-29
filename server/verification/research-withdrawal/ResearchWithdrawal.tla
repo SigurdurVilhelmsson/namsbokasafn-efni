@@ -35,7 +35,13 @@ VARIABLES
   losses,       \* SUBSET Intervals: intervals with a loss row
   \* research.db
   keys,         \* SUBSET Intervals: editor_keys rows
-  events,       \* SUBSET Intervals: intervals with research_events rows
+  events,       \* SUBSET Intervals: intervals with any per-key data row: research_events (and items),
+                \* research_sessions, research_session_ends, research_ticks (B1 spec §7.10). One variable is
+                \* sound because every path that deletes one deletes them all in ONE transaction
+                \* (deleteIntervalRowsNow; runWithdrawal's research transaction, which research-restore.js
+                \* runs too), and every writer (researchLog.record; researchTicks.openSession, ingestTicks)
+                \* writes only for a live interval, in one synchronous step: Capture. A path that deletes
+                \* them separately needs its own variable here, not this comment.
   \* research-withdrawal.js, a separate process
   spc,          \* "idle" | "lossdel" | "resdel" | "record"
   sdue,         \* the due set it read at start (dueIntervals)

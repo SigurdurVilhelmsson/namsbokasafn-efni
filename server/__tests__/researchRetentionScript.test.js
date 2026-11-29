@@ -35,6 +35,11 @@ const {
   saveEvent,
   readResearch,
   losses,
+  wipeResearchRows,
+  plantTicks,
+  tickRows,
+  countsOf,
+  PLANTED_COUNTS,
 } = require('./helpers/researchFixture.cjs');
 
 const SCRIPT_PATH = path.join(
@@ -127,9 +132,7 @@ beforeEach(() => {
   );
   const w = new Database(researchPath, { timeout: 1000 });
   try {
-    w.exec(
-      'DELETE FROM research_event_items; DELETE FROM research_events; DELETE FROM editor_keys;'
-    );
+    wipeResearchRows(w);
     w.exec('VACUUM');
     w.pragma('wal_checkpoint(TRUNCATE)');
   } finally {
@@ -198,9 +201,7 @@ describe('research-retention.js', () => {
   it('the same moment holds on a fresh research file, with no row and no deletion recorded', () => {
     const w = new Database(researchPath, { timeout: 1000 });
     try {
-      w.exec(
-        'DELETE FROM research_event_items; DELETE FROM research_events; DELETE FROM editor_keys;'
-      );
+      wipeResearchRows(w);
     } finally {
       w.close();
     }
@@ -309,6 +310,69 @@ describe('research-retention.js', () => {
     // The report carries no key and no count.
     expect(/[0-9a-f]{32}/.test(JSON.stringify(report))).toBe(false);
     expect(/\d/.test(JSON.stringify(report))).toBe(false);
+  });
+
+  it('the retention purge empties the tick tables before editor_keys (§7.10)', () => {
+    const keys = researchRows().keys.map((k) => k.editor_key);
+    expect(keys).toHaveLength(2);
+    const planted = keys.map((k, i) => plantTicks(k, `RET${i + 1}`));
+    for (const k of keys) expect(countsOf(tickRows(k))).toEqual(PLANTED_COUNTS); // the control
+    const tickBytes = planted.flatMap((p) => [...p.sessionIds, ...p.sentinels]);
+    for (const s of tickBytes) expect(holds(s), s).toBe(true);
+
+    const report = run({ write: true, retentionDate: PAST, noDerivedDataset: true, nowMs: NOW });
+    expect(report).toMatchObject({
+      due: true,
+      compact: 'ok',
+      scan: 'clean',
+      verified: true,
+      ok: true,
+    });
+    withResearch((db) => {
+      for (const t of ['research_ticks', 'research_session_ends', 'research_sessions']) {
+        expect(Number(db.prepare(`SELECT COUNT(*) FROM ${t}`).pluck().get()), t).toBe(0);
+      }
+      expect(anyResearchRow(db)).toBe(false);
+    });
+    for (const s of [...tickBytes, ...keys]) expect(holds(s), s).toBe(false);
+  });
+
+  it('a session, a session end or a tick alone is a research row, so retention stays due (§7.10)', () => {
+    const at = effectiveMs(RESEARCH_RAW_ROWS);
+    // A retention deletion recorded after the date: the "never recorded" arm is off, so only a row makes it due.
+    sessions()
+      .prepare(
+        "INSERT INTO research_deletions (kind, interval_id, done_at_ms, verified) VALUES ('retention', NULL, ?, 1)"
+      )
+      .run(at);
+    const plants = {
+      research_sessions: `INSERT INTO research_sessions (session_id, editor_key, page, book, issued_ms)
+        VALUES ('${'c'.repeat(32)}', '${'d'.repeat(32)}', 'segment-editor', 'efnafraedi-2e', 1)`,
+      research_session_ends: `INSERT INTO research_session_ends (session_id, editor_key, final_seq, recorded_ms)
+        VALUES ('${'c'.repeat(32)}', '${'d'.repeat(32)}', 0, 1)`,
+      research_ticks: `INSERT INTO research_ticks (session_id, seq, editor_key, kind, mode, book, dur_ms, wall_ms,
+        server_time_ms) VALUES ('${'c'.repeat(32)}', 1, '${'d'.repeat(32)}', 'tick', 'editing', 'efnafraedi-2e', 1, 1, 1)`,
+    };
+    const w = new Database(researchPath, { timeout: 1000 });
+    try {
+      wipeResearchRows(w);
+      // The control: an empty file, with that record, is not due.
+      expect(withResearch((db) => anyResearchRow(db))).toBe(false);
+      expect(dueNow(RETENTION_DATE, at)).toBe(false);
+      // Each table alone, planted with the foreign keys off (an orphan); read with them on.
+      w.pragma('foreign_keys = OFF');
+      for (const [table, sql] of Object.entries(plants)) {
+        w.exec(sql);
+        expect(
+          withResearch((db) => anyResearchRow(db)),
+          table
+        ).toBe(true);
+        expect(dueNow(RETENTION_DATE, at), table).toBe(true);
+        w.exec(`DELETE FROM ${table}`);
+      }
+    } finally {
+      w.close();
+    }
   });
 
   it('a run that deleted but could not compact stays due by its missing record (decision 11)', () => {
