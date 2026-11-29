@@ -152,7 +152,7 @@ describe('a serve whose opening was not recorded (spec §5.4; PR2)', () => {
     expect(c).toContain("const pane = document.getElementById('editor-container');");
     const start = c.indexOf("if (unrecorded && pane.style.display !== 'none') {");
     expect(start).toBeGreaterThan(-1);
-    const branch = c.slice(start, c.indexOf('alert(', start));
+    const branch = c.slice(start, c.indexOf('showAlert(', start));
     // Exactly these statements, in this order: leaveModule empties dirtyEdits and heldDrafts, which saveDraft and
     // draftEntries read. Nothing else, so nothing drops a text before saveDraft writes it or, when storage refuses
     // it, keepUnwritten holds it (PR2 review R2; the behaviour is the E2E's).
@@ -167,8 +167,8 @@ describe('a serve whose opening was not recorded (spec §5.4; PR2)', () => {
     const c = catchCode();
     expect(c).toBeTruthy();
     expect(c).not.toMatch(DISCARD);
-    // control: the pin fires on a planted discard (alert( is in the catch before Step 3 and after it)
-    expect(c.replace('alert(', 'clearDraft(); alert(')).toMatch(DISCARD);
+    // control: the pin fires on a planted discard (showAlert( is in the catch before Step 3 and after it)
+    expect(c.replace('showAlert(', 'clearDraft(); showAlert(')).toMatch(DISCARD);
   });
 });
 
@@ -452,7 +452,7 @@ describe('the unit review bar, the ✓ by `approvable`, and the reviewer Ctrl+En
   it('the button sends exactly { items } with the hashes as drawn, in its own unit only, and reloads on P13', () => {
     const send = code(fnBody('approveShownEdits', 'cursorToNextApprovable'));
     expect(send).toMatch(
-      /const \{ items, hiddenCount \} = reviewBarSelection\(\);[\s\S]*if \(!confirm\(UI\.unitReview\.confirm\(items\.length, hiddenCount\)\)\) return;\s*const unit = openUnit\(\);\s*const pressedModuleId = currentModuleId;\s*const requestBody = unitRows\.unitApprovalBody\(items, reviewedEditSha256For\);/
+      /const \{ items, hiddenCount \} = reviewBarSelection\(\);[\s\S]*if \(!askConfirm\('other', UI\.unitReview\.confirm\(items\.length, hiddenCount\)\)\) return;\s*const unit = openUnit\(\);\s*const pressedModuleId = currentModuleId;\s*const requestBody = unitRows\.unitApprovalBody\(items, reviewedEditSha256For\);/
     );
     expect(send).toContain('/approve-edits`');
     expect(send).toContain('body: JSON.stringify(requestBody),');
@@ -462,13 +462,13 @@ describe('the unit review bar, the ✓ by `approvable`, and the reviewer Ctrl+En
       /if \(openUnit\(\) !== unit\) \{\s*saveRetry\.showToast\(`\$\{pressedModuleId\}: \$\{message\}`, kind\);\s*return;\s*\}\s*const applied = !unitRows\.unitApprovalNeedsReload\(items, body\) && applyUnit\(body\.unit\);/
     );
     expect(send).toMatch(
-      /if \(openUnit\(\) === unit\) alert\(UI\.common\.errorPrefix \+ err\.message\);\s*else\s+saveRetry\.showToast\(`\$\{pressedModuleId\}: \$\{UI\.common\.errorPrefix\}\$\{err\.message\}`, 'error'\);/
+      /if \(openUnit\(\) === unit\) showAlert\(UI\.common\.errorPrefix \+ err\.message\);\s*else\s+saveRetry\.showToast\(`\$\{pressedModuleId\}: \$\{UI\.common\.errorPrefix\}\$\{err\.message\}`, 'error'\);/
     );
     expect(send).toContain('if (!applied) await reloadIfOpen(unit, { force: true });');
     expect(send).toMatch(/finally \{\s*unitApprovalInFlight = false;\s*renderReviewBar\(\);\s*\}/);
     // the hash is the row's, never moduleData's
     expect(send).not.toMatch(/contentSha256|moduleData\.edits/);
-    expect(send.match(/(?<![.\w])confirm\(/g)).toHaveLength(1);
+    expect(send.match(/(?<![.\w])askConfirm\(/g)).toHaveLength(1);
   });
   it('a refused row ✓ applies the row it answers with, in its own unit only; one with no rows reloads', () => {
     const review = code(fnBody('reviewEdit', 'unapproveEdit'));

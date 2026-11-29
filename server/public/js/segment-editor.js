@@ -8,6 +8,27 @@
   'use strict';
 
   // ================================================================
+  // NATIVE DIALOGS (§7.3, §12)
+  // Every confirm, prompt and alert goes through ActivityTicks.modal, so a dialog's whole length is one
+  // modal record rather than idle or away time. ActivityTicks is loaded on two pages only; without it
+  // each helper calls the native function directly. Return values are the native ones.
+  // ================================================================
+  function viaModal(purpose, fn) {
+    return window.ActivityTicks ? window.ActivityTicks.modal(purpose, fn) : fn();
+  }
+  /** @returns {boolean} */
+  function askConfirm(purpose, message) {
+    return viaModal(purpose, () => window.confirm(message));
+  }
+  /** @returns {string|null} the entered text, or null when cancelled */
+  function askPrompt(purpose, message) {
+    return viaModal(purpose, () => window.prompt(message));
+  }
+  function showAlert(message) {
+    viaModal('other', () => window.alert(message));
+  }
+
+  // ================================================================
   // STATE
   // ================================================================
   let currentBook = '';
@@ -266,7 +287,7 @@
         heldDrafts.set(segId, { entry: entries[segId], addRestoreItem: true });
       }
     }
-    if (others.length > 0 && confirm(UI.confirm.draftRecovery(others.length))) {
+    if (others.length > 0 && askConfirm('other', UI.confirm.draftRecovery(others.length))) {
       for (const segId of others) {
         restored.push(segId);
         // The editor asked for it back: a row the filters hide must not make that answer a deletion. It waits in
@@ -460,7 +481,8 @@
   function confirmDiscardKept(segmentId) {
     const st = paneState.get(segmentId);
     return (
-      !((st && st.refused) || heldDrafts.has(segmentId)) || confirm(UI.draftNotice.discardKept)
+      !((st && st.refused) || heldDrafts.has(segmentId)) ||
+      askConfirm('other', UI.draftNotice.discardKept)
     );
   }
 
@@ -478,7 +500,7 @@
   function confirmDiscard(segmentId) {
     const st = paneState.get(segmentId);
     if ((st && st.refused) || heldDrafts.has(segmentId)) return confirmDiscardKept(segmentId);
-    return !paneTextChanged(segmentId) || confirm(UI.confirm.discardChanges);
+    return !paneTextChanged(segmentId) || askConfirm('other', UI.confirm.discardChanges);
   }
 
   /** Back's question, also asked before another unit is opened over this one (loadModule). */
@@ -491,7 +513,7 @@
         paneTextChanged(id) &&
         !savesInFlight.has(id) // its save is on its way and lands; an answer after leaving is handled (R1)
     ).length;
-    return losing === 0 || confirm(UI.confirm.leaveDiscards(losing));
+    return losing === 0 || askConfirm('other', UI.confirm.leaveDiscards(losing));
   }
 
   /**
@@ -828,7 +850,7 @@
         err.data &&
         err.data.error === 'FABLE_LAYER_MISSING' &&
         err.data.message;
-      alert(
+      showAlert(
         unrecorded
           ? UI.segmentEditor.openingUnrecorded
           : fableMissing
@@ -1390,7 +1412,7 @@
         body: JSON.stringify({ blockKey, isText }),
       });
     } catch (err) {
-      alert('Ekki tókst að vista myndatexta: ' + err.message);
+      showAlert('Ekki tókst að vista myndatexta: ' + err.message);
       return;
     }
     // The route returns {ok:true} and deliberately no state — re-read it.
@@ -1411,7 +1433,7 @@
         body: JSON.stringify({ state, flagKind, note: note || null }),
       });
     } catch (err) {
-      alert('Ekki tókst að uppfæra stöðu myndar: ' + err.message);
+      showAlert('Ekki tókst að uppfæra stöðu myndar: ' + err.message);
       return;
     }
     // Approving or flagging rebuilds the cards too, so it loses sibling typing
@@ -1807,7 +1829,7 @@
       renderReviewBar();
       return;
     }
-    if (!confirm(UI.unitReview.confirm(items.length, hiddenCount))) return;
+    if (!askConfirm('other', UI.unitReview.confirm(items.length, hiddenCount))) return;
     const unit = openUnit();
     const pressedModuleId = currentModuleId;
     const requestBody = unitRows.unitApprovalBody(items, reviewedEditSha256For);
@@ -1840,7 +1862,7 @@
       saveRetry.showToast(message, kind);
       if (!applied) await reloadIfOpen(unit, { force: true });
     } catch (err) {
-      if (openUnit() === unit) alert(UI.common.errorPrefix + err.message);
+      if (openUnit() === unit) showAlert(UI.common.errorPrefix + err.message);
       else
         saveRetry.showToast(`${pressedModuleId}: ${UI.common.errorPrefix}${err.message}`, 'error');
     } finally {
@@ -2330,7 +2352,7 @@
         const unknownGroup =
           err && err.status === 404 && err.data && err.data.error === 'SUGGESTION_UNKNOWN';
         if (!unknownGroup) {
-          alert(UI.suggestions.rejectFailed);
+          showAlert(UI.suggestions.rejectFailed);
           return;
         }
       }
@@ -2936,12 +2958,12 @@
       if (err.status === 409) {
         // Content changed or an edit is in flight — reload to the fresh state
         // (parity with the edit-save conflict flow).
-        alert(err.message || UI.acceptance.conflict);
+        showAlert(err.message || UI.acceptance.conflict);
         if (openUnit() !== unit) return;
         await loadModule(currentModuleId, { force: true });
         paintCursor();
       } else if (!saveRetry.isRetryable(err)) {
-        alert(UI.common.errorPrefix + err.message);
+        showAlert(UI.common.errorPrefix + err.message);
       }
       // Retryable errors queue in saveRetry; the STALE_CONTENT guard makes
       // a late replay safe (it 409s instead of blessing changed bytes).
@@ -2983,7 +3005,7 @@
   }
 
   async function revokeAcceptance(acceptanceId) {
-    if (!confirm(UI.acceptance.revokeConfirm)) return;
+    if (!askConfirm('other', UI.acceptance.revokeConfirm)) return;
     const unit = openUnit();
     try {
       const body = await fetchJson(`${API_BASE}/acceptance/${acceptanceId}/revoke`, {
@@ -2995,7 +3017,7 @@
       const applied = openUnit() === unit && applyUnit(body && body.unit);
       if (!applied) await reloadIfOpen(unit, { force: true });
     } catch (err) {
-      alert(UI.common.errorPrefix + err.message);
+      showAlert(UI.common.errorPrefix + err.message);
     }
   }
 
@@ -3230,11 +3252,11 @@
     if (!seg) return;
     const kept = paneState.get(segmentId);
     if (kept && kept.refused === 'DUPLICATE_ID') {
-      alert(UI.draftNotice.duplicateId); // R4: never sent
+      showAlert(UI.draftNotice.duplicateId); // R4: never sent
       return;
     }
     if (kept && kept.blocked) {
-      alert(UI.draftNotice.rowNotYours); // not sent while another editor's edit of the row is undecided
+      showAlert(UI.draftNotice.rowNotYours); // not sent while another editor's edit of the row is undecided
       return;
     }
     // §5.18: the base, the displayed pair and the text compared against all
@@ -3261,16 +3283,16 @@
     // Explain, and point at Staðfesta MT. Server behavior unchanged.
     if (editedContent === shownIs && (category || editorNote)) {
       if (!hasPendingEdit) {
-        alert(editorLabels().unchangedNothingSaved);
+        showAlert(editorLabels().unchangedNothingSaved);
         return;
       }
-      if (!confirm(editorLabels().unchangedWithdrawConfirm)) return;
+      if (!askConfirm('other', editorLabels().unchangedWithdrawConfirm)) return;
     }
 
     // Validate before saving
     const validation = validateSegmentEdit(seg.en, shownIs, editedContent);
     if (validation.blocked) {
-      alert(
+      showAlert(
         UI.confirm.validationBlocked +
           validation.blocked.join('\n') +
           UI.confirm.validationRevertHint
@@ -3279,7 +3301,8 @@
     }
     if (validation.warnings) {
       if (
-        !confirm(
+        !askConfirm(
+          'other',
           UI.confirm.validationWarnings +
             validation.warnings.join('\n') +
             UI.confirm.validationContinue
@@ -3414,9 +3437,9 @@
         // next opening (keepLeftText); any other answer is only reported. A retryable one is queued as before.
         if (err.status === 409 && segmentSaveState.keepsText(err.code)) {
           keepLeftText(unit, { key: retryKey, body: saveOptions.body, code: err.code });
-          alert(refusalAlertText(err));
+          showAlert(refusalAlertText(err));
         } else if (!saveRetry.isRetryable(err)) {
-          alert(UI.common.errorSaving + err.message);
+          showAlert(UI.common.errorSaving + err.message);
         }
         return;
       }
@@ -3435,16 +3458,16 @@
             code: err.code,
           })
         );
-        alert(refusalAlertText(err));
+        showAlert(refusalAlertText(err));
         await loadModule(currentModuleId, { force: true });
       } else if (err.status === 409) {
         // Any other 409 (a withdraw refused because the edit has a discussion): say why and reload. The pane is
         // still dirty, so the reload leaves its row and its text alone (renderSegments, ED-03). A conflict with
         // another editor's save is a kept code and took the branch above (ED-02).
-        alert(err.message || UI.refusal.generic);
+        showAlert(err.message || UI.refusal.generic);
         await loadModule(currentModuleId, { force: true });
       } else if (!saveRetry.isRetryable(err)) {
-        alert(UI.common.errorSaving + err.message);
+        showAlert(UI.common.errorSaving + err.message);
       }
     } finally {
       savesInFlight.delete(segmentId);
@@ -3519,7 +3542,7 @@
         );
         return;
       }
-      if (!confirm(UI.segmentEditor.propagateConfirm(pv.eligible.length))) return;
+      if (!askConfirm('propagation', UI.segmentEditor.propagateConfirm(pv.eligible.length))) return;
       const pr = await fetchJson(
         `${API_BASE}/${currentBook}/${currentChapter}/${currentModuleId}/propagate`,
         {
@@ -3562,7 +3585,7 @@
   async function reviewEdit(editId, action) {
     const note =
       action === 'reject' || action === 'discuss'
-        ? prompt(action === 'reject' ? 'Ástæða höfnunar:' : 'Umræðuefni:')
+        ? askPrompt('review-note', action === 'reject' ? 'Ástæða höfnunar:' : 'Umræðuefni:')
         : null;
 
     if ((action === 'reject' || action === 'discuss') && note === null) return; // Cancelled
@@ -3585,7 +3608,7 @@
       // the old one again.
       const rowsShown =
         !!(err.data && err.data.unit) && openUnit() === unit && applyUnit(err.data.unit);
-      alert(UI.common.errorPrefix + err.message);
+      showAlert(UI.common.errorPrefix + err.message);
       // §C262: a refused approval whose answer carries no rows the page could draw (the unit view failed to build,
       // ruling P10) reloads the unit, as a unit approval's unplaceable answer does (P13), so the row shows what
       // changed. Only when the server answered (err.status), and not for a lapsed sign-in, which redirects anyway.
@@ -3680,7 +3703,7 @@
     try {
       await loadDiscussion(dlg, editId);
     } catch (err) {
-      alert(UI.common.errorPrefix + err.message);
+      showAlert(UI.common.errorPrefix + err.message);
     }
   }
 
@@ -3704,14 +3727,14 @@
       box.value = '';
       await loadDiscussion(dlg, editId);
     } catch (err) {
-      alert(UI.common.errorPrefix + err.message);
+      showAlert(UI.common.errorPrefix + err.message);
     } finally {
       send.disabled = false;
     }
   }
 
   async function unapproveEdit(editId) {
-    if (!confirm(UI.confirm.unapprove)) return;
+    if (!askConfirm('other', UI.confirm.unapprove)) return;
     const unit = openUnit();
 
     try {
@@ -3724,7 +3747,7 @@
       const applied = openUnit() === unit && applyUnit(body && body.unit); // as reviewEdit (G1.21)
       if (!applied) await reloadIfOpen(unit);
     } catch (err) {
-      alert(UI.common.errorPrefix + err.message);
+      showAlert(UI.common.errorPrefix + err.message);
     }
   }
 
@@ -3740,7 +3763,7 @@
       const applied = openUnit() === unit && applyUnit(body && body.unit); // as reviewEdit (G1.21)
       if (!applied) await reloadIfOpen(unit);
     } catch (err) {
-      alert(UI.common.errorPrefix + err.message);
+      showAlert(UI.common.errorPrefix + err.message);
     }
   }
 
@@ -3752,10 +3775,10 @@
   document.getElementById('btn-done').addEventListener('click', async () => {
     // Refused before asking: a "finished" moment recorded before the last edit lands would precede that edit.
     if (unsavedBlocksDone()) {
-      alert(UI.alert.doneUnsaved);
+      showAlert(UI.alert.doneUnsaved);
       return;
     }
-    if (!confirm(UI.confirm.markDone)) return;
+    if (!askConfirm('other', UI.confirm.markDone)) return;
     const unit = openUnit();
     const btn = document.getElementById('btn-done');
     btn.disabled = true; // a double click would record two moments a fraction of a second apart
@@ -3771,7 +3794,7 @@
       // Paint only the unit it was pressed in: the reader may have opened another one meanwhile.
       if (openUnit() === unit) renderDoneTrace(body.doneAt);
     } catch {
-      alert(UI.alert.doneNotRecorded);
+      showAlert(UI.alert.doneNotRecorded);
     } finally {
       btn.disabled = false;
     }
@@ -4495,7 +4518,7 @@
       pollJobStatus(data.jobId);
     } catch (err) {
       if (err.data && err.data.requiresConfirmation) {
-        if (window.confirm(err.data.warning || err.message)) {
+        if (askConfirm('other', err.data.warning || err.message)) {
           try {
             const data = await fetchJson(`/api/pipeline/${action}`, {
               method: 'POST',
@@ -4745,7 +4768,7 @@
     } catch (err) {
       badge.textContent = UI.pipeline.failed;
       badge.className = 'pipeline-status-badge failed';
-      alert(UI.common.errorSaving + err.message);
+      showAlert(UI.common.errorSaving + err.message);
       btnApply.disabled = false;
       btnApplyRender.disabled = false;
     }
@@ -4784,7 +4807,7 @@
     } catch (err) {
       badge.textContent = UI.pipeline.failed;
       badge.className = 'pipeline-status-badge failed';
-      alert(UI.common.errorPrefix + err.message);
+      showAlert(UI.common.errorPrefix + err.message);
       btnApply.disabled = false;
       btnApplyRender.disabled = false;
     }
@@ -4920,7 +4943,8 @@
   }
 
   async function restoreToVersion(version) {
-    const ok = window.confirm(
+    const ok = askConfirm(
+      'other',
       'Færa þessa einingu aftur í útgáfu ' +
         version +
         '?\n\nNúverandi efni er fyrst vistað sem ný útgáfa, svo þetta er afturkræft.'
@@ -4953,7 +4977,7 @@
       await loadModule(currentModuleId, { force: true });
       loadApplyStatus();
     } catch (err) {
-      alert(UI.common.errorPrefix + err.message);
+      showAlert(UI.common.errorPrefix + err.message);
     }
   }
 
@@ -5314,7 +5338,7 @@
         const segId = textarea?._segmentId;
         // If there are unsaved changes, confirm before discarding
         if (segId && (dirtyEdits.has(segId) || heldDrafts.has(segId))) {
-          if (!confirm(UI.confirm.discardChanges)) return;
+          if (!askConfirm('other', UI.confirm.discardChanges)) return;
         }
         activePanel.classList.remove('active');
         const row = activePanel.closest('tr');
