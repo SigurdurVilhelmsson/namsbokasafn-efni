@@ -1,8 +1,16 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
 import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 const require = createRequire(import.meta.url);
-const { createOutageMonitor } = require('../services/researchOutageMonitor');
+
+// Never let anything here open a real handle under pipeline-output/ (as researchDb.test.js).
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'research-outage-'));
+process.env.SESSIONS_DB_PATH = path.join(tmpRoot, 'sessions.db');
+
+const { createOutageMonitor, createCaptureCheck } = require('../services/researchOutageMonitor');
 
 function setup(initial = { ok: true, reason: null }) {
   let answer = initial;
@@ -114,5 +122,92 @@ describe('outage monitor (spec §7.5)', () => {
     s.monitor.tickOnce();
     s.monitor.tickOnce();
     expect(s.reopen).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('the capture-availability check (spec §7.5): whether capture can happen, not /api/health', () => {
+  // The real handle state (researchDb.status), on a temp file; the health verdict is stubbed.
+  const { runAllMigrations } = require('../services/migrationRunner');
+  const researchDb = require('../services/researchDb');
+  const { researchPath } = require('../lib/researchDbPath').resolveResearchDbPath();
+
+  beforeAll(() => runAllMigrations());
+  afterEach(() => {
+    researchDb._reset();
+    for (const s of ['', '-wal', '-shm']) fs.rmSync(`${researchPath}${s}`, { force: true });
+  });
+  afterAll(() => fs.rmSync(tmpRoot, { recursive: true, force: true }));
+
+  /** A monitor wired as server/index.js wires it, with the health verdict stubbed. */
+  function wired(healthAnswer) {
+    const health = vi.fn(() => healthAnswer);
+    const check = createCaptureCheck({ status: researchDb.status, health });
+    const logger = { warn: vi.fn(), info: vi.fn() };
+    const reopen = () => {
+      try {
+        researchDb.getHandle();
+      } catch {
+        /* as index.js: the failure is the monitor's to observe */
+      }
+    };
+    const monitor = createOutageMonitor({
+      check,
+      reopen,
+      logger,
+      intervalMs: 1234,
+      schedule: () => ({ unref() {} }),
+    });
+    return { monitor, logger, health };
+  }
+
+  it('a backup-stale health with an open handle logs no outage: sessions open and ticks are stored', () => {
+    expect(researchDb.openAtBoot()).toEqual({ ok: true });
+    const w = wired({ ok: false, reason: 'backup-stale' });
+    w.monitor.start();
+    w.monitor.tickOnce();
+    w.monitor.tickOnce();
+    expect(w.logger.warn).not.toHaveBeenCalled();
+    expect(w.logger.info.mock.calls).toEqual([['Research file available']]);
+  });
+
+  it('a closed sticky handle (corrupt) with an ok health logs an outage, with its reason', () => {
+    expect(researchDb.openAtBoot()).toEqual({ ok: true });
+    const w = wired({ ok: true, reason: null });
+    w.monitor.start();
+    expect(w.logger.info.mock.calls).toEqual([['Research file available']]);
+    researchDb.noteFailure({ code: 'SQLITE_CORRUPT' }); // closes the handle; getHandle never reopens it
+    w.monitor.tickOnce();
+    w.monitor.tickOnce();
+    expect(w.logger.warn.mock.calls).toEqual([
+      [{ reason: 'corrupt' }, 'Research file unavailable'],
+    ]);
+  });
+
+  it('control: with an open handle, any other health failure is still an outage with its reason', () => {
+    expect(researchDb.openAtBoot()).toEqual({ ok: true });
+    const w = wired({ ok: false, reason: 'consent-unavailable' });
+    w.monitor.start();
+    expect(w.logger.warn.mock.calls).toEqual([
+      [{ reason: 'consent-unavailable' }, 'Research file unavailable'],
+    ]);
+  });
+
+  it('index.js gives the monitor this check, not the health verdict', () => {
+    const src = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
+    const start = src.indexOf('createOutageMonitor({');
+    const block = src.slice(start, src.indexOf('}).start();', start));
+    expect(block).toMatch(
+      /check:\s*createCaptureCheck\(\{\s*status:\s*researchDb\.status,\s*health:\s*researchHealthNow\s*\}\)/
+    );
+  });
+
+  it('an unavailable handle with no reason of its own reads unavailable, and the health is not asked', () => {
+    const health = vi.fn(() => ({ ok: true, reason: null }));
+    const check = createCaptureCheck({
+      status: () => ({ state: 'unopened', reason: null, lastAttemptAtMs: null, sticky: false }),
+      health,
+    });
+    expect(check()).toEqual({ ok: false, reason: 'unavailable' });
+    expect(health).not.toHaveBeenCalled();
   });
 });

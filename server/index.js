@@ -56,13 +56,15 @@ try {
 }
 
 // The outage monitor logs the boot state once and then every change, and its timer drives reopening (spec §7.5).
+// It records whether capture can happen (the open handle, then the health verdict less a stale backup), not
+// /api/health's verdict: see services/researchOutageMonitor.js.
 try {
   const researchDb = require('./services/researchDb');
-  const { createOutageMonitor } = require('./services/researchOutageMonitor');
+  const { createOutageMonitor, createCaptureCheck } = require('./services/researchOutageMonitor');
   const { researchHealthNow } = require('./services/researchHealthNow');
   const { B1_PARAMS } = require('./lib/b1Params');
   createOutageMonitor({
-    check: researchHealthNow,
+    check: createCaptureCheck({ status: researchDb.status, health: researchHealthNow }),
     reopen: () => {
       try {
         researchDb.getHandle();
