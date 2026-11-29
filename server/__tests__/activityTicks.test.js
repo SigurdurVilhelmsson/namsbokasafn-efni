@@ -1,0 +1,1101 @@
+// server/__tests__/activityTicks.test.js — the tick client (B1 spec §7.3, §7.4, §7.8; plan Task 11, calls 3–5)
+/**
+ * Runs public/js/activity-ticks.js as written, in a vm context with fakes for document, window,
+ * performance.now, Date.now, localStorage, fetch, navigator.sendBeacon and a manual scheduler. The
+ * fake monotonic clock moves in binary fractions (…​.25, …​.5), so a duration the script forgets to
+ * round reaches the wire as a fraction and the contract test against the real
+ * researchTicks.validateRecord sees it.
+ *
+ * Two tabs are two vm contexts sharing one local storage, one clock and one scheduler. `UI` is
+ * declared as a top-level `const` in the context, as ui-strings.js declares it in the page (it is
+ * not a property of window), with a sentinel in place of the Icelandic wording Task 13 adds.
+ */
+import { describe, it, expect } from 'vitest';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import vm from 'vm';
+import { fileURLToPath } from 'url';
+import { createRequire } from 'module';
+const require = createRequire(import.meta.url);
+
+// Never let anything here open a real handle under pipeline-output/ (as researchTicksIngest.test.js).
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'activity-ticks-'));
+process.env.SESSIONS_DB_PATH = path.join(tmpRoot, 'sessions.db');
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret-activity-ticks';
+
+const researchTicks = require('../services/researchTicks');
+const { B1_PARAMS } = require('../lib/b1Params');
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const SCRIPT = path.join(here, '..', 'public', 'js', 'activity-ticks.js');
+
+const SESSION_URL = '/api/research/session';
+const TICKS_URL = '/api/research/ticks';
+const PREFIX = 'research-ticks:';
+const CAPTURE_LINE = 'CAPTURE-LINE-SENTINEL';
+const ACTIVITY = ['keydown', 'mousedown', 'wheel', 'scroll', 'input', 'touchstart'];
+const CONTEXT = Object.freeze({
+  chapter: 3,
+  moduleId: 'm68664',
+  segmentId: 'm68664:para:fs-idm1',
+  occurrence: 0,
+});
+/** Small limits, so a test runs in few steps. Each capture answer may override them. */
+const LIMITS = Object.freeze({
+  tickMs: 5000,
+  idleCapMs: 60000,
+  retryMs: 30000,
+  queueMax: 50,
+  beaconMaxBytes: 4000,
+  prevSessionsMax: 3,
+});
+const REFUSAL = Object.freeze({ status: 200, body: { capture: false, retryMs: 30000 } });
+
+const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+function memoryStorage() {
+  const map = new Map();
+  return {
+    map,
+    get length() {
+      return map.size;
+    },
+    key: (i) => [...map.keys()][i] ?? null,
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => void map.set(String(k), String(v)),
+    removeItem: (k) => void map.delete(k),
+  };
+}
+
+function throwingStorage() {
+  const boom = () => {
+    throw new Error('SecurityError: storage is disabled');
+  };
+  return {
+    get length() {
+      return boom();
+    },
+    key: boom,
+    getItem: boom,
+    setItem: boom,
+    removeItem: boom,
+  };
+}
+
+function element(tagName) {
+  return {
+    tagName,
+    hidden: false,
+    href: undefined,
+    children: [],
+    text: '',
+    get textContent() {
+      return this.text + this.children.map((c) => c.textContent).join('');
+    },
+    set textContent(v) {
+      this.text = String(v);
+      this.children = [];
+    },
+    appendChild(child) {
+      this.children.push(child);
+      return child;
+    },
+  };
+}
+
+function eventTarget(target) {
+  const listeners = [];
+  target.listeners = listeners;
+  target.addEventListener = (type, fn, options) => listeners.push({ type, fn, options });
+  target.removeEventListener = (type, fn) => {
+    const i = listeners.findIndex((l) => l.type === type && l.fn === fn);
+    if (i >= 0) listeners.splice(i, 1);
+  };
+  target.dispatch = (type, props = {}) => {
+    const event = { type, isTrusted: true, ...props };
+    for (const l of listeners.filter((x) => x.type === type)) l.fn(event);
+  };
+  return target;
+}
+
+function response({ status, body }) {
+  return {
+    status,
+    ok: status >= 200 && status < 300,
+    json: async () => {
+      if (body === undefined) throw new SyntaxError('Unexpected end of JSON input');
+      return body;
+    },
+  };
+}
+
+function makeWorld({ storage = memoryStorage() } = {}) {
+  const clock = { perf: 1000.25, wall: Date.UTC(2026, 10, 29, 12) };
+  const timers = [];
+  const requests = [];
+  let nextTimer = 1;
+  let nextSession = 0;
+
+  const schedule = (fn, ms, every) => {
+    const id = nextTimer++;
+    timers.push({ id, at: clock.perf + Math.max(0, Number(ms) || 0), fn, every });
+    return id;
+  };
+  const cancel = (id) => {
+    const i = timers.findIndex((t) => t.id === id);
+    if (i >= 0) timers.splice(i, 1);
+  };
+
+  const world = {
+    clock,
+    storage,
+    requests,
+    timers: {
+      setTimeout: (fn, ms) => schedule(fn, ms, null),
+      setInterval: (fn, ms) => schedule(fn, ms, Number(ms)),
+      clearTimeout: cancel,
+      clearInterval: cancel,
+    },
+    newSessionId: () => (++nextSession).toString(16).padStart(32, '0'),
+    capture: (over = {}) => ({
+      status: 200,
+      body: { capture: true, sessionId: world.newSessionId(), ...LIMITS, ack: [], ...over },
+    }),
+    // The server: replace either to change its answer. Throwing is a network failure.
+    answerSession: () => world.capture(),
+    answerTicks: () => ({ status: 204 }),
+    /** Time passing while the page's thread is blocked: no timer fires. */
+    pass(ms) {
+      clock.perf += ms;
+      clock.wall += ms;
+    },
+    async advance(ms) {
+      const target = clock.perf + ms;
+      for (;;) {
+        const due = timers
+          .filter((t) => t.at <= target)
+          .sort((a, b) => a.at - b.at || a.id - b.id)[0];
+        if (!due) break;
+        if (due.at > clock.perf) world.pass(due.at - clock.perf);
+        if (due.every) due.at = clock.perf + due.every;
+        else cancel(due.id);
+        due.fn();
+        await flush();
+      }
+      world.pass(Math.max(0, target - clock.perf));
+      await flush();
+    },
+  };
+
+  async function serve(tab, url, init) {
+    const body = JSON.parse(init.body);
+    requests.push({ tab: tab.name, url, body, init });
+    const answer =
+      url === SESSION_URL ? world.answerSession(body, tab) : world.answerTicks(body, tab);
+    return response(await answer);
+  }
+
+  world.tab = (name = 'A', options = {}) => {
+    const line = element('span');
+    line.hidden = true;
+    const document = eventTarget({
+      visibilityState: 'visible',
+      focused: true,
+      hasFocus() {
+        return this.focused;
+      },
+      getElementById: (id) => (id === 'research-capture-line' ? line : null),
+      createElement: (tagName) => element(tagName),
+    });
+    const window = eventTarget({});
+    const beacons = [];
+    const navigator = {
+      sendBeacon:
+        options.sendBeacon ||
+        ((url, blob) => {
+          beacons.push({ url, blob });
+          return true;
+        }),
+    };
+    const tab = { name, line, document, window, beacons };
+    const context = vm.createContext({
+      window,
+      document,
+      navigator,
+      performance: { now: () => clock.perf },
+      localStorage: options.storage || storage,
+      fetch: options.fetch || ((url, init) => serve(tab, url, init)),
+      Blob,
+      ...world.timers,
+      wallNow: () => Math.floor(clock.wall),
+    });
+    vm.runInContext('Date.now = () => wallNow();', context);
+    if (options.ui !== false) {
+      vm.runInContext(
+        `const UI = { research: { captureLine: ${JSON.stringify(CAPTURE_LINE)} } };`,
+        context
+      );
+    }
+    vm.runInContext(fs.readFileSync(SCRIPT, 'utf8'), context, { filename: 'activity-ticks.js' });
+    tab.api = window.ActivityTicks;
+    tab.start = (over = {}) =>
+      tab.api.start({
+        page: 'segment-editor',
+        book: 'efnafraedi-2e',
+        getContext: () => ({ ...CONTEXT }),
+        ...over,
+      });
+    tab.hide = () => {
+      document.visibilityState = 'hidden';
+      document.dispatch('visibilitychange');
+      document.focused = false;
+      window.dispatch('blur');
+    };
+    tab.show = () => {
+      document.visibilityState = 'visible';
+      document.focused = true;
+      document.dispatch('visibilitychange');
+      window.dispatch('focus');
+    };
+    tab.act = (type = 'keydown', isTrusted = true) => document.dispatch(type, { isTrusted });
+    tab.pagehide = (persisted = false) => window.dispatch('pagehide', { persisted });
+    tab.pageshow = (persisted) => window.dispatch('pageshow', { persisted });
+    return tab;
+  };
+
+  return world;
+}
+
+const requestsTo = (world, url, tab) =>
+  world.requests.filter((r) => r.url === url && (!tab || r.tab === tab));
+const sessionRequests = (world, tab) => requestsTo(world, SESSION_URL, tab);
+const tickPosts = (world, tab) => requestsTo(world, TICKS_URL, tab);
+const lastPost = (world) => tickPosts(world).at(-1);
+const sentRecords = (world, tab) => tickPosts(world, tab).flatMap((p) => p.body.ticks);
+const seqs = (records) => records.map((r) => r.seq);
+const entry = (world, id) => JSON.parse(world.storage.getItem(PREFIX + id));
+const headerOf = (init, name) =>
+  Object.entries(init.headers || {}).find(([k]) => k.toLowerCase() === name)?.[1];
+const beaconBodies = (tab) =>
+  Promise.all(
+    tab.beacons.map(async ({ url, blob }) => ({
+      url,
+      type: blob.type,
+      size: blob.size,
+      body: JSON.parse(await blob.text()),
+    }))
+  );
+
+describe('activity-ticks.js: the session (§7.2, §7.3)', () => {
+  it('asks for a session with page, book and prevSessions; on capture false nothing ticks and the line stays hidden', async () => {
+    const world = makeWorld();
+    world.answerSession = () => REFUSAL;
+    const tab = world.tab();
+    tab.start();
+    await flush();
+
+    const [request, ...more] = sessionRequests(world);
+    expect(more).toEqual([]);
+    expect(request.init.method).toBe('POST');
+    expect(headerOf(request.init, 'content-type')).toBe('application/json');
+    expect(request.body).toEqual({
+      page: 'segment-editor',
+      book: 'efnafraedi-2e',
+      prevSessions: [],
+    });
+
+    for (const type of ACTIVITY) tab.act(type);
+    await world.advance(25000);
+    expect(tickPosts(world)).toEqual([]);
+    expect(tab.line.hidden).toBe(true);
+    expect(tab.api.sessionId()).toBe(null);
+  });
+
+  it('retries the session every retryMs while visible', async () => {
+    const world = makeWorld();
+    world.answerSession = () => REFUSAL;
+    const tab = world.tab();
+    tab.start();
+    await flush();
+    expect(sessionRequests(world)).toHaveLength(1);
+
+    await world.advance(29999);
+    expect(sessionRequests(world)).toHaveLength(1);
+    await world.advance(1);
+    expect(sessionRequests(world)).toHaveLength(2);
+
+    tab.hide();
+    await world.advance(30000 * 4);
+    expect(sessionRequests(world)).toHaveLength(2); // never while hidden
+    tab.show();
+    await flush();
+    expect(sessionRequests(world)).toHaveLength(3); // the retry that fell due while hidden goes at once
+
+    world.answerSession = () => world.capture();
+    await world.advance(30000);
+    expect(sessionRequests(world)).toHaveLength(4);
+    expect(tab.line.hidden).toBe(false);
+    await world.advance(30000 * 2);
+    expect(sessionRequests(world)).toHaveLength(4); // a capturing page asks no more
+  });
+
+  it('shows the consent line, a link to /research reading UI.research.captureLine (§7.8)', async () => {
+    const world = makeWorld();
+    const tab = world.tab();
+    expect(tab.line.hidden).toBe(true);
+    tab.start();
+    await flush();
+    expect(tab.line.hidden).toBe(false);
+    expect(tab.line.children).toHaveLength(1);
+    const [link] = tab.line.children;
+    expect(link.tagName.toLowerCase()).toBe('a');
+    expect(link.href).toBe('/research');
+    expect(link.textContent).toBe(CAPTURE_LINE);
+    expect(tab.api.sessionId()).toMatch(/^[0-9a-f]{32}$/);
+  });
+});
+
+describe('activity-ticks.js: ticking (§7.3, §7.4)', () => {
+  it('ticks every tickMs while visible, focused and not idle beyond idleCapMs, and resumes at the next activity', async () => {
+    const world = makeWorld();
+    world.answerSession = () => world.capture({ idleCapMs: 22000 });
+    const tab = world.tab();
+    tab.start();
+    await flush();
+
+    // The start is the activity baseline: ticks go until 22 s pass with no activity.
+    await world.advance(25000);
+    expect(seqs(sentRecords(world))).toEqual([1, 2, 3, 4]);
+    expect(sentRecords(world).map((r) => r.idleMs)).toEqual([5000, 10000, 15000, 20000]);
+    await world.advance(10000);
+    expect(seqs(sentRecords(world))).toEqual([1, 2, 3, 4]); // idle beyond the cap: no tick
+
+    await world.advance(3000.25);
+    tab.act('keydown');
+    await world.advance(1999.75);
+    // It resumes at the activity, so the first tick counts from there, not from the last tick.
+    expect(sentRecords(world).at(-1)).toMatchObject({
+      seq: 5,
+      kind: 'tick',
+      durMs: 2000,
+      idleMs: 2000,
+      acts: 1,
+    });
+
+    tab.hide();
+    await world.advance(10000);
+    expect(seqs(sentRecords(world))).toEqual([1, 2, 3, 4, 5]); // hidden: no tick
+    tab.show();
+    await world.advance(5000);
+    expect(seqs(sentRecords(world))).toEqual([1, 2, 3, 4, 5, 6]);
+
+    tab.document.focused = false; // visible but not focused
+    tab.window.dispatch('blur');
+    await world.advance(10000);
+    expect(seqs(sentRecords(world))).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it('durMs comes from performance.now, capped at tickMs; a Date.now jump changes only wallMs', async () => {
+    const world = makeWorld();
+    const tab = world.tab();
+    tab.start();
+    await flush();
+
+    await world.advance(5000);
+    const [first] = sentRecords(world);
+    expect(first.durMs).toBe(5000);
+    expect(first.wallMs).toBe(Math.floor(world.clock.wall));
+
+    world.clock.wall += 3600000; // the wall clock jumps an hour ahead; monotonic time does not
+    await world.advance(5000);
+    const second = sentRecords(world)[1];
+    expect(second.durMs).toBe(5000);
+    expect(second.wallMs - first.wallMs).toBe(3605000);
+
+    world.clock.wall -= 7200000; // and two hours back
+    await world.advance(5000);
+    const third = sentRecords(world)[2];
+    expect(third.durMs).toBe(5000);
+    expect(third.wallMs - second.wallMs).toBe(-7195000);
+
+    world.pass(12000.25); // a stalled thread: the next interval runs 17 s after the last tick
+    await world.advance(0);
+    const fourth = sentRecords(world)[3];
+    expect(fourth.seq).toBe(4);
+    expect(fourth.durMs).toBe(5000);
+  });
+
+  it('a return after being hidden carries awayMs and a capped durMs', async () => {
+    const world = makeWorld();
+    world.answerSession = () => world.capture({ idleCapMs: 1800000 });
+    let segment = 'm68664:para:fs-idm1';
+    const tab = world.tab();
+    tab.start({ getContext: () => ({ ...CONTEXT, segmentId: segment }) });
+    await flush();
+
+    await world.advance(5000);
+    expect(sentRecords(world)[0]).toMatchObject({ seq: 1, awayMs: null, sameSegment: null });
+
+    await world.advance(1000);
+    tab.hide(); // visibilitychange and blur: one away
+    await world.advance(3 * 3600 * 1000);
+    expect(seqs(sentRecords(world))).toEqual([1]);
+    tab.show();
+    await world.advance(500.25);
+    tab.act('mousedown'); // three hours idle: ticking resumes at this activity
+    await world.advance(5000);
+    const back = sentRecords(world)[1];
+    expect(back).toMatchObject({ seq: 2, awayMs: 3 * 3600 * 1000, sameSegment: true, durMs: 3500 });
+    expect(back.durMs).toBeLessThanOrEqual(5000);
+
+    await world.advance(5000);
+    expect(sentRecords(world)[2]).toMatchObject({ seq: 3, awayMs: null, sameSegment: null });
+
+    // A short away to another segment, returning between two intervals.
+    await world.advance(1000);
+    tab.hide();
+    segment = 'm68664:para:fs-idm2';
+    await world.advance(10000);
+    tab.show();
+    await world.advance(5000);
+    const shortReturn = sentRecords(world)[3];
+    expect(shortReturn).toMatchObject({ seq: 4, awayMs: 10000, sameSegment: false });
+    expect(shortReturn.durMs).toBeGreaterThan(0);
+    expect(shortReturn.durMs).toBeLessThan(5000);
+  });
+
+  it('each trusted keydown, mousedown, wheel, scroll, input and touchstart counts, heard in the capture phase', async () => {
+    const world = makeWorld();
+    const tab = world.tab();
+    tab.start();
+    await flush();
+
+    for (const type of ACTIVITY) {
+      const heard = tab.document.listeners.filter((l) => l.type === type);
+      expect(heard, type).toHaveLength(1);
+      const { options } = heard[0];
+      expect(options === true || options?.capture === true, `${type} in the capture phase`).toBe(
+        true
+      );
+      expect(options?.passive, `${type} is passive: it never delays the page`).toBe(true);
+    }
+    expect(tab.window.listeners.filter((l) => ACTIVITY.includes(l.type))).toEqual([]);
+
+    await world.advance(1000);
+    for (const type of ACTIVITY) tab.act(type);
+    await world.advance(4000);
+    expect(sentRecords(world)[0]).toMatchObject({ seq: 1, acts: 6, idleMs: 4000 });
+    await world.advance(5000);
+    expect(sentRecords(world)[1]).toMatchObject({ seq: 2, acts: 0 }); // counted once, then reset
+  });
+
+  it('untrusted events are not activity', async () => {
+    const world = makeWorld();
+    world.answerSession = () => world.capture({ idleCapMs: 12000 });
+    const tab = world.tab();
+    tab.start();
+    await flush();
+
+    for (let i = 0; i < 30; i++) {
+      for (const type of ACTIVITY) tab.act(type, false);
+      await world.advance(1000);
+    }
+    // Ticks at 5 s and 10 s, before the idle cap; then none, though a synthetic event came every second.
+    expect(seqs(sentRecords(world))).toEqual([1, 2]);
+    expect(sentRecords(world).map((r) => r.acts)).toEqual([0, 0]);
+
+    tab.act('keydown'); // control: a trusted event resumes ticking
+    await world.advance(5000);
+    expect(sentRecords(world).at(-1)).toMatchObject({ seq: 3, acts: 1 });
+  });
+});
+
+describe('activity-ticks.js: transport (§7.3)', () => {
+  it('a failed POST keeps the queue; beyond queueMax the oldest are dropped', async () => {
+    const world = makeWorld();
+    world.answerSession = () => world.capture({ queueMax: 4, idleCapMs: 600000 });
+    world.answerTicks = () => ({ status: 500 });
+    const tab = world.tab();
+    tab.start();
+    await flush();
+
+    await world.advance(5000);
+    expect(seqs(lastPost(world).body.ticks)).toEqual([1]);
+    await world.advance(5000);
+    expect(seqs(lastPost(world).body.ticks)).toEqual([1, 2]); // the failed record is sent again
+    await world.advance(5000 * 4);
+    expect(seqs(lastPost(world).body.ticks)).toEqual([3, 4, 5, 6]); // beyond queueMax the oldest go
+
+    world.answerTicks = () => {
+      throw new TypeError('Failed to fetch');
+    };
+    await world.advance(5000);
+    expect(seqs(lastPost(world).body.ticks)).toEqual([4, 5, 6, 7]);
+    world.answerTicks = () => ({ status: 429 });
+    await world.advance(5000);
+    expect(seqs(lastPost(world).body.ticks)).toEqual([5, 6, 7, 8]);
+
+    world.answerTicks = () => ({ status: 204 });
+    await world.advance(5000);
+    expect(seqs(lastPost(world).body.ticks)).toEqual([6, 7, 8, 9]);
+    await world.advance(5000);
+    expect(seqs(lastPost(world).body.ticks)).toEqual([10]); // acknowledged records leave the queue
+
+    // A slow answer while the queue is full: the oldest are dropped meanwhile, and the success
+    // removes only what was sent, never the records queued after it.
+    world.answerTicks = () => ({ status: 500 });
+    await world.advance(5000 * 4);
+    expect(seqs(lastPost(world).body.ticks)).toEqual([11, 12, 13, 14]);
+    let release;
+    world.answerTicks = () => new Promise((resolve) => (release = resolve));
+    await world.advance(5000); // POST [12, 13, 14, 15] in flight
+    const inFlight = tickPosts(world).length;
+    expect(seqs(lastPost(world).body.ticks)).toEqual([12, 13, 14, 15]);
+    await world.advance(5000 * 2); // 16 and 17 are queued; 12 and 13 are dropped
+    expect(tickPosts(world)).toHaveLength(inFlight); // one POST at a time
+    release({ status: 204 });
+    await flush();
+    world.answerTicks = () => ({ status: 204 });
+    await world.advance(5000);
+    expect(seqs(lastPost(world).body.ticks)).toEqual([16, 17, 18]);
+  });
+
+  it('pagehide sends the queue by sendBeacon in blobs under beaconMaxBytes, the last carrying finalSeq', async () => {
+    const world = makeWorld();
+    const MAX = 1500;
+    world.answerSession = () => world.capture({ beaconMaxBytes: MAX });
+    world.answerTicks = () => ({ status: 500 });
+    const tab = world.tab();
+    // Two bytes per character: a size measured in characters would overrun the cap.
+    tab.start({ getContext: () => ({ ...CONTEXT, segmentId: 'þ'.repeat(120) }) });
+    const startWall = Math.floor(world.clock.wall);
+    await flush();
+    const id = tab.api.sessionId();
+
+    await world.advance(5000 * 10); // ten ticks queued, every POST failing
+    await world.advance(2500.5);
+    tab.pagehide();
+
+    const blobs = await beaconBodies(tab);
+    expect(blobs.length).toBeGreaterThan(1);
+    for (const b of blobs) {
+      expect(b.url).toBe(TICKS_URL);
+      expect(b.type).toBe('application/json');
+      expect(b.size).toBeLessThanOrEqual(MAX);
+      expect(b.body.sessionId).toBe(id);
+    }
+    expect(seqs(blobs.flatMap((b) => b.body.ticks))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(blobs.at(-1).body.ticks.at(-1)).toMatchObject({ seq: 11, kind: 'tick', durMs: 2501 });
+    expect(blobs.slice(0, -1).every((b) => !('finalSeq' in b.body))).toBe(true);
+    expect(blobs.at(-1).body.finalSeq).toBe(11);
+    expect(entry(world, id)).toEqual({ seq: 11, startMs: startWall, ended: true });
+
+    expect(tab.api.sessionId()).toBe(null);
+    expect(tab.line.hidden).toBe(true);
+    const posts = tickPosts(world).length;
+    await world.advance(30000);
+    expect(tickPosts(world)).toHaveLength(posts); // torn down: nothing more goes
+    expect(tab.beacons).toHaveLength(blobs.length);
+  });
+});
+
+describe('activity-ticks.js: local storage and prevSessions (§7.2, §7.3; spec ✏️ AMENDED 2026-11-29)', () => {
+  it('two sessions keep separate local-storage entries', async () => {
+    const world = makeWorld();
+    const a = world.tab('A');
+    const b = world.tab('B');
+    a.start();
+    await flush();
+    await world.advance(2000);
+    b.start();
+    await flush();
+    const idA = a.api.sessionId();
+    const idB = b.api.sessionId();
+    expect(idA).not.toBe(idB);
+    expect(sessionRequests(world, 'B')[0].body.prevSessions).toEqual([]);
+
+    await world.advance(15000); // three ticks each
+    expect(entry(world, idA)).toMatchObject({ seq: 3, ended: false });
+    expect(entry(world, idB)).toMatchObject({ seq: 3, ended: false });
+    a.api.modal('other', () => true);
+    expect(entry(world, idA).seq).toBe(4);
+    expect(entry(world, idB).seq).toBe(3); // one tab's record never moves the other's entry
+
+    // Once both pages have ended their sessions, the next request from this browser carries both.
+    a.pagehide();
+    b.pagehide();
+    const c = world.tab('C');
+    c.start();
+    await flush();
+    expect(sessionRequests(world, 'C')[0].body.prevSessions).toEqual([
+      { sessionId: idA, finalSeq: entry(world, idA).seq },
+      { sessionId: idB, finalSeq: entry(world, idB).seq },
+    ]);
+  });
+
+  it('prevSessions are sent, oldest first, and the acknowledged ones removed', async () => {
+    const world = makeWorld();
+    const x = 'a'.repeat(32);
+    const y = 'b'.repeat(32);
+    const z = 'c'.repeat(32);
+    world.storage.setItem(PREFIX + x, JSON.stringify({ seq: 7, startMs: 2000, ended: true }));
+    world.storage.setItem(PREFIX + y, JSON.stringify({ seq: 3, startMs: 1000, ended: true }));
+    world.storage.setItem(PREFIX + z, JSON.stringify({ seq: 9, startMs: 500, ended: false }));
+    world.storage.setItem('saveRetryQueue', '[]');
+    world.answerSession = () => world.capture({ ack: [y] });
+    const tab = world.tab();
+    tab.start();
+    await flush();
+
+    expect(sessionRequests(world)[0].body.prevSessions).toEqual([
+      { sessionId: y, finalSeq: 3 },
+      { sessionId: x, finalSeq: 7 },
+    ]);
+    expect(world.storage.getItem(PREFIX + y)).toBe(null);
+    expect(entry(world, x)).toEqual({ seq: 7, startMs: 2000, ended: true }); // not acknowledged: kept
+    expect(entry(world, z)).toEqual({ seq: 9, startMs: 500, ended: false });
+    expect(world.storage.getItem('saveRetryQueue')).toBe('[]');
+    expect(entry(world, tab.api.sessionId())).toMatchObject({ seq: 0, ended: false });
+  });
+
+  it("an open tab's entry is never sent as prevSessions", async () => {
+    const world = makeWorld();
+    const a = world.tab('A');
+    a.start();
+    await flush();
+    await world.advance(10000);
+    const idA = a.api.sessionId();
+    expect(entry(world, idA)).toMatchObject({ seq: 2, ended: false });
+
+    world.answerSession = (body, tab) => (tab.name === 'B' ? REFUSAL : world.capture());
+    const b = world.tab('B');
+    b.start();
+    await flush();
+    expect(sessionRequests(world, 'B')[0].body.prevSessions).toEqual([]);
+
+    // Control: once A's pagehide marks its entry, B's next request carries it.
+    a.pagehide();
+    expect(entry(world, idA).ended).toBe(true);
+    const finalA = entry(world, idA).seq;
+    await world.advance(30000);
+    expect(sessionRequests(world, 'B')).toHaveLength(2);
+    expect(sessionRequests(world, 'B')[1].body.prevSessions).toEqual([
+      { sessionId: idA, finalSeq: finalA },
+    ]);
+  });
+
+  it('beyond prevSessionsMax the oldest entries are removed', async () => {
+    const world = makeWorld();
+    const id = (n) => String(n).repeat(32);
+    for (const n of [1, 2, 3, 4, 5]) {
+      world.storage.setItem(
+        PREFIX + id(n),
+        JSON.stringify({ seq: n, startMs: n * 100, ended: n % 2 === 1 })
+      );
+    }
+    world.storage.setItem(PREFIX + id(9), 'not json'); // unreadable: counts as the oldest
+    world.storage.setItem('saveRetryQueue', '[]');
+    world.answerSession = () => world.capture({ prevSessionsMax: 3 });
+    const tab = world.tab();
+    tab.start();
+    await flush();
+
+    expect(sessionRequests(world)[0].body.prevSessions).toEqual([
+      { sessionId: id(1), finalSeq: 1 },
+      { sessionId: id(3), finalSeq: 3 },
+      { sessionId: id(5), finalSeq: 5 },
+    ]);
+    const kept = [...world.storage.map.keys()].filter((k) => k.startsWith(PREFIX)).sort();
+    expect(kept).toEqual([id(3), id(4), id(5), tab.api.sessionId()].map((k) => PREFIX + k).sort());
+    expect(world.storage.getItem('saveRetryQueue')).toBe('[]');
+  });
+
+  it('a page restored from the back-forward cache asks for a new session', async () => {
+    const world = makeWorld();
+    const tab = world.tab();
+    tab.start();
+    await flush();
+    const first = tab.api.sessionId();
+    await world.advance(5000);
+
+    tab.pagehide(true);
+    expect(entry(world, first)).toMatchObject({ ended: true });
+    expect(tab.api.sessionId()).toBe(null);
+    const finalFirst = entry(world, first).seq;
+
+    tab.pageshow(false); // control: a pageshow that is no restore asks for nothing
+    await flush();
+    expect(sessionRequests(world)).toHaveLength(1);
+
+    tab.pageshow(true);
+    await flush();
+    expect(sessionRequests(world)).toHaveLength(2);
+    expect(sessionRequests(world)[1].body).toEqual({
+      page: 'segment-editor',
+      book: 'efnafraedi-2e',
+      prevSessions: [{ sessionId: first, finalSeq: finalFirst }],
+    });
+    const second = tab.api.sessionId();
+    expect(second).not.toBe(null);
+    expect(second).not.toBe(first);
+    expect(tab.line.hidden).toBe(false);
+    await world.advance(5000);
+    expect(lastPost(world).body.sessionId).toBe(second);
+    expect(seqs(lastPost(world).body.ticks)).toEqual([1]);
+  });
+});
+
+describe('activity-ticks.js: answers that stop (§7.3)', () => {
+  it('capture false from an ingest stops ticking, empties the queue and hides the line', async () => {
+    const world = makeWorld();
+    world.answerTicks = () => ({ status: 500 });
+    const tab = world.tab();
+    tab.start();
+    await flush();
+    const first = tab.api.sessionId();
+    await world.advance(10000); // two records queued
+
+    world.answerTicks = () => ({ status: 200, body: { capture: false } });
+    world.answerSession = () => REFUSAL;
+    await world.advance(5000);
+    expect(seqs(lastPost(world).body.ticks)).toEqual([1, 2, 3]);
+    expect(tab.line.hidden).toBe(true);
+    expect(tab.api.sessionId()).toBe(null);
+    expect(entry(world, first)).toMatchObject({ seq: 3, ended: true });
+
+    const posts = tickPosts(world).length;
+    tab.act('keydown');
+    await world.advance(29000);
+    expect(tickPosts(world)).toHaveLength(posts); // stopped
+    expect(sessionRequests(world)).toHaveLength(1);
+    await world.advance(1000);
+    expect(sessionRequests(world)).toHaveLength(2); // asking again every retryMs while visible
+
+    world.answerSession = () => world.capture();
+    world.answerTicks = () => ({ status: 204 });
+    await world.advance(30000);
+    const second = tab.api.sessionId();
+    expect(second).not.toBe(null);
+    await world.advance(5000);
+    tab.pagehide();
+    // The queue was emptied: neither the new session's POSTs nor its beacon carry an old record.
+    expect(
+      tickPosts(world)
+        .slice(posts)
+        .every((p) => p.body.sessionId === second)
+    ).toBe(true);
+    expect(seqs(sentRecords(world).slice(-1))).toEqual([1]);
+    const blobs = await beaconBodies(tab);
+    expect(blobs.length).toBeGreaterThan(0);
+    expect(blobs.every((b) => b.body.sessionId === second)).toBe(true);
+  });
+
+  it('401 stops', async () => {
+    const world = makeWorld();
+    const tab = world.tab();
+    tab.start();
+    await flush();
+    await world.advance(5000);
+    world.answerTicks = () => ({ status: 401, body: { error: 'Unauthorized' } });
+    await world.advance(5000);
+    const posts = tickPosts(world).length;
+    expect(tab.line.hidden).toBe(true);
+    expect(tab.api.sessionId()).toBe(null);
+
+    tab.act('keydown');
+    tab.hide();
+    tab.show();
+    await world.advance(600000);
+    expect(tickPosts(world)).toHaveLength(posts);
+    expect(sessionRequests(world)).toHaveLength(1); // and it asks for no new session
+
+    // A 401 to the session request stops too, where a 500 is retried at the next return to view.
+    const refused = makeWorld();
+    refused.answerSession = () => ({ status: 401, body: { error: 'Unauthorized' } });
+    const t401 = refused.tab();
+    t401.start();
+    await flush();
+    t401.hide();
+    t401.show();
+    await refused.advance(600000);
+    expect(sessionRequests(refused)).toHaveLength(1);
+
+    const failing = makeWorld();
+    failing.answerSession = () => ({ status: 500 });
+    const t500 = failing.tab();
+    t500.start();
+    await flush();
+    t500.hide();
+    t500.show();
+    await flush();
+    expect(sessionRequests(failing)).toHaveLength(2); // control
+  });
+});
+
+describe('activity-ticks.js: modals and book switches (§7.3; plan call 4)', () => {
+  it("modal returns fn's value, pushes one modal record with its duration, and resets the tick baseline", async () => {
+    const world = makeWorld();
+    const tab = world.tab();
+    tab.start();
+    await flush();
+
+    await world.advance(1000.25);
+    let calls = 0;
+    const value = tab.api.modal('propagation', () => {
+      calls += 1;
+      world.pass(2500.5); // the dialog blocks the thread
+      return 'kept';
+    });
+    expect(value).toBe('kept');
+    expect(calls).toBe(1);
+
+    await world.advance(5000);
+    const [modalRecord, tick, ...rest] = sentRecords(world);
+    expect(rest).toEqual([]);
+    expect(modalRecord).toEqual({
+      seq: 1,
+      kind: 'modal',
+      durMs: 2501,
+      idleMs: null,
+      acts: null,
+      awayMs: null,
+      sameSegment: null,
+      modal: 'propagation',
+      ...CONTEXT,
+      wallMs: expect.any(Number),
+    });
+    // Counted from the dialog's end, so its time is not counted again.
+    expect(tick).toMatchObject({ seq: 2, kind: 'tick', durMs: 1499 });
+
+    expect(() =>
+      tab.api.modal('other', () => {
+        calls += 1;
+        throw new Error('the page’s own error');
+      })
+    ).toThrow('the page’s own error');
+    expect(calls).toBe(2);
+    expect(tab.api.modal('not-a-purpose', () => 0)).toBe(0);
+    await world.advance(5000);
+    const modals = sentRecords(world).filter((r) => r.kind === 'modal');
+    expect(modals.map((r) => r.modal)).toEqual(['propagation', 'other', 'other']);
+
+    // With no session, and before any start, it only runs fn.
+    const quiet = makeWorld();
+    quiet.answerSession = () => REFUSAL;
+    const refused = quiet.tab('A');
+    refused.start();
+    await flush();
+    expect(refused.api.modal('other', () => 'x')).toBe('x');
+    expect(quiet.tab('B').api.modal('other', () => 42)).toBe(42);
+    await quiet.advance(10000);
+    expect(tickPosts(quiet)).toEqual([]);
+  });
+
+  it('switching book ends the session and asks for a new one', async () => {
+    const world = makeWorld();
+    const tab = world.tab();
+    tab.start({ book: 'efnafraedi-2e' });
+    await flush();
+    const first = tab.api.sessionId();
+    await world.advance(10000);
+
+    // The same page and book keep the session; only the context source changes.
+    tab.start({ book: 'efnafraedi-2e', getContext: () => ({ ...CONTEXT, segmentId: 'later' }) });
+    await flush();
+    expect(sessionRequests(world)).toHaveLength(1);
+    expect(tab.api.sessionId()).toBe(first);
+    await world.advance(5000);
+    expect(sentRecords(world).at(-1)).toMatchObject({ seq: 3, segmentId: 'later' });
+
+    await world.advance(1000);
+    tab.start({ page: 'book-glossary', book: 'liffraedi-2e', getContext: () => ({}) });
+    const blobs = await beaconBodies(tab);
+    expect(blobs).toHaveLength(1);
+    expect(blobs[0].body).toEqual({
+      sessionId: first,
+      ticks: [expect.objectContaining({ seq: 4, kind: 'tick', durMs: 1000, segmentId: 'later' })],
+      finalSeq: 4,
+    });
+    expect(entry(world, first)).toMatchObject({ seq: 4, ended: true });
+
+    await flush();
+    expect(sessionRequests(world)).toHaveLength(2);
+    expect(sessionRequests(world)[1].body).toEqual({
+      page: 'book-glossary',
+      book: 'liffraedi-2e',
+      prevSessions: [{ sessionId: first, finalSeq: 4 }],
+    });
+    const next = tab.api.sessionId();
+    expect(next).not.toBe(null);
+    expect(next).not.toBe(first);
+    await world.advance(5000);
+    expect(lastPost(world).body.sessionId).toBe(next);
+    expect(lastPost(world).body.ticks).toEqual([
+      expect.objectContaining({ seq: 1, chapter: null, segmentId: null }),
+    ]);
+  });
+
+  it('a session answer that arrives after a book switch is ended at once and never used', async () => {
+    const world = makeWorld();
+    let release;
+    world.answerSession = (body) =>
+      body.book === 'efnafraedi-2e'
+        ? new Promise((resolve) => (release = resolve))
+        : world.capture();
+    const tab = world.tab();
+    tab.start({ book: 'efnafraedi-2e' });
+    await flush();
+    tab.start({ book: 'liffraedi-2e' });
+    await flush();
+    const current = tab.api.sessionId();
+    expect(current).not.toBe(null);
+
+    const late = world.capture();
+    release(late);
+    await flush();
+    expect(tab.api.sessionId()).toBe(current);
+    expect(entry(world, late.body.sessionId)).toEqual({
+      seq: 0,
+      startMs: expect.any(Number),
+      ended: true,
+    });
+    await world.advance(10000);
+    expect(tickPosts(world).every((p) => p.body.sessionId === current)).toBe(true);
+    expect(tickPosts(world).length).toBeGreaterThan(0);
+  });
+});
+
+describe('activity-ticks.js: robustness (§7.3)', () => {
+  it('no handler throws into the page', async () => {
+    const rejections = [];
+    const onRejection = (reason) => rejections.push(reason);
+    process.on('unhandledRejection', onRejection);
+    const everyEvent = (tab) => {
+      for (const type of ACTIVITY) tab.act(type);
+      tab.hide();
+      tab.show();
+      tab.pagehide();
+      tab.pageshow(true);
+    };
+    const pageBug = () => {
+      throw new Error('a bug in the page');
+    };
+    try {
+      // Before a session: a rejecting fetch, a throwing local storage, no UI, a throwing getContext.
+      const world = makeWorld({ storage: throwingStorage() });
+      world.answerSession = () => {
+        throw new TypeError('Failed to fetch');
+      };
+      const tab = world.tab('A', { ui: false });
+      expect(() => tab.start({ getContext: pageBug })).not.toThrow();
+      await flush();
+      expect(sessionRequests(world)).toHaveLength(1); // the control: the request was made
+      expect(() => everyEvent(tab)).not.toThrow();
+      expect(tab.api.modal('other', () => 'v')).toBe('v');
+      await world.advance(60000);
+
+      // Capturing, with a throwing local storage, rejecting tick POSTs and a throwing getContext.
+      const capturing = makeWorld({ storage: throwingStorage() });
+      capturing.answerTicks = () => {
+        throw new TypeError('Failed to fetch');
+      };
+      const t2 = capturing.tab('B', { ui: false });
+      t2.start({ getContext: pageBug });
+      await flush();
+      expect(t2.api.sessionId()).not.toBe(null);
+      await capturing.advance(15000);
+      // The paths ran: records were built and sent, with the context left null.
+      expect(seqs(lastPost(capturing).body.ticks)).toEqual([1, 2, 3]);
+      expect(lastPost(capturing).body.ticks[0]).toMatchObject({
+        chapter: null,
+        moduleId: null,
+        segmentId: null,
+        occurrence: null,
+      });
+      expect(() => {
+        expect(t2.api.modal('other', () => 1)).toBe(1);
+        everyEvent(t2);
+      }).not.toThrow();
+      expect(t2.beacons.length).toBeGreaterThan(0);
+
+      // A fetch that throws synchronously and a sendBeacon that throws.
+      const broken = makeWorld();
+      let calls = 0;
+      const t3 = broken.tab('C', {
+        fetch: () => {
+          calls += 1;
+          throw new TypeError('fetch is broken');
+        },
+        sendBeacon: () => {
+          throw new TypeError('sendBeacon is broken');
+        },
+      });
+      expect(() => t3.start()).not.toThrow();
+      await flush();
+      expect(calls).toBe(1);
+      expect(() => everyEvent(t3)).not.toThrow();
+
+      const beaconless = makeWorld();
+      const t4 = beaconless.tab('D', {
+        sendBeacon: () => {
+          throw new TypeError('sendBeacon is broken');
+        },
+      });
+      t4.start();
+      await flush();
+      const id4 = t4.api.sessionId();
+      await beaconless.advance(5000);
+      expect(() => t4.pagehide()).not.toThrow();
+      expect(entry(beaconless, id4)).toMatchObject({ ended: true }); // the fallback the next session sends
+
+      await flush();
+      await flush();
+      expect(rejections).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', onRejection);
+    }
+  });
+});
+
+describe('activity-ticks.js: the records match the server (§7.4; plan Task 4)', () => {
+  it('contract: a tick, a first tick after a return and a modal, as sent, all pass researchTicks.validateRecord', async () => {
+    const world = makeWorld();
+    world.answerSession = () =>
+      world.capture({
+        tickMs: B1_PARAMS.TICK_MS,
+        idleCapMs: B1_PARAMS.TICK_IDLE_CAP_MS,
+        retryMs: B1_PARAMS.SESSION_RETRY_MS,
+        queueMax: B1_PARAMS.QUEUE_MAX,
+        beaconMaxBytes: B1_PARAMS.BEACON_MAX_BYTES,
+        prevSessionsMax: B1_PARAMS.PREV_SESSIONS_MAX,
+      });
+    const tab = world.tab();
+    tab.start();
+    await flush();
+
+    await world.advance(B1_PARAMS.TICK_MS); // a tick
+    await world.advance(1000.25);
+    tab.hide();
+    await world.advance(60000.5);
+    tab.show();
+    await world.advance(B1_PARAMS.TICK_MS); // the first tick after a return
+    tab.api.modal('review-note', () => world.pass(3333.75)); // a modal
+    await world.advance(2000.25);
+    tab.pagehide(); // and a final partial tick, by beacon
+
+    const sent = [...sentRecords(world), ...(await beaconBodies(tab)).flatMap((b) => b.body.ticks)];
+    expect(sent.some((r) => r.kind === 'tick' && r.awayMs === null)).toBe(true);
+    expect(sent.some((r) => r.kind === 'tick' && r.awayMs !== null)).toBe(true);
+    expect(sent.some((r) => r.kind === 'modal')).toBe(true);
+    const ctx = { page: 'segment-editor', tickMs: B1_PARAMS.TICK_MS };
+    for (const record of sent) {
+      expect('book' in record, JSON.stringify(record)).toBe(false);
+      expect(researchTicks.validateRecord(record, ctx), JSON.stringify(record)).not.toBeNull();
+    }
+
+    // Control: the validator refuses a fractional duration, so each pass above was a whole number.
+    const tick = sent.find((r) => r.kind === 'tick');
+    expect(researchTicks.validateRecord({ ...tick, durMs: tick.durMs - 0.25 }, ctx)).toBeNull();
+  });
+});

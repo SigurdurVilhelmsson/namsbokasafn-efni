@@ -1,0 +1,659 @@
+/**
+ * activity-ticks.js — the B1 tick client (spec §7.3, §7.4, §7.8; plan Task 11, calls 3–5).
+ *
+ * One global, `window.ActivityTicks`:
+ *   start({ page, book, getContext })  Ask for a tick session for this page and book; when capture is on, show the
+ *                                      consent line and tick. Again with the same page and book: keeps the session
+ *                                      and takes the new getContext. With another page or book: ends the session
+ *                                      (beacon with finalSeq) and asks for a new one.
+ *   modal(purpose, fn)                 Run a native dialog (`fn`) and return its value; while capturing, push one
+ *                                      `modal` record with its duration. `purpose` is `propagation`, `review-note`
+ *                                      or `other` (anything else is sent as `other`).
+ *   sessionId()                        The current session id, or null, for request bodies (§7.7).
+ *
+ * getContext() returns { chapter, moduleId, segmentId, occurrence } on the segment editor and {} on the book glossary
+ * page. The server drops a WHOLE record if a field has the wrong type (researchTicks.validateRecord), so chapter and
+ * occurrence must be integers and moduleId and segmentId non-empty strings. An absent or empty field is sent as null.
+ *
+ * States: idle → requesting → capturing, or waiting (asking again every retryMs while visible), or stopped (a 401).
+ * A capturing session ends at pagehide or a book switch, at an ingest's { capture: false } (back to waiting) and at
+ * a 401 (stopped). A back-forward-cache restore asks for a new session.
+ *
+ * - Every limit comes from the session answer (plan call 3); the script keeps no copy of a constant.
+ * - Time comes only from performance.now(); Date.now() is recorded beside it (wallMs) to detect clock anomalies.
+ *   Durations are whole milliseconds, because the server drops a record with a fractional one.
+ * - Local storage holds one entry per session: `research-ticks:<sessionId>` → { seq, startMs, ended }. Only entries
+ *   their own page marked ended are sent as prevSessions. An unmarked entry may belong to a page still open in
+ *   another tab (spec ✏️ AMENDED 2026-11-29).
+ * - It never throws into the page and never delays an editor's action: every handler is guarded, the activity
+ *   listeners are passive and only count, and an unexpected failure stops ticking quietly.
+ */
+(function (root) {
+  'use strict';
+
+  const SESSION_URL = '/api/research/session';
+  const TICKS_URL = '/api/research/ticks';
+  const ENTRY_PREFIX = 'research-ticks:';
+  const LINE_ID = 'research-capture-line';
+  const CONSENT_PAGE = '/research';
+  const ACTIVITY_EVENTS = ['keydown', 'mousedown', 'wheel', 'scroll', 'input', 'touchstart'];
+  const MODAL_PURPOSES = ['propagation', 'review-note', 'other'];
+  const LIMIT_KEYS = [
+    'tickMs',
+    'idleCapMs',
+    'retryMs',
+    'queueMax',
+    'beaconMaxBytes',
+    'prevSessionsMax',
+  ];
+
+  let args = null; // { page, book, getContext } from the last start()
+  let state = 'idle';
+  let token = 0; // changes whenever the session does: a late answer carrying an old token is not used
+  let limits = null; // the last capture answer's limits
+  let retryMs = null; // the last retryMs any answer gave
+  let session = null;
+  let tickTimer = null;
+  let retryTimer = null;
+  let retryWhenVisible = false;
+  let listening = false;
+
+  const now = () => performance.now();
+  const isVisible = () => document.visibilityState === 'visible';
+  const isPresent = () => isVisible() && document.hasFocus();
+  const isPositive = (n) => typeof n === 'number' && Number.isFinite(n) && n > 0;
+  const capturing = () => session !== null && state === 'capturing';
+
+  // ─── Local storage: one entry per session (§7.3) ──────────────────────────────────────────
+
+  function storage() {
+    try {
+      return localStorage; // reading the global itself throws where storage is blocked
+    } catch {
+      return null;
+    }
+  }
+
+  /** Written whole from memory each time, since another tab's tidy-up may have removed it. */
+  function writeEntry(s, ended) {
+    try {
+      storage().setItem(
+        ENTRY_PREFIX + s.id,
+        JSON.stringify({ seq: s.seq, startMs: s.startMs, ended })
+      );
+    } catch {
+      // storage unavailable: the beacon is then the only record of the end
+    }
+  }
+
+  function removeEntry(id) {
+    try {
+      storage().removeItem(ENTRY_PREFIX + id);
+    } catch {
+      // nothing to remove from
+    }
+  }
+
+  /** Every entry, oldest first by startMs; an unreadable one sorts first. Keys are collected before any is read. */
+  function readEntries() {
+    const entries = [];
+    try {
+      const store = storage();
+      const keys = [];
+      for (let i = 0; i < store.length; i++) {
+        const key = store.key(i);
+        if (typeof key === 'string' && key.indexOf(ENTRY_PREFIX) === 0) keys.push(key);
+      }
+      for (const key of keys) {
+        let value = null;
+        try {
+          value = JSON.parse(store.getItem(key));
+        } catch {
+          value = null;
+        }
+        const readable = value !== null && typeof value === 'object';
+        entries.push({
+          id: key.slice(ENTRY_PREFIX.length),
+          seq: readable ? value.seq : undefined,
+          startMs:
+            readable && typeof value.startMs === 'number' && Number.isFinite(value.startMs)
+              ? value.startMs
+              : -Infinity,
+          ended: readable && value.ended === true,
+        });
+      }
+    } catch {
+      return [];
+    }
+    return entries.sort((a, b) => (a.startMs === b.startMs ? 0 : a.startMs < b.startMs ? -1 : 1));
+  }
+
+  /** The entries their own page ended, oldest first, as the session request's prevSessions (§7.2). */
+  function prevSessions() {
+    const ended = readEntries()
+      .filter((e) => e.ended && Number.isSafeInteger(e.seq) && e.seq >= 0)
+      .map((e) => ({ sessionId: e.id, finalSeq: e.seq }));
+    return limits ? ended.slice(0, limits.prevSessionsMax) : ended;
+  }
+
+  /** After a capture answer: remove the acknowledged entries, then keep at most `max` others, the newest. */
+  function tidyEntries(ownId, ack, max) {
+    for (const id of ack) if (typeof id === 'string') removeEntry(id);
+    const others = readEntries().filter((e) => e.id !== ownId);
+    for (const e of others.slice(0, Math.max(0, others.length - max))) removeEntry(e.id);
+  }
+
+  // ─── The consent line (§7.8) ──────────────────────────────────────────────────────────────
+
+  function showLine() {
+    const line = document.getElementById(LINE_ID);
+    if (!line) return;
+    const text =
+      typeof UI !== 'undefined' && UI && UI.research && typeof UI.research.captureLine === 'string'
+        ? UI.research.captureLine
+        : '';
+    const link = document.createElement('a');
+    link.href = CONSENT_PAGE;
+    link.textContent = text;
+    line.textContent = '';
+    line.appendChild(link);
+    line.hidden = false;
+  }
+
+  function hideLine() {
+    const line = document.getElementById(LINE_ID);
+    if (line) line.hidden = true;
+  }
+
+  // ─── Requests ─────────────────────────────────────────────────────────────────────────────
+
+  /** POST a JSON body. Resolves to the response, or null on a network failure; never rejects or throws. */
+  function post(url, body) {
+    try {
+      return Promise.resolve(
+        fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(body),
+        })
+      ).then(
+        (res) => res || null,
+        () => null
+      );
+    } catch {
+      return Promise.resolve(null);
+    }
+  }
+
+  /** A response's JSON body, or null. Never called on a 204, which has none. */
+  function readJson(res) {
+    try {
+      return Promise.resolve(res.json()).then(
+        (body) => body,
+        () => null
+      );
+    } catch {
+      return Promise.resolve(null);
+    }
+  }
+
+  // ─── The session (§7.2) ───────────────────────────────────────────────────────────────────
+
+  function isCaptureAnswer(answer) {
+    return (
+      answer !== null &&
+      typeof answer === 'object' &&
+      answer.capture === true &&
+      typeof answer.sessionId === 'string' &&
+      answer.sessionId !== '' &&
+      LIMIT_KEYS.every((k) => isPositive(answer[k]))
+    );
+  }
+
+  function requestSession() {
+    clearRetry();
+    state = 'requesting';
+    token += 1;
+    const mine = token;
+    post(SESSION_URL, { page: args.page, book: args.book, prevSessions: prevSessions() })
+      .then((res) => onSessionResponse(mine, res))
+      .catch(() => {
+        if (mine === token) halt();
+      });
+  }
+
+  function onSessionResponse(mine, res) {
+    if (mine === token && res && res.status === 401) {
+      state = 'stopped';
+      return undefined;
+    }
+    const read = res && res.ok ? readJson(res) : Promise.resolve(null);
+    return read.then((answer) => {
+      if (mine !== token) return endUnused(answer);
+      if (answer && isPositive(answer.retryMs)) retryMs = answer.retryMs;
+      if (isCaptureAnswer(answer)) return begin(answer);
+      return waitAndRetry();
+    });
+  }
+
+  /** A capture answer that came after the page moved on: its session is ended at once, with nothing sent. */
+  function endUnused(answer) {
+    if (!answer || answer.capture !== true || typeof answer.sessionId !== 'string') return;
+    if (answer.sessionId === '') return;
+    writeEntry({ id: answer.sessionId, seq: 0, startMs: Date.now() }, true);
+    if (Array.isArray(answer.ack)) for (const id of answer.ack) removeEntry(id);
+  }
+
+  /** Ask again every retryMs while visible. With no retryMs known yet, ask at the next return to visible. */
+  function waitAndRetry() {
+    clearRetry();
+    state = 'waiting';
+    if (!isPositive(retryMs)) {
+      retryWhenVisible = true;
+      return;
+    }
+    retryTimer = setTimeout(
+      guarded(() => {
+        retryTimer = null;
+        if (state !== 'waiting') return;
+        if (isVisible()) requestSession();
+        else retryWhenVisible = true;
+      }),
+      retryMs
+    );
+  }
+
+  function clearRetry() {
+    if (retryTimer !== null) clearTimeout(retryTimer);
+    retryTimer = null;
+    retryWhenVisible = false;
+  }
+
+  function begin(answer) {
+    limits = {};
+    for (const k of LIMIT_KEYS) limits[k] = answer[k];
+    const t = now();
+    session = {
+      id: answer.sessionId,
+      startMs: Date.now(),
+      seq: 0,
+      queue: [],
+      lastTickAt: t,
+      lastActivityAt: t, // the page's start counts as the first activity
+      acts: 0,
+      away: null,
+      pendingReturn: null,
+      sending: false,
+    };
+    state = 'capturing';
+    writeEntry(session, false);
+    tidyEntries(session.id, Array.isArray(answer.ack) ? answer.ack : [], limits.prevSessionsMax);
+    if (!isPresent()) session.away = { at: t, segment: currentSegment() };
+    showLine();
+    tickTimer = setInterval(onInterval, limits.tickMs);
+  }
+
+  /** Stop the session: timers, queue and line. `markEnded` records its end in local storage first. */
+  function teardown(markEnded) {
+    const s = session;
+    session = null;
+    token += 1;
+    if (markEnded && s) writeEntry(s, true);
+    if (tickTimer !== null) clearInterval(tickTimer);
+    tickTimer = null;
+    clearRetry();
+    hideLine();
+  }
+
+  /** An unexpected failure stops ticking quietly (§7.3). */
+  function halt() {
+    try {
+      teardown(true);
+    } catch {
+      session = null;
+    }
+    state = 'stopped';
+  }
+
+  function guarded(fn) {
+    return function guardedHandler(event) {
+      try {
+        fn(event);
+      } catch {
+        halt();
+      }
+    };
+  }
+
+  // ─── Records (§7.4) ───────────────────────────────────────────────────────────────────────
+
+  const contextField = (v) => (v === undefined || v === null || v === '' ? null : v);
+
+  function context() {
+    try {
+      const c = args && typeof args.getContext === 'function' ? args.getContext() : null;
+      if (c === null || typeof c !== 'object') {
+        return { chapter: null, moduleId: null, segmentId: null, occurrence: null };
+      }
+      return {
+        chapter: contextField(c.chapter),
+        moduleId: contextField(c.moduleId),
+        segmentId: contextField(c.segmentId),
+        occurrence: contextField(c.occurrence),
+      };
+    } catch {
+      return { chapter: null, moduleId: null, segmentId: null, occurrence: null };
+    }
+  }
+
+  const currentSegment = () => context().segmentId;
+
+  function enqueue(kind, fields) {
+    const s = session;
+    s.seq += 1;
+    const ctx = context();
+    s.queue.push({
+      seq: s.seq,
+      kind,
+      durMs: fields.durMs,
+      idleMs: fields.idleMs,
+      acts: fields.acts,
+      awayMs: fields.awayMs,
+      sameSegment: fields.sameSegment,
+      modal: fields.modal,
+      chapter: ctx.chapter,
+      moduleId: ctx.moduleId,
+      segmentId: ctx.segmentId,
+      occurrence: ctx.occurrence,
+      wallMs: Date.now(),
+    });
+    // Beyond queueMax the oldest go; the gap in seq is the loss record.
+    while (s.queue.length > limits.queueMax) s.queue.shift();
+    writeEntry(s, false);
+  }
+
+  /** A tick ending at `t`: its duration since the last tick (or return, or resumed activity), capped at tickMs. */
+  function pushTick(t) {
+    const s = session;
+    const back = s.pendingReturn;
+    enqueue('tick', {
+      durMs: Math.min(Math.max(0, Math.round(t - s.lastTickAt)), limits.tickMs),
+      idleMs: Math.max(0, Math.round(t - s.lastActivityAt)),
+      acts: s.acts,
+      awayMs: back ? back.awayMs : null,
+      sameSegment: back ? back.sameSegment : null,
+      modal: null,
+    });
+    s.acts = 0;
+    s.lastTickAt = t;
+    s.pendingReturn = null;
+  }
+
+  // ─── Away and return (§7.3) ───────────────────────────────────────────────────────────────
+
+  function noteAway(t) {
+    const s = session;
+    if (s && !s.away) s.away = { at: t, segment: currentSegment() };
+  }
+
+  /** The first tick after a return carries the time away (summed, if the page left twice between ticks). */
+  function noteReturn(t) {
+    const s = session;
+    const before = s.pendingReturn;
+    const from = before ? before.from : s.away.segment;
+    const segment = currentSegment();
+    s.pendingReturn = {
+      from,
+      awayMs: (before ? before.awayMs : 0) + Math.max(0, Math.round(t - s.away.at)),
+      sameSegment: from === null || segment === null ? null : from === segment,
+    };
+    s.away = null;
+    s.lastTickAt = t; // time away never becomes a duration
+  }
+
+  // ─── Handlers ─────────────────────────────────────────────────────────────────────────────
+
+  const onInterval = guarded(() => {
+    if (!capturing()) return;
+    const s = session;
+    const t = now();
+    if (s.away && isPresent()) noteReturn(t); // a return the browser announced with no event
+    if (!s.away && isPresent() && t - s.lastActivityAt <= limits.idleCapMs) pushTick(t);
+    send();
+  });
+
+  /** Activity only counts: no work that could delay the page. Synthetic events are not activity. */
+  function onActivity(event) {
+    try {
+      if (!event || event.isTrusted !== true || !capturing()) return;
+      const s = session;
+      const t = now();
+      // Idle beyond the cap: ticking resumes at this activity, so the gap is not counted.
+      if (t - s.lastActivityAt > limits.idleCapMs && t > s.lastTickAt) s.lastTickAt = t;
+      s.lastActivityAt = t;
+      s.acts += 1;
+    } catch {
+      halt();
+    }
+  }
+
+  const onVisibility = guarded(() => {
+    if (isVisible()) {
+      if (state === 'waiting' && retryWhenVisible) {
+        retryWhenVisible = false;
+        requestSession();
+      } else if (capturing() && session.away && document.hasFocus()) {
+        noteReturn(now());
+      }
+    } else if (capturing()) {
+      noteAway(now());
+    }
+  });
+
+  const onBlur = guarded(() => {
+    if (capturing()) noteAway(now());
+  });
+
+  const onFocus = guarded(() => {
+    if (capturing() && session.away && isVisible()) noteReturn(now());
+  });
+
+  const onPageHide = guarded(() => {
+    endSession();
+    state = 'ended';
+  });
+
+  // A restore from the back-forward cache: the old session was ended at pagehide (spec ✏️ AMENDED 2026-11-29).
+  const onPageShow = guarded((event) => {
+    if (event && event.persisted === true && args && state === 'ended') requestSession();
+  });
+
+  function listen() {
+    if (listening) return;
+    listening = true;
+    for (const type of ACTIVITY_EVENTS) {
+      document.addEventListener(type, onActivity, { capture: true, passive: true });
+    }
+    document.addEventListener('visibilitychange', onVisibility);
+    root.addEventListener('blur', onBlur);
+    root.addEventListener('focus', onFocus);
+    root.addEventListener('pagehide', onPageHide);
+    root.addEventListener('pageshow', onPageShow);
+  }
+
+  // ─── Transport (§7.3) ─────────────────────────────────────────────────────────────────────
+
+  /** POST the queue. One POST at a time; a failure keeps the queue; a success removes only what it carried. */
+  function send() {
+    const s = session;
+    if (!s || s.sending || s.queue.length === 0) return;
+    s.sending = true;
+    const mine = token;
+    const batch = s.queue.slice();
+    const top = batch[batch.length - 1].seq;
+    post(TICKS_URL, { sessionId: s.id, ticks: batch })
+      .then((res) => {
+        s.sending = false;
+        if (mine !== token || !res) return undefined;
+        if (res.status === 401) {
+          teardown(true);
+          state = 'stopped';
+          return undefined;
+        }
+        if (!res.ok) return undefined; // 429, 5xx: the queue stays
+        if (res.status === 204) return acknowledge(s, top);
+        return readJson(res).then((answer) => {
+          if (mine !== token) return;
+          if (answer && answer.capture === false) {
+            // Withdrawn, or consent could not be confirmed: stop, empty the queue, hide the line, ask again.
+            teardown(true);
+            waitAndRetry();
+            return;
+          }
+          acknowledge(s, top);
+        });
+      })
+      .catch(() => {
+        if (mine === token) halt();
+      });
+  }
+
+  function acknowledge(s, top) {
+    s.queue = s.queue.filter((r) => r.seq > top);
+  }
+
+  /** A string's length in UTF-8 bytes, as a beacon's size is measured. */
+  function utf8Bytes(text) {
+    let bytes = 0;
+    for (let i = 0; i < text.length; i++) {
+      const c = text.charCodeAt(i);
+      if (c < 0x80) bytes += 1;
+      else if (c < 0x800) bytes += 2;
+      else if (c >= 0xd800 && c <= 0xdbff && i + 1 < text.length) {
+        const next = text.charCodeAt(i + 1);
+        if (next >= 0xdc00 && next <= 0xdfff) {
+          bytes += 4;
+          i += 1;
+        } else bytes += 3;
+      } else bytes += 3;
+    }
+    return bytes;
+  }
+
+  /**
+   * The beacon bodies for a queue, each at most `maxBytes` once serialised; only the last carries finalSeq, and
+   * there is always a last, even for an empty queue. A record too large for any body is left out (a loss).
+   */
+  function beaconBodies(id, records, finalSeq, maxBytes) {
+    const overhead = utf8Bytes(JSON.stringify({ sessionId: id, ticks: [], finalSeq }));
+    const chunks = [];
+    let chunk = [];
+    let size = overhead;
+    for (const record of records) {
+      const bytes = utf8Bytes(JSON.stringify(record)) + 1; // and its comma
+      if (overhead + bytes > maxBytes) continue;
+      if (size + bytes > maxBytes && chunk.length > 0) {
+        chunks.push(chunk);
+        chunk = [];
+        size = overhead;
+      }
+      chunk.push(record);
+      size += bytes;
+    }
+    chunks.push(chunk);
+    return chunks.map((ticks, i) =>
+      i === chunks.length - 1 ? { sessionId: id, ticks, finalSeq } : { sessionId: id, ticks }
+    );
+  }
+
+  /**
+   * End a capturing session: a final partial tick (up to the moment the page was left, if it was), the entry
+   * marked ended, then the queue by sendBeacon. The entry comes first, so a refused beacon still leaves the end
+   * for the next session request to send.
+   */
+  function endSession() {
+    const s = session;
+    if (capturing()) {
+      const end = s.away ? s.away.at : now();
+      if (end > s.lastTickAt && end - s.lastActivityAt <= limits.idleCapMs) pushTick(end);
+      writeEntry(s, true);
+      for (const body of beaconBodies(s.id, s.queue, s.seq, limits.beaconMaxBytes)) {
+        try {
+          navigator.sendBeacon(
+            TICKS_URL,
+            new Blob([JSON.stringify(body)], { type: 'application/json' })
+          );
+        } catch {
+          // refused: the ended entry is the fallback
+        }
+      }
+    }
+    teardown(false);
+  }
+
+  // ─── The interface ────────────────────────────────────────────────────────────────────────
+
+  function start(options) {
+    try {
+      const o = options || {};
+      if (typeof o.page !== 'string' || o.page === '') return;
+      if (typeof o.book !== 'string' || o.book === '') return;
+      const getContext = typeof o.getContext === 'function' ? o.getContext : () => ({});
+      listen();
+      if (args && state !== 'idle') {
+        if (args.page === o.page && args.book === o.book) {
+          args.getContext = getContext; // the same session, a new context source
+          return;
+        }
+        endSession(); // a session is bound to its page and book (§7.2)
+      }
+      args = { page: o.page, book: o.book, getContext };
+      requestSession();
+    } catch {
+      halt();
+    }
+  }
+
+  function recordModal(purpose, startedAt) {
+    try {
+      if (!capturing()) return;
+      const t = now();
+      enqueue('modal', {
+        durMs: Math.max(0, Math.round(t - startedAt)),
+        idleMs: null,
+        acts: null,
+        awayMs: null,
+        sameSegment: null,
+        modal: MODAL_PURPOSES.indexOf(purpose) >= 0 ? purpose : 'other',
+      });
+      session.lastTickAt = t; // plan call 4: the dialog's time is not counted again in the next tick
+    } catch {
+      halt();
+    }
+  }
+
+  function modal(purpose, fn) {
+    let startedAt = null;
+    try {
+      if (capturing()) startedAt = now();
+    } catch {
+      startedAt = null;
+    }
+    try {
+      return fn();
+    } finally {
+      if (startedAt !== null) recordModal(purpose, startedAt);
+    }
+  }
+
+  function sessionId() {
+    try {
+      return capturing() ? session.id : null;
+    } catch {
+      return null;
+    }
+  }
+
+  root.ActivityTicks = { start, modal, sessionId };
+})(window);
