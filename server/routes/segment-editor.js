@@ -172,6 +172,8 @@ const { PASS1_CATEGORIES: VALID_CATEGORIES, VALID_TRACKS } = require('../constan
 const { figureReviewClosed, refuseHeldForNonAdmins } = require('../lib/heldBookWrites');
 const { refuseClosedBookForNonAdmins } = require('../lib/editorScope');
 const userService = require('../services/userService');
+const { lookupBookTerms } = require('../services/bookTermLookup');
+const { getDb: getGlossaryDb } = require('../services/bookGlossaryDb');
 
 // ─── Book-ownership resolvers for ID-keyed head-editor endpoints ──────
 // These endpoints are keyed by :editId / :reviewId, not :book, so the owning
@@ -238,17 +240,19 @@ function sendAssignmentUnavailable(res, err) {
 
 /**
  * GET /terminology/lookup
- * Quick term lookup for editor popups (delegates to terminology service).
+ * Quick term lookup for the editor's lookup box. Register §C237: it answers from the book's glossary
+ * (the concept model through the book glossary layer), not the old terminology tables, so a word the
+ * book excluded or replaced is never offered. No book context means no answer.
  */
 router.get('/terminology/lookup', requireAuth, requireRole(ROLES.EDITOR), (req, res) => {
   const { q, bookSlug } = req.query;
 
-  if (!q || q.length < 2) {
+  if (typeof q !== 'string' || q.length < 2 || typeof bookSlug !== 'string' || !bookSlug) {
     return res.json({ terms: [] });
   }
 
   try {
-    const terms = terminology.lookupTerm(q, bookSlug || null);
+    const terms = lookupBookTerms(getGlossaryDb(), bookSlug, q);
     res.json({ terms });
   } catch (err) {
     res.status(500).json({ error: err.message });

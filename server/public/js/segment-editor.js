@@ -5058,6 +5058,39 @@
   // ================================================================
   // TERM LOOKUP
   // ================================================================
+  /**
+   * The lookup box's rows for what GET /terminology/lookup returns (register §C237): the book's glossary
+   * answer for each headword. A winner is one row, marked, with its source badge and the winner
+   * concept's other terms after it ("einnig"). A tie is one row per tied answer, unmarked: the book's
+   * own domain offers them equally and the resolver picks none, as in the term panel.
+   */
+  function termLookupItemsHtml(terms) {
+    const badge = (domain) =>
+      domain
+        ? ` <span class="term-subject-badge">${escapeHtml(SUBJECT_NAMES[domain] || domain)}</span>`
+        : '';
+    const row = (english, icelandic, rest) => `
+              <div class="term-lookup-item" onclick="insertTermFromLookup('${escapeHtml(icelandic)}')">
+                <span class="term-lookup-en">${escapeHtml(english)}</span>
+                &#8594; <span class="term-lookup-is">${escapeHtml(icelandic)}</span>${rest}
+              </div>`;
+    return terms
+      .map((t) => {
+        if (!t.icelandic) {
+          return (t.tied || []).map((x) => row(t.english, x.icelandic, badge(x.domain))).join('');
+        }
+        const alternatives = t.alternatives || [];
+        const others =
+          alternatives.length > 0
+            ? `<span style="font-size: 0.75em; color: var(--text-muted);"> (einnig: ${alternatives
+                .map((a) => escapeHtml(a))
+                .join(', ')})</span>`
+            : '';
+        return row(t.english, t.icelandic, ` &#10003;${badge(t.domain)}${others}`);
+      })
+      .join('');
+  }
+
   const termLookupInput = document.getElementById('term-lookup');
   const termLookupResults = document.getElementById('term-lookup-results');
 
@@ -5085,43 +5118,7 @@
             UI.termLookup.noResults +
             '</div>';
         } else {
-          termLookupResults.innerHTML = data.terms
-            .map((hw) => {
-              // Show primary translation first, then alternatives
-              const translations = hw.translations || [];
-              const primary = translations.find((t) => t.isPrimary) || translations[0];
-              if (!primary) return '';
-              const others = translations.filter((t) => t !== primary);
-              // Final-review F1: alternatives carry their own subject badges —
-              // the einnig list is the only surface where a foreign sibling of
-              // a mixed homograph appears at all, so it must be labeled too.
-              const otherLabel = (t) =>
-                `${escapeHtml(t.icelandic)}${(t.subjects || [])
-                  .map(
-                    (s) =>
-                      ` <span class="term-subject-badge${t.isFallback ? ' other' : ''}">${escapeHtml(SUBJECT_NAMES[s] || s)}</span>`
-                  )
-                  .join('')}`;
-              const othersText =
-                others.length > 0
-                  ? `<span style="font-size: 0.75em; color: var(--text-muted);"> (einnig: ${others.map(otherLabel).join(', ')})</span>`
-                  : '';
-              // Item 18: label where the shown translation comes from; the
-              // 'other' modifier marks a fallback (foreign-subject) pick.
-              const subjectBadges = (primary.subjects || [])
-                .map(
-                  (s) =>
-                    `<span class="term-subject-badge${primary.isFallback ? ' other' : ''}">${escapeHtml(SUBJECT_NAMES[s] || s)}</span>`
-                )
-                .join(' ');
-              return `
-              <div class="term-lookup-item" onclick="insertTermFromLookup('${escapeHtml(primary.icelandic)}')">
-                <span class="term-lookup-en">${escapeHtml(hw.english)}</span>
-                &#8594; <span class="term-lookup-is">${escapeHtml(primary.icelandic)}</span>
-                ${primary.status === 'approved' ? ' &#10003;' : ''} ${subjectBadges}${othersText}
-              </div>`;
-            })
-            .join('');
+          termLookupResults.innerHTML = termLookupItemsHtml(data.terms);
         }
         termLookupResults.classList.add('active');
       } catch {
