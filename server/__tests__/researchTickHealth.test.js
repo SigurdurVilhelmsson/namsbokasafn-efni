@@ -103,6 +103,48 @@ describe('tickHealth', () => {
     expect(r.clockAnomalies).toBe(0);
   });
 
+  it('tick figures need three editors with ticks in the window; session figures keep the floor over sessions', () => {
+    // Three keys hold sessions, only keys 0 and 1 hold ticks: the tick figures would describe two editors.
+    addSession(1, 0);
+    addSession(2, 1);
+    addSession(3, 2);
+    addEnd(1, 0, 2);
+    addTick(1, 0, 1, { mode: 'unassigned' });
+    addTick(1, 0, 2, { kind: 'modal' });
+    addTick(2, 1, 1);
+    const r = run();
+    expect(r.refused).toBeUndefined();
+    expect(r.receivedShare).toBe(1);
+    expect(r.endUnknownShare).toBeCloseTo(2 / 3, 12);
+    expect(r.unassignedShare).toBeNull();
+    expect(r.modalTimeShare).toBeNull();
+    expect(r.clockAnomalies).toBeNull();
+  });
+
+  it('control: with three editors holding ticks all five figures are numbers', () => {
+    threeKeyFixture();
+    const r = run();
+    for (const k of [
+      'receivedShare',
+      'endUnknownShare',
+      'unassignedShare',
+      'modalTimeShare',
+      'clockAnomalies',
+    ]) {
+      expect(typeof r[k]).toBe('number');
+    }
+  });
+
+  it('--below-floor lifts the tick-editor floor too', () => {
+    addSession(1, 0);
+    addSession(2, 1);
+    addSession(3, 2);
+    addTick(1, 0, 1, { mode: 'unassigned' });
+    const r = run({ belowFloor: true });
+    expect(r.unassignedShare).toBe(1);
+    expect(r.clockAnomalies).toBe(0);
+  });
+
   it('counts a clock anomaly only for adjacent seqs whose wall and monotonic time differ by more than 60 s', () => {
     addSession(1, 0);
     addSession(2, 1);
@@ -111,6 +153,8 @@ describe('tickHealth', () => {
     addTick(1, 0, 2, { wall: 5000 + 60000 }); // exactly 60 s apart: not an anomaly
     addTick(1, 0, 3, { wall: 5000 + 60000 + 5000 + 60001 }); // 60.001 s: anomaly
     addTick(1, 0, 5, { wall: 99999999 }); // seq gap: not adjacent, no pair
+    addTick(2, 1, 1);
+    addTick(3, 2, 1);
     expect(run().clockAnomalies).toBe(1);
   });
 

@@ -4,8 +4,10 @@
  *
  * It answers "is the instrument working?", never "what did anyone do?": the output is exactly five figures
  * over everyone in the window, with no per-session or per-editor figure, no time of day and no active time.
- * Below a floor of CELL_FLOOR editor keys it prints no figure at all, because a figure over fewer people
- * is a figure about a person. `--below-floor` lifts the floor for a run the operator takes responsibility for.
+ * A figure over fewer than CELL_FLOOR people is a figure about a person, so there are two floors, one per
+ * population a figure is computed over: below CELL_FLOOR editor keys with sessions the report is refused, and
+ * the three tick-derived figures are null unless CELL_FLOOR editor keys hold ticks in the window.
+ * `--below-floor` lifts both for a run the operator takes responsibility for.
  *
  * Definitions (window = [fromMs, toMs)):
  *   - Sessions: research_sessions rows with issued_ms in the window. The floor counts the editor keys that
@@ -14,6 +16,9 @@
  *   - claimed, per session: its research_session_ends.final_seq (a join, plan call 1) if it ended, else its
  *     highest stored seq, else 0. received: its stored tick count. receivedShare = sum(received) / sum(claimed).
  *   - endUnknownShare: sessions with no end row over all sessions.
+ *   - Tick figures (unassignedShare, modalTimeShare, clockAnomalies) are computed over in-window ticks, so
+ *     their floor counts editor keys with ticks there (controller ruling, fix round 1 on plan call 8);
+ *     below it each is null.
  *   - unassignedShare, modalTimeShare: over the records (ticks) whose server_time_ms is in the window, the
  *     share with mode 'unassigned' and with kind 'modal'.
  *   - clockAnomalies: adjacent-seq pairs, in one session, whose wall_ms difference and dur_ms differ by more
@@ -39,7 +44,7 @@ const DAY_MS = 86400000;
  * @param {import('better-sqlite3').Database} db readonly handle on the research file
  * @param {{fromMs: number, toMs: number, belowFloor?: boolean}} opts window [fromMs, toMs)
  * @returns {{refused: 'below-floor'} | {receivedShare: number|null, endUnknownShare: number|null,
- *   unassignedShare: number|null, modalTimeShare: number|null, clockAnomalies: number}}
+ *   unassignedShare: number|null, modalTimeShare: number|null, clockAnomalies: number|null}}
  */
 function tickHealth(db, { fromMs, toMs, belowFloor = false }) {
   const num = (v) => Number(v);
@@ -76,6 +81,13 @@ function tickHealth(db, { fromMs, toMs, belowFloor = false }) {
     )
     .get(fromMs, toMs);
   const n = num(totals.n);
+  const tickKeys = db
+    .prepare(
+      `SELECT COUNT(DISTINCT editor_key) AS k FROM research_ticks
+        WHERE server_time_ms >= ? AND server_time_ms < ?`
+    )
+    .get(fromMs, toMs);
+  const tickFigures = belowFloor || num(tickKeys.k) >= B1_PARAMS.CELL_FLOOR;
 
   const rows = db
     .prepare(
@@ -94,9 +106,9 @@ function tickHealth(db, { fromMs, toMs, belowFloor = false }) {
   return {
     receivedShare: claimed > 0 ? received / claimed : null,
     endUnknownShare: sessions.length ? (sessions.length - ended) / sessions.length : null,
-    unassignedShare: n ? num(totals.unassigned) / n : null,
-    modalTimeShare: n ? num(totals.modal) / n : null,
-    clockAnomalies,
+    unassignedShare: tickFigures && n ? num(totals.unassigned) / n : null,
+    modalTimeShare: tickFigures && n ? num(totals.modal) / n : null,
+    clockAnomalies: tickFigures ? clockAnomalies : null,
   };
 }
 
