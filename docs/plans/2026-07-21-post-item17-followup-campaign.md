@@ -4,6 +4,16 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-11-29 (§C258 closed: the research backup's first two runs under the crypt check read `ok`) — CLOSES §C258; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+- **Read-only over ssh at 10:28Z, verdict lines only** (the job writes nothing else: 80 of the log's 80 lines are
+  verdict lines, each a UTC time and `ok` or `failed: <step>`):
+  - `2026-11-29T00:45:02Z research-backup: ok` and `2026-11-29T06:45:02Z research-backup: ok`, the first two runs
+    after #835 deployed (2026-11-28 20:52Z);
+  - `rclone listremotes --long` lists `research-secret` as `crypt`;
+  - production's `scripts/research-backup.sh` was last changed by `c90b20bed`, the §C258 fix.
+- **What this closes:** §C258 (its banner says so). Its done-when, the job refusing a remote whose type is not `crypt`
+  with its own test, was met by #835. Live, the check passes the real remote, so the job still runs.
+
 ### ⏭ 2026-11-29 (deploy: #839–#842 live; B-8, head editors as chapter owners in the study book, in production) — RECORDS A DEPLOY THAT CLOSES B1'S PR 0; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 - **[USER] ran `./scripts/deploy.sh` on 2026-11-29. Checked read-only over ssh at 10:21Z:**
   - production's `HEAD` is `433d9a90c` (#842's merge), and `pipeline-output/.deployed-commit` names it;
@@ -128,6 +138,7 @@
 - **§C258's live check:** `rclone listremotes --long` on production lists `research-secret` as `crypt`, and production's
   `research-backup.sh` carries the type check. The last run under the old script (18:45Z) read `ok`. The first run under
   the new one is at 00:45Z on 2026-11-29; its `ok` line closes §C258's check.
+  - ✏️ *2026-11-29 10:30Z: it read `ok`, and so did 06:45Z; §C258 is CLOSED (its banner, and the newest entry).*
 - **SD9's deletion is live too:** production has no `greynir`/`sidecar` systemd unit and no `server/greynir-sidecar/`.
 - **So the editing task B1 measures is now the one editors will meet.** The previous deploy was `2af4ccdd2` (#833),
   2026-11-27 14:29Z.
@@ -347,7 +358,7 @@
   what G1.20 changes for it is there.
 
 #### §C258 (NEW, 2026-11-27) — the research backup's remote guard is its name prefix alone
-**✅ FIXED 2026-11-28 (`c90b20bed`), merged as [#835](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/835) on [USER]'s go once CI was green; deployed 2026-11-28 20:52Z. The remote reads `crypt` on production; the job's first `ok` under the new script (00:45Z, 2026-11-29) is still to read.**
+**✅ CLOSED 2026-11-29. FIXED 2026-11-28 (`c90b20bed`), merged as [#835](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/835) on [USER]'s go once CI was green; deployed 2026-11-28 20:52Z. The remote reads `crypt` on production, and the job's first two runs under the new script read `ok` (00:45Z and 06:45Z, 2026-11-29; read 10:28Z).** ✏️ *Until 2026-11-29 10:30Z this said the first `ok` under the new script was still to read.*
 - `scripts/research-backup.sh` reads `rclone listremotes --long` and requires `RESEARCH_REMOTE`'s remote to be of type
   `crypt`. It matches the name exactly; an unreadable listing is refused too. A refusal exits 2 (`failed: remote`) before
   the remote prune or the upload, and after the local prune.
