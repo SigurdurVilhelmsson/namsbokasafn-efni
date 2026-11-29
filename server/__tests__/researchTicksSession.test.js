@@ -482,4 +482,29 @@ describe('openSession never throws', () => {
     const b = open({ providerId: 'p-n2', prevSessions: hostile });
     expect([a.capture, a.ack, b.capture, b.ack]).toEqual([true, [own], true, []]);
   });
+
+  // Each malformed entry sits on its own session that has no end. In the combined test above an earlier valid entry
+  // has already ended the session, so a malformed one there is skipped as a repeat whether or not it is checked.
+  const MALFORMED = [
+    ['finalSeq -1', (id) => ({ sessionId: id, finalSeq: -1 })],
+    ['finalSeq 1.5', (id) => ({ sessionId: id, finalSeq: 1.5 })],
+    ['finalSeq a string', (id) => ({ sessionId: id, finalSeq: '3' })],
+    ['finalSeq beyond a safe integer', (id) => ({ sessionId: id, finalSeq: 2 ** 53 })],
+    ['sessionId an object', () => ({ sessionId: {}, finalSeq: 1 })],
+    ['sessionId an array coercing to a real id', (id) => ({ sessionId: [id], finalSeq: 1 })],
+  ];
+  it.each(MALFORMED)(
+    'a malformed entry (%s) on a session with no end is skipped: the request still captures',
+    (_label, make) => {
+      const p = `p-mal-${_label.replace(/\W+/g, '-')}`;
+      consenting(p);
+      const S = open({ providerId: p }).sessionId;
+      const a = open({ providerId: p, nowMs: T + 1, prevSessions: [make(S)] });
+      expect({ capture: a.capture, ack: a.ack, end: endRow(S) }).toEqual({
+        capture: true,
+        ack: [],
+        end: undefined,
+      });
+    }
+  );
 });
