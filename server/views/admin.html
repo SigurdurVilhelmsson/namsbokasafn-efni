@@ -816,6 +816,14 @@
       } catch(e) { showToast('Villa','error'); }
     };
 
+    // A user who may write every chapter of a book whatever rows they hold: an admin, or a head editor of
+    // that book (the chapter checks pass both before any row is read). Since B-8 a study-book head editor
+    // holds rows for the chapters they own, so their tags must not read as their limit (register item C263).
+    function usersHasAllChapters(user, book) {
+      if (user.role === 'admin') return true;
+      return user.role === 'head-editor' && (user.bookAccess || []).some(function(ba) { return ba.book === book && ba.role === 'head-editor'; });
+    }
+
     async function usersLoadChapterAssignments() {
       if (!currentEditUser) return;
       var container = document.getElementById('chapter-assignments');
@@ -829,6 +837,7 @@
         Object.keys(byBook).forEach(function(book) {
           html += '<div style="margin-bottom:0.5rem"><strong>' + escapeHtml(book) + ':</strong> ';
           html += byBook[book].map(function(ch) { return '<span class="chapter-tag">' + chapterLabel.compact(ch) + '<span class="remove-ch" onclick="usersRemoveChapter(\'' + book + '\',' + ch + ')" title="Fjarl\u00e6gja">&times;</span></span>'; }).join('');
+          if (usersHasAllChapters(currentEditUser, book)) html += '<span style="font-size:0.8rem;color:var(--text-muted);font-style:italic"> \u2014 a\u00f0gangur a\u00f0 \u00f6llum k\u00f6flum</span>';
           html += '</div>';
         });
         container.innerHTML = html;
