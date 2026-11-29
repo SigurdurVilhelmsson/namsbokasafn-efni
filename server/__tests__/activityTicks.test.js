@@ -438,31 +438,102 @@ describe('activity-ticks.js: ticking (§7.3, §7.4)', () => {
     expect(sentRecords(world)[0]).toMatchObject({ seq: 1, awayMs: null, sameSegment: null });
 
     await world.advance(1000);
+    const hiddenAtWall = Math.floor(world.clock.wall);
     tab.hide(); // visibilitychange and blur: one away
     await world.advance(3 * 3600 * 1000);
-    expect(seqs(sentRecords(world))).toEqual([1]);
+    // The present second before the away is a partial tick, pushed as the page left (§7.3).
+    expect(sentRecords(world)).toEqual([
+      expect.objectContaining({ seq: 1, durMs: 5000 }),
+      expect.objectContaining({
+        seq: 2,
+        kind: 'tick',
+        durMs: 1000,
+        awayMs: null,
+        sameSegment: null,
+        wallMs: hiddenAtWall,
+      }),
+    ]);
     tab.show();
     await world.advance(500.25);
     tab.act('mousedown'); // three hours idle: ticking resumes at this activity
     await world.advance(5000);
-    const back = sentRecords(world)[1];
-    expect(back).toMatchObject({ seq: 2, awayMs: 3 * 3600 * 1000, sameSegment: true, durMs: 3500 });
+    const back = sentRecords(world)[2];
+    expect(back).toMatchObject({ seq: 3, awayMs: 3 * 3600 * 1000, sameSegment: true, durMs: 3500 });
     expect(back.durMs).toBeLessThanOrEqual(5000);
 
     await world.advance(5000);
-    expect(sentRecords(world)[2]).toMatchObject({ seq: 3, awayMs: null, sameSegment: null });
+    expect(sentRecords(world)[3]).toMatchObject({ seq: 4, awayMs: null, sameSegment: null });
 
-    // A short away to another segment, returning between two intervals.
+    // A short away to another segment, returning between two intervals. The partial tick carries the
+    // segment the page left from; the first tick after the return carries the time away.
     await world.advance(1000);
     tab.hide();
     segment = 'm68664:para:fs-idm2';
     await world.advance(10000);
     tab.show();
     await world.advance(5000);
-    const shortReturn = sentRecords(world)[3];
-    expect(shortReturn).toMatchObject({ seq: 4, awayMs: 10000, sameSegment: false });
-    expect(shortReturn.durMs).toBeGreaterThan(0);
-    expect(shortReturn.durMs).toBeLessThan(5000);
+    expect(sentRecords(world).slice(4)).toEqual([
+      expect.objectContaining({
+        seq: 5,
+        durMs: 2500,
+        awayMs: null,
+        segmentId: 'm68664:para:fs-idm1',
+      }),
+      expect.objectContaining({
+        seq: 6,
+        durMs: 2500,
+        awayMs: 10000,
+        sameSegment: false,
+        segmentId: 'm68664:para:fs-idm2',
+      }),
+    ]);
+
+    // Two aways between intervals: the partial tick before the second is the first tick after the
+    // first return, so it carries that away; the next tick carries the second.
+    await world.advance(500);
+    tab.hide();
+    await world.advance(2000);
+    tab.show();
+    await world.advance(1000);
+    tab.hide();
+    await world.advance(3000);
+    tab.show();
+    await world.advance(5000);
+    expect(sentRecords(world).slice(6)).toEqual([
+      expect.objectContaining({ seq: 7, durMs: 3000, awayMs: null }),
+      expect.objectContaining({ seq: 8, durMs: 1000, awayMs: 2000, sameSegment: true }),
+      expect.objectContaining({ seq: 9, durMs: 1000, awayMs: 3000, sameSegment: true }),
+    ]);
+  });
+
+  it('a window blur alone is an away; an away while idle beyond idleCapMs records no partial tick', async () => {
+    const world = makeWorld();
+    world.answerSession = () => world.capture({ idleCapMs: 12000 });
+    const tab = world.tab();
+    tab.start();
+    await flush();
+
+    await world.advance(10000); // ticks 1 and 2; the start is the last activity
+    await world.advance(4000); // 14 s since that activity: idle beyond the cap
+    tab.hide();
+    await world.advance(20000);
+    expect(seqs(sentRecords(world))).toEqual([1, 2]); // the span before the away was idle: no tick
+
+    tab.show();
+    tab.act('keydown');
+    await world.advance(5000);
+    expect(sentRecords(world).at(-1)).toMatchObject({ seq: 3, awayMs: 20000 });
+
+    // Control: present and not idle, a blur with the page still visible closes the span before it.
+    await world.advance(1000); // tick 4
+    await world.advance(1500.25);
+    tab.document.focused = false;
+    tab.window.dispatch('blur');
+    await world.advance(10000);
+    expect(sentRecords(world).slice(3)).toEqual([
+      expect.objectContaining({ seq: 4, kind: 'tick', durMs: 5000 }),
+      expect.objectContaining({ seq: 5, kind: 'tick', durMs: 1500, awayMs: null }),
+    ]);
   });
 
   it('each trusted keydown, mousedown, wheel, scroll, input and touchstart counts, heard in the capture phase', async () => {
@@ -606,13 +677,17 @@ describe('activity-ticks.js: transport (§7.3)', () => {
     await flush();
     await world.advance(5000); // tick 1
     await world.advance(1500.25);
+    const hiddenAtWall = Math.floor(world.clock.wall);
     tab.hide(); // a background tab, later closed: time away never becomes a duration
     await world.advance(20000);
     tab.pagehide();
 
+    // The partial tick is pushed as the page leaves, so it goes with the next POST, stamped with the
+    // moment it covers; pagehide adds no record for the time hidden.
     const blobs = await beaconBodies(tab);
-    expect(blobs.flatMap((b) => b.body.ticks)).toEqual([
-      expect.objectContaining({ seq: 2, kind: 'tick', durMs: 1500 }),
+    expect([...sentRecords(world), ...blobs.flatMap((b) => b.body.ticks)]).toEqual([
+      expect.objectContaining({ seq: 1, kind: 'tick', durMs: 5000 }),
+      expect.objectContaining({ seq: 2, kind: 'tick', durMs: 1500, wallMs: hiddenAtWall }),
     ]);
     expect(blobs.at(-1).body.finalSeq).toBe(2);
   });
@@ -636,8 +711,8 @@ describe('activity-ticks.js: local storage and prevSessions (§7.2, §7.3; spec 
     await world.advance(15000); // three ticks each
     expect(entry(world, idA)).toMatchObject({ seq: 3, ended: false });
     expect(entry(world, idB)).toMatchObject({ seq: 3, ended: false });
-    a.api.modal('other', () => true);
-    expect(entry(world, idA).seq).toBe(4);
+    a.api.modal('other', () => true); // a partial tick before the dialog, then the dialog
+    expect(entry(world, idA).seq).toBe(5);
     expect(entry(world, idB).seq).toBe(3); // one tab's record never moves the other's entry
 
     // Once both pages have ended their sessions, the next request from this browser carries both.
@@ -859,6 +934,7 @@ describe('activity-ticks.js: modals and book switches (§7.3; plan call 4)', () 
     await flush();
 
     await world.advance(1000.25);
+    const openedAtWall = Math.floor(world.clock.wall);
     let calls = 0;
     const value = tab.api.modal('propagation', () => {
       calls += 1;
@@ -869,10 +945,19 @@ describe('activity-ticks.js: modals and book switches (§7.3; plan call 4)', () 
     expect(calls).toBe(1);
 
     await world.advance(5000);
-    const [modalRecord, tick, ...rest] = sentRecords(world);
+    const [partial, modalRecord, tick, ...rest] = sentRecords(world);
     expect(rest).toEqual([]);
-    expect(modalRecord).toEqual({
+    // The present time before the dialog is a partial tick, pushed as it opened (§7.3).
+    expect(partial).toMatchObject({
       seq: 1,
+      kind: 'tick',
+      durMs: 1000,
+      awayMs: null,
+      ...CONTEXT,
+      wallMs: openedAtWall,
+    });
+    expect(modalRecord).toEqual({
+      seq: 2,
       kind: 'modal',
       durMs: 2501,
       idleMs: null,
@@ -884,7 +969,9 @@ describe('activity-ticks.js: modals and book switches (§7.3; plan call 4)', () 
       wallMs: expect.any(Number),
     });
     // Counted from the dialog's end, so its time is not counted again.
-    expect(tick).toMatchObject({ seq: 2, kind: 'tick', durMs: 1499 });
+    expect(tick).toMatchObject({ seq: 3, kind: 'tick', durMs: 1499 });
+    // Every present millisecond from the start to the first interval, counted once.
+    expect(partial.durMs + modalRecord.durMs + tick.durMs).toBe(5000);
 
     expect(() =>
       tab.api.modal('other', () => {
@@ -1128,7 +1215,7 @@ describe('activity-ticks.js: robustness (§7.3)', () => {
 });
 
 describe('activity-ticks.js: the records match the server (§7.4; plan Task 4)', () => {
-  it('contract: a tick, a first tick after a return and a modal, as sent, all pass researchTicks.validateRecord', async () => {
+  it('contract: a tick, the partial ticks before an away and a modal, a first tick after a return and a modal, as sent, all pass researchTicks.validateRecord', async () => {
     const world = makeWorld();
     world.answerSession = () =>
       world.capture({
@@ -1145,18 +1232,24 @@ describe('activity-ticks.js: the records match the server (§7.4; plan Task 4)',
 
     await world.advance(B1_PARAMS.TICK_MS); // a tick
     await world.advance(1000.25);
-    tab.hide();
+    tab.hide(); // a partial tick before the away
     await world.advance(60000.5);
     tab.show();
     await world.advance(B1_PARAMS.TICK_MS); // the first tick after a return
-    tab.api.modal('review-note', () => world.pass(3333.75)); // a modal
+    tab.api.modal('review-note', () => world.pass(3333.75)); // a partial tick, then a modal
     await world.advance(2000.25);
     tab.pagehide(); // and a final partial tick, by beacon
 
     const sent = [...sentRecords(world), ...(await beaconBodies(tab)).flatMap((b) => b.body.ticks)];
+    expect(seqs(sent)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(sent.some((r) => r.kind === 'tick' && r.awayMs === null)).toBe(true);
     expect(sent.some((r) => r.kind === 'tick' && r.awayMs !== null)).toBe(true);
     expect(sent.some((r) => r.kind === 'modal')).toBe(true);
+    // The partial ticks, by value: before the away, and before the modal.
+    const modalAt = sent.findIndex((r) => r.kind === 'modal');
+    expect(sent[1]).toMatchObject({ kind: 'tick', durMs: 1000, awayMs: null });
+    expect(sent[2]).toMatchObject({ kind: 'tick', awayMs: 60001 });
+    expect(sent[modalAt - 1]).toMatchObject({ kind: 'tick', durMs: 1001, awayMs: null });
     const ctx = { page: 'segment-editor', tickMs: B1_PARAMS.TICK_MS };
     for (const record of sent) {
       expect('book' in record, JSON.stringify(record)).toBe(false);

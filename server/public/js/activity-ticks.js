@@ -6,9 +6,10 @@
  *                                      consent line and tick. Again with the same page and book: keeps the session
  *                                      and takes the new getContext. With another page or book: ends the session
  *                                      (beacon with finalSeq) and asks for a new one.
- *   modal(purpose, fn)                 Run a native dialog (`fn`) and return its value; while capturing, push one
- *                                      `modal` record with its duration. `purpose` is `propagation`, `review-note`
- *                                      or `other` (anything else is sent as `other`).
+ *   modal(purpose, fn)                 Run a native dialog (`fn`) and return its value; while capturing, push a
+ *                                      partial tick for the present time before it, then one `modal` record with its
+ *                                      duration. `purpose` is `propagation`, `review-note` or `other` (anything else
+ *                                      is sent as `other`).
  *   sessionId()                        The current session id, or null, for request bodies (§7.7).
  *
  * getContext() returns { chapter, moduleId, segmentId, occurrence } on the segment editor and {} on the book glossary
@@ -22,6 +23,8 @@
  * - Every limit comes from the session answer (plan call 3); the script keeps no copy of a constant.
  * - Time comes only from performance.now(); Date.now() is recorded beside it (wallMs) to detect clock anomalies.
  *   Durations are whole milliseconds, because the server drops a record with a fractional one.
+ * - Present time is recorded up to the moment presence stops: an away, a dialog's opening and pagehide each push a
+ *   partial tick for the span since the last tick. Time away never becomes a duration.
  * - Local storage holds one entry per session: `research-ticks:<sessionId>` → { seq, startMs, ended }. Only entries
  *   their own page marked ended are sent as prevSessions. An unmarked entry may belong to a page still open in
  *   another tab (spec ✏️ AMENDED 2026-11-29).
@@ -373,7 +376,7 @@
     writeEntry(s, false);
   }
 
-  /** A tick ending at `t`: its duration since the last tick (or return, or resumed activity), capped at tickMs. */
+  /** A tick ending at `t`: its duration since the last tick (or return, dialog, or resumed activity), capped at tickMs. */
   function pushTick(t) {
     const s = session;
     const back = s.pendingReturn;
@@ -390,11 +393,27 @@
     s.pendingReturn = null;
   }
 
+  /**
+   * Presence stops at `t`: at an away, as a dialog opens, or at pagehide (§7.3). The present time since the last
+   * tick becomes a partial tick, under a regular tick's rules (not idle beyond idleCapMs, capped at tickMs), and the
+   * baseline moves to `t`, so no time is counted twice. "Present" is the session's own state, not isPresent(): when
+   * a blur or visibilitychange handler runs, the document already reports the page unfocused or hidden. Nothing is
+   * pushed while away, because that time is the away's, and its span was closed as the page left.
+   */
+  function pushPartialTick(t) {
+    const s = session;
+    if (s.away) return;
+    if (t > s.lastTickAt && t - s.lastActivityAt <= limits.idleCapMs) pushTick(t);
+  }
+
   // ─── Away and return (§7.3) ───────────────────────────────────────────────────────────────
 
+  /** The page left: close the present span with a partial tick, then note the moment and the segment, once. */
   function noteAway(t) {
     const s = session;
-    if (s && !s.away) s.away = { at: t, segment: currentSegment() };
+    if (!s || s.away) return;
+    pushPartialTick(t);
+    s.away = { at: t, segment: currentSegment() };
   }
 
   /** The first tick after a return carries the time away (summed, if the page left twice between ticks). */
@@ -568,15 +587,14 @@
   }
 
   /**
-   * End a capturing session: a final partial tick (up to the moment the page was left, if it was), the entry
-   * marked ended, then the queue by sendBeacon. The entry comes first, so a refused beacon still leaves the end
-   * for the next session request to send.
+   * End a capturing session: a final partial tick (none if the page is away: that span was closed as it left), the
+   * entry marked ended, then the queue by sendBeacon. The entry comes first, so a refused beacon still leaves the
+   * end for the next session request to send.
    */
   function endSession() {
     const s = session;
     if (capturing()) {
-      const end = s.away ? s.away.at : now();
-      if (end > s.lastTickAt && end - s.lastActivityAt <= limits.idleCapMs) pushTick(end);
+      pushPartialTick(now());
       writeEntry(s, true);
       for (const body of beaconBodies(s.id, s.queue, s.seq, limits.beaconMaxBytes)) {
         try {
@@ -636,9 +654,13 @@
   function modal(purpose, fn) {
     let startedAt = null;
     try {
-      if (capturing()) startedAt = now();
+      if (capturing()) {
+        startedAt = now();
+        pushPartialTick(startedAt); // the present time before the dialog (§7.3)
+      }
     } catch {
       startedAt = null;
+      halt();
     }
     try {
       return fn();
