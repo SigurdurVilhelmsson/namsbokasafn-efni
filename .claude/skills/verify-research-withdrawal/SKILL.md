@@ -61,7 +61,7 @@ With the restore left out (`SessionsRestoreOn = FALSE`), every rule holds; `chec
 ## Does your change touch the verified code?
 
 ```sh
-git diff --stat 49341c884 -- server/services/researchConsent.js server/services/researchDeletion.js \
+git diff --stat e4d7deccc -- server/services/researchConsent.js server/services/researchDeletion.js \
   server/services/researchLog.js server/services/researchTicks.js server/scripts/research-withdrawal.js server/scripts/research-restore.js \
   server/scripts/research-backup.js server/scripts/lib/researchPurge.js scripts/research-backup.sh \
   scripts/backup-db.sh server/routes/research.js docs/technical/backup-and-restore.md
@@ -127,7 +127,7 @@ restore path needs its own action and a rule that it keeps the promise.
 
 ## Coverage record
 
-**Sync commit: `49341c884`.** The model was last confirmed to describe the code below at this commit (B1 PR 2, 2026-11-29: the tick writers join `Capture`, and every path that deletes a key's events deletes its ticks, session ends and sessions in the same transaction, so `events` stands for every per-key data row; `c90b20bed` before it, §C258, 2026-11-28: `research-backup.sh` refuses a non-crypt remote before any action the model names; G1.20 before it: `backup-db.sh` copies `sessions.db` only, the runbook restores the newest copy).
+**Sync commit: `e4d7deccc`.** The model was last confirmed to describe the code below at this commit (B1 PR 2, 2026-11-29, re-checked at the end of the build: the session and tick routes, the shared failure message and the event session id change no action the model names; first confirmed at `49341c884`: the tick writers join `Capture`, and every path that deletes a key's events deletes its ticks, session ends and sessions in the same transaction, so `events` stands for every per-key data row; `c90b20bed` before it, §C258, 2026-11-28: `research-backup.sh` refuses a non-crypt remote before any action the model names; G1.20 before it: `backup-db.sh` copies `sessions.db` only, the runbook restores the newest copy).
 
 | Model part | Code (open it to check) |
 |---|---|
