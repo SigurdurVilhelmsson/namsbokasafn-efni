@@ -4,6 +4,49 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-11-29 (§C267 measured: the editor's term issue flags on the text editors are served, all 170 chemistry study units; a ruling for [USER]) — ADVANCES §C267 TO [USER]'S RULING; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+- **Method, so it can be reconstructed.** A read-only script piped to production on stdin (cwd `server/scripts`,
+  nothing written; afterwards `git status --porcelain` 0 and no new `.locked` file), at HEAD `433d9a90c`, 2026-11-29
+  ~13:44Z. It calls the editor's own loader (`segmentParser.loadModuleForEditing`, faithful else Fable, fail-closed)
+  and `terminologyService.findTermsInSegments` exactly as the `/terms` route does, against production's concept model
+  (70,269 concepts, 191,823 terms) and chemistry's book layer (133 exclusions, 19 entries), opened readonly. Units:
+  the 170 of the 2026-11-25 freeze manifest in the B1 protocol's strata; all 170 are served from Fable (no faithful
+  file). Baseline: the same segments paired with `02-mt-output`, processed as the loader processes MT text. Controls:
+  the strata's segments sum to the manifest's 22,591; three runs gave identical figures. No row-level personal data
+  was read. The script and its outputs are off-repo, in the audit cache dated 2026-11-29 (`c267`).
+- **Volume, the 134-unit population (20,075 segments):** 22,459 issues on the served text = **1.12 per segment**;
+  1.48 per segment with any term match (15,160); 2.50 per flagged segment. **8,971 segments (44.7%) carry at least
+  one flag**; 1,234 carry five or more. Per unit: median 1.31 per segment, 90th percentile 2.02. Chapters 1–2 (15
+  units, 2,495 segments): 0.85 per segment, 37.6% flagged. The 21 chapter titles: 9 issues.
+- **Composition (population):** `missing`, one word of 3+ characters 45.5%; ties with none of the tied answers used
+  32.2%; `missing`, multiword 8.3%; `alternative` (a known synonym used) 7.1%; `missing`, 1–2 characters 6.9%.
+- **What the flags fire on, measured on the segments where they fired:** at least **6,904 of the 20,871 `missing` and
+  tie flags (33.1%) fire on correct text or on a wrong sense.** The served segment already contains an expected term
+  (case-insensitive substring) for 4,620; `reaction` (tie *gagntak* | *hvörf*): 1,161 of 1,163 fired segments carry an
+  *hvarf* form, failing only because the tied headword is the plural; `m` → *metri*: 596 of 630 are case-folded onto
+  another token (34 sit on a real lower-case `m`), and `b` 122 of 138 likewise; `s` → *sekúnda*: 484 of 528 fire on
+  the English possessive. `atom` (429 of 429) and `ion` (276 of 276) fire on segments that contain *atóm* and *jón*
+  inflected or compounded. The already-contains share by class: one word 33.9%, ties 14.5%, multiword 5.4%, 1–2
+  characters 0.3% (their excess is the folding above). **The other two thirds are unverified:** real disagreements
+  with the glossary (*lofttegund* in 23% of `gas` segments, §C157's class), wrong senses (`learning` fires on 266
+  "Check Your Learning" headings; 90 of 130 `well` segments say "as well"), and genuine misses. Telling them apart
+  needs a person.
+- **Two numbers that must not be read further than they go.** ① Fable against MT, 1.12 against 1.24 (−10%), measures
+  the flags, not the AI-review pass: a flag that fires on correct text fires on both layers. ② §C50's 2.81 is not
+  comparable: its module, `ch03/m68700`, now reads 1.03 on both layers, but its MT was re-bought and the glossary,
+  the matcher and the segment count (282 → 305) have all changed since.
+- **What "hide" would cover:** the module chip ("N hugtakavandamál"), the term-issues filter and the per-segment list
+  in the term panel. Not the 1,461 segments that carry a Fable meaning flag (a separate population, outside this
+  ruling), and not MT findings (a Fable-served unit shows none).
+- **Options for [USER]:** (A) hide all three for the study, until the QA population is defined (the plan's G1.17
+  wording); (B) show only multiword `missing` flags (1,868; 5.4% already contain the term; the rest unverified);
+  (C) keep them as they are. **Recommended: A.** Nearly half the segments carry a flag and at least a third of the
+  flags point at correct text. In a study that measures editing effort, a flag on correct text can prompt an editor
+  to change it, which adds edits the comparison then counts.
+- **Mechanisms found, for whoever defines the population later (none fixed):** form matching misses inflected and
+  compounded Icelandic; a tie can hinge on a plural headword; lower-case one-letter headwords are not symbol-shaped,
+  so they fold onto capitals; the possessive `'s` matches `s`; recurring headings ("Check Your Learning") match.
+
 ### ⏭ 2026-11-29 (G1.17's controls half and §C237 fixed by PR #848, which carries this entry: Orðasafn is read-only with [USER]'s approved notice, and the editor's term lookup answers from the book glossary; two new items, §C266 and §C267) — CLOSES §C237 AND G1.17'S CONTROLS HALF; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 - **[USER]'s rulings, 2026-11-29:** option A (Orðasafn read-only, with a notice; every write control hidden for every
   role; the admin import tools, search, term details, the menu label and every server route unchanged); the notice
@@ -58,6 +101,7 @@
 - **Owner:** code. **Trigger:** the next change to the admin page's books tab.
 
 #### §C267 (NEW, 2026-11-29) — G1.17's issue-flag half: measure before deciding
+**⏳ MEASURED 2026-11-29; WAITING ON [USER]'S RULING** (the newest entry above has the numbers and the options).
 - **What:** the follow-on plan's G1.17 row also asks to hide the editor's issue flags until the QA population is
   defined (§C157, §C165; D15). It estimates about 2.81 issues per segment on day one.
 - **[USER]'s ruling, 2026-11-29:** separate from the controls half, and measured first: issues per segment on the
