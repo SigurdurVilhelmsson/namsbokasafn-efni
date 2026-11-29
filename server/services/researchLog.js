@@ -19,6 +19,7 @@ const crypto = require('crypto');
 const log = require('../lib/logger');
 const researchDb = require('./researchDb');
 const researchConsent = require('./researchConsent');
+const { logResearchFailure } = require('../lib/researchLogRules');
 const userService = require('./userService');
 const { isStudyBook } = require('../lib/researchScope');
 const { sha256Text } = require('../lib/servedText');
@@ -57,7 +58,7 @@ function ensureKey(intervalId) {
       .immediate();
   } catch (err) {
     // record() mints the key at the interval's first event when this fails (spec §5.16).
-    log.error({ errorCode: err.code || err.name }, 'Editor key not minted at consent (spec §5.16)');
+    logResearchFailure(log, err); // the shared line: reachable from POST /consent, which may name no act (§7.14)
     researchDb.noteFailure(err);
     return { status: 'failed' };
   }

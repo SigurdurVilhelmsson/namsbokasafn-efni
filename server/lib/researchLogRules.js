@@ -2,10 +2,13 @@
  * What research traffic may leave in the server's log (B1 spec §7.14, B-9).
  *
  * A failure line under /api/research/ carries a time, and a message that names an act ("consent withdrawal not
- * recorded") would say that someone tried that act then. So every research route logs a failure with one shared
- * message and the error code only, and so does researchDeletion, whose two lines the withdrawal paths reach (plan
- * call 6). The line names no act: a read, a decision and a withdrawal fail alike. The tick session and ingest log
- * nothing at all (§7.5). Never the error object or its message, which can quote a path or a value.
+ * recorded") would say that someone tried that act then. So every log line reachable from a research route shares
+ * one message and the error code only: the research route handlers, researchDeletion's two lines (the withdrawal
+ * paths reach them) and researchLog.ensureKey's line (POST /consent reaches it, whatever its other callers). The
+ * line names no act: a read, a decision and a withdrawal fail alike. The one exception is researchDb's "research
+ * file unavailable" line: every caller of the research handle shares it, it names no act, and it is left as it is.
+ * The tick session and ingest log nothing at all (§7.5). Never the error object or its message, which can quote a
+ * path or a value.
  */
 
 /** The one message a research route's failure logs (§7.14). A test pins it: a path-keyed count cannot see it. */

@@ -337,8 +337,9 @@ describe('one failure message for every research route (spec §7.14; plan call 6
       'Consent decision not recorded',
       'research rows not deleted at withdrawal',
       'loss rows not deleted at withdrawal',
+      'Editor key not minted at consent',
     ];
-    const files = ['routes/research.js', 'services/researchDeletion.js'];
+    const files = ['routes/research.js', 'services/researchDeletion.js', 'services/researchLog.js'];
     const texts = files.map((f) => fs.readFileSync(path.join(SERVER_DIR, f), 'latin1'));
     const found = files.flatMap((f, i) =>
       OLD.filter((msg) => texts[i].includes(msg)).map((msg) => `${f}: ${msg}`)
