@@ -11,6 +11,8 @@
 export const title = 'G1.13: who can open a chemistry study unit';
 
 const ROLE = { editor: 'an editor', head: 'a head editor', admin: 'an admin' };
+// Who may hold a row in the study book (B-8: head editors own chapters); AssignGate.tla's OwnerRoles.
+const OWNER_ROLES = new Set(['editor', 'head']);
 const CHAPTER = 1;
 
 const holdersOf = (v) => v.rows.filter((r) => r['2'] === CHAPTER).map((r) => r['1']);
@@ -25,7 +27,7 @@ function issues({ consent, licence }) {
 }
 
 const withIssues = (list) => (list.length ? ` with ${list.join(' and ')}` : '');
-const isBroken = (role, list) => role !== 'editor' || list.length > 0;
+const isBroken = (role, list) => !OWNER_ROLES.has(role) || list.length > 0;
 
 export function state(v) {
   const o = openingOf(v);
@@ -40,11 +42,12 @@ export function state(v) {
   }
   const users = Object.keys(v.role);
   const cleared = users.some(
-    (u) => v.role[u] === 'editor' && v.consent[u] !== 'none' && v.licence[u]
+    (u) => OWNER_ROLES.has(v.role[u]) && v.consent[u] !== 'none' && v.licence[u]
   );
   const partway = users.some((u) => v.consent[u] !== 'none' || v.licence[u]);
-  if (cleared) return `Nobody holds the chapter; an editor is cleared to be assigned`;
-  if (partway) return `Nobody holds the chapter; an editor is part-way cleared`;
+  if (cleared)
+    return `Nobody holds the chapter; an editor or head editor is cleared to be assigned`;
+  if (partway) return `Nobody holds the chapter; an editor or head editor is part-way cleared`;
   return `Nobody holds the chapter`;
 }
 
