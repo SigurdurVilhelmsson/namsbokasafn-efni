@@ -105,6 +105,38 @@ describe('tickHealth', () => {
     expect(r.clockAnomalies).toBe(0);
   });
 
+  it('modalTimeShare is a share of time: a two-minute dialog weighs 24 five-second ticks, not one record', () => {
+    // Five 5-second ticks and one 120-second modal (a modal keeps its whole length, plan call 5).
+    // Share of records: 1 / 6. Share of time: 120 000 / (5 * 5 000 + 120 000) = 120 / 145.
+    addSession(1, 0);
+    addSession(2, 1);
+    addSession(3, 2);
+    addTick(1, 0, 1);
+    addTick(1, 0, 2);
+    addTick(1, 0, 3, {
+      kind: 'modal',
+      mode: 'propagation',
+      dur: 120000,
+      wall: 1000 + 2 * 5000 + 120000,
+    });
+    addTick(2, 1, 1);
+    addTick(2, 1, 2);
+    addTick(3, 2, 1);
+    expect(run().modalTimeShare).toBeCloseTo(120000 / 145000, 12);
+  });
+
+  it('modalTimeShare is null when the in-window records hold no time; unassignedShare is still a number', () => {
+    addSession(1, 0);
+    addSession(2, 1);
+    addSession(3, 2);
+    addTick(1, 0, 1, { kind: 'modal', mode: 'propagation', dur: 0 });
+    addTick(2, 1, 1, { dur: 0, mode: 'unassigned' });
+    addTick(3, 2, 1, { dur: 0 });
+    const r = run();
+    expect(r.modalTimeShare).toBeNull();
+    expect(r.unassignedShare).toBeCloseTo(1 / 3, 12); // the control: the tick figures are computed
+  });
+
   it('tick figures need three editors with ticks in the window; session figures keep the floor over sessions', () => {
     // Three keys hold sessions, only keys 0 and 1 hold ticks: the tick figures would describe two editors.
     addSession(1, 0);

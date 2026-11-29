@@ -19,8 +19,11 @@
  *   - Tick figures (unassignedShare, modalTimeShare, clockAnomalies) are computed over in-window ticks, so
  *     their floor counts editor keys with ticks there (controller ruling, fix round 1 on plan call 8);
  *     below it each is null.
- *   - unassignedShare, modalTimeShare: over the records (ticks) whose server_time_ms is in the window, the
- *     share with mode 'unassigned' and with kind 'modal'.
+ *   - unassignedShare: over the records (ticks and modals) whose server_time_ms is in the window, the share of
+ *     records with mode 'unassigned'.
+ *   - modalTimeShare: over the same records, the share of TIME in modals (§7.11): the sum of dur_ms of the
+ *     records with kind 'modal' over the sum of dur_ms of all of them, null when that sum is 0. A modal keeps its
+ *     whole length (plan call 5), so a share of records would count a two-minute dialog as one five-second tick.
  *   - clockAnomalies (controller ruling R30): adjacent-seq pairs, in one session, where
  *     |delta wall_ms - dur_ms - (away_ms of the later record, or 0)| exceeds 60 000 ms, skipping a pair whose
  *     earlier record shows ticking stopped for idle (idle_ms >= TICK_IDLE_CAP_MS - TICK_MS). As first built it
@@ -79,11 +82,13 @@ function tickHealth(db, { fromMs, toMs, belowFloor = false }) {
     .prepare(
       `SELECT COUNT(*) AS n,
               COALESCE(SUM(mode = 'unassigned'), 0) AS unassigned,
-              COALESCE(SUM(kind = 'modal'), 0) AS modal
+              COALESCE(SUM(dur_ms), 0) AS durMs,
+              COALESCE(SUM(CASE WHEN kind = 'modal' THEN dur_ms END), 0) AS modalDurMs
          FROM research_ticks WHERE server_time_ms >= ? AND server_time_ms < ?`
     )
     .get(fromMs, toMs);
   const n = num(totals.n);
+  const durMs = num(totals.durMs);
   const tickKeys = db
     .prepare(
       `SELECT COUNT(DISTINCT editor_key) AS k FROM research_ticks
@@ -117,7 +122,7 @@ function tickHealth(db, { fromMs, toMs, belowFloor = false }) {
     receivedShare: claimed > 0 ? received / claimed : null,
     endUnknownShare: sessions.length ? (sessions.length - ended) / sessions.length : null,
     unassignedShare: tickFigures && n ? num(totals.unassigned) / n : null,
-    modalTimeShare: tickFigures && n ? num(totals.modal) / n : null,
+    modalTimeShare: tickFigures && durMs ? num(totals.modalDurMs) / durMs : null,
     clockAnomalies: tickFigures ? clockAnomalies : null,
   };
 }
