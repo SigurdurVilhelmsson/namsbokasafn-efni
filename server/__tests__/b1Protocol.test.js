@@ -282,3 +282,35 @@ describe('the real consent list and protocol', () => {
   it('the sections are P1 to P15, each once, in order', () =>
     expect(headings(bytes)).toEqual(Array.from({ length: 15 }, (_, i) => `P${i + 1}`)));
 });
+
+describe('gate decision (the final review)', () => {
+  it('a consent list that is not an array fails', () => {
+    for (const list of [new Set(T), new Map([['v1', T[0]]]), { v1: T[0] }]) {
+      expect(
+        gateProblems({ approvedTexts: list, protocolBytes: doc(), frozenSha256: null })
+      ).toEqual(matching(/consent list is not an array/));
+    }
+  });
+
+  it('frozen with [RULING NEEDED] fails', () => {
+    const b = doc({
+      banner: FROZEN,
+      params: allRuled,
+      body: 'The estimand is open [RULING NEEDED].',
+    });
+    expect(gateProblems({ approvedTexts: T, protocolBytes: b, frozenSha256: sha(b) })).toEqual(
+      matching(/open marker: \[RULING NEEDED\]/)
+    );
+  });
+
+  it('frozen with a marker wrapped across lines fails', () => {
+    const b = doc({
+      banner: FROZEN,
+      params: allRuled,
+      body: 'The estimand is open [RULING\nNEEDED].',
+    });
+    expect(gateProblems({ approvedTexts: T, protocolBytes: b, frozenSha256: sha(b) })).toEqual(
+      matching(/open marker: \[RULING NEEDED\]/)
+    );
+  });
+});

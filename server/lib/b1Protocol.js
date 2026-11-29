@@ -34,6 +34,14 @@ const FROZEN_BANNER_RE = /^Status: FROZEN \d{4}-\d{2}-\d{2}$/;
 /** The banner line must sit within the file's first lines; a "Status:" line further down is not a banner. */
 const BANNER_MAX_LINE = 10;
 const OPEN_MARKERS = ['[RULING NEEDED]', '[PROPOSED]'];
+/** Each marker as a pattern that also matches it wrapped across a line break (the file is hard-wrapped). */
+const markerPattern = (marker) =>
+  new RegExp(
+    marker
+      .split(' ')
+      .map((word) => word.replace(/[[\]]/g, '\\$&'))
+      .join('\\s+')
+  );
 
 /** The parameter block's keys (design §7.12, and §6.4's values that go to `b1-params`). `null` = not yet ruled. */
 const PARAM_KEYS = [
@@ -131,7 +139,9 @@ function gateProblems({ approvedTexts, protocolBytes, frozenSha256 }) {
 
   if (state === 'unknown') problems.push('protocol banner not recognised');
   if (!params.ok) problems.push(`b1-params block: ${params.problem}`);
-  if (approvedTexts.length > 0 && !pinned)
+  // Fail closed on anything but an array: a Set or a keyed object has no `.length` and would read as empty.
+  if (!Array.isArray(approvedTexts)) problems.push('consent list is not an array');
+  else if (approvedTexts.length > 0 && !pinned)
     problems.push('consent text listed while the protocol is not frozen');
   if (pinned) {
     if (typeof frozenSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(frozenSha256)) {
@@ -146,7 +156,7 @@ function gateProblems({ approvedTexts, protocolBytes, frozenSha256 }) {
   }
   if (state === 'frozen') {
     if (!pinned) problems.push('banner says FROZEN but FROZEN_PROTOCOL_SHA256 is not set');
-    for (const marker of OPEN_MARKERS.filter((m) => text.includes(m))) {
+    for (const marker of OPEN_MARKERS.filter((m) => markerPattern(m).test(text))) {
       problems.push(`frozen protocol still holds an open marker: ${marker}`);
     }
     if (params.ok) {
