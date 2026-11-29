@@ -28,6 +28,8 @@ const userService = require('../services/userService');
 const { assignmentRefusal, REFUSAL_MESSAGES } = require('../services/assignmentGate');
 const servedLayer = require('../lib/servedLayer');
 const { plantAssignment, plantAssignable } = require('./helpers/plantAssignment.cjs');
+const moduleOpenings = require('../services/moduleOpenings');
+const researchScope = require('../lib/researchScope');
 
 userService._setTestDb(db);
 
@@ -68,6 +70,8 @@ afterAll(() => {
 
 beforeEach(() => {
   for (const t of [
+    'module_opening_inflight',
+    'module_openings',
     'user_chapter_assignments',
     'research_consent',
     'editor_licence_clauses',
@@ -154,6 +158,47 @@ const CASES = {
 
 afterEach(() => vi.restoreAllMocks());
 
+/**
+ * The gate refuses `reason` on every path that creates a row: the gate itself, both assign routes,
+ * setChapterAssignee and assignChapter. The chapter's present holder still holds it afterwards.
+ */
+async function expectRefusedEverywhere({ userId, book, chapter }, reason) {
+  // The chapter's present holder must still hold it after every refused attempt.
+  plantAssignment(db, { userId: ids.holder, book, chapter });
+  const refused = { error: 'ASSIGNMENT_REFUSED', reason, message: REFUSAL_MESSAGES[reason] };
+
+  expect(assignmentRefusal(db, { userId, book, chapter })).toBe(reason);
+  expect(userService.assignmentRefusalFor(userId, book, chapter)).toBe(reason);
+
+  const one = await call('POST', `/api/admin/assignments/${book}/${chapter}`, { userId });
+  expect([one.status, one.body]).toEqual([409, refused]);
+
+  const many = await call('POST', `/api/admin/users/${userId}/chapters`, {
+    bookSlug: book,
+    chapters: [chapter],
+  });
+  expect([many.status, many.body]).toEqual([409, refused]);
+
+  let thrown;
+  try {
+    userService.setChapterAssignee(userId, book, chapter, 'test');
+  } catch (err) {
+    thrown = err;
+  }
+  expect([thrown?.code, thrown?.reason]).toEqual(['ASSIGNMENT_REFUSED', reason]);
+
+  let thrownAdd;
+  try {
+    userService.assignChapter(userId, book, chapter, 'test');
+  } catch (err) {
+    thrownAdd = err;
+  }
+  expect([thrownAdd?.code, thrownAdd?.reason]).toEqual(['ASSIGNMENT_REFUSED', reason]);
+
+  expect(rowsOf(userId)).toEqual([]);
+  expect(holders(book, chapter)).toEqual([ids.holder]);
+}
+
 describe('T7: the assign gate refuses, and no path writes a row', () => {
   it.each([
     'book-closed',
@@ -165,41 +210,7 @@ describe('T7: the assign gate refuses, and no path writes a row', () => {
   ])(
     'refuses with %s, through both routes and setChapterAssignee, writing no row',
     async (reason) => {
-      const { userId, book, chapter } = CASES[reason]();
-      // The chapter's present holder must still hold it after every refused attempt.
-      plantAssignment(db, { userId: ids.holder, book, chapter });
-      const refused = { error: 'ASSIGNMENT_REFUSED', reason, message: REFUSAL_MESSAGES[reason] };
-
-      expect(assignmentRefusal(db, { userId, book, chapter })).toBe(reason);
-      expect(userService.assignmentRefusalFor(userId, book, chapter)).toBe(reason);
-
-      const one = await call('POST', `/api/admin/assignments/${book}/${chapter}`, { userId });
-      expect([one.status, one.body]).toEqual([409, refused]);
-
-      const many = await call('POST', `/api/admin/users/${userId}/chapters`, {
-        bookSlug: book,
-        chapters: [chapter],
-      });
-      expect([many.status, many.body]).toEqual([409, refused]);
-
-      let thrown;
-      try {
-        userService.setChapterAssignee(userId, book, chapter, 'test');
-      } catch (err) {
-        thrown = err;
-      }
-      expect([thrown?.code, thrown?.reason]).toEqual(['ASSIGNMENT_REFUSED', reason]);
-
-      let thrownAdd;
-      try {
-        userService.assignChapter(userId, book, chapter, 'test');
-      } catch (err) {
-        thrownAdd = err;
-      }
-      expect([thrownAdd?.code, thrownAdd?.reason]).toEqual(['ASSIGNMENT_REFUSED', reason]);
-
-      expect(rowsOf(userId)).toEqual([]);
-      expect(holders(book, chapter)).toEqual([ids.holder]);
+      await expectRefusedEverywhere(CASES[reason](), reason);
     }
   );
 
@@ -255,19 +266,12 @@ describe('T7: what the gate lets through', () => {
     const r = await call('POST', `/api/admin/assignments/${CHEM}/3`, { userId: ids.headOther });
     expect(r.status).toBe(200);
     expect(holders(CHEM, 3)).toEqual([ids.headOther]);
-    // control: the same account, made head editor of chemistry, is bypass-role
+    // B-8: in the study book a head editor is gated, not bypassed
     headOf(ids.headOther, CHEM);
-    expect(assignmentRefusal(db, { userId: ids.headOther, book: CHEM, chapter: 4 })).toBe(
-      'bypass-role'
-    );
+    expect(assignmentRefusal(db, { userId: ids.headOther, book: CHEM, chapter: 4 })).toBeNull();
   });
 
-  it("a head editor of this book is bypass-role, but a book-access head-editor row on an editor's account is not", () => {
-    headOf(ids.headChem, CHEM);
-    plantAssignable(db, { userId: ids.headChem, book: CHEM });
-    expect(assignmentRefusal(db, { userId: ids.headChem, book: CHEM, chapter: 3 })).toBe(
-      'bypass-role'
-    );
+  it("a head-editor book-access row on an editor's account changes nothing", () => {
     // The token's rule: a head editor is users.role head-editor AND a head-editor row for the book.
     headOf(ids.editor, CHEM);
     plantAssignable(db, { userId: ids.editor, book: CHEM });
@@ -295,6 +299,128 @@ describe('T7: what the gate lets through', () => {
       assignmentRefusal(db, { userId: ids.editor, book: CHEM, chapter: undefined })
     ).toBeNull();
     expect(userService.assignmentRefusalFor(ids.editor, CHEM)).toBeNull();
+  });
+});
+
+// B-8 (B1 measurement design §5A): head editors own chapters, so in the study book a head editor of
+// the book is gated like an editor (consent decision, licence clause, Fable layer), not bypass-role.
+describe('B-8: a head editor of the study book owns chapters', () => {
+  /** A head editor of chemistry with everything the gate asks for on record. */
+  const assignableHead = () => {
+    headOf(ids.headChem, CHEM);
+    plantAssignable(db, { userId: ids.headChem, book: CHEM });
+    return { userId: ids.headChem, book: CHEM, chapter: 3 };
+  };
+
+  // Each case starts from the assignable state minus one condition.
+  const HEAD_CASES = {
+    'no-consent-decision': () => {
+      const args = assignableHead();
+      db.prepare('DELETE FROM research_consent WHERE user_id = ?').run(ids.headChem);
+      return args;
+    },
+    'no-licence-clause': () => {
+      const args = assignableHead();
+      db.prepare('DELETE FROM editor_licence_clauses WHERE user_id = ?').run(ids.headChem);
+      return args;
+    },
+    'served-layer-not-fable': () => {
+      const args = assignableHead();
+      vi.spyOn(servedLayer, 'servedLayerFor').mockReturnValue('mt-output');
+      return args;
+    },
+  };
+
+  it('is assignable once a consent decision and a licence are recorded, through both routes', async () => {
+    assignableHead();
+    expect(assignmentRefusal(db, { userId: ids.headChem, book: CHEM, chapter: 3 })).toBeNull();
+    const one = await call('POST', `/api/admin/assignments/${CHEM}/3`, { userId: ids.headChem });
+    expect(one.status).toBe(200);
+    expect(holders(CHEM, 3)).toEqual([ids.headChem]);
+    const many = await call('POST', `/api/admin/users/${ids.headChem}/chapters`, {
+      bookSlug: CHEM,
+      chapters: [4],
+    });
+    expect(many.status).toBe(200);
+    expect(holders(CHEM, 4)).toEqual([ids.headChem]);
+  });
+
+  it.each(Object.keys(HEAD_CASES))(
+    'is refused %s like an editor, and no path writes a row',
+    async (reason) => {
+      await expectRefusedEverywhere(HEAD_CASES[reason](), reason);
+    }
+  );
+
+  it('takes a chapter from its editor holder, leaving one holder', async () => {
+    assignableHead();
+    plantAssignable(db, { userId: ids.editor, book: CHEM });
+    await call('POST', `/api/admin/assignments/${CHEM}/5`, { userId: ids.editor });
+    expect(holders(CHEM, 5)).toEqual([ids.editor]);
+    await call('POST', `/api/admin/assignments/${CHEM}/5`, { userId: ids.headChem });
+    expect(holders(CHEM, 5)).toEqual([ids.headChem]);
+  });
+
+  it('the multi-chapter route refuses a head editor without a licence and writes no chapter', async () => {
+    assignableHead();
+    db.prepare('DELETE FROM editor_licence_clauses WHERE user_id = ?').run(ids.headChem);
+    const r = await call('POST', `/api/admin/users/${ids.headChem}/chapters`, {
+      bookSlug: CHEM,
+      chapters: [5, 6],
+    });
+    expect([r.status, r.body.reason]).toEqual([409, 'no-licence-clause']);
+    expect(rowsOf(ids.headChem)).toEqual([]);
+  });
+
+  it('keeps write access to chapters it does not hold', () => {
+    assignableHead();
+    plantAssignment(db, { userId: ids.headChem, book: CHEM, chapter: 3 });
+    const user = { id: 'p-gate-headChem', role: 'head-editor', books: [CHEM] };
+    expect(userService.canWriteChapter({ user, book: CHEM, chapter: 5 })).toBe(true);
+    // control: without the token's book, the same account is held to its one row
+    expect(
+      userService.canWriteChapter({ user: { ...user, books: [] }, book: CHEM, chapter: 5 })
+    ).toBe(false);
+  });
+
+  // Chapter 1, module m68664, as server/verification/assign-gate/replay-findings.js uses.
+  it('its serve of its own chapter opens the unit; a serve by someone with no row opens nothing', () => {
+    assignableHead();
+    plantAssignment(db, { userId: ids.headChem, book: CHEM, chapter: 1 });
+    const serve = (providerId) =>
+      moduleOpenings.openOnServe(db, {
+        book: CHEM,
+        chapter: 1,
+        moduleId: 'm68664',
+        providerId,
+        served: { mintOk: true },
+        segments: [],
+        edits: [],
+      });
+    expect(serve('p-gate-editor').status).toBe('skipped'); // control first: no row, no opening
+    expect(serve('p-gate-headChem').status).toBe('opened');
+  });
+
+  it('a head editor of a writable book that is not a study book keeps bypass-role', () => {
+    assignableHead();
+    vi.spyOn(researchScope, 'isStudyBook').mockReturnValue(false);
+    expect(assignmentRefusal(db, { userId: ids.headChem, book: CHEM, chapter: 3 })).toBe(
+      'bypass-role'
+    );
+    vi.restoreAllMocks();
+    // control: the same account in the study book is gated, and passes
+    expect(assignmentRefusal(db, { userId: ids.headChem, book: CHEM, chapter: 3 })).toBeNull();
+  });
+
+  it('the assignments page lists the head editor as assignable, then as the holder', async () => {
+    assignableHead();
+    const before = await call('GET', `/api/admin/assignments/${CHEM}`);
+    expect(before.body.editors.find((e) => e.id === ids.headChem).refusal).toBeNull();
+    await call('POST', `/api/admin/assignments/${CHEM}/3`, { userId: ids.headChem });
+    const after = await call('GET', `/api/admin/assignments/${CHEM}`);
+    expect(
+      after.body.assignments.filter((a) => a.chapter === 3).map((a) => [a.user_id, a.role])
+    ).toEqual([[ids.headChem, 'head-editor']]);
   });
 });
 

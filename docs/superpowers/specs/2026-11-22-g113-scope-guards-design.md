@@ -33,6 +33,16 @@
 >    after the assignment left the editor assigned, able to open the unit and save edits with no licence record.
 >    [USER]'s decision, 2026-11-22.
 
+> ✏️ **AMENDED 2026-11-29, by the B1 measurement design's B-8** (`docs/superpowers/specs/2026-11-28-b1-measurement-protocol-ticks-calibration-design.md`
+> §5A). [USER]'s decision.
+> 9. **In a study book, a head editor of that book is gated like an editor, not refused `bypass-role`.** Head editors
+>    own chapters (the 2026-11-28 sign-off decision), so they hold a row for the chapters they own and pass the
+>    consent-decision, licence and served-layer checks first. Admins keep `bypass-role` in every book, and head editors
+>    keep it in a book that is not a study book. §6.5 item 2 and §10 call 3 read accordingly. What a head editor may
+>    edit is unchanged.
+> 10. **Item 7(a) now covers promotion to admin only.** A row held by someone made head editor of the study book stays
+>    legitimate: they are an owner.
+
 **Sources:** the Skerfur plan's G1.13 row and its 2026-11-03 dated note
 (`docs/plans/2026-10-23-skerfur-development-plan.md`); rulings R6 and the consent/licence condition
 (`docs/decisions/2026-11-03-research-capture-consent-and-retention-rulings.md`); the G1.1 + G1.2 design's §5.14 and
