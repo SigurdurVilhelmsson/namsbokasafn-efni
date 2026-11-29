@@ -42,9 +42,17 @@ const PROPAGATION_INDEX_COLUMNS = [
   'segment_id',
   'editing_content_sha256',
 ];
+/** A version-2 file: the current schema less step 3's tables (plan call 1: sessions, session ends, ticks). */
+const toVersion2 = () => {
+  ensureResearchSchema(db);
+  db.exec(
+    `DROP TABLE research_ticks; DROP TABLE research_session_ends; DROP TABLE research_sessions;`
+  );
+  db.pragma('user_version = 2');
+};
 /** A version-1 file: the version-2 schema less its one addition, the propagation index. */
 const toVersion1 = () => {
-  ensureResearchSchema(db);
+  toVersion2();
   db.exec('DROP INDEX idx_research_events_propagation_target');
   db.pragma('user_version = 1');
 };
@@ -62,11 +70,42 @@ const addEvent = (key, seq, actionId = null) =>
     )
     .run(nextId++, seq, key, actionId);
 
+const SESSION = 's'.repeat(32).replace(/s/g, 'c');
+const addSession = (id = SESSION, key = KEY) =>
+  db
+    .prepare(
+      `INSERT INTO research_sessions (session_id, editor_key, page, book, issued_ms)
+       VALUES (?, ?, 'segment-editor', 'b', 1)`
+    )
+    .run(id, key);
+const tickRow = (over = {}) => ({
+  session_id: SESSION,
+  seq: 1,
+  editor_key: KEY,
+  kind: 'tick',
+  mode: 'editing',
+  book: 'b',
+  dur_ms: 1000,
+  same_segment: 1,
+  wall_ms: 1,
+  server_time_ms: 1,
+  ...over,
+});
+const addTick = (over = {}) => {
+  const r = tickRow(over);
+  const names = Object.keys(r);
+  return db
+    .prepare(
+      `INSERT INTO research_ticks (${names.join(', ')}) VALUES (${names.map((n) => '@' + n).join(', ')})`
+    )
+    .run(r);
+};
+
 describe('ensureResearchSchema', () => {
   it('builds the three tables on a fresh file, column by column (spec §5.9, §5.10, §5.16)', () => {
-    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 2 });
-    expect(RESEARCH_SCHEMA_VERSION).toBe(2);
-    expect(version()).toBe(2);
+    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 3 });
+    expect(RESEARCH_SCHEMA_VERSION).toBe(3);
+    expect(version()).toBe(3);
     expect(cols('research_events')).toEqual([
       'id',
       'key_seq',
@@ -146,13 +185,13 @@ describe('ensureResearchSchema', () => {
     expect(masterSql().idx_research_events_propagation_editing).toBeUndefined();
   });
 
-  it('a version-1 file is upgraded to version 2: the index is added and its rows are kept', () => {
+  it('a version-1 file is upgraded (through version 2 to 3): the index is added and its rows are kept', () => {
     toVersion1();
     addKey();
     addEvent(KEY, 1n, 'kept');
     expect(version()).toBe(1);
     expect(masterSql()[PROPAGATION_INDEX]).toBeUndefined(); // the control: a real version-1 file
-    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 2 });
+    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 3 });
     expect(masterSql()[PROPAGATION_INDEX]).toContain("WHERE event_type = 'propagation'");
     expect(
       db
@@ -161,7 +200,7 @@ describe('ensureResearchSchema', () => {
         .map((r) => r.client_action_id)
     ).toEqual(['kept']);
     const upgraded = masterSql();
-    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 2 }); // opened again: a no-op
+    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 3 }); // opened again: a no-op
     expect(masterSql()).toEqual(upgraded);
   });
 
@@ -255,7 +294,7 @@ describe('ensureResearchSchema', () => {
   it('re-running on the result changes nothing', () => {
     ensureResearchSchema(db);
     const before = masterSql();
-    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 2 });
+    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 3 });
     expect(masterSql()).toEqual(before);
   });
 
@@ -298,5 +337,119 @@ describe('ensureResearchSchema', () => {
     expect(hits).toEqual([]);
     const own = fs.readFileSync(path.join(__dirname, '..', 'lib', 'researchSchema.js'), 'latin1');
     expect(own).toMatch(/research_events/);
+  });
+});
+
+describe('research schema step 3 (spec §7.9; plan call 1)', () => {
+  it('step 3 brings a fresh file to version 3 with the three tables, column by column', () => {
+    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 3 });
+    expect(version()).toBe(3);
+    expect(cols('research_sessions')).toEqual([
+      'session_id',
+      'editor_key',
+      'page',
+      'book',
+      'issued_ms',
+    ]);
+    expect(cols('research_session_ends')).toEqual([
+      'session_id',
+      'editor_key',
+      'final_seq',
+      'recorded_ms',
+    ]);
+    expect(cols('research_ticks')).toEqual([
+      'session_id',
+      'seq',
+      'editor_key',
+      'kind',
+      'mode',
+      'book',
+      'chapter',
+      'module_id',
+      'segment_id',
+      'occurrence',
+      'dur_ms',
+      'idle_ms',
+      'acts',
+      'away_ms',
+      'same_segment',
+      'modal',
+      'wall_ms',
+      'server_time_ms',
+    ]);
+    for (const n of [
+      'idx_research_ticks_key',
+      'idx_research_sessions_key',
+      'idx_research_session_ends_key',
+    ]) {
+      expect(masterSql()[n], n).toBeDefined();
+    }
+  });
+
+  it('step 3 runs again on its own result', () => {
+    ensureResearchSchema(db);
+    const before = masterSql();
+    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 3 });
+    expect(version()).toBe(3);
+    expect(masterSql()).toEqual(before);
+  });
+
+  it('a version 2 file upgrades and keeps its events', () => {
+    toVersion2();
+    addKey();
+    addEvent(KEY, 1n, 'kept');
+    expect(version()).toBe(2);
+    expect(masterSql().research_ticks).toBeUndefined(); // the control: a real version-2 file
+    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 3 });
+    expect(masterSql().research_ticks).toBeDefined();
+    expect(
+      db
+        .prepare('SELECT client_action_id FROM research_events')
+        .all()
+        .map((r) => r.client_action_id)
+    ).toEqual(['kept']);
+  });
+
+  it('the checks accept a good row (control for the refusals below)', () => {
+    ensureResearchSchema(db);
+    addKey();
+    addSession();
+    expect(() => addTick()).not.toThrow();
+    expect(
+      db.prepare('INSERT INTO research_session_ends VALUES (?, ?, 0, 1)').run(SESSION, KEY).changes
+    ).toBe(1);
+  });
+
+  describe('the checks refuse bad rows', () => {
+    beforeEach(() => {
+      ensureResearchSchema(db);
+      addKey();
+      addSession();
+    });
+    it('a 31-character session id', () => {
+      expect(() => addSession('c'.repeat(31))).toThrow(/CHECK/);
+    });
+    it('a session id that is not lower-case hex', () => {
+      expect(() => addSession('C'.repeat(32))).toThrow(/CHECK/);
+    });
+    it('a mode outside the five', () => {
+      expect(() => addTick({ mode: 'reading' })).toThrow(/CHECK/);
+    });
+    it('same_segment = 2', () => {
+      expect(() => addTick({ same_segment: 2 })).toThrow(/CHECK/);
+    });
+    it('a tick naming an unknown session (foreign keys are live)', () => {
+      expect(() => addTick({ session_id: 'd'.repeat(32) })).toThrow(/FOREIGN KEY/);
+    });
+    it('a second tick with the same (session, seq)', () => {
+      addTick();
+      expect(() => addTick()).toThrow(/UNIQUE|PRIMARY/);
+    });
+    it('a second end for one session', () => {
+      const ins = () =>
+        db.prepare('INSERT INTO research_session_ends VALUES (?, ?, 3, 1)').run(SESSION, KEY);
+      ins();
+      expect(ins).toThrow(/UNIQUE|PRIMARY/);
+    });
   });
 });

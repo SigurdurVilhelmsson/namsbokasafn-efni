@@ -94,7 +94,7 @@ describe('opening (spec §5.1)', () => {
     expect(h.pragma('journal_mode', { simple: true })).toBe('wal');
     expect(researchDb.BUSY_TIMEOUT_MS).toBe(100);
     expect(h.pragma('busy_timeout', { simple: true })).toBe(BigInt(researchDb.BUSY_TIMEOUT_MS));
-    expect(h.pragma('user_version', { simple: true })).toBe(2n);
+    expect(h.pragma('user_version', { simple: true })).toBe(BigInt(RESEARCH_SCHEMA_VERSION));
   });
 
   it('ids above 2^53 survive the round trip; a plain read would not (decision 4)', () => {

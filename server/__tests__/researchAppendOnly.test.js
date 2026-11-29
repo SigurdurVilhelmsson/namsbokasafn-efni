@@ -11,7 +11,14 @@ import { fileURLToPath } from 'url';
 
 const SERVER_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-const TABLES = ['research_events', 'research_event_items', 'editor_keys'];
+const TABLES = [
+  'research_events',
+  'research_event_items',
+  'editor_keys',
+  'research_sessions',
+  'research_session_ends',
+  'research_ticks',
+];
 const MUTATION = new RegExp(
   String.raw`\b(?:UPDATE\s+(?:OR\s+\w+\s+)?|REPLACE\s+INTO\s+|INSERT\s+OR\s+REPLACE\s+INTO\s+|DELETE\s+FROM\s+)(${TABLES.join('|')})\b`,
   'gi'
@@ -177,6 +184,21 @@ describe('append-only research rows (spec §5.9; decision 41)', () => {
       'DELETE FROM editor_keys',
       'DELETE FROM research_events',
       'UPDATE research_events',
+    ]);
+  });
+
+  it('control: a planted change to a session, session-end or tick row is named (plan call 1)', () => {
+    const root = plant({
+      'services/y.js': [
+        "db.prepare('UPDATE research_sessions SET final_seq = ? WHERE session_id = ?');",
+        "db.prepare('UPDATE research_session_ends SET final_seq = ?');",
+        '"DELETE FROM research_ticks";',
+      ].join('\n'),
+    });
+    expect(statements(mutations(root))).toEqual([
+      'DELETE FROM research_ticks',
+      'UPDATE research_session_ends',
+      'UPDATE research_sessions',
     ]);
   });
 
