@@ -26,7 +26,7 @@
 > - **§7.2, §7.5:** the session and tick paths never attempt to open the research file (`researchDb.peekHandle()`),
 >   because an open attempt logs at the time of the request that caused it. The outage monitor's timer drives
 >   reopening.
-> - **§7.2:** both answers carry `retryMs`; a capture answer also carries `queueMax`, `beaconMaxBytes` and `ack` (the
+> - **§7.2:** both answers carry `retryMs`; a capture answer also carries `queueMax`, `beaconMaxBytes`, `prevSessionsMax` and `ack` (the
 >   `prevSessions` ids whose end the server holds).
 > - **§7.11:** the tick-health floor counts editor keys with sessions in the window, not keys with ticks, so a total
 >   write failure stays visible.
