@@ -29,18 +29,31 @@ function sourceFrom(source, head) {
   throw new Error(`${head} is not closed`);
 }
 
-const context = vm.createContext({});
+const inserted = [];
+const context = vm.createContext({ insertTermFromLookup: (t) => inserted.push(t) });
 vm.runInContext(
   [
     sourceFrom(htmlUtils, 'function escapeHtml('),
     `${sourceFrom(editorJs, 'const SUBJECT_NAMES = {')};`,
     sourceFrom(editorJs, 'function termLookupItemsHtml('),
+    sourceFrom(editorJs, 'function termLookupClick('),
     'this.render = termLookupItemsHtml;',
+    'this.click = termLookupClick;',
   ].join('\n'),
   context
 );
 const render = (terms) => context.render(terms);
 const rows = (html) => html.split('class="term-lookup-item"').length - 1;
+/** Every data-term value in the HTML, decoded as the browser decodes an attribute. */
+const dataTerms = (html) =>
+  [...html.matchAll(/data-term="([^"]*)"/g)].map((m) =>
+    m[1]
+      .replace(/&quot;/g, '"')
+      .replace(/&#x27;/g, "'")
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&amp;/g, '&')
+  );
 
 const winner = (over = {}) => ({
   english: 'base',
@@ -58,7 +71,7 @@ describe("§C237: the editor's lookup box", () => {
     expect(rows(html)).toBe(1);
     expect(html).toContain('<span class="term-lookup-en">base</span>');
     expect(html).toContain('<span class="term-lookup-is">basi</span>');
-    expect(html).toContain("insertTermFromLookup('basi')");
+    expect(dataTerms(html)).toEqual(['basi']);
   });
 
   it('a winner carries its source badge, named as the panel names it', () => {
@@ -70,7 +83,7 @@ describe("§C237: the editor's lookup box", () => {
   it('alternatives are listed after the answer, and are not inserted', () => {
     const html = render([winner({ alternatives: ['lútur'] })]);
     expect(html).toContain('(einnig: lútur)');
-    expect(html).not.toContain("insertTermFromLookup('lútur')");
+    expect(dataTerms(html)).toEqual(['basi']);
     expect(render([winner()])).not.toContain('einnig'); // control: no alternatives, no list
   });
 
@@ -86,10 +99,24 @@ describe("§C237: the editor's lookup box", () => {
       }),
     ]);
     expect(rows(html)).toBe(2);
-    expect(html).toContain("insertTermFromLookup('zeólón')");
-    expect(html).toContain("insertTermFromLookup('zeólín')");
+    expect(dataTerms(html)).toEqual(['zeólón', 'zeólín']);
     expect(html).not.toContain('&#10003;');
     expect(render([winner()])).toContain('&#10003;'); // control: a winner is marked
+  });
+
+  it('a term with quotes reaches the insert intact and never reaches script', () => {
+    const term = `x');alert(1);('"y`;
+    const html = render([winner({ icelandic: term })]);
+    expect(html).not.toContain('onclick');
+    expect(dataTerms(html)).toEqual([term]);
+  });
+
+  it('a click on a row inserts that row’s term; a click elsewhere inserts nothing', () => {
+    inserted.length = 0;
+    const row = { dataset: { term: 'basi' } };
+    context.click({ target: { closest: (sel) => (sel === '[data-term]' ? row : null) } });
+    context.click({ target: { closest: () => null } });
+    expect(inserted).toEqual(['basi']);
   });
 
   it('what the database holds is escaped', () => {

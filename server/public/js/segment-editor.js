@@ -5063,6 +5063,11 @@
    * answer for each headword. A winner is one row, marked, with its source badge and the winner
    * concept's other terms after it ("einnig"). A tie is one row per tied answer, unmarked: the book's
    * own domain offers them equally and the resolver picks none, as in the term panel.
+   *
+   * ⚠️ The term rides in `data-term`, never in an inline handler. `escapeHtml` is the right escaping
+   * for an attribute value, but inside `onclick="…('…')"` the browser decodes `&#x27;` back to `'`
+   * before the script parser runs, so a stored term with a quote could break out of the string.
+   * `termLookupClick` reads the attribute instead.
    */
   function termLookupItemsHtml(terms) {
     const badge = (domain) =>
@@ -5070,7 +5075,7 @@
         ? ` <span class="term-subject-badge">${escapeHtml(SUBJECT_NAMES[domain] || domain)}</span>`
         : '';
     const row = (english, icelandic, rest) => `
-              <div class="term-lookup-item" onclick="insertTermFromLookup('${escapeHtml(icelandic)}')">
+              <div class="term-lookup-item" data-term="${escapeHtml(icelandic)}">
                 <span class="term-lookup-en">${escapeHtml(english)}</span>
                 &#8594; <span class="term-lookup-is">${escapeHtml(icelandic)}</span>${rest}
               </div>`;
@@ -5091,8 +5096,15 @@
       .join('');
   }
 
+  /** One delegated click for the lookup rows: insert the row's term (see termLookupItemsHtml). */
+  function termLookupClick(event) {
+    const row = event.target.closest('[data-term]');
+    if (row) insertTermFromLookup(row.dataset.term);
+  }
+
   const termLookupInput = document.getElementById('term-lookup');
   const termLookupResults = document.getElementById('term-lookup-results');
+  termLookupResults.addEventListener('click', termLookupClick);
 
   termLookupInput.addEventListener('input', () => {
     clearTimeout(termLookupTimer);
