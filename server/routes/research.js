@@ -2,7 +2,8 @@
  * Research routes: consent (spec §5.14; the data side only, decision 25) and the B1 tick session and
  * ingest (B1 spec §7.2, §7.5).
  *
- * A member records or withdraws their own decision. There is no page and no read route to
+ * A member records or withdraws their own decision. The page is /research (B1 spec §7.15): it reads
+ * the caller's own decision state and withdraws, and records no decision. There is no read route to
  * research data. A visitor has no account row and gets none (as notifications.js does). No
  * activity_log row and no log line carries a decision. This file reaches research data only
  * through researchLog's write functions, researchDeletion's immediate deletion (PR4) and

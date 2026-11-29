@@ -862,5 +862,22 @@ const UI = {
     // B1 spec §7.8: the consent line, shown while a tick session captures, as a link to /research. Approved by
     // [USER] 2026-11-29.
     captureLine: 'Virkur tími er skráður vegna rannsóknar.',
+    // B1 spec §7.15: the consent page at /research (research-consent.js). Approved by [USER] 2026-11-29; confirmText
+    // as drafted, in the consent text's own words on the second deletion step.
+    consentPage: {
+      title: 'Þátttaka í rannsókn',
+      noText: 'Samþykkistexti rannsóknarinnar hefur ekki verið birtur enn. Ekkert er skráð.',
+      undecided: 'Þú hefur ekki tekið afstöðu til þátttöku í rannsókninni.',
+      declined: 'Þú hefur hafnað þátttöku í rannsókninni.',
+      withdrawn: 'Þú hefur dregið samþykki þitt til baka.',
+      formLater: 'Eyðublað til að taka afstöðu kemur síðar.',
+      consented: (version) => `Þú tekur þátt í rannsókninni (samþykkistexti ${version}).`,
+      withdrawButton: 'Draga samþykki til baka',
+      confirmText:
+        'Ef þú dregur samþykkið til baka er öllu sem hefur verið skráð um vinnu þína í rannsókninni eytt strax, og að fullu úr gagnagrunninum og öllum afritum hans innan 7 daga. Eina undantekningin er minnismiðinn um skráningu sem misfórst, sem lýst er í samþykkistextanum. Það er ekki hægt að endurheimta.',
+      confirmYes: 'Draga til baka og eyða',
+      confirmNo: 'Hætta við',
+      afterWithdrawal: 'Samþykki þitt hefur verið dregið til baka og skráðum gögnum eytt.',
+    },
   },
 };

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="is">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- The title and every line come from UI.research.consentPage, set by research-consent.js (B1 spec §7.15). -->
+    <title>Námsbókasafn</title>
+    <link rel="stylesheet" href="/css/common.css" />
+    <style>
+      .research-container {
+        max-width: 600px;
+      }
+
+      .research-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        padding: var(--spacing-lg);
+      }
+
+      .research-card p {
+        margin: 0 0 var(--spacing-md);
+      }
+
+      .research-actions {
+        display: flex;
+        gap: var(--spacing-sm);
+        flex-wrap: wrap;
+      }
+
+      .research-confirm {
+        flex-direction: column;
+        align-items: stretch;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page-content" data-page="research">
+      <div class="research-container">
+        <div class="research-card">
+          <p id="research-notice" class="alert alert-success" role="status" hidden></p>
+          <p id="research-state" data-state="loading"></p>
+          <p id="research-form-later" hidden></p>
+          <p id="research-error" class="alert alert-error" role="alert" hidden></p>
+          <div class="research-actions">
+            <button type="button" id="research-withdraw" class="btn btn-danger" hidden></button>
+          </div>
+          <div id="research-confirm" class="alert alert-warning research-confirm" hidden>
+            <p id="research-confirm-text"></p>
+            <div class="research-actions">
+              <button type="button" id="research-confirm-yes" class="btn btn-danger"></button>
+              <button type="button" id="research-confirm-no" class="btn btn-secondary"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script src="/js/ui-strings.js"></script>
+    <script src="/js/theme.js"></script>
+    <script src="/js/layout.js"></script>
+    <script src="/js/research-consent.js"></script>
+  </body>
+</html>
