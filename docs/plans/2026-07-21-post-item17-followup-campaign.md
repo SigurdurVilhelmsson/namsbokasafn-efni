@@ -27,7 +27,9 @@
   the 170 of the 2026-11-25 freeze manifest in the B1 protocol's strata; all 170 are served from Fable (no faithful
   file). Baseline: the same segments paired with `02-mt-output`, processed as the loader processes MT text. Controls:
   the strata's segments sum to the manifest's 22,591; three runs gave identical figures. No row-level personal data
-  was read. The script and its outputs are off-repo, in the audit cache dated 2026-11-29 (`c267`).
+  was read. The script is in the repo as `server/scripts/read-issue-volume.js`, with a test; re-run on
+  production the same day, it reproduced every figure in this entry exactly. Its outputs stay off-repo, in the
+  audit cache dated 2026-11-29 (`c267`).
 - **Volume, the 134-unit population (20,075 segments):** 22,459 issues on the served text = **1.12 per segment**;
   1.48 per segment with any term match (15,160); 2.50 per flagged segment. **8,971 segments (44.7%) carry at least
   one flag**; 1,234 carry five or more. Per unit: median 1.31 per segment, 90th percentile 2.02. Chapters 1–2 (15
