@@ -47,14 +47,34 @@ failLoudOnMigrationErrors(migrationResult, {
 // The research file (G1.2, spec §5.1): its schema runs after the editorial migrations. A failure marks research
 // unavailable (record() then counts losses) and is logged; it NEVER stops this server starting.
 try {
-  const research = require('./services/researchDb').openAtBoot();
-  if (!research.ok)
-    log.warn({ reason: research.reason }, 'Research file unavailable at boot (spec §5.1)');
+  require('./services/researchDb').openAtBoot();
 } catch (err) {
   log.error(
     { errorCode: err.code || err.name },
     'Research boot step failed; the server starts anyway (spec §5.1)'
   );
+}
+
+// The outage monitor logs the boot state once and then every change, and its timer drives reopening (spec §7.5).
+try {
+  const researchDb = require('./services/researchDb');
+  const { createOutageMonitor } = require('./services/researchOutageMonitor');
+  const { researchHealthNow } = require('./services/researchHealthNow');
+  const { B1_PARAMS } = require('./lib/b1Params');
+  createOutageMonitor({
+    check: researchHealthNow,
+    reopen: () => {
+      try {
+        researchDb.getHandle();
+      } catch {
+        /* the failure is the monitor's to observe */
+      }
+    },
+    logger: log,
+    intervalMs: B1_PARAMS.OUTAGE_CHECK_MS,
+  }).start();
+} catch (err) {
+  log.error({ errorCode: err.code || err.name }, 'Research outage monitor failed to start');
 }
 
 // The running code's commit, read once (spec §5.12); research events stamp it.
@@ -378,17 +398,7 @@ app.get('/api/health', (req, res) => {
 
   // The research file (G1.2, spec §5.20): { ok, reason } and nothing else — this endpoint is public, and a count of
   // anything research-related would tell the world that someone consented or withdrew.
-  try {
-    const { readResearchDbHealth } = require('./lib/researchDbHealth');
-    const { resolveResearchDbPath } = require('./lib/researchDbPath');
-    const { consentLookupFailing } = require('./services/researchLog');
-    checks.research_db = readResearchDbHealth({
-      ...resolveResearchDbPath(),
-      consentLookupFailing: consentLookupFailing(),
-    });
-  } catch {
-    checks.research_db = { ok: false, reason: 'unavailable' }; // never an error message: the endpoint is public
-  }
+  checks.research_db = require('./services/researchHealthNow').researchHealthNow();
 
   const allOk = Object.values(checks).every((c) => c.ok);
 

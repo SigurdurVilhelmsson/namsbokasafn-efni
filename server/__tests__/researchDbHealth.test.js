@@ -105,11 +105,27 @@ describe('readResearchDbHealth', () => {
 
   it('index.js wires the check inside the health handler', () => {
     const src = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
-    expect(src).toContain("require('./lib/researchDbHealth')");
+    expect(src).toContain("require('./services/researchHealthNow')");
     const m = /checks\.research_db\s*=/.exec(src);
     expect(m).not.toBeNull();
     expect(m.index).toBeGreaterThan(src.indexOf("app.get('/api/health'"));
     expect(m.index).toBeLessThan(src.indexOf('const allOk'));
+  });
+});
+
+describe("researchHealthNow (the endpoint's check, moved unchanged; spec §7.5)", () => {
+  it('answers with exactly ok and reason, and equals the check on the resolved paths', () => {
+    const { researchHealthNow } = require('../services/researchHealthNow');
+    const { resolveResearchDbPath } = require('../lib/researchDbPath');
+    const { consentLookupFailing } = require('../services/researchLog');
+    const now = researchHealthNow();
+    expect(Object.keys(now)).toEqual(['ok', 'reason']);
+    expect(now).toEqual(
+      readResearchDbHealth({
+        ...resolveResearchDbPath(),
+        consentLookupFailing: consentLookupFailing(),
+      })
+    );
   });
 });
 
