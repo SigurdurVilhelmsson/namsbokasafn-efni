@@ -15,10 +15,10 @@
   ([2026-11-24](../../decisions/2026-11-24-editors-start-from-fable-text.md)) and that each unit has one sign-off by a
   head editor who is not its owner ([2026-11-28](../../decisions/2026-11-28-one-sign-off-per-unit-head-editors-own-terms.md)).
 
-> **✏️ AMENDED 2026-11-29: PR 2's plan departs from §7 in ten places and adds one thing.** The plan is
+> **✏️ AMENDED 2026-11-29: PR 2's plan departs from §7 in eleven places and adds one thing.** The plan is
 > [`docs/superpowers/plans/2026-11-29-b1-pr2-ticks.md`](../plans/2026-11-29-b1-pr2-ticks.md); its "Calls beyond the
 > spec" give the reasons. [USER] approved the first two on 2026-11-29 and let the rest of the plan's calls stand; the
-> last six are the build's.
+> last seven are the build's.
 > - **§7.9, §7.2, §7.5:** a session's end is a row in `research_session_ends (session_id, editor_key, final_seq,
 >   recorded_ms)`, inserted once after a duplicate check, not a `research_sessions.final_seq` column set later. Setting
 >   a column is an `UPDATE`, which the append-only guard forbids. Wherever this design says a body "sets
@@ -51,6 +51,9 @@
 > - **§7.3 (the build's, from Task 11's review):** a partial tick is also pushed at an away and at a modal's start,
 >   not only at `pagehide`, so the present time just before them is recorded; `awayMs` rides on the first record
 >   after each return. Without it, about half a tick per away or dialog was lost.
+> - **§7.3 (the build's, at [USER]'s request before merge):** only a `204` acknowledges a ticks POST, so an
+>   unreadable answer keeps the records; and a failed first session request is retried at the 1st, 2nd, 4th, 8th…
+>   activity and at each return to visible, before any `retryMs` is known.
 
 ---
 
