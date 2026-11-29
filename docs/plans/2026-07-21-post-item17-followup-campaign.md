@@ -4,6 +4,60 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-11-29 (B1 measurement designed: the design and PR 0's plan merged as #840; PR 0, head editors as chapter owners in the study book, merged as #841, NOT deployed; one new item, §C263) — ADVANCES THE EDITING GATE (G1.3, G1.5, G1.6 designed; G1.13 amended by B-8) AND DECIDES §C255; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+- **The B1 measurement design, approved by [USER] 2026-11-29, merged as [PR #840](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/840)**
+  (merge commit `ef4aa2d8c`): [`2026-11-28-b1-measurement-protocol-ticks-calibration-design.md`](../superpowers/specs/2026-11-28-b1-measurement-protocol-ticks-calibration-design.md).
+  It covers G1.5 (the frozen protocol), G1.3 (active-time ticks) and G1.6 (calibration by value), per the Skerfur
+  plan's §4.1, with §C255 folded in. [USER]'s decisions B-1 to B-10 are in its §2, and Claude's calls in its §14.
+  - **Four PRs, in order:** PR 0 (below); PR 1, the protocol draft and the gate test that refuses any consent text
+    while the protocol is a draft; PR 2, the ticks, a minimal consent page, keeping research traffic out of every
+    log, and an outage monitor; PR 3, the distance library, active time and the scripted calibration. Then
+    [USER]'s stopwatch check, the SD6 rulings, the freeze and the OSF registration. Only then can a consent text be
+    listed.
+  - **PR 2 and the ticks must be deployed before the first unit opens,** because the consent line and page change the
+    task. **[USER] changes nginx before PR 2 deploys** (design §7.14: a `location` for `/api/research/` with both
+    nginx logs off and the proxy lines in a shared snippet).
+- **PR 0 merged as [PR #841](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/841)** (merge commit
+  `5ea17435c`), CI green on head `1e2a8df24`: test, e2e, lint and audit. Plan:
+  [`2026-11-29-b1-pr0-head-editor-owner-rows.md`](../superpowers/plans/2026-11-29-b1-pr0-head-editor-owner-rows.md).
+  - **What changes (B-8, design §5A):** in the study book, a head editor of the book is gated like an editor
+    (consent decision, licence clause, Fable layer) instead of refused `bypass-role`, so head editors can hold an
+    assignment row for the chapters they own. Their first serve of their own unit opens it, and PR 2's modes will
+    read their own units as `editing`. Admins keep `bypass-role` everywhere; head editors keep it outside the study book. The
+    `bypass-role` message changed (wording approved by [USER] 2026-11-29). G1.13 design: amendment items 9 and 10.
+  - **What does not change:** what anyone may edit (the chapter checks pass a head editor of the book from the
+    token before any row is read; pinned by a test), one holder per chapter, and every other reader of ownership,
+    re-derived by search. The sign-off check refuses an approval by the edit's own author, not by the chapter
+    owner, so its answer is unchanged.
+  - **Checked:** the full unit suite (720 files passed, 1 skipped) and CI's E2E; `verify-assign-gate`, with the model
+    restated and a new witness proving a head editor can be assigned through the gate; the replay against the real
+    code, which failed on the pre-B-8 gate first. Sync commit `dc735190b`.
+  - **Reviewed** by a fresh reviewer (Fable) over the whole branch: no Critical or Important finding. Its eight minors
+    are §C263.
+  - **Not deployed.** [USER] deploys it, **before any head editor is given a chapter of the study book.** No
+    migration.
+- ⚠️ #839, #840 and #841 put prod behind `main`: the next content backup with anything to push is rejected until that
+  deploy.
+- **§C255 is decided** (B-4, design §6.3): see the dated note on §C255.
+
+#### §C263 (NEW, 2026-11-29) — B1 PR 0's deferred review minors, and one admin-page note (all can-wait)
+- **Tests that could be sharper** (`server/__tests__/assignmentGate.test.js`, B-8 block):
+  - 1e's `books: []` control cannot tell "held to its one row" from "no such user"; adding
+    `canWriteChapter(…, chapter 3) → true` would. `requireRole` is not exercised with a row-holding head editor.
+  - 1d cannot show that a later chapter's refusal leaves an earlier one unwritten; a `[5, 0]` request from an
+    assignable head editor would.
+  - 1f's control is an editor with no row, not a head editor serving a unit they do not own.
+- **The model and its skill:**
+  - `replay-findings.js`'s B-8 path does not assert its fixture is a head editor of the book (it is one today: the
+    run on the old gate answered `bypass-role`).
+  - The skill's sync note names migrations 015 and 061 only; 016 and ten older migrations changed too (convergence
+    edits, none touching the model's tables).
+  - `view.mjs`'s label "the editor records a consent decision" now also covers a head editor (cosmetic).
+- **The admin page's per-user panel** (`server/views/admin.html`) says "aðgangur að öllum köflum" only when a user has
+  no rows, so a study-book head editor with rows shows only chapter tags, which could read as "limited to these".
+  Access is unchanged and only [USER] uses that page. New Icelandic copy would need [USER]'s approval.
+- **Done when:** each is fixed or dropped.
+
 ### ⏭ 2026-11-28 (deploy: #837 and #838 live; §C262's editor fixes in production before the first unit opens) — RECORDS A DEPLOY THAT CLOSES §C262'S BUILT FIXES; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 - **[USER] ran `./scripts/deploy.sh` on 2026-11-28. Checked read-only over ssh at 22:19Z:**
   - production's `HEAD` is `5ebba60c3` (#838's merge), and `pipeline-output/.deployed-commit` names it;
@@ -417,6 +471,7 @@
 - **Done when:** the protocol defines the set as aggregate tables at the cell floor (not de-identified per-unit rows), names its home and its operator, and writes the 31 December 2030 deletion as a step with a reminder [USER] will see. Whether `research_derived_datasets` should record the end date (and a check report it) is a product decision for [USER].
 - **Who runs it:** deriving the set reads `research.db`, so under CLAUDE.md § Purpose's no-AI-reads rule [USER] runs the derivation and the deletion; a session may write the scripts and check them on synthetic data only.
 - **Timing:** the deletion is in 2030, but the definition is not: the consent text already promises aggregate-only contents, and G1.5 must be fixed before the first consented row.
+- ✏️ *2026-11-29: **decided by [USER] as B-4** of the B1 measurement design (§6.3; merged as #840). The set is aggregate tables at the cell floor; [USER] builds it from `research.db` after the last planned publication and before 31 December 2029; it lives as an encrypted file in [USER]'s own storage, off the server, with one `research_derived_datasets` row naming its path and sha256; its 31 December 2030 deletion is a dated step in the protocol (P13), with a calendar reminder [USER] sets at the freeze. No code tracks the date, so the end-date column question is answered: none. ▶ **Done when** the frozen protocol carries P13 (PR 1 drafts it; the freeze fixes it).*
 
 ### ⏭ 2026-11-25 (serving the Fable layer: PR 1, the layer and its writer, merged as #814; PR 2, serving, merged as #815 and DEPLOYED 2026-11-25, every spec §9 check passing; the study freeze re-cut as `freeze-efnafraedi-2e-2026-11-25`; G1.13's assign gate waits on the Fable layer, R6 superseded) — SUPERSEDES THE NEXT OF THE 2026-11-24 (FABLE 5.2 EDITOR TRIAL) ENTRY; IT DOES NOT CHANGE THE OTHER ENTRIES OR THEIR NEXT: **✅ PR 1 ([#814](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/814), merge commit `f2313ad08`, 2026-11-24) adds `books/efnafraedi-2e/02-mt-fable/` (170 units, three files each) and its writer `tools/promote-fable-layer.js`, built from the committed runs; the layer's provenance names writer commit `eb25236bb`, reachable from `main` because #814 merged with a merge commit. ✅ PR 2 ([#815](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/815), merge commit `ab8a02302`, merged and deployed 2026-11-25) serves that layer to chemistry editors, per the approved design [`docs/superpowers/specs/2026-11-24-fable-layer-serving-design.md`](../superpowers/specs/2026-11-24-fable-layer-serving-design.md), and carries the re-cut manifest `books/efnafraedi-2e/freeze/freeze-efnafraedi-2e-2026-11-25/` ([USER]'s go, 2026-11-24), which supersedes `freeze-efnafraedi-2e-2026-11-22`. ▶ NEXT, [USER]: the consent text's review (G1.4), the last thing before the first chapter is assigned.** ✏️ *[#816](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/816)–#818 DEPLOYED 2026-11-25: prod at `b76477055` (#818's merge), `rebase (finish)` 15:42:27Z, restart 15:42:47Z, `/api/health` ok; the served `/js/ui-strings.js` carries the approved labels. Until then the NEXT here was deploying #816.* ✏️ *Until 2026-11-25 ~15:00Z the NEXT here was merging PR 2, the deploy, the freeze tag and the spec §9 checks, all done (bullet below), and the "MT" labels' wording, approved since.*
 - **Merged, tagged, deployed and checked (2026-11-25).** #815 merged at 14:16:15Z as merge commit `ab8a02302`; the annotated tag `freeze-efnafraedi-2e-2026-11-25` sits on it and names the manifest's `freeze.json` (sha256 `8e8a28b6…`). Before the deploy, a read-only check of production's `served_text_versions` found every precondition of migration 061 met: 053's eleven columns in order, no `served_text_versions_new`, 0 foreign-key violations in the two child tables. [USER] deployed: prod's reflog shows `rebase (finish)` to `ab8a02302` at 14:34:06Z, and the service restarted at 14:34:21Z. The spec §9 checks, read-only over ssh (a script on stdin, `sessions.db` opened read-only), all passed:
