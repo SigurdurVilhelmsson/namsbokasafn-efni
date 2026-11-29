@@ -20,7 +20,7 @@ The rules the code keeps (the model proves them for every reachable state within
 | `ConsentBeforeOpening` | No unit opens for an editor with no consent decision recorded. | Breaks the study's consent basis (spec §4, first anti-goal). |
 | `OpensOnlyWhenFableServed` | No unit opens unless the book is served from the Fable layer. | A unit would open on text the study does not compare (the 2026-11-24 decision, which superseded R6). |
 | `NoChapterZero` | No assignment row for chapter 0; its unit never opens. | A row for a unit nobody can open or edit (spec §6.6). |
-| `RowsCreatedOnlyForEditors` | When a row is created, its holder is a plain editor. | Admins and head editors would open units on a first look. |
+| `RowsCreatedOnlyForOwners` | When a row is created, its holder is an editor, or a head editor of the study book (B-8). | Admins would open units on a first look. |
 | `RowsCreatedWithLicence` | When a row is created, its holder has a recorded licence clause. | Edits with no proof of their CC BY release. |
 | `EveryRowHolderHasLicence`, `OpenerHadLicence` | Every row holder, and every opener, has a recorded licence clause at every moment. | An editor keeps a chapter and saves edits after their licence record was removed. |
 
@@ -34,7 +34,16 @@ One **known finding** remains — the code does not keep it, by the spec's choic
 
 | Finding (TLA+ name) | The shortest path TLC finds, in the code's words |
 |---|---|
-| `OnlyEditorsHoldRows`, `OnlyEditorsOpen` | the editor records a consent decision → an admin records their licence → the editor is assigned the chapter → **an admin makes them head editor (or admin)** → they open the module, and the unit opens. Runbook line: spec AMENDED item 7a. |
+| `OnlyOwnersHoldRows`, `OnlyOwnersOpen` | the editor records a consent decision → an admin records their licence → the editor is assigned the chapter → **an admin makes them admin** → they open the module, and the unit opens. Runbook line: the G1.13 design's amendment items 7(a) and 10. |
+
+Since B-8 (2026-11-29; B1 measurement design §5A) a head editor of the study book is an owner: the gate asks them
+for a consent decision, a licence clause and the Fable layer, as it asks an editor, and they may hold a row. So
+being made head editor after an assignment no longer breaks these findings; only being made admin does.
+
+**The witness.** `NoHeadAssigned` ("no row is ever created for a head editor") must **fail**: its counterexample is a
+head editor recording a decision and a licence and being assigned through the gate. It shows the model lets a head
+editor in, so the rules above are not passing merely because no head editor can hold a row. `check.sh` prints
+`WITNESS NOT reached` if that ever stops being true, which means the model no longer describes B-8.
 
 ## Does your change touch the verified code?
 
@@ -70,8 +79,9 @@ node server/verification/assign-gate/replay-findings.js
 ```
 
 `check.sh` refuses any jar whose SHA-256 is not `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`.
-A clean run ends `OK: rules hold, known findings pinned, every guard covered by a rule` and exits 0; the replay prints
-the role-change finding `REPRODUCED` and the licence removal `REFUSED (closed)`, and exits 0. Read every result with the `/statechart` skill if it is installed (it is
+A clean run ends `OK: rules hold, known findings pinned, witness reached, every guard covered by a rule` and exits 0;
+the replay prints the role-change finding `REPRODUCED`, the licence removal `REFUSED (closed)`, and `B-8 (a head
+editor of the book owns a chapter): REFUSED without a consent decision, then ASSIGNED and OPENED`, and exits 0. Read every result with the `/statechart` skill if it is installed (it is
 user-invoked: ask the user to run it on `AssignGate.tla`); it gives each broken rule as its shortest path in plain
 words and draws how the system moves between states. Without it, `check.sh` prints the shortest path itself, one
 action per line.
@@ -92,6 +102,9 @@ action per line.
   the mutant.
 - **`replay-findings.js` prints `NOT refused: the gap is open again`** — the licence removal no longer refuses while
   the editor holds a chapter. That is a regression in the code; report it.
+- **`replay-findings.js` prints `NOT as B-8 says: …`** — a head editor of the study book is not gated as B-8 says: the
+  gate answered `bypass-role` (or another reason) before any consent decision, refused the assign after one, or the
+  serve did not open their unit. That is a regression in the gate or the opening; report it.
 - **TLC itself errors** (parse or semantic error in its output) — the model text is broken; nothing it says counts.
 
 ## When your change is intended: update the model

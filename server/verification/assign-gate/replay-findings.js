@@ -1,12 +1,17 @@
 /**
  * Replays the assign-gate model (AssignGate.tla) against the real server code, on a throwaway
  * sessions.db. Each step is the model's action, called through the function the model says it
- * stands for. Two paths:
- *   - the known finding OnlyEditorsOpen (a role change after the assignment): must REPRODUCE, the
- *     serve opening the unit; if it does not, the model, not the code, is the first suspect;
+ * stands for. Three paths:
+ *   - the known finding OnlyOwnersOpen (a role change to admin after the assignment): must
+ *     REPRODUCE, the serve opening the unit; if it does not, the model, not the code, is the first
+ *     suspect;
  *   - the closed gap behind EveryRowHolderHasLicence (a licence row removed after the assignment):
- *     must be REFUSED, licenceClauses.removeClause throwing HOLDS_CHAPTERS and keeping the row.
- * Prints one line per step and a verdict; exits 0 when both hold, 1 otherwise.
+ *     must be REFUSED, licenceClauses.removeClause throwing HOLDS_CHAPTERS and keeping the row;
+ *   - B-8, the model's witness NoHeadAssigned (B1 measurement design §5A): a head editor of the
+ *     book is REFUSED without a consent decision, then ASSIGNED once one is recorded, and their
+ *     serve OPENS the unit. It uses chapter 2, because the first path has already opened
+ *     chapter 1's unit and an opening is set once per (book, chapter, module).
+ * Prints one line per step and a verdict; exits 0 when all three hold, 1 otherwise.
  *
  * Run from the repo root: node server/verification/assign-gate/replay-findings.js
  * Writes only to a temp directory it deletes.
@@ -70,7 +75,7 @@ function report(name, verdict, steps) {
   steps.forEach((s, i) => console.log(`  ${i + 1}. ${s}`));
 }
 
-/** The known finding: a role change after the assignment, then a serve. True when the unit opened. */
+/** The known finding: a role change to admin after the assignment, then a serve. True when the unit opened. */
 function replayRoleChange() {
   const svc = services();
   const conn = new Database(process.env.SESSIONS_DB_PATH);
@@ -78,9 +83,8 @@ function replayRoleChange() {
   try {
     const providerId = '880001';
     const { userId } = assignLicensedEditor(conn, svc, providerId, steps);
-    svc.userService.updateUser(userId, { role: 'head-editor' });
-    svc.userService.assignBookAccess(userId, BOOK, 'head-editor', 'replay-admin');
-    steps.push('SetRole: userService.updateUser + assignBookAccess (now head editor of the book)');
+    svc.userService.updateUser(userId, { role: 'admin' });
+    steps.push('SetRole: userService.updateUser (now an admin)');
     const result = svc.moduleOpenings.openOnServe(conn, {
       book: BOOK,
       chapter: CHAPTER,
@@ -93,7 +97,7 @@ function replayRoleChange() {
     steps.push(`Serve: moduleOpenings.openOnServe -> ${result.status}`);
     const reproduced = result.status === 'opened';
     report(
-      'OnlyEditorsOpen (a role change after the assignment)',
+      'OnlyOwnersOpen (a role change to admin after the assignment)',
       reproduced ? 'REPRODUCED' : 'NOT reproduced',
       steps
     );
@@ -132,6 +136,101 @@ function replayLicenceRemoval() {
   }
 }
 
+/**
+ * B-8: a head editor of the book is gated like an editor. Refused without a consent decision, then
+ * assigned once one is recorded, and their serve opens their own unit. True when all three hold.
+ */
+function replayHeadEditorOwner() {
+  const svc = services();
+  const conn = new Database(process.env.SESSIONS_DB_PATH);
+  const steps = [];
+  const chapter = 2;
+  const providerId = '880003';
+  try {
+    const userId = Number(
+      conn
+        .prepare(
+          `INSERT INTO users (provider_id, provider_username, display_name, role, created_by)
+           VALUES (?, ?, ?, 'head-editor', 'replay')`
+        )
+        .run(providerId, `replay-${providerId}`, `Replay ${providerId}`).lastInsertRowid
+    );
+    svc.userService.assignBookAccess(userId, BOOK, 'head-editor', 'replay-admin');
+    steps.push(
+      'SetRole: a head-editor users row + userService.assignBookAccess (head editor of the book)'
+    );
+    svc.licenceClauses.recordClause(conn, {
+      userId,
+      signedOn: '2026-11-01',
+      recordedBy: 'replay-admin',
+      nowMs: Date.now(),
+    });
+    steps.push('RecordLicence: licenceClauses.recordClause');
+
+    let refusal = null;
+    try {
+      svc.userService.setChapterAssignee(userId, BOOK, chapter, 'replay-admin');
+    } catch (err) {
+      refusal = err.code === 'ASSIGNMENT_REFUSED' ? err.reason : `${err.code || err.name}`;
+    }
+    steps.push(`AssignReplacing before any consent decision -> ${refusal || 'assigned'}`);
+    if (refusal !== 'no-consent-decision') {
+      report(
+        'B-8 (a head editor of the book owns a chapter)',
+        `NOT as B-8 says: the first assign answered ${refusal || 'assigned'}`,
+        steps
+      );
+      return false;
+    }
+
+    conn
+      .prepare(
+        `INSERT INTO research_consent (user_id, decision, interval_id, consent_text_version,
+           consent_text_sha256, given_at_ms) VALUES (?, 'declined', NULL, 'replay', ?, ?)`
+      )
+      .run(userId, '0'.repeat(64), Date.now());
+    steps.push('RecordDecision: a research_consent row (declined)');
+    let assigned = true;
+    try {
+      svc.userService.setChapterAssignee(userId, BOOK, chapter, 'replay-admin');
+    } catch (err) {
+      assigned = false;
+      steps.push(`AssignReplacing -> ${err.reason || err.code || err.name}`);
+    }
+    if (!assigned) {
+      report(
+        'B-8 (a head editor of the book owns a chapter)',
+        'NOT as B-8 says: the assign after the decision was refused',
+        steps
+      );
+      return false;
+    }
+    steps.push('AssignReplacing: userService.setChapterAssignee (the gate passed)');
+
+    const result = svc.moduleOpenings.openOnServe(conn, {
+      book: BOOK,
+      chapter,
+      moduleId: 'm68684',
+      providerId,
+      served: { mintOk: true },
+      segments: [],
+      edits: [],
+    });
+    steps.push(`Serve: moduleOpenings.openOnServe -> ${result.status}`);
+    const opened = result.status === 'opened';
+    report(
+      'B-8 (a head editor of the book owns a chapter)',
+      opened
+        ? 'REFUSED without a consent decision, then ASSIGNED and OPENED'
+        : `NOT as B-8 says: the serve answered ${result.status}`,
+      steps
+    );
+    return opened;
+  } finally {
+    conn.close();
+  }
+}
+
 let ok = false;
 try {
   const { runAllMigrations } = require(path.join(server, 'services', 'migrationRunner'));
@@ -141,7 +240,8 @@ try {
   }
   const roleChange = replayRoleChange();
   const licenceRefused = replayLicenceRemoval();
-  ok = roleChange && licenceRefused;
+  const headOwner = replayHeadEditorOwner();
+  ok = roleChange && licenceRefused && headOwner;
 } finally {
   fs.rmSync(work, { recursive: true, force: true });
 }

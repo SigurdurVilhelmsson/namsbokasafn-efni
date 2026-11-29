@@ -22,9 +22,14 @@ ASSUME Layer \in {"fable", "mt-output"}
 \* users.role as the gate and the token see it, for efnafraedi-2e:
 \*   "editor" - needs an assignment row (includes a users.role head-editor who has no
 \*              head-editor book-access row for efnafraedi-2e);
-\*   "head"   - users.role head-editor with a head-editor user_book_access row for the book;
+\*   "head"   - users.role head-editor with a head-editor user_book_access row for the book: a head
+\*              editor of the book. Bypasses enforcement for access, and since B-8 holds a row for
+\*              the chapters they own, gated like an editor;
 \*   "admin"  - users.role admin.
 Roles == {"editor", "head", "admin"}
+
+\* who may hold a row in the study book (B-8: head editors own chapters)
+OwnerRoles == {"editor", "head"}
 
 \* research_consent, per user: "none" is no row; a withdrawal keeps the row
 \* (researchConsent.withdraw sets withdrawn_at_ms), so it stays a recorded decision.
@@ -63,7 +68,7 @@ Init ==
 \* (the one modelled book is on EDITOR_WRITABLE_BOOKS).
 GateAllows(u, c) ==
   /\ c # 0                    \* gate: chapter-not-editable
-  /\ role[u] = "editor"       \* gate: bypass-role
+  /\ role[u] \in OwnerRoles   \* gate: bypass-role
   /\ consent[u] # "none"      \* gate: no-consent-decision
   /\ licence[u]               \* gate: no-licence-clause
   /\ Layer = "fable"          \* gate: served-layer-not-fable
@@ -171,10 +176,12 @@ OpensOnlyWhenFableServed == opened # {} => Layer = "fable"
 NoChapterZero == /\ \A r \in rows : r[2] # 0
                  /\ 0 \notin opened
 
-\* At the moment a row is created, its holder is a plain editor of the book (the gate's
-\* bypass-role reason; G1.1 + G1.2 design §8). Checked as an action property: it speaks
-\* of the step that adds the row, not of every later state (see OnlyEditorsHoldRows).
-RowsCreatedOnlyForEditors == [][\A r \in rows' \ rows : role[r[1]] = "editor"]_vars
+\* At the moment a row is created, its holder is an owner: an editor, or a head editor of the
+\* study book (the gate's bypass-role reason; G1.1 + G1.2 design §8, as amended for the study
+\* book by the B1 measurement design §5A, B-8). So an admin never gets a row. Checked as an
+\* action property: it speaks of the step that adds the row, not of every later state (see
+\* OnlyOwnersHoldRows).
+RowsCreatedOnlyForOwners == [][\A r \in rows' \ rows : role[r[1]] \in OwnerRoles]_vars
 
 \* At the moment a row is created, its holder has a recorded licence clause (the gate's
 \* no-licence-clause reason; spec §6.5).
@@ -190,8 +197,15 @@ OpenerHadLicence == \A o \in openings : o.licenceAt
 \* Known findings: the code does NOT keep these, by the spec's choice to gate only the
 \* creation of a row. check.sh pins each as expected to fail.
 
-\* G1.1 + G1.2 design §8: rows only for a unit's editors. Broken by a role change after
-\* the assignment (spec AMENDED item 7a is the runbook line for it).
-OnlyEditorsHoldRows == \A r \in rows : role[r[1]] = "editor"
-OnlyEditorsOpen == \A o \in openings : o.roleAt = "editor"
+\* G1.1 + G1.2 design §8, as amended by B-8: rows only for a unit's owners (editors, and head
+\* editors of the study book). Broken only by a role change to admin after the assignment
+\* (the G1.13 design's amendment items 7(a) and 10 are the runbook line for it).
+OnlyOwnersHoldRows == \A r \in rows : role[r[1]] \in OwnerRoles
+OnlyOwnersOpen == \A o \in openings : o.roleAt \in OwnerRoles
+
+-----------------------------------------------------------------------------
+\* Witness (check.sh expects it to FAIL): a row created for a head editor, through the gate (B-8).
+\* Its failure shows the model lets a head editor be assigned, so the rules above are not passing
+\* merely because no head editor can ever hold a row.
+NoHeadAssigned == [][\A r \in rows' \ rows : role[r[1]] # "head"]_vars
 =============================================================================

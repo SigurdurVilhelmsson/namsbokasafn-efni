@@ -1,8 +1,10 @@
 #!/bin/sh
-# Check the G1.13 assign-gate model (AssignGate.tla) with TLC. Exits 0 only when all three hold:
+# Check the G1.13 assign-gate model (AssignGate.tla) with TLC. Exits 0 only when all four hold:
 #   1. the rules hold: AssignGate.cfg passes;
 #   2. each known finding still fails, on its own rule (a finding that starts passing means the
 #      code or the model changed, and someone must look);
+#   2b. the witness NoHeadAssigned fails: a head editor of the study book can be assigned through the
+#      gate (B-8), so the rules are not passing merely because the model never lets a head editor in;
 #   3. each mutant (one guard removed: a gate check in GateAllows, or the licence-removal refusal in
 #      RemoveLicence) fails on the rule that guard protects, so no guard is left unguarded by the model.
 # Usage: server/verification/assign-gate/check.sh            (TLC jar from TLA2TOOLS_JAR or the cache)
@@ -68,7 +70,7 @@ else
 fi
 
 # 2. The known findings still fail, each on its own rule.
-for rule in OnlyEditorsHoldRows OnlyEditorsOpen; do
+for rule in OnlyOwnersHoldRows OnlyOwnersOpen; do
   printf 'SPECIFICATION Spec\nCONSTANTS\n  Users = {u1, u2}\n  Chapters = {0, 1}\n  Layer = "fable"\nINVARIANT %s\n' "$rule" > "$work/$rule.cfg"
   run "$rule" "$rule.cfg" AssignGate.tla
   if [ "$(violated "$rule")" = "$rule" ]; then
@@ -81,9 +83,22 @@ for rule in OnlyEditorsHoldRows OnlyEditorsOpen; do
   fi
 done
 
+# 2b. The witness must fail: a row created for a head editor, through the gate (B-8). If it passes, the
+#     model no longer lets a head editor be assigned, and the rules above prove less than they say.
+printf 'SPECIFICATION Spec\nCONSTANTS\n  Users = {u1, u2}\n  Chapters = {0, 1}\n  Layer = "fable"\nPROPERTY NoHeadAssigned\n' > "$work/NoHeadAssigned.cfg"
+run NoHeadAssigned NoHeadAssigned.cfg AssignGate.tla
+if [ "$(violated NoHeadAssigned)" = "NoHeadAssigned" ]; then
+  echo "WITNESS reached: NoHeadAssigned fails, so a head editor of the study book can be assigned through the gate (B-8)"
+  path NoHeadAssigned
+else
+  fail=1
+  echo "WITNESS NOT reached: the model no longer lets a head editor be assigned; look before trusting anything"
+  tail -5 "$work/NoHeadAssigned.out"
+fi
+
 # 3. Each mutant fails on the rule its guard protects. A pair is "<marker>|<rule>"; the marker is the
 #    comment that ends the guard's line in AssignGate.tla, and the mutant is the model without that line.
-for pair in "gate: chapter-not-editable|NoChapterZero" "gate: bypass-role|RowsCreatedOnlyForEditors" \
+for pair in "gate: chapter-not-editable|NoChapterZero" "gate: bypass-role|RowsCreatedOnlyForOwners" \
             "gate: no-consent-decision|ConsentBeforeOpening" "gate: no-licence-clause|EveryRowHolderHasLicence" \
             "gate: served-layer-not-fable|OpensOnlyWhenFableServed" \
             "removal: holds-chapter|EveryRowHolderHasLicence"; do
@@ -110,5 +125,5 @@ for pair in "gate: chapter-not-editable|NoChapterZero" "gate: bypass-role|RowsCr
   fi
 done
 
-if [ "$fail" -eq 0 ]; then echo "OK: rules hold, known findings pinned, every guard covered by a rule"; fi
+if [ "$fail" -eq 0 ]; then echo "OK: rules hold, known findings pinned, witness reached, every guard covered by a rule"; fi
 exit "$fail"
