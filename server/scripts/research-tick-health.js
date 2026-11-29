@@ -1,0 +1,164 @@
+#!/usr/bin/env node
+/**
+ * READ-ONLY whole-team health of the active-time tick instrument (spec §7.5, §7.11; plan calls 1, 7, 8).
+ *
+ * It answers "is the instrument working?", never "what did anyone do?": the output is exactly five figures
+ * over everyone in the window, with no per-session or per-editor figure, no time of day and no active time.
+ * Below a floor of CELL_FLOOR editor keys it prints no figure at all, because a figure over fewer people
+ * is a figure about a person. `--below-floor` lifts the floor for a run the operator takes responsibility for.
+ *
+ * Definitions (window = [fromMs, toMs)):
+ *   - Sessions: research_sessions rows with issued_ms in the window. The floor counts the editor keys that
+ *     hold such sessions, not keys that hold ticks (plan call 8), so a total write failure reads as a report
+ *     (receivedShare null, endUnknownShare 1) and not as "below floor".
+ *   - claimed, per session: its research_session_ends.final_seq (a join, plan call 1) if it ended, else its
+ *     highest stored seq, else 0. received: its stored tick count. receivedShare = sum(received) / sum(claimed).
+ *   - endUnknownShare: sessions with no end row over all sessions.
+ *   - unassignedShare, modalTimeShare: over the records (ticks) whose server_time_ms is in the window, the
+ *     share with mode 'unassigned' and with kind 'modal'.
+ *   - clockAnomalies: adjacent-seq pairs, in one session, whose wall_ms difference and dur_ms differ by more
+ *     than 60 000 ms (plan call 7; script-local and provisional).
+ *
+ * Usage: node server/scripts/research-tick-health.js --from YYYY-MM-DD --to YYYY-MM-DD [--below-floor]
+ * (UTC days, inclusive, on server_time_ms; the session window uses the same bounds on issued_ms.)
+ * Exit: 1 by default and on a usage error, 0 for a report, 3 for a refusal. The file opens readonly.
+ *
+ * ⚠️ This reads research.db: [USER] runs it on production, a Claude Code session never does
+ * (CLAUDE.md § Purpose). Tests use synthetic files only.
+ */
+const { parseArgs } = require('node:util');
+const Database = require('better-sqlite3');
+const { B1_PARAMS } = require('../lib/b1Params');
+const { resolveResearchDbPath } = require('../lib/researchDbPath');
+
+const USAGE = 'usage: research-tick-health.js --from YYYY-MM-DD --to YYYY-MM-DD [--below-floor]';
+const CLOCK_ANOMALY_MS = 60000;
+const DAY_MS = 86400000;
+
+/**
+ * @param {import('better-sqlite3').Database} db readonly handle on the research file
+ * @param {{fromMs: number, toMs: number, belowFloor?: boolean}} opts window [fromMs, toMs)
+ * @returns {{refused: 'below-floor'} | {receivedShare: number|null, endUnknownShare: number|null,
+ *   unassignedShare: number|null, modalTimeShare: number|null, clockAnomalies: number}}
+ */
+function tickHealth(db, { fromMs, toMs, belowFloor = false }) {
+  const num = (v) => Number(v);
+  const sessions = db
+    .prepare(
+      `SELECT s.session_id AS id, s.editor_key AS key, e.final_seq AS finalSeq,
+              (SELECT COUNT(*) FROM research_ticks t WHERE t.session_id = s.session_id) AS received,
+              (SELECT MAX(seq) FROM research_ticks t WHERE t.session_id = s.session_id) AS maxSeq
+         FROM research_sessions s
+         LEFT JOIN research_session_ends e ON e.session_id = s.session_id
+        WHERE s.issued_ms >= ? AND s.issued_ms < ?`
+    )
+    .all(fromMs, toMs);
+
+  const keys = new Set(sessions.map((s) => s.key));
+  if (keys.size < B1_PARAMS.CELL_FLOOR && !belowFloor) return { refused: 'below-floor' };
+
+  let claimed = 0;
+  let received = 0;
+  let ended = 0;
+  for (const s of sessions) {
+    const hasEnd = s.finalSeq !== null && s.finalSeq !== undefined;
+    if (hasEnd) ended += 1;
+    claimed += hasEnd ? num(s.finalSeq) : num(s.maxSeq ?? 0);
+    received += num(s.received);
+  }
+
+  const totals = db
+    .prepare(
+      `SELECT COUNT(*) AS n,
+              COALESCE(SUM(mode = 'unassigned'), 0) AS unassigned,
+              COALESCE(SUM(kind = 'modal'), 0) AS modal
+         FROM research_ticks WHERE server_time_ms >= ? AND server_time_ms < ?`
+    )
+    .get(fromMs, toMs);
+  const n = num(totals.n);
+
+  const rows = db
+    .prepare(
+      `SELECT session_id AS id, seq, dur_ms AS dur, wall_ms AS wall FROM research_ticks
+        WHERE server_time_ms >= ? AND server_time_ms < ? ORDER BY session_id, seq`
+    )
+    .all(fromMs, toMs);
+  let clockAnomalies = 0;
+  for (let i = 1; i < rows.length; i++) {
+    const a = rows[i - 1];
+    const b = rows[i];
+    if (a.id !== b.id || num(b.seq) !== num(a.seq) + 1) continue;
+    if (Math.abs(num(b.wall) - num(a.wall) - num(b.dur)) > CLOCK_ANOMALY_MS) clockAnomalies += 1;
+  }
+
+  return {
+    receivedShare: claimed > 0 ? received / claimed : null,
+    endUnknownShare: sessions.length ? (sessions.length - ended) / sessions.length : null,
+    unassignedShare: n ? num(totals.unassigned) / n : null,
+    modalTimeShare: n ? num(totals.modal) / n : null,
+    clockAnomalies,
+  };
+}
+
+/** @returns {number|null} UTC midnight of a YYYY-MM-DD day, or null when it is not a real date */
+function parseDay(s) {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+  const ms = Date.parse(`${s}T00:00:00Z`);
+  return Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== s ? null : ms;
+}
+
+function main(argv) {
+  process.exitCode = 1; // failure default: only a verdict sets 0 or 3
+  let values;
+  try {
+    ({ values } = parseArgs({
+      args: argv,
+      options: {
+        from: { type: 'string' },
+        to: { type: 'string' },
+        'below-floor': { type: 'boolean', default: false },
+      },
+    }));
+  } catch (err) {
+    process.stderr.write(`${err.message}\n${USAGE}\n`);
+    return;
+  }
+  const from = parseDay(values.from);
+  const to = parseDay(values.to);
+  if (from === null || to === null || to < from) {
+    process.stderr.write(`${USAGE}\n`);
+    return;
+  }
+  const { researchPath } = resolveResearchDbPath();
+  let db;
+  try {
+    db = new Database(researchPath, { readonly: true, fileMustExist: true });
+  } catch (err) {
+    process.stderr.write(`cannot open the research file: ${err.code || err.message}\n`);
+    return;
+  }
+  try {
+    const result = tickHealth(db, {
+      fromMs: from,
+      toMs: to + DAY_MS,
+      belowFloor: values['below-floor'],
+    });
+    if (result.refused) {
+      process.stdout.write(
+        `${JSON.stringify({ refused: result.refused, floor: B1_PARAMS.CELL_FLOOR })}\n`
+      );
+      process.exitCode = 3;
+    } else {
+      process.stdout.write(`${JSON.stringify(result)}\n`);
+      process.exitCode = 0;
+    }
+  } catch (err) {
+    process.stderr.write(`read failed: ${err.code || err.message}\n`);
+  } finally {
+    db.close();
+  }
+}
+
+if (require.main === module) main(process.argv.slice(2));
+
+module.exports = { tickHealth };
