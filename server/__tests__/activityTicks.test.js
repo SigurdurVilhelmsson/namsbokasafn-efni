@@ -378,7 +378,7 @@ describe('activity-ticks.js: the session (§7.2, §7.3)', () => {
       tab.act('mousedown');
       await world.advance(0);
       expect(sessionRequests(world), name).toHaveLength(2);
-      tab.act('wheel'); // it failed again: the next retry waits for the 2nd event after the failure (R31)
+      tab.act('wheel'); // it failed again: the next retry waits for the 2nd event after the failure (plan Task 11: the doubling retry)
       await world.advance(0);
       expect(sessionRequests(world), name).toHaveLength(2);
       tab.act('wheel');

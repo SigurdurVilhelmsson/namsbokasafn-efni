@@ -279,7 +279,7 @@
    * a non-2xx other than 401, an unparseable body), ask at the 1st, 2nd, 4th, 8th, … qualifying activity
    * event after the failure (the count doubles with each failed retry and any answer resets it) or at the next return to
    * visible, whichever comes first: one request per burst, none while one is in flight, so a failing server is asked
-   * ever more rarely and the page needs no time constant of its own (plan call 3, R31).
+   * ever more rarely and the page needs no time constant of its own (plan call 3; plan Task 11, the first-session retry).
    */
   function waitAndRetry() {
     clearRetry();

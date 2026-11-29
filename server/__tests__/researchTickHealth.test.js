@@ -158,7 +158,7 @@ describe('tickHealth', () => {
     });
 
     it('two modal records of Number.MAX_SAFE_INTEGER ms: all five figures, modalTimeShare a finite number', () => {
-      // Below the overflow (2 * (2^53 - 1) < 2^63 - 1), so SUM() never failed here: the case as first described.
+      // Below the overflow (2 * (2^53 - 1) < 2^63 - 1), so SUM() never failed here: a two-row example that cannot discriminate, kept beside the ones that do.
       threeKeyFixture();
       addTick(3, 2, 10, { kind: 'modal', mode: 'propagation', dur: Number.MAX_SAFE_INTEGER });
       addTick(3, 2, 11, { kind: 'modal', mode: 'propagation', dur: Number.MAX_SAFE_INTEGER });
@@ -343,7 +343,7 @@ describe('tickHealth', () => {
     expect(run().receivedShare).toBeCloseTo(4 / 12, 12);
   });
 
-  describe('clock anomalies net of aways and idle stops (R30)', () => {
+  describe('clock anomalies net of aways and idle stops (plan Task 10, as amended during the build)', () => {
     const threeKeys = () => {
       addSession(1, 0);
       addSession(2, 1);

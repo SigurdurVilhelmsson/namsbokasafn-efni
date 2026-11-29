@@ -17,7 +17,7 @@
  *     highest stored seq, else 0. received: its stored tick count. receivedShare = sum(received) / sum(claimed).
  *   - endUnknownShare: sessions with no end row over all sessions.
  *   - Tick figures (unassignedShare, modalTimeShare, clockAnomalies) are computed over in-window ticks, so
- *     their floor counts editor keys with ticks there (controller ruling, fix round 1 on plan call 8);
+ *     their floor counts editor keys with ticks there (plan Task 10, amended during the build beside call 8);
  *     below it each is null.
  *   - unassignedShare: over the records (ticks and modals) whose server_time_ms is in the window, the share of
  *     records with mode 'unassigned'.
@@ -27,7 +27,7 @@
  *     Both sums use TOTAL(), a float sum that is 0.0 over no rows and never throws: a modal's dur_ms is any safe
  *     integer (plan call 5), and SUM() raises "integer overflow" once a sum passes 2^63 - 1, which would abort the
  *     whole report.
- *   - clockAnomalies (controller ruling R30): adjacent-seq pairs, in one session, where
+ *   - clockAnomalies (plan Task 10, as amended during the build): adjacent-seq pairs, in one session, where
  *     |delta wall_ms - dur_ms - (away_ms of the later record, or 0)| exceeds 60 000 ms, skipping a pair whose
  *     earlier record shows ticking stopped for idle (idle_ms >= TICK_IDLE_CAP_MS - TICK_MS). As first built it
  *     flagged every return after an away over 60 s and every resume after an idle stop, which are ordinary
