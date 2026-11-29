@@ -4,6 +4,52 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-11-29 (B1 PR 1 merged as #843: the protocol draft, and no consent text until it is frozen; NOT deployed, nothing runs at runtime; one new item, §C264) — ADVANCES G1.5; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+- **Merged as [PR #843](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/843)** (merge commit
+  `a8ecc09a7`, 2026-11-29 11:22Z), pinned to head `1f6ae2f78`, on which CI's test, e2e, lint and audit passed. Plan:
+  [`2026-11-29-b1-pr1-protocol-draft.md`](../superpowers/plans/2026-11-29-b1-pr1-protocol-draft.md).
+- **What landed:**
+  - [`docs/research/b1-measurement-protocol.md`](../research/b1-measurement-protocol.md), a **draft**: sections
+    P1–P15 and a `b1-params` block holding the numbers the code will also use, with `null` for the four not yet
+    ruled. Its population is the freeze manifest's 134 module files outside ch01–ch02 (120 in ch03–ch21, the preface,
+    13 appendices); the manifest's 21 `chapter-metadata` units sit outside it.
+  - **P15 lists twenty values for [USER] at freeze step 4** (design §6.5): four SD6 rulings, fourteen proposals that
+    change nothing the instruments capture, and two questions about the registered file (how it names the
+    investigator; whether it carries the contract's credit sentence). None blocks PR 2 or PR 3.
+  - `docs/research/README.md`: a frozen file is never edited; changes are dated amendments citing its sha256.
+  - **The gate of design §6.7,** `server/lib/b1Protocol.js` with its test: CI now fails if a consent text is listed
+    while the protocol is a draft, if the frozen file changes after its sha256 is pinned, or if a frozen file keeps
+    an open marker or a `null` parameter; it fails closed on a missing file, an unknown banner or an unreadable
+    block. `FROZEN_PROTOCOL_SHA256` is `null` until the freeze PR. Nothing at runtime requires the module.
+  - `.gitattributes`: `docs/research/*.md -text`, because the freeze pins a sha256 over the raw bytes.
+- **Checked:** the full local gate on the PR's head (721 unit-test files passed, 1 skipped; lint; format; server
+  E2E 399 passed); fixture tests red first, and four mutants each caught by their own test.
+- **Reviewed** by a fresh reviewer (Fable) over the whole branch: no Critical finding. Its two gate holes (a consent
+  list that is not an array; a marker wrapped across lines) were fixed red-first, and its document findings were fixed
+  in the draft: the withdrawal rule (served-version design §5.15) is in P8; P3 names the MT system and Fable; the
+  contract figure is published only in aggregate; P15 gained items 16–18; the prose says "the development plan"
+  rather than the name its filename carries. Eight minors are §C264.
+- **§C255:** P13 is drafted as [USER] decided it (B-4); §C255 closes when the frozen protocol carries P13.
+- **Also merged with it:** the two register entries held locally until now, the read-only check of #841's deploy and
+  §C258's closure.
+- **Not deployed, and nothing needs it to run.** But #843 puts prod behind `main`: the next content backup with
+  anything to push is rejected until the next deploy.
+- ▶ **B1's NEXT: the PR 2 plan** (the ticks, the consent line and page, the log exemption, the outage monitor; design
+  §7). [USER] changes nginx before PR 2 deploys (design §7.14).
+
+#### §C264 (NEW, 2026-11-29) — B1 PR 1's deferred review minors (all can-wait; fix before the freeze)
+- **The protocol draft:**
+  - P15 item 15 uses "suggestion precision" without defining it (the served-version design's §5.9 term);
+  - P10's "never by calendar period" and P11's "figures by period are descriptive only" need one reconciling clause;
+  - an outside reader cannot resolve its project shorthand (G1.5, B2, B3, D12, SD6, A1, PR 2, PR 3): a glossary
+    before the freeze.
+- **The gate** (`server/lib/b1Protocol.js`):
+  - `readParams` accepts a duplicate JSON key, and the last one wins;
+  - the frozen banner's pattern accepts an impossible date (`2027-13-45`);
+  - values are "finite ≥ 0", so `LOSS_LIMIT_SHARE` above 1 and `TICK_MS` 0 pass;
+  - no test pins the `.gitattributes` line, and its pattern misses subfolders of `docs/research/`;
+  - no gate-level CRLF test (the banner's CRLF test covers the shared line splitter).
+
 ### ⏭ 2026-11-29 (§C258 closed: the research backup's first two runs under the crypt check read `ok`) — CLOSES §C258; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 - **Read-only over ssh at 10:28Z, verdict lines only** (the job writes nothing else: 80 of the log's 80 lines are
   verdict lines, each a UTC time and `ok` or `failed: <step>`):
