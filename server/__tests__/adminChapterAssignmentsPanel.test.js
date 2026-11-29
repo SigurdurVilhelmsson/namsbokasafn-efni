@@ -95,3 +95,33 @@ describe('users dialog: a head editor’s chapter tags do not read as their limi
     expect(html).toContain('Engir kaflar úthlutaðir');
   });
 });
+
+// Register §C265: a study book is always enforced (G1.13 spec §6.2), so there a user with no rows may write no
+// chapter. The dialog's two lines said otherwise. Wording approved by [USER] 2026-11-29 (option A).
+const APPROVED_HINT =
+  'Í bók þar sem kaflaúthlutun er þvinguð (alltaf í rannsóknarbókinni) fá yfirlesarar aðeins aðgang að ' +
+  'köflum sem þeim hafa verið úthlutaðir. Í öðrum bókum hefur notandi án úthlutunar aðgang að öllum köflum. ' +
+  'Stjórnendur og aðalritstjórar bókar hafa aðgang að öllum köflum hennar.';
+const OLD_HINT = 'Ef engir kaflar eru úthlutaðir hefur notandi aðgang að öllum köflum.';
+/** The page writes non-ASCII as \u escapes inside its scripts; compare in that form. */
+const asJs = (s) =>
+  s.replace(/[^\x20-\x7e]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+
+describe('users dialog: the no-rows lines tell the truth in an enforced book (§C265)', () => {
+  it('the hint states the approved rule, and the old claim is gone', () => {
+    expect(adminHtml).toContain(asJs(APPROVED_HINT));
+    expect(adminHtml).not.toContain(asJs(OLD_HINT));
+  });
+
+  it('no rows: the empty line claims no access to all chapters', async () => {
+    const html = await panelFor(
+      { id: 11, role: 'editor', bookAccess: [{ book: CHEM, role: 'editor' }] },
+      []
+    );
+    expect(html).toContain('Engir kaflar úthlutaðir.');
+    expect(html).not.toContain(ALL);
+  });
+
+  it('control: the helper writes the page’s escapes', () =>
+    expect(asJs('aðgangur')).toBe('a\\u00f0gangur'));
+});
