@@ -17,6 +17,28 @@ In this draft, `[RULING NEEDED]` marks a value [USER] has still to rule, and `[P
 whose §4.1 lists what this protocol fixes and whose §8 holds the SD6 row of open parameters. Where two sources
 disagree, the later decision record governs, and this file says which.
 
+**Terms used.**
+- **B1, B2, B3:** three of the project's capabilities. B1 measures post-editing (this file); B2 detects terms with lemmas
+  and part-of-speech tags; B3 propagates term decisions to every occurrence in its inflected form (the development
+  plan, §4.1–§4.3).
+- **G1.x:** the items of the development plan's editing gate (§3.1), which must hold before the first unit opens. G1.5
+  is this protocol, G1.3 the activity ticks, G1.6 the calibration, G1.7 the study freeze.
+- **SD6, D12:** rows of the development plan's decision table (§8). SD6 lists this protocol's open parameters; D12
+  sets how deeply alt texts and table summaries are reviewed (decided 2026-10-28).
+- **B-1 to B-10:** [USER]'s decisions for the B1 measurement, in the design's §2. **A1:** [USER]'s answer, in the
+  served-version design, on what a research figure may read (P3).
+- **PR 1, PR 2, PR 3:** the changes that build B1: this draft and its consent gate; the activity ticks; the distance
+  library and the calibration.
+- **The study freeze** (G1.7) fixes the units, their English and every text layer, by a tag (P2). **The protocol's
+  freeze** fixes this file (P14). They are different events.
+- **Unit, segment, occurrence:** a unit is one module file; a segment is one translatable piece of it; the occurrence
+  tells apart segments that share an id.
+- **Owner, head editor, sign-off:** each chapter has one owner, who edits its units. A head editor may edit anywhere
+  in the book, and signs off units they do not own.
+- **Editor key:** a random value per consenting editor, the only identity research data carries (the served-version
+  design, §5.16). **Consent interval:** the span from an editor's consent to its withdrawal.
+- **MT:** machine translation. **Tick, session, mode:** see P5.
+
 ## P1. Purpose
 
 B1 measures two figures for the chemistry book (the development plan, §4.1, "Contract"; the design, §1):
@@ -271,7 +293,7 @@ may never occur; each is reported as found.
 - **Each cell holds units from at least three editors.** [USER] ruled three on 2026-11-26, checking the consent text
   against the data protection act (Act 90/2018, data minimisation): with about five editors, a cell of two would let
   each member work out the other's figures by subtraction (the SD6 row).
-- Never by chapter, chapter group or calendar period.
+- Never by chapter, chapter group or calendar period. P11's figures by period meet this rule as P15 item 19 proposes.
 - Never complementary cells, whose difference would expose a smaller group.
 
 ## P11. The intervention calendar
@@ -279,7 +301,8 @@ may never occur; each is reported as found.
 - Each change to the editing tool reaches every editor at once and is dated. A frozen file cannot hold the dates, so
   where they are kept is a proposal: `[PROPOSED]` (P15, item 17).
 - The line telling consenting editors that their active time is recorded is present from the first unit.
-- Figures by period are descriptive only.
+- Figures by period are descriptive only. How they square with P10's "never by calendar period" is a proposal:
+  `[PROPOSED]` (P15, item 19).
 - Each unit's sequence number within its editor's work is a learning covariate.
 
 ## P12. No re-extraction
@@ -334,9 +357,9 @@ From step 5 on, a test fails if this file changes, and no consent text can be li
 ## P15. Values open for [USER]
 
 Each value below is ruled at freeze step 4 (P14). Items 1–4 are the SD6 parameters the development plan leaves open.
-Items 5–18 have no source that fixes them, so this draft proposes each with its reasoning. None of them changes what
+Items 5–19 have no source that fixes them, so this draft proposes each with its reasoning. None of them changes what
 the instruments capture: most are applied at analysis, item 11 is a calibration criterion, and items 14 and 17 are
-procedures. Items 19–20 are questions about the registered file itself.
+procedures. Items 20–21 are questions about the registered file itself.
 
 | # | Value | Marker | Options, or the proposal and its reasoning | Fills |
 |---|---|---|---|---|
@@ -354,9 +377,10 @@ procedures. Items 19–20 are questions about the registered file itself.
 | 12 | The `chapter-metadata` units | `[PROPOSED]` | Outside the 134, because they are not module files; captured like any unit; reported as their own stratum. Each holds one title segment, too little to pool with the population's units | P2, P9 |
 | 13 | Where analysis copies of the raw data live | `[PROPOSED]` | Only in [USER]'s own encrypted storage, off the server and outside both backup tiers, never read by a Claude session, and deleted with the raw rows by 31 December 2029. They hold what the research database holds, so they keep its date and its protections | P13 |
 | 14 | Who writes the re-extraction id map | `[PROPOSED]` | The change that re-extracts, as a dated amendment (P14) carrying the map as a committed file and the script that applies it to every B1 table; [USER] runs the script on production. The map is then reviewable and the research rows are touched only by [USER] | P12 |
-| 15 | Units where a non-consenting editor acted | `[PROPOSED]` | A unit is *fully captured* only when its signed-off text can be derived by value from logged events and the end-of-editing text; otherwise it is *partly captured*: counted and reported, left out of per-unit time rates and of completion and suggestion-precision figures, and never imputed. The contract distance figure is computed from committed text, so it includes every unit | P8 |
+| 15 | Units where a non-consenting editor acted | `[PROPOSED]` | A unit is *fully captured* only when its signed-off text can be derived by value from logged events and the end-of-editing text; otherwise it is *partly captured*: counted and reported, left out of per-unit time rates and of completion and suggestion-precision figures (suggestion precision: editors' accept and reject rates per category for the suggestions shown to them, [record, 2026-10-28](../decisions/2026-10-28-ai-term-pass-as-editor-suggestions.md), decision 4), and never imputed. The contract distance figure is computed from committed text, so it includes every unit | P8 |
 | 16 | Which modes make up the primary time figure | `[PROPOSED]` | `editing`, and `propagation` (reading the confirmation before an edit propagates to repeated segments, which is part of making the edit). `review`, `term-decision` and lookup time are reported as their own components (the SD6 row; B-1), and `unassigned` time is reported on its own and never enters the primary figure, since it cannot be attributed to an owner's work | P5 |
 | 17 | Where the intervention calendar's dates are kept | `[PROPOSED]` | In the project's work register, dated when each change reaches editors; the analysis reads the dates from there. A frozen file cannot hold them, and the register is the project's dated record of what shipped | P11 |
 | 18 | The derived dataset's tables | `[PROPOSED]` | For each published figure, its cell table (the cell, its number of editors and units, its characters and the figure); for time, the totals by mode and component with their denominators; for distance, the totals by layer pair, segment class and level; and P8's data-quality counts. Every cell at P10's floor. Fixed in full once items 1 and 16 are ruled | P13 |
-| 19 | How the registered file names the investigator | `[RULING NEEDED]` | This draft writes `[USER]`, as every committed file in the repository does | the whole file |
-| 20 | Whether the registered file carries the contract's credit sentence | `[RULING NEEDED]` | The sentence lives in a private file outside the repository and is not quoted here | the whole file |
+| 19 | How figures by period meet the cell rule | `[PROPOSED]` | P10 forbids cells by calendar period and P11 allows figures by period as descriptive only; both come from the development plan's §4.1. Proposed reading: a figure by period is computed only to describe the intervention calendar, over all editors pooled, with each period holding units from at least three editors (P10's floor), and it is never used to estimate an effect of a change or to compare editors. P10's ban then covers every other figure | P10, P11 |
+| 20 | How the registered file names the investigator | `[RULING NEEDED]` | This draft writes `[USER]`, as every committed file in the repository does | the whole file |
+| 21 | Whether the registered file carries the contract's credit sentence | `[RULING NEEDED]` | The sentence lives in a private file outside the repository and is not quoted here | the whole file |
