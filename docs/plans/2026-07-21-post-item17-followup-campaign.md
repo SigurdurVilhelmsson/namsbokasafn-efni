@@ -4,6 +4,16 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-11-29 (§C266 fixed by PR #851, which carries this entry: the admin page's retry-fetch buttons carry the slug in a data attribute) — CLOSES §C266; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+- **Built:** the books grid's "Sækja" and the progress banner's "Reyna aftur" emit `data-retry-fetch="<escaped slug>"`
+  and no inline handler. One delegated listener on `document` (`booksRetryFetchClick`) calls `retryFetchSource` with
+  the clicked button's slug: the shape #848 gave the editor's lookup rows.
+- **Tested,** red first: `server/__tests__/adminRetryFetchButtons.test.js` runs the page's own `booksRender` and
+  `showFetchProgress` in a vm with a slug carrying both quotes, which no real slug can. Each button's attribute
+  decodes back to the slug; the listener fetches a clicked button's slug and nothing for a click elsewhere; the
+  page attaches it, and no inline `retryFetchSource` handler is left. Four mutants each failed their test.
+- **Never live** (as the item below traces), so nothing reaches anyone until the next deploy, and nothing needs to.
+
 ### ⏭ 2026-11-29 (§C267 ruled and built by PR #849, which carries this entry: [USER] chose option A, so the segment editor hides the term issue flags) — CLOSES §C267, AND WITH #848 COMPLETES G1.17; NOTHING REACHES EDITORS UNTIL THE NEXT DEPLOY; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 - **[USER]'s ruling, 2026-11-29: option A** of the three in the entry below. Hide the module's "hugtakavandamál"
   chip, the "Hugtakavandamál" filter and the per-segment list until the QA population is defined.
@@ -102,6 +112,7 @@
   does, while the term panel resolves at the open chapter, so a chapter-level preference can make the two differ.
 
 #### §C266 (NEW, 2026-11-29) — `admin.html` builds an inline handler's string from HTML-escaped data
+**✅ FIXED 2026-11-29 by [PR #851](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/851)** (the newest entry above says how).
 - **Where:** `server/views/admin.html` builds `onclick="retryFetchSource('…')"` from `escapeHtml(bookSlug)` at two
   sites. Inside an inline handler the browser decodes an entity before the script parser runs, so HTML escaping does
   not protect a JS string there.
