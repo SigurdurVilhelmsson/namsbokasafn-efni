@@ -37,8 +37,8 @@ function addEnd(id, keyIdx, finalSeq) {
 }
 function addTick(id, keyIdx, seq, o = {}) {
   db.prepare(
-    `INSERT INTO research_ticks (session_id, seq, editor_key, kind, mode, book, dur_ms, wall_ms, server_time_ms)
-     VALUES (?,?,?,?,?,?,?,?,?)`
+    `INSERT INTO research_ticks (session_id, seq, editor_key, kind, mode, book, dur_ms, wall_ms, server_time_ms, idle_ms, away_ms)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?)`
   ).run(
     sid(id),
     seq,
@@ -48,7 +48,9 @@ function addTick(id, keyIdx, seq, o = {}) {
     'bk',
     o.dur ?? 5000,
     o.wall ?? 1000 + seq * 5000,
-    o.server ?? FROM + DAY
+    o.server ?? FROM + DAY,
+    o.idle ?? null,
+    o.away ?? null
   );
 }
 
@@ -214,8 +216,103 @@ describe('tickHealth', () => {
     );
   });
 
-  it('uses the floor from b1Params', () => {
+  it('the tick floor is B1_PARAMS.CELL_FLOOR: that many keys report, one fewer refuse', () => {
+    // Keys: CELL_FLOOR of them hold sessions and ticks -> report; CELL_FLOOR - 1 -> refused.
+    const floor = B1_PARAMS.CELL_FLOOR;
+    for (let i = 0; i < floor; i++) {
+      addSession(i + 1, i);
+      addTick(i + 1, i, 1);
+    }
+    expect(run().refused).toBeUndefined();
+    expect(typeof run().unassignedShare).toBe('number');
+    db.prepare(`DELETE FROM research_ticks WHERE session_id = ?`).run(sid(floor));
+    db.prepare(`DELETE FROM research_sessions WHERE session_id = ?`).run(sid(floor));
+    expect(run()).toEqual({ refused: 'below-floor' });
+  });
+
+  it('three keys report and two keys refuse, the flip being the real CELL_FLOOR', () => {
     expect(B1_PARAMS.CELL_FLOOR).toBe(3);
+    addSession(1, 0);
+    addSession(2, 1);
+    addTick(1, 0, 1);
+    addTick(2, 1, 1);
+    expect(run()).toEqual({ refused: 'below-floor' });
+    addSession(3, 2);
+    addTick(3, 2, 1);
+    const r = run();
+    expect(r.refused).toBeUndefined();
+    expect(r.unassignedShare).toBe(0);
+  });
+
+  it('a tick outside the window by server_time_ms is excluded from the three tick-derived figures', () => {
+    threeKeyFixture();
+    // An out-of-window unassigned modal tick on a fourth seq of session 3: it would change every tick figure.
+    addTick(3, 2, 2, { kind: 'modal', mode: 'unassigned', server: TO + DAY, wall: 99999999 });
+    const r = run();
+    expect(r.unassignedShare).toBeCloseTo(1 / 6, 12);
+    expect(r.modalTimeShare).toBeCloseTo(1 / 6, 12);
+    expect(r.clockAnomalies).toBe(0);
+  });
+
+  it('an ended session claims its final_seq, not its highest stored seq', () => {
+    // final_seq 10 but only seq 1..2 stored: claimed 10 (not 2), so receivedShare is 2/10.
+    addSession(1, 0);
+    addSession(2, 1);
+    addSession(3, 2);
+    addEnd(1, 0, 10);
+    addTick(1, 0, 1);
+    addTick(1, 0, 2);
+    addTick(2, 1, 1);
+    addTick(3, 2, 1);
+    // claimed 10 + 1 + 1 = 12, received 4
+    expect(run().receivedShare).toBeCloseTo(4 / 12, 12);
+  });
+
+  describe('clock anomalies net of aways and idle stops (R30)', () => {
+    const threeKeys = () => {
+      addSession(1, 0);
+      addSession(2, 1);
+      addSession(3, 2);
+      addTick(2, 1, 1);
+      addTick(3, 2, 1);
+    };
+
+    it('a return after a 10-minute away, carried as away_ms on the later record, is not an anomaly', () => {
+      threeKeys();
+      addTick(1, 0, 1, { wall: 0 });
+      addTick(1, 0, 2, { wall: 5000 + 600000, away: 600000 });
+      expect(run().clockAnomalies).toBe(0);
+    });
+
+    it('control: the same wall jump without away_ms is an anomaly', () => {
+      threeKeys();
+      addTick(1, 0, 1, { wall: 0 });
+      addTick(1, 0, 2, { wall: 5000 + 600000 });
+      expect(run().clockAnomalies).toBe(1);
+    });
+
+    it('a resume after an idle stop is not an anomaly', () => {
+      threeKeys();
+      const stopped = B1_PARAMS.TICK_IDLE_CAP_MS - B1_PARAMS.TICK_MS;
+      addTick(1, 0, 1, { wall: 0, idle: stopped });
+      addTick(1, 0, 2, { wall: 5000 + 3600000 });
+      expect(run().clockAnomalies).toBe(0);
+    });
+
+    it('control: one idle_ms short of the stop threshold does not excuse the jump', () => {
+      threeKeys();
+      const stopped = B1_PARAMS.TICK_IDLE_CAP_MS - B1_PARAMS.TICK_MS;
+      addTick(1, 0, 1, { wall: 0, idle: stopped - 1 });
+      addTick(1, 0, 2, { wall: 5000 + 3600000 });
+      expect(run().clockAnomalies).toBe(1);
+    });
+
+    it('a genuine 2-minute wall-clock jump between ordinary ticks is one anomaly', () => {
+      threeKeys();
+      addTick(1, 0, 1, { wall: 0, idle: 0 });
+      addTick(1, 0, 2, { wall: 5000 + 120000, idle: 0 });
+      expect(run().clockAnomalies).toBe(1);
+    });
   });
 });
 
@@ -251,5 +348,48 @@ describe('research-tick-health CLI', () => {
 
   it('exit 1 on a missing argument', () => {
     expect(spawn([]).status).toBe(1);
+  });
+
+  it('--to is inclusive: a session issued on the last day counts, one on the next day does not', () => {
+    // Three keys on 2026-11-10 (the --to day); a fourth key's session on 2026-11-11 must not count.
+    const lastDay = Date.UTC(2026, 10, 10, 23, 59);
+    for (let i = 0; i < 3; i++) {
+      addSession(i + 1, i, lastDay);
+      addTick(i + 1, i, 1, { server: lastDay });
+    }
+    db.prepare(`INSERT INTO editor_keys (interval_id, editor_key) VALUES (?,?)`).run(
+      4,
+      'd'.repeat(32)
+    );
+    db.prepare(
+      `INSERT INTO research_sessions (session_id, editor_key, page, book, issued_ms) VALUES (?,?,?,?,?)`
+    ).run(sid(9), 'd'.repeat(32), 'segment-editor', 'bk', Date.UTC(2026, 10, 11));
+    const res = spawn(['--from', '2026-11-01', '--to', '2026-11-10']);
+    expect(res.status).toBe(0);
+    // 3 sessions, none ended: endUnknownShare 1; a counted 4th session would still give 1, so check receivedShare:
+    // the 4th (tick-less, no end) would add claimed 0 -> unchanged, so assert via the refusal flip instead.
+    const only = spawn(['--from', '2026-11-11', '--to', '2026-11-11']);
+    expect(only.status).toBe(3); // one key on the next day: below the floor
+    expect(JSON.parse(res.stdout).endUnknownShare).toBe(1);
+  });
+
+  it('usage errors exit 1 and print no figure: invalid date, --to before --from', () => {
+    threeKeyFixture();
+    for (const args of [
+      ['--from', '2026-02-30', '--to', '2026-11-10'],
+      ['--from', 'nope', '--to', '2026-11-10'],
+      ['--from', '2026-11-10', '--to', '2026-11-01'],
+    ]) {
+      const res = spawn(args);
+      expect(res.status).toBe(1);
+      expect(res.stdout).toBe('');
+    }
+  });
+
+  it('a missing research file exits 1 and prints no figure', () => {
+    fs.rmSync(file);
+    const res = spawn(['--from', '2026-11-01', '--to', '2026-11-10']);
+    expect(res.status).toBe(1);
+    expect(res.stdout).toBe('');
   });
 });

@@ -21,8 +21,11 @@
  *     below it each is null.
  *   - unassignedShare, modalTimeShare: over the records (ticks) whose server_time_ms is in the window, the
  *     share with mode 'unassigned' and with kind 'modal'.
- *   - clockAnomalies: adjacent-seq pairs, in one session, whose wall_ms difference and dur_ms differ by more
- *     than 60 000 ms (plan call 7; script-local and provisional).
+ *   - clockAnomalies (controller ruling R30): adjacent-seq pairs, in one session, where
+ *     |delta wall_ms - dur_ms - (away_ms of the later record, or 0)| exceeds 60 000 ms, skipping a pair whose
+ *     earlier record shows ticking stopped for idle (idle_ms >= TICK_IDLE_CAP_MS - TICK_MS). As first built it
+ *     flagged every return after an away over 60 s and every resume after an idle stop, which are ordinary
+ *     (plan call 7; script-local and provisional).
  *
  * Usage: node server/scripts/research-tick-health.js --from YYYY-MM-DD --to YYYY-MM-DD [--below-floor]
  * (UTC days, inclusive, on server_time_ms; the session window uses the same bounds on issued_ms.)
@@ -91,7 +94,8 @@ function tickHealth(db, { fromMs, toMs, belowFloor = false }) {
 
   const rows = db
     .prepare(
-      `SELECT session_id AS id, seq, dur_ms AS dur, wall_ms AS wall FROM research_ticks
+      `SELECT session_id AS id, seq, dur_ms AS dur, wall_ms AS wall,
+              idle_ms AS idle, away_ms AS away FROM research_ticks
         WHERE server_time_ms >= ? AND server_time_ms < ? ORDER BY session_id, seq`
     )
     .all(fromMs, toMs);
@@ -100,7 +104,13 @@ function tickHealth(db, { fromMs, toMs, belowFloor = false }) {
     const a = rows[i - 1];
     const b = rows[i];
     if (a.id !== b.id || num(b.seq) !== num(a.seq) + 1) continue;
-    if (Math.abs(num(b.wall) - num(a.wall) - num(b.dur)) > CLOCK_ANOMALY_MS) clockAnomalies += 1;
+    // Ticking stops once idle passes the cap (§7.3), so the next record is a resume, not a clock fault.
+    if (a.idle !== null && num(a.idle) >= B1_PARAMS.TICK_IDLE_CAP_MS - B1_PARAMS.TICK_MS) continue;
+    // The first record after a return carries awayMs (§7.4): wall time that passed without a tick.
+    const away = b.away === null ? 0 : num(b.away);
+    if (Math.abs(num(b.wall) - num(a.wall) - num(b.dur) - away) > CLOCK_ANOMALY_MS) {
+      clockAnomalies += 1;
+    }
   }
 
   return {
