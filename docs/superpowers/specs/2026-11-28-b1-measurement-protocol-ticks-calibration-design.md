@@ -1,6 +1,7 @@
 # B1 measurement: the frozen protocol (G1.5), active-time ticks (G1.3) and calibration by value (G1.6) — design
 
-**Status:** proposed 2026-11-28, for [USER]'s approval. Branch `docs/b1-measurement-design`.
+**Status:** proposed 2026-11-28; the builder check's answers added 2026-11-29 (§2 B-8 to B-10, §14, §15). For
+[USER]'s approval. Branch `docs/b1-measurement-design`.
 
 **Implements:** the Skerfur plan's §3.1 rows G1.3, G1.5 and G1.6, and its §4.1
 ([`docs/plans/2026-10-23-skerfur-development-plan.md`](../../plans/2026-10-23-skerfur-development-plan.md)); register §C255.
@@ -38,7 +39,7 @@ What an editor does before measurement is switched on can never be measured late
 production **before the first unit opens**. The plan's calendar puts pilot units in December, and pilot units count
 in the population (§4.1: "the pilot reads instrument health only … and its units stay in the population").
 
-## 2. [USER]'s decisions in this design's brainstorm (2026-11-28)
+## 2. [USER]'s decisions (the brainstorm, 2026-11-28; the builder check, 2026-11-29)
 
 | # | Decision |
 |---|---|
@@ -49,10 +50,13 @@ in the population (§4.1: "the pilot reads instrument health only … and its un
 | B-5 | **[USER]'s stopwatch check runs on a local server** at production's exact commit, with a throwaway database and one real unit's text. Production and real units are not touched. |
 | B-6 | **Consenting editors see a quiet, static line** saying their active time is recorded. [USER] approves the Icelandic wording in the PR. No pause switch. |
 | B-7 | **One design, three pull requests in order:** the protocol draft, then the ticks, then calibration. |
+| B-8 | *(2026-11-29)* **Head editors in the study book hold an assignment row for the chapters they own.** G1.13's gate stops waving them through in the study book and checks their consent decision and licence clause, as for any editor. It is a G1.13 change in a PR of its own, **PR 0**, merged before the ticks (§5A). |
+| B-9 | *(2026-11-29)* **Tick traffic stays out of both request logs.** The server's request log skips it, and [USER] turns nginx's access log off for the same paths. The consent text now with the data protection officer does not change (§7.14). |
+| B-10 | *(2026-11-29)* **PR 2 adds a minimal consent page:** it shows the editor's own decision and has a withdraw button, over the consent routes that already exist. The consent form stays with G1.4. [USER] approves its Icelandic copy in the PR (§7.15). |
 
 [USER] also accepted, in the same conversation, the tick design of §7, the protocol's layout of §6, and the
 calibration and distance library of §8. Where this document goes beyond what was shown there, it says so under
-§14 (Claude's calls).
+§14 (Claude's calls). B-8 to B-10 answer the three builder-check questions that were [USER]'s (§15).
 
 ## 3. Goals, non-goals, anti-goals
 
@@ -61,6 +65,8 @@ calibration and distance library of §8. Where this document goes beyond what wa
   open SD6 values ruled by [USER].
 - Ticks from every consenting editor on both pages, with a server-set mode, measurable loss and no dependence on the
   computer's clock.
+- Every chapter owner, head editors included, holds an assignment row, so the modes and the unit openings work for
+  all of them (B-8).
 - The events G1.2 writes carry the same session id as the ticks, so acts and time from one sitting can be joined.
 - A distance library and an active-time computation, each proved against known truth by value.
 - A mechanical gate: no consent text can be listed while the protocol is not frozen.
@@ -71,13 +77,17 @@ calibration and distance library of §8. Where this document goes beyond what wa
   derived-dataset builder come later, under the protocol.
 - **B2's change categories.** They join the protocol as a dated amendment before any B2 data exists (§6.6).
 - **Term-decision events** (B3), and events from any other surface G1.2 left out.
-- **The consent text, its review by the data protection officer, and a consent page in the tool** (G1.4). See §11.
-- **Changing the editing task.** Apart from the consent line (B-6), nothing editors see or do changes.
+- **The consent text, its review by the data protection officer, and the consent form** (G1.4). PR 2's page only
+  shows an editor's decision and lets them withdraw (B-10, §7.15). See §11.
+- **Changing the editing task.** Apart from the consent line (B-6) and the consent page (B-10), nothing editors see
+  or do changes. Head editors' rows (B-8) change who is recorded as a chapter's owner, not what anyone may edit.
 
 **Anti-goals: it fails even if it works, if**
 - a tick write, an outage of the research file or a slow ingest ever delays or fails an editor's action;
 - any route, page or health check exposes a tick, a duration, an activity time or a per-person figure (SD7; the
   served-version design §5.22);
+- the server's request log, its error log or nginx's access log records research-route traffic, which would show
+  who takes part and when they worked, and would outlive a withdrawal (B-9);
 - a decliner's or an undecided editor's ticks reach the research file;
 - an editor's withdrawal fails, or leaves tick rows behind, because the new tables were left out of a deletion list;
 - active time depends on the computer's wall clock;
@@ -92,6 +102,15 @@ calibration and distance library of §8. Where this document goes beyond what wa
 - **`/api/health` is unauthenticated, and its research check reports only `ok` and `reason`, never a count.** The
   comment at the top of `server/lib/researchDbHealth.js` says why: a count would tell the world that someone
   consented. This corrects what Claude proposed in the brainstorm (a tick-loss rate in `/api/health`); see §7.11.
+- **Head editors cannot hold an assignment row today.** `assignmentRefusal` (`server/services/assignmentGate.js`)
+  answers `bypass-role` for an admin and for a head editor of the book, before its consent and licence checks.
+  `chapterHolders` and the opening predicate (`server/services/moduleOpenings.js`) read only
+  `user_chapter_assignments`. So without a change, a head editor's own units would read `unassigned`, would never
+  record an opening, and their owners would never be checked for consent or licence. B-8 changes it (§5A).
+- **Every request is logged with its path and time.** `server/middleware/requestTiming.js` logs method, path,
+  status and duration to the service journal (no user), and `server/middleware/errorHandler.js` logs the path of an
+  unhandled error. nginx's access log adds the IP address. Only consenting editors would send ticks, so these logs
+  would show who takes part and when. B-9 keeps research traffic out of them (§7.14).
 - **Foreign keys are enforced** (CLAUDE.md § Tech Stack), and `server/services/researchDeletion.js` deletes from
   each research table by name. A new table that references `editor_keys` and is left off those lists makes the
   withdrawal throw.
@@ -115,7 +134,7 @@ calibration and distance library of §8. Where this document goes beyond what wa
 - **The repository is public.** The protocol is public by design. It names no grant or fund (CLAUDE.md § public
   repository).
 - **The editing task must not change after the first unit opens** (register, 2026-11-28 entries). PR 2 adds the
-  consent line, so it must be deployed before then.
+  consent line and the consent page, so it must be deployed before then.
 
 ## 5. Approaches
 
@@ -124,6 +143,61 @@ calibration and distance library of §8. Where this document goes beyond what wa
 | **1 (chosen, B-7)** | **One design, three PRs in order:** the protocol draft; the ticks; calibration | Each PR can be reviewed on its own, and PR 2 can be deployed and checked before PR 3 lands. The three share one set of definitions (modes, session id, normalisation), which one document holds once. |
 | 2 | One design, one PR | One review and one deploy. The diff would be several thousand lines across the database, client, server and test layers, and a fault anywhere would hold up the ticks, which have the December deadline. |
 | 3 | One design per item | The items share too many definitions. Three documents would restate each other and drift apart, the failure CLAUDE.md § One source of truth exists to prevent. |
+
+**After the builder check, B-8 adds a fourth PR, PR 0** (§5A). It changes G1.13's gate rather than adding to B1, so
+it stays its own small PR. It is independent of PR 1 and must merge before PR 2, whose mode tests assume it.
+
+## 5A. PR 0 — head editors hold an owner row in the study book (G1.13; B-8)
+
+**What changes.** In `assignmentRefusal` (`server/services/assignmentGate.js`), a head editor of a **study** book no
+longer gets `bypass-role`. They go on to the checks every editor gets: a consent decision on record, a licence
+clause, and the book served from the Fable layer. Admins keep `bypass-role` in every book, and head editors keep it
+in every book that is not a study book.
+
+**What does not change: what anyone may edit.** Checked on `main`:
+- `requireRole`'s chapter check (`server/middleware/requireRole.js`) and `canWriteChapter`
+  (`server/services/userService.js`) both let a head editor of the book through from the sign-in token before
+  `hasChapterAccess` runs. So a row cannot narrow a head editor's access to other chapters, although
+  `hasChapterAccess` alone would.
+- `setChapterAssignee` keeps one holder per chapter, so a head editor taking a chapter replaces its previous holder,
+  as for anyone.
+
+**What it fixes:**
+- `chapterHolders` names a head editor as the owner of their own chapters, so §7.6's `editing` and `review` modes
+  work for them;
+- the opening predicate (`moduleOpenings.js`) opens a head editor's own unit at their first serve, as for any owner.
+  Their serves in units they do not own still open nothing;
+- a head editor is checked for a consent decision and a licence clause before being given a chapter. This closes the
+  gap for **owners** only. A head editor who owns nothing is not checked, and nothing opens on their serve.
+
+**The assignments page needs no new control.** `getEditorsForBook` already lists head editors and admins, and
+`server/routes/admin.js` attaches the gate's verdict to each, so head editors become assignable once the gate allows
+it. The builder checks that the page's client shows a head-editor holder correctly.
+
+**The refusal message changes.** `bypass-role`'s text says admins and head editors need no assignment, which stops
+being true of head editors in the study book. Its wording changes, or the reason splits in two (left to the
+builder). Any new Icelandic text goes to [USER] in the PR.
+
+**The model check changes, not just passes.** `server/verification/assign-gate/AssignGate.tla` asserts
+`RowsCreatedOnlyForEditors` and `OnlyEditorsHoldRows`, and `check.sh` pairs the `bypass-role` reason with the first.
+B-8 breaks both on purpose. The model's role rule, both properties, `check.sh`'s pairs and `replay-findings.js` are
+restated so that rows may be created for an `editor`, or for a `head` in the study book, and `verify-assign-gate`
+passes on the result. The rule came from the G1.1 + G1.2 design's §8. This design amends it for the study book; that
+design's frozen text is not edited.
+
+**Unchanged rules that now reach head editors too:** licence removal already refuses while the user holds a chapter,
+and the retention scope (`server/lib/editorialRetentionScope.js`) strips assignment rows whatever the holder's role.
+
+**Other readers of the table:** `server/scripts/read-research-preconditions.js` (its G-1d section lists the study
+book's rows, so head editors' rows appear there), `licenceClauses.js`, `segment-editor.js` (the opening) and
+`userService.js`. The builder re-derives this list by searching for `user_chapter_assignments`, and confirms that
+none depends on the holder's role.
+
+**Admins and SD6.** If [USER]'s account is an admin, it stays unassignable. If SD6 makes [USER] a participant who
+owns units (§6.4), that needs a further gate change.
+
+**Deadline:** merged and deployed before any head editor is given a chapter of the study book, and so before the
+first unit opens.
 
 ## 6. PR 1 — the protocol draft (documents only)
 
@@ -145,10 +219,10 @@ prose from these sources and cites them.
 | P2 | Population | The units (the plan's 134 newly reviewed chemistry units; the builder confirms the count from the freeze manifest), their segment classes, and *complete* per class under D12. Pilot units are in the population. ch01–ch02 are captured and reported as their own stratum. |
 | P3 | Text layers | **Pure:** the MT API output as received; `HAND REPAIR`s and re-requests are documented steps, reported separately. **Served:** Fable's edit of the frozen MT (2026-11-24 record), fixed by the freeze tag `freeze-efnafraedi-2e-2026-11-25`. **Final:** the editors' approved text at an end-of-editing tag. |
 | P4 | Distance | The normalisation (§8.1), character and word tokenisation, the `[[MATH:n]]` token, Unicode NFC. Outputs: the contract's per-unit pure → final figure over every segment of any origin, with n complete of 134; and the research decomposition pure → served, served → final, pure → final, by origin and segment type, hand effort from the last whole-text assist, each unit at its first completion, B3 changes after completion reported separately. The second, independent implementation is the check. |
-| P5 | Time | The tick (§7.4); the active-time rule with its idle threshold (§8.3); the four modes plus `unassigned` (§7.6); lookup time as its own component; modal intervals; overlapping tabs; the estimand and how it is aggregated. Primary metric per 100 English source characters, with per source word and per 100 Icelandic characters as secondary measures. Term-decision time is reported as its own component (B-1). |
+| P5 | Time | The tick (§7.4); the active-time rule with its idle threshold (§8.3); the four modes plus `unassigned` (§7.6); lookup time as its own component; modal intervals; overlapping tabs; the estimand and how it is aggregated. Primary metric per 100 English source characters, with per source word and per 100 Icelandic characters as secondary measures. Term-decision time is reported as its own component (B-1). What is not captured: time on any other page, including the shared terminology page `/terminology`, where chemistry's terms are not decided (the 2026-11-28 record puts that in the book glossary). |
 | P6 | Character counting | Which segments enter the denominator, how markers and `[[MATH:n]]` count. |
 | P7 | Assists | The event log's three vocabularies (served-version design §5.10): write path, item type, acceptance origin. Assists are labelled by type and reported as their own category. |
-| P8 | Data quality | A loss-rate limit per session (from sequence gaps); clock anomalies (wall-clock steps that disagree with the monotonic durations); overlapping tabs; what is excluded and how it is reported. |
+| P8 | Data quality | A loss-rate limit per session (from sequence gaps, against the session's final sequence number where it is known, §7.5); sessions whose end is unknown, counted and reported, never dropped; time lost while the research file was unavailable, reported as outage windows rather than per session; clock anomalies (wall-clock steps that disagree with the monotonic durations); overlapping sessions of one editor; what is excluded and how it is reported. |
 | P9 | Strata and exclusions | ch01–ch02; [USER]'s own edits, as a declared stratum or excluded (SD6); calibration data is never in the population. |
 | P10 | The cell rule | Only all-editor pools, or breakdowns along dimensions every editor contributes to. Each cell holds units from **at least three editors** (SD6 as ruled 2026-11-26). Never by chapter, chapter group or calendar period. Never complementary cells. |
 | P11 | The intervention calendar | Each change to the editing tool reaches every editor at once and is dated. Figures by period are descriptive only. Each unit's sequence number within its editor is a learning covariate. |
@@ -191,22 +265,39 @@ take them as parameters.
 | The estimand's exact form | Total active time over total characters, or a per-unit rate; the plan leaves it open. Reading time counts | P5, and the analysis line |
 | The idle threshold and its sensitivity range | "Fixed before any data"; no number given | `b1-params`; the active-time computation (§8.3). The capture cap must be at least the top of the range (§7.12) |
 | The lookup limit | "Pre-registered"; no number given | `b1-params`; §8.3 |
-| Whether [USER] is a participant | A declared stratum or excluded | P9, and `editor_keys.stratum` (served-version design §5.16) |
+| Whether [USER] is a participant | A declared stratum or excluded | P9, and `editor_keys.stratum` (served-version design §5.16). If [USER] is to own units, see §5A's last paragraph |
 
 The other SD6 items are already ruled: the cell floor of three (2026-11-26), the deletion dates (31 Dec 2029 and
 31 Dec 2030), and that review-mode and lookup time are reported separately.
+
+**Values with no source, which the draft proposes** *(Claude's call, from the builder check)*. No plan, decision or
+ruling fixes these. The draft marks each **`[PROPOSED]`**, distinct from `[RULING NEEDED]`, with its reasoning. They
+are on this list so that freeze step 4 (§6.5) rules them with the SD6 values; none is frozen unread. All of them are
+applied at analysis, so none changes what PR 2 captures.
+
+| Value | The draft's proposal | Where it goes |
+|---|---|---|
+| Which characters enter the denominator | English source characters of every segment in the unit, after §8.1's normalisation; a `[[MATH:n]]` counts as one character, and a marker counts only its kept inner text | P6 |
+| The loss limit | A session above a stated loss share is excluded from the time figures, and the excluded share is reported. The builder proposes the share with its reasoning | P8, `b1-params` |
+| Overlap | Two sessions of one editor key whose tick intervals intersect. The intersecting span is counted once | P8; §8.3 |
+| Clock anomalies | Flagged and reported, never a reason to exclude, because no duration comes from the wall clock | P8; §8.3 |
+| How a modal record counts | In its mode, up to the idle threshold (§8.3) | P5; §8.3 |
+| The marker classes | §8.1's table: keep inner text, one token, or drop, for each marker type | P4, P6 |
+| The stopwatch allowance for reaction time | Stated per stretch boundary; the builder proposes it with the runbook | §8.6 |
 
 ### 6.5 The freeze (after PR 3; B-3)
 
 In order:
 1. The scripted calibration (§8.4) passes on `main`.
 2. [USER]'s stopwatch check (§8.6) passes, and its result is recorded in the register.
-3. [USER] rules the §6.4 values.
-4. **The freeze PR:** fills the values in; changes the banner to `Status: FROZEN <date>`; updates `b1-params` and the
+3. **The log exemption is confirmed on production** by §7.14's check, and the result is recorded in the register.
+   The §6.7 gate cannot see nginx, so this step is the only thing that holds it.
+4. [USER] rules the §6.4 values: the SD6 values and the proposed ones.
+5. **The freeze PR:** fills the values in; changes the banner to `Status: FROZEN <date>`; updates `b1-params` and the
    code constants together; sets `FROZEN_PROTOCOL_SHA256` (§6.7) to the file's sha256.
-5. After merge, a tag `b1-protocol-v1` on the merge commit.
-6. [USER] registers the identical file on OSF, quoting the tag and the sha256.
-7. A registration record, `docs/research/b1-protocol-registration.md`: OSF's DOI, the date, the tag, the sha256. It
+6. After merge, a tag `b1-protocol-v1` on the merge commit.
+7. [USER] registers the identical file on OSF, quoting the tag and the sha256.
+8. A registration record, `docs/research/b1-protocol-registration.md`: OSF's DOI, the date, the tag, the sha256. It
    is a new file, so the frozen protocol is not touched.
 
 ### 6.6 B2's categories, later
@@ -231,15 +322,16 @@ that runs in CI, rather than a rule someone has to remember.
 
 ```
 page load (segment editor / book glossary)
-  └─ POST /api/research/session {page, book} ──► capture? (member, study book, live consent, research file up)
-        ├─ {capture:false} → nothing ticks, no line shown
+  └─ POST /api/research/session {page, book, prevSession?} ──► capture? (member, study book, live consent, research file up)
+        ├─ {capture:false} → nothing ticks, no line shown; ask again every SESSION_RETRY_MS while visible
         └─ {capture:true, sessionId, tickMs, idleCapMs} → consent line shown, ticking starts
               every tickMs while visible + focused + idle ≤ cap: push a tick
               every tickMs: POST /api/research/ticks {sessionId, ticks:[…]}   (queue kept on failure)
               native modal: wrap it, push a 'modal' record with its duration
-              pagehide: sendBeacon the queue (+ a final partial tick)
+              pagehide: sendBeacon the queue (+ a final partial tick + finalSeq); keep {sessionId, finalSeq} locally
               save/accept/review/propagate bodies carry sessionId → events' session_id
   server: session → editor key, consent still live → stamp mode + server time → research_ticks
+  logs:   nothing under /api/research/ reaches the request log, the error log or nginx's access log (§7.14)
 ```
 
 ### 7.2 The session
@@ -259,6 +351,13 @@ page load (segment editor / book glossary)
 - **A session is bound to its page and its book.** If the page switches book, the client asks for a new session.
   Ticks naming another book are dropped.
 - **It never fails the page.** An error answers `{capture: false}`.
+- **While capture is off, the client asks again every `SESSION_RETRY_MS`** (5 minutes) while the page is visible.
+  So a session refused during an outage of the research file, or before a consent given in another tab, starts
+  without a reload. *(Claude's call, from the builder check.)* The answer still gives no reason, so a decliner's page
+  and an outage look the same to the browser.
+- **The body may carry `prevSession: {sessionId, finalSeq}`,** which the client kept in local storage when its last
+  session ended (§7.3). If that session belongs to the caller's current key and has no `final_seq` yet, the server
+  records it. This is how a session whose last beacon was lost still gets a known end. *(Claude's call.)*
 
 ### 7.3 The client script
 
@@ -286,7 +385,9 @@ global:
   - ticks are queued, and every `tickMs` the queue is POSTed; a failed POST keeps the queue;
   - the queue holds at most `QUEUE_MAX` records, dropping the oldest beyond that; the sequence gap records the loss;
   - on `pagehide`, the queue and a final partial tick go by `navigator.sendBeacon` as `application/json` blobs, each
-    kept under `BEACON_MAX_BYTES`.
+    kept under `BEACON_MAX_BYTES`. The last blob carries `finalSeq`, the highest sequence number the session issued;
+  - also on `pagehide`, the script writes `{sessionId, finalSeq}` to `localStorage`, and the next session request
+    from that browser sends it as `prevSession` (§7.2), then clears it.
 - **Answers:**
   - `204`: carry on;
   - `{capture: false}`: stop ticking, empty the queue, hide the line (the editor withdrew, or the interval ended);
@@ -311,7 +412,7 @@ global:
 
 ### 7.5 The ingest
 
-**`POST /api/research/ticks`**, `requireAuth`, body `{sessionId, ticks: […]}`.
+**`POST /api/research/ticks`**, `requireAuth`, body `{sessionId, ticks: […], finalSeq?}`.
 
 1. Look up the session. It must exist, belong to the caller's current editor key, and its page and book fix the
    context. Otherwise answer `{capture: false}`.
@@ -322,10 +423,21 @@ global:
 4. Stamp `mode` (§7.6) and `serverTimeMs`.
 5. Write the batch in one immediate transaction, skipping any `(session_id, seq)` already stored. Find duplicates
    with a SELECT before the insert, as `writeEvent` does. Never use `INSERT OR IGNORE`: it would also hide a CHECK
-   or NOT NULL failure.
-6. Answer `204`, even when the write failed. A failed write logs one warning line naming no person. The lost
-   sequence numbers are the loss record: ticks write no `research_capture_losses` row, because that table's columns
-   (module, event type) do not fit a book-glossary tick. *(Claude's call.)*
+   or NOT NULL failure. A body with `finalSeq` sets `research_sessions.final_seq` in the same transaction, if it is
+   not yet set.
+6. Answer `204`, even when the write failed. **A failed write logs nothing.** A line would put a time on a consenting
+   editor's activity in the journal, which B-9 keeps out. The lost sequence numbers are the loss record, and the
+   research file's health is `/api/health`'s research check, which runs whoever has consented. Ticks write no
+   `research_capture_losses` row, because that table's columns (module, event type) do not fit a book-glossary
+   tick. *(Claude's calls; the first changes this design's 2026-11-28 version, which had a warning line.)*
+
+**What the loss record can and cannot see** *(from the builder check)*:
+- a dropped or failed batch: a sequence gap;
+- a lost tail: the gap up to `final_seq`, from the beacon or from the next session's `prevSession` (§7.2);
+- a session whose end never arrives (the beacon lost and no later session from that browser): counted as *end
+  unknown* and reported (P8), never dropped from the denominator;
+- a session refused while the research file was unavailable: no row at all. The retry (§7.2) shortens it, and P8
+  reports such time as outage windows from the research check, not as a per-session rate.
 
 Opened with the research handle's short busy timeout (`BUSY_TIMEOUT_MS`), so a tick write never stalls the event loop
 (served-version design §5.1).
@@ -341,7 +453,8 @@ Opened with the research handle's short busy timeout (`BUSY_TIMEOUT_MS`), so a t
 | segment editor | no one holds it, or the lookup failed | `unassigned` |
 
 - Ownership is a fact in `user_chapter_assignments`, and a client claim about it could not be checked, so the server
-  sets the mode.
+  sets the mode. After PR 0 (§5A) head editors hold rows for the chapters they own, so their own units read
+  `editing`.
 - **A head editor working in someone else's unit is in `review` mode, even when editing there.** Head editors may
   edit anywhere in their book. The protocol states this.
 - The lookup is cached per batch, by (book, chapter).
@@ -361,7 +474,7 @@ Opened with the research handle's short busy timeout (`BUSY_TIMEOUT_MS`), so a t
 - **The text** lives in `server/public/js/ui-strings.js` as `UI.research.captureLine`. Proposed:
   *"Virkur tími er skráður vegna rannsóknar."* [USER] approves the wording in the PR.
 - **Static:** no counter, no time, no animation. It is hidden when an ingest answers `{capture: false}`.
-- **Its link:** see §15, question 1. The tool has no consent page yet.
+- **Its link:** the consent page, `/research` (B-10, §7.15).
 
 ### 7.9 The tables (research schema step 3)
 
@@ -373,7 +486,8 @@ CREATE TABLE IF NOT EXISTS research_sessions (
   editor_key TEXT NOT NULL REFERENCES editor_keys (editor_key),
   page TEXT NOT NULL CHECK (page IN ('segment-editor', 'book-glossary')),
   book TEXT NOT NULL,
-  issued_ms INTEGER NOT NULL
+  issued_ms INTEGER NOT NULL,
+  final_seq INTEGER CHECK (final_seq IS NULL OR final_seq >= 0)
 );
 CREATE TABLE IF NOT EXISTS research_ticks (
   session_id TEXT NOT NULL REFERENCES research_sessions (session_id),
@@ -419,8 +533,14 @@ and again on the result, as for steps 1 and 2.
 - **Instead, `server/scripts/research-tick-health.js`,** read-only, whole-team only:
   - for a date window, the share of sequence numbers received against the spans the sessions claim;
   - the share of `unassigned` ticks, the share of modal time, and the count of clock anomalies.
-- It prints no per-session or per-editor line, no time of day and no active time. Under CLAUDE.md § Purpose an
-  aggregate over everyone may be run by a session. During the pilot it is how instrument health is read.
+  - the share of sessions whose end is unknown (§7.5).
+- It prints no per-session or per-editor line, no time of day and no active time.
+- **It has a floor of three editors** *(Claude's call, from the builder check)*. A whole-team figure over one or two
+  editors is a figure about them. So it refuses to print when fewer than three editor keys have ticks in the window,
+  and says only that. The three is P10's cell floor, read from the same constant, not a copy. Above the floor, an
+  aggregate over everyone may be run by a session (CLAUDE.md § Purpose).
+- **During the pilot,** with one or two editors, [USER] runs it with `--below-floor` and reads the output alone. A
+  session never passes that flag, and gets back only what [USER] chooses to report.
 - It uses `process.exitCode` only.
 
 ### 7.12 Constants (enforceable values)
@@ -434,16 +554,81 @@ and again on the result, as for steps 1 and 2.
 | `QUEUE_MAX` | 720 (one hour of ticks) | Claude's call |
 | `BEACON_MAX_BYTES` | 60 000 | under the browsers' 64 KB beacon cap |
 | `INGEST_MAX` | 1000 records per request | Claude's call |
+| `SESSION_RETRY_MS` | 5 minutes | Claude's call (§7.2) |
 
 The test of §6.2 asserts that these equal the protocol's `b1-params` block.
 
 ### 7.13 Deploy
 
-- Before the first unit opens, because the consent line is a change to the task.
+- Before the first unit opens, because the consent line and the consent page are changes to the task. PR 0 is
+  deployed first.
 - No editorial migration. The research schema step runs at boot through `ensureResearchSchema`.
 - Nothing is captured until a consent text is listed, which the §6.7 gate holds back until the freeze.
 - Old pages (no cache-busting) send no session id and do not tick until reloaded. That is harmless before any
   consent exists.
+- **[USER] changes nginx in the same window** (§7.14), and the check there is run and recorded before the freeze.
+
+### 7.14 Keeping research traffic out of the logs (B-9)
+
+**The server.** `createRequestTimer` (`server/middleware/requestTiming.js`) skips every path under
+`/api/research/`: no line at entry, at close or from the in-flight watchdog. `server/middleware/errorHandler.js`
+does the same for the path of an unhandled error under that prefix: it logs the error with the path left out. That
+covers a body that fails to parse before any route sees it, which the builder confirms by test.
+- **The prefix, not the two tick routes** *(Claude's call)*. The consent page (§7.15) drives
+  `POST /api/research/consent/withdraw`, and that path at a time says that someone had consented. A prefix also
+  covers any research route added later, which a list of paths would miss: a guard should name the safe shape, not
+  the dangerous cases.
+- **A test pins it,** with a control: a research path writes no line, and another path in the same run still does.
+- **What it costs:** no duration, slow-request warning or in-flight trace for research routes. They are small and
+  synchronous, and the research handle's busy timeout bounds them (§7.5).
+- The session route is called by every member on both pages, so its lines would not reveal consent on their own. It
+  is under the prefix anyway.
+
+**nginx ([USER]).** Production's site configuration gets the same exemption. **The form matters.** A new `location`
+block holding only `access_log off` has no proxy settings, so it answers 404. §7.2 makes a failed session silent, so
+capture would then never start, and nothing would show it. The design proposes a `map`, which repeats nothing:
+
+```nginx
+map $uri $b1_loggable { ~^/api/research/ 0; default 1; }      # http context (top of the site file)
+access_log /var/log/nginx/access.log combined if=$b1_loggable;   # the existing access_log line, with if=
+```
+
+The builder confirms the existing `access_log` line's path and format on production (a read of the config, which
+names no one) and writes the exact lines into the PR description for [USER].
+
+**The check, after the deploy and the nginx reload, with a control and a count:**
+- **Control:** an unauthenticated `POST /api/research/ticks` through nginx still gets Express's `401`, so the route
+  is reachable and the proxy works.
+- **Count:** after the reload, a count of access-log lines containing `/api/research/` reads 0, and a count of
+  journal lines containing it reads 0, while the same count for `/api/health` reads more than 0. Counts of matching
+  lines are allowed under CLAUDE.md § Purpose; reading the lines is not.
+- The result goes in the register. It is freeze step 3 (§6.5).
+
+### 7.15 The consent page (B-10)
+
+- **Where:** `/research`, a views route with `requirePageAuth()`, served from `server/views/research.html` with
+  `server/public/js/research-consent.js`. Its own address, so that G1.4's consent form can later land on the same
+  page and the link never changes. *(Claude's call.)*
+- **It reads and withdraws; it records no consent.** It calls `GET /api/research/consent` and
+  `POST /api/research/consent/withdraw`, the two routes that exist. Recording a decision stays with G1.4's form. The
+  comment at the top of `server/routes/research.js` ("There is no page") is updated.
+- **The states it shows**, from the GET's answer (`state`, `decidedTextVersion`, `currentTextVersion`):
+  - **a visitor** (403, `visitor: true`): the server's message;
+  - **no text published** (`currentTextVersion` null): there is nothing to decide yet. This is the state it ships
+    in, until a text is listed;
+  - **undecided**, **declined** or **withdrawn**: the state, and that the consent form comes with G1.4;
+  - **consented**: the state, the text version, and the withdraw button;
+  - **a read failure**: the server's `readFailed` message.
+- **Withdrawal deletes at once** (`researchDeletion.deleteIntervalRowsNow`). So the button opens an in-page
+  confirmation, not a native `confirm()`, whose text says that the recorded data is deleted immediately and cannot
+  be restored. After the POST the page shows the new state from its answer.
+- **The strings** live in `server/public/js/ui-strings.js` under `UI.research.consentPage`: the title; one line per
+  state; the withdraw button; the confirmation text with its confirm and cancel buttons; the line shown after a
+  withdrawal. [USER] approves every one in the PR.
+- **Linked from** the consent line (§7.8) and from the profile page, so it can be reached when no ticking page is
+  open. It is not added to the main navigation; G1.4 decides that. *(Claude's call.)*
+- **Tested** by an E2E spec over each state, and by the calibration's withdrawal case (§8.4), which is driven through
+  this page.
 
 ## 8. PR 3 — the distance library, active time and calibration
 
@@ -482,14 +667,20 @@ parameters, because the protocol applies the threshold at analysis and in both d
 - **A tick's active part:** the tick covers `(t − durMs, t]`, and the last activity was at `t − idleMs`. Its active
   part is the portion of its interval within `idleThresholdMs` after that activity:
   `clamp(idleThresholdMs − (idleMs − durMs), 0, durMs)`.
-- **A modal record** counts in full, in its mode (reading a confirm box is work).
+- **A modal record** counts in its mode, **up to `idleThresholdMs`** (reading a confirm box is work, but an alert
+  left open over lunch is not). The record keeps the modal's whole length, so the cap is applied at analysis and the
+  protocol can rule otherwise. *(Claude's call, from the builder check; this design's 2026-11-28 version counted
+  it in full.)*
 - **Lookup time:** an `awayMs` up to `lookupLimitMs` that returns to the same segment is its own component, never
   added to active time.
 - **Data quality:**
-  - **overlapping sessions** of one key (time ranges intersecting) are flagged, and the protocol decides the
-    exclusion;
-  - **clock anomalies** are a `wallMs` step that disagrees with the summed `durMs` by more than one tick;
-  - **loss** is the sequence-gap share per session.
+  - **overlapping sessions:** two sessions of one key whose tick intervals intersect. Within one browser this
+    cannot happen, because a tab ticks only while it has focus; it takes two browsers or devices. The intersecting
+    span is counted once, and the overlap is flagged;
+  - **clock anomalies** are a `wallMs` step that disagrees with the summed `durMs` by more than one tick. They are
+    flagged and never excluded, because no duration comes from the wall clock;
+  - **loss** is the sequence-gap share per session, against `final_seq` where it is known. Sessions with an unknown
+    end are counted and reported as their own figure (§7.5).
 - **Output:** per session, per mode, the totals, the components and the flags. Nothing per editor is printed by any
   script in this PR.
 
@@ -502,6 +693,16 @@ parameters, because the protocol applies the threshold at analysis and in both d
   requires `server/index.js`. That works because `index.js` listens as it loads and the override is module state.
   - The production entry point gains **no switch at all**: no environment variable or flag can turn capture on in
     production, which is the last anti-goal of §3. *(Claude's call.)*
+  - **The seam guard exempts exactly this one file.** `server/__tests__/researchConsentText.test.js` walks `server/`
+    skipping only `node_modules`, `.venv` and `__tests__`, so `server/e2e/` is scanned and this file would fail it.
+    The test gains an allowlist naming `server/e2e/calibration-server.js` alone, not the `e2e` directory.
+    *(Claude's call.)*
+  - **The entry refuses to start except on a throwaway database,** checked by its safe shape: `SESSIONS_DB_PATH`
+    must be set and must resolve inside `os.tmpdir()`. Anything else refuses, including an unset variable (which
+    resolves to production's file through `resolveDbPath()`) and an explicit path to production's file. The research
+    file is derived from it (`server/lib/researchDbPath.js`), so it follows. A red-first test covers the unset case,
+    the default path and a path outside the temporary directory. This guard is what holds §3's last anti-goal.
+    *(Claude's call.)*
   - The seed inserts an assigned chemistry editor with a consent row naming the calibration text, as
     `server/e2e/seed-fixture.js` already does for the assign gate.
 - **The clock:** Playwright's controllable clock (`page.clock`, Playwright 1.65, already used in
@@ -514,12 +715,16 @@ parameters, because the protocol applies the threshold at analysis and in both d
 | An idle stretch: no activity past the threshold | only the part within the threshold |
 | A hidden tab, then a return | no time while hidden; `awayMs` = the hidden length |
 | A blur to another window and back to the same segment | a lookup component, not active time |
-| A second tab on the same unit | an overlap flag |
+| A second tab in the same browser on the same unit | the tab without focus sends no ticks; no overlap and no double time |
+| Two browser contexts active at once (two devices) | an overlap flag; the intersecting span counted once |
 | A system-clock jump (`setSystemTime`) during an active stretch | unchanged active time; one clock anomaly |
-| A propagation `confirm()` held open | one `modal` record, mode `propagation`, its full length |
-| `pagehide` mid-tick | the beacon arrives; no sequence gap |
-| A consent withdrawn mid-session | the next ingest answers `capture: false`; ticking stops; the line hides; no rows remain |
+| A propagation `confirm()` held open | one `modal` record, mode `propagation`, its full length recorded; counted up to the idle threshold |
+| `pagehide` mid-tick | the beacon arrives; no sequence gap; `final_seq` set |
+| A beacon blocked at `pagehide`, then the page reopened | the new session's `prevSession` sets the old session's `final_seq`; the lost tail reads as loss |
+| The research file unavailable at page load, then back | `capture: false`, then a session within `SESSION_RETRY_MS` (the clock advanced) |
+| A consent withdrawn mid-session, through the consent page (§7.15) | the next ingest answers `capture: false`; ticking stops; the line hides; no rows remain, checked in the file |
 | A decliner | `capture: false`; no session row; no tick row |
+| Research traffic in the logs | the server's log stream captured during the run holds no line naming `/api/research/` (§7.14) |
 
 - **Pass:** each computed active time within **one tick (5 s)** of the truth, compared by value. A row count is
   never the evidence.
@@ -548,24 +753,31 @@ A runbook, `docs/research/b1-stopwatch-check.md`, for [USER] with Claude:
 5. `server/scripts/b1-calibration-report.js --research <throwaway file>` prints the computed stretches.
 6. Claude compares the two (allowed: a throwaway file, not production data).
 
-**Pass:** every stretch within one tick, plus a stated allowance for human reaction time. The protocol records that
-allowance. Nothing touches production or any real unit.
+**Pass:** every stretch within one tick, plus a stated allowance for human reaction time. The allowance is one of
+§6.4's proposed values, so [USER] rules it before the freeze, and the protocol records it. Nothing touches
+production or any real unit. The throwaway path lies inside the temporary directory, as the entry requires (§8.4).
 
 ## 9. Order of work and gates
 
-1. **PR 1:** the protocol draft, `docs/research/`, and the §6.7 gate test.
-2. **PR 2:** ticks, session, ingest, consent line, schema step 3, deletion coverage, tick-health script, session id
-   on events. The withdrawal model check passes. **Deployed before the first unit opens.**
-3. **PR 3:** distance library, active-time computation, calibration spec, calibration report script, stopwatch
+1. **PR 0** (§5A): head editors hold owner rows in the study book. `verify-assign-gate` passes on the restated
+   model. **Deployed before any head editor is given a chapter.** Independent of PR 1.
+2. **PR 1:** the protocol draft, `docs/research/`, and the §6.7 gate test.
+3. **PR 2:** ticks, session (with retry and `prevSession`), ingest, consent line, consent page, the log exemption,
+   schema step 3, deletion coverage, tick-health script, session id on events. The withdrawal model check passes.
+   **Deployed before the first unit opens,** with [USER]'s nginx change in the same window and §7.14's check run.
+4. **PR 3:** distance library, active-time computation, calibration spec, calibration report script, stopwatch
    runbook.
-4. The stopwatch check, then [USER]'s SD6 rulings.
-5. **The freeze PR,** the tag, and the OSF registration (§6.5).
-6. Only then can a consent text be listed. The §6.7 gate enforces it.
+5. The stopwatch check, then [USER]'s rulings on §6.4's values.
+6. **The freeze PR,** the tag, and the OSF registration (§6.5).
+7. Only then can a consent text be listed. The §6.7 gate enforces it.
 
 ## 10. Testing and verification
 
 - Red-first tests for the gate (§6.7), the parameter-block agreement (§6.2), the schema step, the session and ingest
-  conditions, the mode table and the deletion coverage.
+  conditions, the mode table, the deletion coverage, the log exemption with its control (§7.14), the calibration
+  entry's database guard (§8.4), and PR 0's gate change (a head editor of the study book assignable once consent and
+  licence are recorded; an admin still refused; a head editor of another book still refused).
+- The `verify-assign-gate` skill after PR 0, on the restated model (§5A).
 - **Every regression test is run against the broken code first** (memory: `c81-execution-lessons`).
 - **Mutation testing follows CLAUDE.md's rule:** copy the file to a golden copy first, restore from it, and `cmp`
   after every round.
@@ -577,10 +789,11 @@ allowance. Nothing touches production or any real unit.
 ## 11. Interfaces with other items
 
 - **G1.4 (consent):** the served-version design's consent list (§6, item 1) already names ticks "once G1.3 ships",
-  so the draft with the data protection officer needs no change. **The tool has no consent page:** only
-  `/api/research/consent` exists. The design's §5.14 leaves "in the tool or on paper" to G1.4. This touches the
-  consent line's link (§15, question 1).
-- **G1.13 (assignments):** modes depend on chapter assignments. Before chapters are assigned, ticks read
+  and B-9 keeps tick traffic out of the logs, so the draft with the data protection officer needs no change. The
+  draft (item 18) promises withdrawal "in the tool or by telling [USER]"; PR 2's page (§7.15) is the tool's half.
+  The consent form, which records a decision, stays with G1.4 and can land on the same page.
+- **G1.13 (assignments):** modes and openings depend on chapter assignments. PR 0 (§5A) changes G1.13's gate so that
+  head editors in the study book hold rows for the chapters they own. Before chapters are assigned, ticks read
   `unassigned`.
 - **G1.22 (editor guide):** the guide must mention the line and what is recorded. It is already behind G1.21 and
   §C262 (`docs/editor-guide/README.is.md`'s Ctrl+Enter row). A separate, small task.
@@ -599,6 +812,8 @@ allowance. Nothing touches production or any real unit.
 | The December deadline | PR 2 is the one that must deploy before the first unit, and it is independent of PR 3. PR 3 must pass before the freeze, which gates consent |
 | Fine timelines are sensitive | No route reads them, no figure is per person, health shows no count, and the no-AI-reads rule covers them |
 | The consent line changes behaviour | It is static and quiet. The protocol's intervention calendar dates it as present from the first unit |
+| The nginx exemption is written as a bare `location` and answers 404, so capture silently never starts | The `map` form (§7.14), and the check's control: an unauthenticated tick POST must still reach Express's `401` |
+| A head editor is given a chapter before PR 0 deploys | The gate refuses it (`bypass-role`), so no row and no opening can exist early |
 
 ## 13. Left to the builder
 
@@ -608,22 +823,72 @@ allowance. Nothing touches production or any real unit.
 - How `getContext()` finds the active segment from the editor's existing state.
 - The tick-health script's date-window flags.
 - Whether `b1-calibration-report.js` and `research-tick-health.js` share a reader module.
+- Whether `bypass-role` splits into two reasons or only its message changes (§5A).
+- The consent page's layout, within the states of §7.15.
+- The exact nginx lines, within the `map` form, from production's existing `access_log` line (§7.14).
+- How the calibration spec makes the research file unavailable, and how it captures the server's log stream.
 
 ## 14. Claude's calls, for [USER] to check
 
-1. **The tick parameters reach the browser from the server's session answer** (§7.2), so there is one copy of them.
-2. **No `research_capture_losses` rows for ticks;** sequence gaps are the loss record (§7.5).
-3. **`/api/health` stays unchanged,** correcting the brainstorm. A whole-team script reads tick health instead
-   (§7.11).
-4. **A head editor working in someone else's unit counts as `review`** (§7.6).
-5. **A gate test ties consent listing to the frozen protocol** (§6.7), and **a parameter block ties code constants
-   to the protocol** (§6.2).
-6. **Calibration switches capture on through a test-only entry file,** never through an environment variable (§8.4).
-7. **Modal records count in full** in their mode (§8.3).
-8. **The capture cap is provisionally 30 minutes** until SD6's range is ruled (§7.12).
-9. **The word and character definitions of §8.1** are a recommendation the protocol fixes.
-10. **Both distance implementations are in-house,** and they must agree on every pair (§8.2).
+**What is captured.** These cannot be redone once the first unit opens, so they come first.
+1. **Losses with no sequence gap** *(builder check)*: the client retries a refused session every 5 minutes; a
+   session's end (`final_seq`) arrives by the last beacon or, failing that, from the next session in the same
+   browser; sessions whose end never arrives are counted, not dropped; research-file outages are reported as windows
+   (§7.2, §7.5).
+2. **No ticks on the shared terminology page `/terminology`** *(builder check)*: deliberate. Chemistry's terms are
+   decided in the book glossary (the 2026-11-28 record), which B-1 covers. The protocol states that time elsewhere
+   is not captured (P5).
+3. **The log exemption covers the whole `/api/research/` prefix,** not only the two tick routes, so the withdraw
+   route is covered too; the error handler follows the same rule (§7.14).
+4. **A failed tick write logs nothing,** where this design's 2026-11-28 version had a warning line (§7.5).
+5. **The consent page is its own address, `/research`,** linked from the consent line and the profile page, with an
+   in-page confirmation before a withdrawal (§7.15).
+6. **The tick parameters reach the browser from the server's session answer** (§7.2), so there is one copy of them.
+7. **No `research_capture_losses` rows for ticks;** sequence gaps and `final_seq` are the loss record (§7.5).
+8. **A head editor working in someone else's unit counts as `review`** (§7.6).
 
-## 15. Questions for [USER]
+**Checks and guards.**
+9. **`/api/health` stays unchanged,** correcting the brainstorm. A whole-team script reads tick health instead, and
+   it prints nothing below three editors; during the pilot [USER] runs it alone (§7.11; builder check).
+10. **A gate test ties consent listing to the frozen protocol** (§6.7), and **a parameter block ties code constants
+    to the protocol** (§6.2).
+11. **Calibration switches capture on through a test-only entry file,** never through an environment variable. The
+    seam guard exempts that one file, and the entry starts only on a database inside the temporary directory (§8.4;
+    builder check).
 
-*(Filled in after the builder check.)*
+**How it is analysed.** These are applied at analysis, so the freeze can still change them.
+12. **A modal record counts up to the idle threshold,** where this design's 2026-11-28 version counted it in full;
+    its whole length is kept (§8.3; builder check).
+13. **The values no source fixes are proposed in the draft** and ruled with SD6 at freeze step 4 (§6.4; builder
+    check).
+14. **The capture cap is provisionally 30 minutes** until SD6's range is ruled (§7.12).
+15. **The word and character definitions of §8.1** are a recommendation the protocol fixes.
+16. **Both distance implementations are in-house,** and they must agree on every pair (§8.2).
+
+## 15. The builder check (2026-11-28) and [USER]'s answers (2026-11-29)
+
+A fresh reviewer read this design as its builder and returned eight questions and one item it could settle itself.
+Claude checked the two largest against the code before sorting them.
+
+| Builder's question | Went to | Outcome |
+|---|---|---|
+| How is a head editor's ownership of a chapter recorded? (The gate refuses them a row.) | [USER] | **B-8:** head editors in the study book hold rows; PR 0 (§5A) |
+| Tick requests every 5 s land in the request log and nginx's access log | [USER] | **B-9:** kept out of both; §7.14 |
+| Where does the consent line link? No consent page exists | [USER] | **B-10:** a minimal page; §7.15 |
+| Losses that leave no sequence gap | Claude | §14 call 1 |
+| Modal time counted in full with no cap | Claude | §14 call 12 |
+| Protocol values with no source | Claude | §14 call 13; §6.4's proposed values |
+| May a session run tick health with one or two editors? | Claude | §14 call 9: a floor of three |
+| No ticks on `/terminology` | Claude | §14 call 2 |
+| *(self-settled)* The calibration entry and the seam guard | Claude | §14 call 11 |
+
+What the code showed for the first two:
+- **Ownership.** `assignmentRefusal` answers `bypass-role` to a head editor of the book, and the opening predicate
+  reads only assignment rows, so a head editor's own unit could never record an opening.
+- **Logs.** The request log carries method, path, status and duration and no user. The path and time alone, beside
+  nginx's IP, would show who takes part.
+
+Writing B-8 to B-10 in brought three more changes, recorded where they apply:
+- **the error handler** needs the log rule too (§7.14);
+- **the nginx form** has to be a `map`, because a bare `location` would answer 404 (§7.14);
+- **freeze step 3** confirms the log exemption on production, since the §6.7 gate cannot see nginx (§6.5).
