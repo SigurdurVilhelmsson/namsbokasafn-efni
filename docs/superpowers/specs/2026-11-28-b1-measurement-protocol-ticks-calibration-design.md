@@ -15,10 +15,10 @@
   ([2026-11-24](../../decisions/2026-11-24-editors-start-from-fable-text.md)) and that each unit has one sign-off by a
   head editor who is not its owner ([2026-11-28](../../decisions/2026-11-28-one-sign-off-per-unit-head-editors-own-terms.md)).
 
-> **✏️ AMENDED 2026-11-29: PR 2's plan departs from §7 in eleven places and adds one thing.** The plan is
+> **✏️ AMENDED 2026-11-29: PR 2's plan departs from §7 in thirteen places and adds one thing.** The plan is
 > [`docs/superpowers/plans/2026-11-29-b1-pr2-ticks.md`](../plans/2026-11-29-b1-pr2-ticks.md); its "Calls beyond the
 > spec" give the reasons. [USER] approved the first two on 2026-11-29 and let the rest of the plan's calls stand; the
-> last seven are the build's.
+> last nine are the build's.
 > - **§7.9, §7.2, §7.5:** a session's end is a row in `research_session_ends (session_id, editor_key, final_seq,
 >   recorded_ms)`, inserted once after a duplicate check, not a `research_sessions.final_seq` column set later. Setting
 >   a column is an `UPDATE`, which the append-only guard forbids. Wherever this design says a body "sets
@@ -54,6 +54,12 @@
 > - **§7.3 (the build's, at [USER]'s request before merge):** only a `204` acknowledges a ticks POST, so an
 >   unreadable answer keeps the records; and a failed first session request is retried at the 1st, 2nd, 4th, 8th…
 >   activity and at each return to visible, before any `retryMs` is known.
+> - **§7.2, §7.3 (the build's, from Task 13's review):** `ActivityTicks` also exposes `stop()`, which ends the session
+>   as a book switch does. The segment editor calls it when the editor leaves a unit or changes book, so it captures
+>   only while a unit is open, which is when the consent line shows (§7.8). A segment-editor session is therefore one
+>   unit visit, not one page load.
+> - **§7.7 (the build's):** the unit-approval route admits a top-level `sessionId` beside `items`; it refused every
+>   other key before (G1.21's ruling P14). Its 400 message still names only `items`; new wording waits for [USER].
 
 ---
 
