@@ -199,13 +199,14 @@ function makeWorld({ storage = memoryStorage() } = {}) {
   world.tab = (name = 'A', options = {}) => {
     const line = element('span');
     line.hidden = true;
+    let lineInPage = options.line !== false; // `line: false`: a page without #research-capture-line
     const document = eventTarget({
       visibilityState: 'visible',
       focused: true,
       hasFocus() {
         return this.focused;
       },
-      getElementById: (id) => (id === 'research-capture-line' ? line : null),
+      getElementById: (id) => (id === 'research-capture-line' && lineInPage ? line : null),
       createElement: (tagName) => element(tagName),
     });
     const window = eventTarget({});
@@ -231,11 +232,11 @@ function makeWorld({ storage = memoryStorage() } = {}) {
       wallNow: () => Math.floor(clock.wall),
     });
     vm.runInContext('Date.now = () => wallNow();', context);
+    // `ui: false` declares no UI; an object declares that UI in place of the sentinel's.
     if (options.ui !== false) {
-      vm.runInContext(
-        `const UI = { research: { captureLine: ${JSON.stringify(CAPTURE_LINE)} } };`,
-        context
-      );
+      const ui =
+        options.ui === undefined ? { research: { captureLine: CAPTURE_LINE } } : options.ui;
+      vm.runInContext(`const UI = ${JSON.stringify(ui)};`, context);
     }
     vm.runInContext(fs.readFileSync(SCRIPT, 'utf8'), context, { filename: 'activity-ticks.js' });
     tab.context = context; // the tab's globals, for a test that swaps one (a clock that throws)
@@ -262,6 +263,9 @@ function makeWorld({ storage = memoryStorage() } = {}) {
     tab.act = (type = 'keydown', isTrusted = true) => document.dispatch(type, { isTrusted });
     tab.pagehide = (persisted = false) => window.dispatch('pagehide', { persisted });
     tab.pageshow = (persisted) => window.dispatch('pageshow', { persisted });
+    tab.removeLine = () => {
+      lineInPage = false;
+    };
     return tab;
   };
 
@@ -499,6 +503,64 @@ describe('activity-ticks.js: the session (§7.2, §7.3)', () => {
     expect(link.href).toBe('/research');
     expect(link.textContent).toBe(CAPTURE_LINE);
     expect(tab.api.sessionId()).toMatch(/^[0-9a-f]{32}$/);
+  });
+});
+
+describe('activity-ticks.js: no capture where the consent line cannot be shown (§7.8, B-6)', () => {
+  const NO_LINE = [
+    ['the page has no #research-capture-line', { line: false }],
+    ['UI is not defined', { ui: false }],
+    ['UI.research.captureLine is missing', { ui: { research: {} } }],
+    ['UI.research.captureLine is empty', { ui: { research: { captureLine: '' } } }],
+  ];
+  for (const [label, options] of NO_LINE) {
+    it(`${label}: start() never throws, asks for no session and ticks nothing, through activity, an away, a restore and time`, async () => {
+      const world = makeWorld();
+      const tab = world.tab('A', options);
+      expect(() => tab.start()).not.toThrow();
+      await flush();
+      for (const type of ACTIVITY) tab.act(type);
+      tab.hide();
+      tab.show();
+      tab.pagehide(true);
+      tab.pageshow(true);
+      await world.advance(5 * LIMITS.retryMs);
+      expect(tab.api.modal('other', () => 'v')).toBe('v');
+      expect(world.requests).toEqual([]);
+      expect(tab.beacons).toEqual([]);
+      expect(tab.api.sessionId()).toBe(null);
+      expect(tab.line.hidden).toBe(true);
+    });
+  }
+
+  it('control: the same page with the line and its text asks for a session and captures', async () => {
+    const world = makeWorld();
+    const tab = world.tab('A');
+    tab.start();
+    await flush();
+    expect(sessionRequests(world)).toHaveLength(1);
+    expect(tab.api.sessionId()).toMatch(/^[0-9a-f]{32}$/);
+    await world.advance(LIMITS.tickMs);
+    expect(seqs(sentRecords(world))).toEqual([1]);
+  });
+
+  it('a start() that finds the line gone ends a running session as stop() does and asks for no new one', async () => {
+    const world = makeWorld();
+    const tab = world.tab('A');
+    tab.start();
+    await flush();
+    const id = tab.api.sessionId();
+    expect(id).toMatch(/^[0-9a-f]{32}$/);
+    tab.removeLine();
+    tab.start({ book: 'liffraedi-2e' });
+    await flush();
+    expect(tab.api.sessionId()).toBe(null);
+    expect(entry(world, id)).toMatchObject({ ended: true });
+    const bodies = await beaconBodies(tab);
+    expect(bodies.at(-1).body).toMatchObject({ sessionId: id, finalSeq: expect.any(Number) });
+    await world.advance(5 * LIMITS.retryMs);
+    expect(sessionRequests(world)).toHaveLength(1);
+    expect(tickPosts(world)).toEqual([]);
   });
 });
 
@@ -1590,12 +1652,13 @@ describe('activity-ticks.js: robustness (§7.3)', () => {
       throw new Error('a bug in the page');
     };
     try {
-      // Before a session: a rejecting fetch, a throwing local storage, no UI, a throwing getContext.
+      // Before a session: a rejecting fetch, a throwing local storage, a throwing getContext. (A page with no UI
+      // asks for no session at all: the consent-line tests cover it, §7.8.)
       const world = makeWorld({ storage: throwingStorage() });
       world.answerSession = () => {
         throw new TypeError('Failed to fetch');
       };
-      const tab = world.tab('A', { ui: false });
+      const tab = world.tab('A');
       expect(() => tab.start({ getContext: pageBug })).not.toThrow();
       await flush();
       expect(sessionRequests(world)).toHaveLength(1); // the control: the request was made
@@ -1608,7 +1671,7 @@ describe('activity-ticks.js: robustness (§7.3)', () => {
       capturing.answerTicks = () => {
         throw new TypeError('Failed to fetch');
       };
-      const t2 = capturing.tab('B', { ui: false });
+      const t2 = capturing.tab('B');
       t2.start({ getContext: pageBug });
       await flush();
       expect(t2.api.sessionId()).not.toBe(null);

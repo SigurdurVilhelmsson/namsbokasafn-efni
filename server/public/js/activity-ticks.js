@@ -5,7 +5,10 @@
  *   start({ page, book, getContext })  Ask for a tick session for this page and book; when capture is on, show the
  *                                      consent line and tick. Again with the same page and book: keeps the session
  *                                      and takes the new getContext. With another page or book: ends the session
- *                                      (beacon with finalSeq) and asks for a new one.
+ *                                      (beacon with finalSeq) and asks for a new one. Only where the consent line
+ *                                      can be shown (§7.8, B-6): with no #research-capture-line on the page, or no
+ *                                      non-empty UI.research.captureLine, it asks for no session, ends one running
+ *                                      as stop() does, and ticks nothing.
  *   modal(purpose, fn)                 Run a native dialog (`fn`) and return its value; while capturing, push a
  *                                      partial tick for the present time before it, then one `modal` record with its
  *                                      duration. `purpose` is `propagation`, `review-note` or `other` (anything else
@@ -158,13 +161,25 @@
 
   // ─── The consent line (§7.8) ──────────────────────────────────────────────────────────────
 
+  /** The line's text, UI.research.captureLine from ui-strings.js, or '' when it is missing. */
+  function lineText() {
+    return typeof UI !== 'undefined' &&
+      UI &&
+      UI.research &&
+      typeof UI.research.captureLine === 'string'
+      ? UI.research.captureLine
+      : '';
+  }
+
+  /** Whether the page can show the line: its element exists and its text is not empty. No line, no capture (B-6). */
+  function canShowLine() {
+    return Boolean(document.getElementById(LINE_ID)) && lineText().trim() !== '';
+  }
+
   function showLine() {
     const line = document.getElementById(LINE_ID);
     if (!line) return;
-    const text =
-      typeof UI !== 'undefined' && UI && UI.research && typeof UI.research.captureLine === 'string'
-        ? UI.research.captureLine
-        : '';
+    const text = lineText();
     const link = document.createElement('a');
     link.href = CONSENT_PAGE;
     link.textContent = text;
@@ -669,6 +684,12 @@
       const o = options || {};
       if (typeof o.page !== 'string' || o.page === '') return;
       if (typeof o.book !== 'string' || o.book === '') return;
+      // The line tells a consenting editor that time is recorded (§7.8, B-6): where it cannot be shown, nothing is
+      // captured. A session already running ends as at stop(), so nothing ticks.
+      if (!canShowLine()) {
+        stop();
+        return;
+      }
       const getContext = typeof o.getContext === 'function' ? o.getContext : () => ({});
       listen();
       if (args && state !== 'idle') {
