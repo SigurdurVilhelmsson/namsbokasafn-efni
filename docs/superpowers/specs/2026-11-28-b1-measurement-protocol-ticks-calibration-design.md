@@ -33,7 +33,7 @@
 > - **§7.14:** for a research path the error handler logs no error object and no message, only its type, code, status
 >   and method: a JSON parse failure carries the raw request body, and Node's parse message quotes part of it.
 > - **§7.15:** the confirmation text also names the second deletion step, in the consent text's own words ([USER]'s
->   instruction, 2026-11-29).
+>   instruction; they approved the wording on 2026-11-29).
 > - **§7.2, §7.3 (the build's, from Task 3's review):** the browser sends as `prevSessions` only the entries their own
 >   page marked ended (at `pagehide` or a book switch), keeps at most `prevSessionsMax` of them, and a page restored
 >   from the back-forward cache asks for a new session. An unmarked entry may belong to a page still open in another
