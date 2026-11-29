@@ -21,14 +21,22 @@ test.describe('Terminology lookup', () => {
     await page.waitForLoadState('domcontentloaded');
   });
 
-  test('valid query returns results array', async ({ page }) => {
-    const response = await page.request.get('/api/segment-editor/terminology/lookup?q=acid');
+  test("a valid query answers from the book's glossary", async ({ page }) => {
+    // §C237: the lookup answers from the book glossary, and only with a book. The migrations seed
+    // chemistry's house-style rows, so a chemistry query has a real answer through the full route.
+    const response = await page.request.get(
+      '/api/segment-editor/terminology/lookup?q=acid&bookSlug=efnafraedi-2e'
+    );
     expect(response.ok()).toBe(true);
 
-    const data = await response.json();
-    expect(data).toHaveProperty('terms');
-    expect(Array.isArray(data.terms)).toBe(true);
-    // May be empty if no terms are loaded, but the shape must be correct
+    const { terms } = await response.json();
+    expect(terms.length).toBeGreaterThan(0);
+    expect(terms.some((t) => t.english.includes('acid'))).toBe(true);
+    for (const t of terms) {
+      expect(Object.keys(t).sort()).toEqual(
+        ['alternatives', 'bookEntry', 'domain', 'english', 'icelandic', 'tied'].sort()
+      );
+    }
   });
 
   test('too-short query returns empty terms or 400', async ({ page }) => {

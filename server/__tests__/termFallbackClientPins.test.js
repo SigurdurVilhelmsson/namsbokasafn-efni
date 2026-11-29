@@ -37,14 +37,8 @@ describe('term popup fallback presentation (item 18)', () => {
   });
 });
 
-describe('quick-lookup subject labeling (item 18)', () => {
-  const editorJs = read('public/js/segment-editor.js');
-
-  it('lookup rows badge the primary translation subjects and mark fallback', () => {
-    expect(editorJs).toMatch(/term-subject-badge\$\{primary\.isFallback \? ' other' : ''\}/);
-  });
-
-  it('einnig-alternatives carry their own subject badges with fallback modifier', () => {
-    expect(editorJs).toMatch(/term-subject-badge\$\{t\.isFallback \? ' other' : ''\}/);
-  });
-});
+// The quick-lookup half of item 18 used to be pinned here by bytes. Since register §C237 the lookup answers
+// from the book's glossary and offers no out-of-chain answer, so it has no fallback to mark, and its
+// alternatives are the winner concept's own terms, so no foreign sibling can appear among them. Its subject
+// badge, and the absence of a fallback mark, are pinned by behaviour in termLookupClientRender.test.js,
+// which runs termLookupItemsHtml as written.

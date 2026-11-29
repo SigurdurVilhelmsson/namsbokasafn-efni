@@ -4,6 +4,66 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-11-29 (G1.17's controls half and §C237 fixed by PR #848, which carries this entry: Orðasafn is read-only with [USER]'s approved notice, and the editor's term lookup answers from the book glossary; two new items, §C266 and §C267) — CLOSES §C237 AND G1.17'S CONTROLS HALF; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+- **[USER]'s rulings, 2026-11-29:** option A (Orðasafn read-only, with a notice; every write control hidden for every
+  role; the admin import tools, search, term details, the menu label and every server route unchanged); the notice
+  *"Þetta orðasafn er eingöngu til uppflettingar. Hugtök bókar ákveða aðalritstjórar í Orðasafni bókar. Spurningum
+  um hugtök má beina til aðalritstjóra."*; and G1.17's other half, the editor's issue flags, kept separate and measured
+  first (§C267).
+- **§C237:** `server/services/bookTermLookup.js` resolves each candidate headword through the book glossary layer, as
+  the export does. A winner comes with its concept's other terms and its domain badge; a tie lists the book's tied
+  answers with no pick, as the term panel does; an excluded headword, an out-of-chain answer and `[vantar]` are not
+  offered. Icelandic queries match head forms and stored inflections. Candidates are resolved lazily up to ten
+  answers. Six mutants each failed exactly their test; the route test is a wire test with the old `lookupTerm` made to
+  throw.
+- **Speed, measured before merge:** on a synthetic bank of the real size (70,661 concepts, 225,326 terms, built from
+  the chemistry text), one query per keystroke took **126–421 ms** on an idle machine. The cost was the inflection
+  match: driven through the `(lang, text)` index, every Icelandic row needed a random lookup back into the table. Now
+  tier 1 finds exact and prefix matches by index range seeks (as typed, lower-cased, capitalised) and the contains
+  scan runs only if fewer than ten answers remain, its Icelandic branch as a sequential scan: **1–39 ms**, with
+  identical results on all 14 queries compared. The tier split's four mutants each failed their test.
+- **Security, caught by the automated review of the first commit:** the lookup row put an HTML-escaped term inside an
+  inline `onclick` string, where the browser decodes `&#x27;` back to `'`. The shape predates the PR; the term now
+  rides in `data-term` behind one delegated listener (test red first).
+- **G1.17:** hidden for every role are add term, edit headword, add translation, the row buttons (✓, ⚑ and the
+  2026-11-14 "Leiðrétta" ✎), the discussion form, the review queue with its batch approve and "Þarf yfirlestur"
+  banner, and the mined candidates (neither shown nor loaded). One switch, `data-read-only` on `<body>`; not on
+  `<main>`, which `layout.js` replaces keeping only its id and class. **Calls for [USER]'s review:** "Breyta
+  flettiorði" and the discussion form write, so both are hidden (the discussion list stays); the review banner leads
+  only to the hidden queue; lookup ties are shown and out-of-chain answers are not.
+- **Tests:** `server/e2e/terminology-read-only.spec.js` as admin, head editor and editor, with positive controls and a
+  no-request check for the queue and mined endpoints after a book is chosen; each control was proved by a mutant.
+  **Retired:** `server/e2e/glossary-dialog.spec.js` (TE-01, TE-02, TE-04 and the three correction flows), whose six UI
+  flows fail against the read-only page by design; their routes stay covered over the API in `terminology.spec.js`.
+  The 2026-11-14 decision record is frozen and unchanged. `termFallbackClientPins.test.js`'s quick-lookup block (item
+  18's byte pins of the old renderer) is replaced by behaviour tests that run the new renderer: the subject badge, and
+  no fallback mark, since the lookup offers no out-of-chain answer. `terminology-multibook.spec.js`'s lookup test, which sent no
+  book and so could only see `[]`, now sends chemistry's and asserts a real answer through the full route.
+- **Checked beyond the page:** no other page or script calls `/api/terminology`, and nothing on the page reaches a
+  write function except through the hidden controls. My Work's "Orðatillögur þínar" card lists a user's old proposals
+  with no action, so it stays. **Known difference:** the lookup resolves at the book default (chapter 0), as the export
+  does, while the term panel resolves at the open chapter, so a chapter-level preference can make the two differ.
+
+#### §C266 (NEW, 2026-11-29) — `admin.html` builds an inline handler's string from HTML-escaped data
+- **Where:** `server/views/admin.html` builds `onclick="retryFetchSource('…')"` from `escapeHtml(bookSlug)` at two
+  sites. Inside an inline handler the browser decodes an entity before the script parser runs, so HTML escaping does
+  not protect a JS string there.
+- **Why it is not live, as traced:** the books grid renders the button only for a registered book, from its
+  `registeredSlug` (validated by `BOOK_SLUG` in `server/services/bookRegistration.js` before registration succeeds) or
+  the catalogue's own slug; the progress panel's button gets the slug the admin just registered, used only after
+  `/register` succeeded; the retries pass the same slug back. No such value can carry a quote, and only an admin sees
+  the page.
+- **Done when:** both sites carry the slug in a `data-` attribute behind a delegated listener, as PR #848 did for the
+  lookup rows. Found by the census in PR #848, whose regex was shown to find the pre-fix lookup line.
+- **Owner:** code. **Trigger:** the next change to the admin page's books tab.
+
+#### §C267 (NEW, 2026-11-29) — G1.17's issue-flag half: measure before deciding
+- **What:** the follow-on plan's G1.17 row also asks to hide the editor's issue flags until the QA population is
+  defined (§C157, §C165; D15). It estimates about 2.81 issues per segment on day one.
+- **[USER]'s ruling, 2026-11-29:** separate from the controls half, and measured first: issues per segment on the
+  text the editor serves (the Fable layer), then [USER] rules whether to hide them.
+- **Owner:** code (the measurement), then [USER]. **Trigger:** before the study's editors start.
+
 ### ⏭ 2026-11-29 (§C265 fixed by PR #847, which carries this entry: the admin dialog's no-rows lines, with [USER]'s approved wording) — CLOSES §C265; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 - **[USER] approved the wording on 2026-11-29 (option A of two),** which reuses the assignments page's approved terms:
   - the hint: *"Í bók þar sem kaflaúthlutun er þvinguð (alltaf í rannsóknarbókinni) fá yfirlesarar aðeins aðgang að
@@ -1164,6 +1224,7 @@ Lines are as of the end of the fix wave (the docs commit that adds this item). T
     - **On chemistry's tree at `3f3bef938`**, a header built in memory (fake git facts, run from `/tmp`) gave `bookLayer.sha256` `95d0e818…`, equal to `sha256sum` of the committed file, and `terms: 1638`. Nothing on disk changed.
 
 #### §C237 (NEW, 2026-11-19) — the segment editor's free-text term lookup reads the old terminology tables
+**✅ FIXED 2026-11-29 by [PR #848](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/848)** (the newest entry above says how).
 - **Read from the code:** `terminologyService.lookupTerm` (`server/services/terminologyService.js:217`) is called by the lookup box (`server/routes/segment-editor.js:144`). It reads the old terminology tables, so it sees neither the concept model nor the book layer.
 - **Effect:** a term the layer excludes or replaces can still appear in the lookup box, and a layer entry cannot.
 - **Owner:** code. **Trigger:** G1.17 or stage 2.

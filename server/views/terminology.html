@@ -790,10 +790,21 @@
       justify-content: flex-end;
       margin-top: 0.5rem;
     }
+
+    /* G1.17 ([USER] 2026-11-29): Orðasafn is a lookup. data-read-only on <body> hides every
+       .write-control here, and the script reads the same attribute (GLOSSARY_READ_ONLY) so it never
+       shows or loads the write sections. One switch, in the markup. ⚠️ On <body>, not <main>:
+       layout.js replaces <main> with a new element that keeps only its id and class. */
+    body[data-read-only='true'] .write-control {
+      display: none !important;
+    }
   </style>
 </head>
-<body>
+<body data-read-only="true">
   <main class="page-content" id="main-content" data-page="terminology" data-title="Orðasafn">
+
+    <!-- G1.17: wording approved by [USER] on 2026-11-29 -->
+    <p class="alert alert-info" id="glossary-read-only-notice">Þetta orðasafn er eingöngu til uppflettingar. Hugtök bókar ákveða aðalritstjórar í Orðasafni bókar. Spurningum um hugtök má beina til aðalritstjóra.</p>
 
     <!-- Search Section -->
     <div class="search-section">
@@ -806,7 +817,7 @@
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
           Leita
         </button>
-        <button class="btn btn-secondary" onclick="showAddModal()">
+        <button class="btn btn-secondary write-control" onclick="showAddModal()">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
           B&#230;ta vi&#240;
         </button>
@@ -847,7 +858,7 @@
     </div>
 
     <!-- Mined term-decision candidates (head-editor only) -->
-    <div class="mined-section" id="mined-section" style="display: none;">
+    <div class="mined-section write-control" id="mined-section" style="display: none;">
       <div class="mined-header">
         <h3 style="margin:0;font-size:var(--text-md)">
           Tillögur úr leiðréttingum
@@ -886,14 +897,14 @@
     </div>
 
     <!-- Review Queue Alert -->
-    <div class="review-alert" id="review-queue-alert" style="display: none;">
+    <div class="review-alert write-control" id="review-queue-alert" style="display: none;">
       <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
       <span><span id="review-queue-count"></span> or&#240; <span id="review-queue-verb">b&#237;&#240;a</span> yfirlestrar.</span>
       <a href="#" onclick="showReviewQueue(); return false;">Sko&#240;a</a>
     </div>
 
     <!-- Review queue (item 19) -->
-    <div class="queue-section" id="queue-section" style="display: none;">
+    <div class="queue-section write-control" id="queue-section" style="display: none;">
       <div class="queue-header">
         <h3 style="margin:0;font-size:var(--text-md)">Yfirferðarröð</h3>
         <div>
@@ -1056,7 +1067,7 @@
         <div class="discussion-section">
           <h4>Umr&#230;&#240;ur</h4>
           <div id="discussions-list" class="discussions-list"></div>
-          <div class="add-discussion">
+          <div class="add-discussion write-control">
             <textarea id="new-discussion" class="form-textarea" rows="2" placeholder="B&#230;ta vi&#240; athugasemd..."></textarea>
             <input type="text" id="proposed-translation" class="form-input" placeholder="Leggja til a&#240;ra &#254;&#253;&#240;ingu (valfr&#225;lst)">
             <button class="btn btn-secondary btn-sm" onclick="addDiscussion()">
@@ -1068,11 +1079,11 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" onclick="closeModal('detail-modal')">Loka</button>
-        <button class="btn btn-primary" onclick="showAddTranslationForm()">
+        <button class="btn btn-primary write-control" onclick="showAddTranslationForm()">
           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
           B&#230;ta vi&#240; &#254;&#253;&#240;ingu
         </button>
-        <button class="btn btn-primary" onclick="editTerm()">
+        <button class="btn btn-primary write-control" onclick="editTerm()">
           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
           Breyta flettior&#240;i
         </button>
@@ -1154,6 +1165,8 @@
        ========================================================================== */
 
     let currentUser = null;
+    // G1.17: the page is a lookup when <body data-read-only="true"> (see the .write-control rule).
+    const GLOSSARY_READ_ONLY = document.body.dataset.readOnly === 'true';
     let currentTermId = null;
     let currentTermData = null;
     let subjects = [];
@@ -1207,7 +1220,7 @@
       // Load subjects and sources (non-critical — page still works without)
       try { await loadMetadata(); } catch (e) { console.error('Load metadata failed:', e); }
       try { await loadStats(); } catch (e) { console.error('Load stats failed:', e); }
-      if (currentUser && ['admin', 'head-editor', 'editor'].includes(currentUser.role)) {
+      if (!GLOSSARY_READ_ONLY && currentUser && ['admin', 'head-editor', 'editor'].includes(currentUser.role)) {
         document.getElementById('queue-section').style.display = 'block';
         initQueueFilters();
         try { await loadQueueCounts(); } catch (e) { console.error('Queue counts failed:', e); }
@@ -1215,11 +1228,14 @@
       }
       try { await searchTerms(); } catch (e) { console.error('Search failed:', e); }
 
-      // Mined term-decision candidates are a head-editor tool.
+      // The added-terms CSV is an export, so it stays. Mined term-decision candidates are a
+      // head-editor write tool, so the read-only page neither shows nor loads them.
       if (currentUser && ['admin', 'head-editor'].includes(currentUser.role)) {
-        document.getElementById('mined-section').style.display = 'block';
         document.getElementById('added-terms-export').style.display = 'inline';
-        try { await loadMinedCandidates(); } catch (e) { console.error('Load mined candidates failed:', e); }
+        if (!GLOSSARY_READ_ONLY) {
+          document.getElementById('mined-section').style.display = 'block';
+          try { await loadMinedCandidates(); } catch (e) { console.error('Load mined candidates failed:', e); }
+        }
       }
 
       // Setup event listeners
@@ -1819,9 +1835,9 @@
       } else {
         translationsEl.innerHTML = translations.map(tr => {
           const subjectBadges = (tr.subjects || []).map(s => '<span class="subject-badge">' + formatSubject(s) + '</span>').join(' ');
-          const canApprove = currentUser && ['admin', 'head-editor'].includes(currentUser.role) && tr.status !== 'approved';
-          const canDispute = currentUser && tr.status !== 'disputed';
-          const canCorrect = canCorrectTranslation(tr); // its button: "Leiðrétta" (read and approved by [USER] on 2026-11-14)
+          const canApprove = !GLOSSARY_READ_ONLY && currentUser && ['admin', 'head-editor'].includes(currentUser.role) && tr.status !== 'approved';
+          const canDispute = !GLOSSARY_READ_ONLY && currentUser && tr.status !== 'disputed';
+          const canCorrect = !GLOSSARY_READ_ONLY && canCorrectTranslation(tr); // its button: "Leiðrétta" (read and approved by [USER] on 2026-11-14)
 
           return `
           <div class="translation-row">
