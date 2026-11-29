@@ -1355,6 +1355,225 @@ describe('activity-ticks.js: modals and book switches (§7.3; plan call 4)', () 
   });
 });
 
+describe('activity-ticks.js: stop() (§7.2, §7.8)', () => {
+  it('ends the session as a book switch does: a partial tick, one beacon carrying finalSeq, the entry marked ended; then nothing ticks and the line hides', async () => {
+    const world = makeWorld();
+    const tab = world.tab();
+    tab.start();
+    const startWall = Math.floor(world.clock.wall);
+    await flush();
+    const id = tab.api.sessionId();
+    expect(tab.line.hidden).toBe(false);
+    await world.advance(10000); // ticks 1 and 2, posted
+    await world.advance(1000);
+
+    expect(() => tab.api.stop()).not.toThrow();
+    const blobs = await beaconBodies(tab);
+    expect(blobs).toHaveLength(1);
+    expect(blobs[0].url).toBe(TICKS_URL);
+    expect(blobs[0].type).toBe('application/json');
+    expect(blobs[0].body).toEqual({
+      sessionId: id,
+      ticks: [expect.objectContaining({ seq: 3, kind: 'tick', durMs: 1000 })],
+      finalSeq: 3,
+    });
+    expect(entry(world, id)).toEqual({ seq: 3, startMs: startWall, ended: true });
+    expect(tab.line.hidden).toBe(true);
+    expect(tab.api.sessionId()).toBe(null);
+
+    const posts = tickPosts(world).length;
+    expect(posts).toBe(2); // control: the session did tick before stop()
+    for (const type of ACTIVITY) tab.act(type);
+    tab.hide();
+    tab.show();
+    await world.advance(600000);
+    expect(tickPosts(world)).toHaveLength(posts);
+    expect(sessionRequests(world)).toHaveLength(1); // and it asks for nothing until the next start()
+    expect(tab.beacons).toHaveLength(1);
+  });
+
+  it('before any session it changes nothing and never throws; a start() after it asks as usual', async () => {
+    const world = makeWorld();
+    const tab = world.tab();
+    expect(() => tab.api.stop()).not.toThrow();
+    await world.advance(60000);
+    expect(world.requests).toEqual([]);
+    expect(tab.beacons).toEqual([]);
+    expect(world.storage.map.size).toBe(0);
+    expect(tab.line.hidden).toBe(true);
+    expect(tab.api.sessionId()).toBe(null);
+
+    tab.start();
+    await flush();
+    expect(sessionRequests(world)).toHaveLength(1);
+    expect(tab.api.sessionId()).not.toBe(null);
+  });
+
+  it('a start() after stop() asks for a new session for the same page and book, sending the ended one as prevSessions', async () => {
+    const world = makeWorld();
+    const tab = world.tab();
+    tab.start();
+    await flush();
+    const first = tab.api.sessionId();
+    await world.advance(5000);
+    await world.advance(500);
+    tab.api.stop();
+    expect(entry(world, first)).toMatchObject({ seq: 2, ended: true });
+
+    tab.start(); // the same page and book
+    await flush();
+    expect(sessionRequests(world)).toHaveLength(2);
+    expect(sessionRequests(world)[1].body).toEqual({
+      page: 'segment-editor',
+      book: 'efnafraedi-2e',
+      prevSessions: [{ sessionId: first, finalSeq: 2 }],
+    });
+    const second = tab.api.sessionId();
+    expect(second).not.toBe(null);
+    expect(second).not.toBe(first);
+    expect(tab.line.hidden).toBe(false);
+    await world.advance(5000);
+    expect(lastPost(world).body.sessionId).toBe(second);
+    expect(seqs(lastPost(world).body.ticks)).toEqual([1]);
+  });
+
+  it('cancels a pending session retry, whether timed by retryMs or waiting for activity', async () => {
+    // Each case: tab A is stopped while it waits; tab B, in the same world, is not, and is the control that the
+    // retry it would have made was due.
+    const timed = makeWorld();
+    timed.answerSession = () => REFUSAL; // retryMs 30000
+    const a = timed.tab('A');
+    const b = timed.tab('B');
+    a.start();
+    b.start();
+    await flush();
+    a.api.stop();
+    expect(a.line.hidden).toBe(true);
+    await timed.advance(30000 * 3);
+    expect(sessionRequests(timed, 'A')).toHaveLength(1);
+    expect(sessionRequests(timed, 'B')).toHaveLength(4); // control
+
+    const untimed = makeWorld();
+    untimed.answerSession = () => {
+      throw new TypeError('Failed to fetch'); // no retryMs known: the retry waits for activity or a return
+    };
+    const c = untimed.tab('C');
+    const d = untimed.tab('D');
+    c.start();
+    d.start();
+    await flush();
+    c.api.stop();
+    for (const t of [c, d]) {
+      t.act('keydown');
+      t.hide();
+      t.show();
+    }
+    await untimed.advance(60000);
+    expect(sessionRequests(untimed, 'C')).toHaveLength(1);
+    expect(sessionRequests(untimed, 'D').length).toBeGreaterThan(1); // control
+  });
+
+  it('while the session request is in flight: its late answer is ended at once and never used', async () => {
+    const world = makeWorld();
+    let release;
+    world.answerSession = () => new Promise((resolve) => (release = resolve));
+    const tab = world.tab();
+    tab.start();
+    await flush();
+    tab.api.stop();
+
+    const late = world.capture();
+    release(late);
+    await flush();
+    expect(tab.api.sessionId()).toBe(null);
+    expect(tab.line.hidden).toBe(true);
+    expect(entry(world, late.body.sessionId)).toEqual({
+      seq: 0,
+      startMs: expect.any(Number),
+      ended: true,
+    });
+    await world.advance(30000);
+    expect(tickPosts(world)).toEqual([]);
+    expect(tab.beacons).toEqual([]);
+  });
+
+  it('after stop(), pagehide sends nothing more and a back-forward-cache restore asks for nothing', async () => {
+    const world = makeWorld();
+    const a = world.tab('A');
+    const b = world.tab('B'); // the control: not stopped, so its restore asks again
+    a.start();
+    b.start();
+    await flush();
+    await world.advance(5000);
+    a.api.stop();
+    expect(a.beacons).toHaveLength(1);
+
+    for (const t of [a, b]) {
+      t.pagehide(true);
+      t.pageshow(true);
+    }
+    await flush();
+    expect(a.beacons).toHaveLength(1);
+    expect(sessionRequests(world, 'A')).toHaveLength(1);
+    expect(a.api.sessionId()).toBe(null);
+    expect(a.line.hidden).toBe(true);
+    expect(sessionRequests(world, 'B')).toHaveLength(2); // control
+  });
+
+  it('a client a 401 stopped stays stopped: stop() then start() for the same page and book asks for nothing', async () => {
+    const world = makeWorld();
+    const tab = world.tab();
+    tab.start();
+    await flush();
+    await world.advance(5000);
+    world.answerTicks = () => ({ status: 401, body: { error: 'Unauthorized' } });
+    await world.advance(5000);
+    expect(tab.api.sessionId()).toBe(null); // stopped by the 401
+
+    tab.api.stop();
+    expect(tab.beacons).toEqual([]); // that session was torn down at the 401: nothing more to send
+    tab.start();
+    await flush();
+    await world.advance(600000);
+    expect(sessionRequests(world)).toHaveLength(1);
+    expect(tab.line.hidden).toBe(true);
+    // The control is "a start() after stop() asks for a new session …", above: there stop() came while capturing.
+  });
+
+  it('never throws into the page: a throwing local storage, a throwing sendBeacon, a throwing getContext', async () => {
+    const rejections = [];
+    const onRejection = (reason) => rejections.push(reason);
+    process.on('unhandledRejection', onRejection);
+    try {
+      const world = makeWorld({ storage: throwingStorage() });
+      const tab = world.tab('A', {
+        sendBeacon: () => {
+          throw new TypeError('sendBeacon is broken');
+        },
+      });
+      tab.start({
+        getContext: () => {
+          throw new Error('a bug in the page');
+        },
+      });
+      await flush();
+      expect(tab.api.sessionId()).not.toBe(null); // control: it was capturing
+      await world.advance(7500);
+      expect(() => tab.api.stop()).not.toThrow();
+      expect(() => tab.api.stop()).not.toThrow(); // twice
+      expect(tab.api.sessionId()).toBe(null);
+      expect(tab.line.hidden).toBe(true);
+      const posts = tickPosts(world).length;
+      await world.advance(30000);
+      expect(tickPosts(world)).toHaveLength(posts);
+      await flush();
+      expect(rejections).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', onRejection);
+    }
+  });
+});
+
 describe('activity-ticks.js: robustness (§7.3)', () => {
   it('no handler throws into the page', async () => {
     const rejections = [];

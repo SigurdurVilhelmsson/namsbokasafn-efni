@@ -9,7 +9,8 @@
  * 3. The segment editor's tick context (segmentSaveState.tickContext): the row attributes the page writes, read back
  *    by the page's own reader, assembled as activity-ticks.js assembles a record, pass the real
  *    researchTicks.validateRecord, which drops a WHOLE record whose field has the wrong type.
- * 4. The wiring: where each page starts ticking, and the order the scripts load in.
+ * 4. The wiring: where each page starts ticking, where the segment editor stops (leaving the unit, changing book),
+ *    and the order the scripts load in.
  *
  * The behaviour in a browser (the line, the ticks, a save's body, the beacon at pagehide) is
  * server/e2e/activity-ticks.spec.js.
@@ -255,6 +256,74 @@ describe('the wiring (§7.3, §7.8)', () => {
     expect(start).toContain(
       "window.ActivityTicks.start({page:'segment-editor',book:currentBook,getContext:tickContext});"
     );
+  });
+
+  /**
+   * The segment editor's sites that must end the tick session (§7.2, §7.8), as the names
+   * of those that do not. leaveModule's text runs to the Back button's banner, so a call in the Back handler (which
+   * calls leaveModule) does not count for it; the book change is the bookSelect change handler, up to the chapter
+   * one. leaveModule must stop first: the final partial tick reads tickContext, which names nothing once the panes
+   * are closed and moduleData is null. The book change stops only on a real switch, compared before currentBook
+   * takes the new value: bookSelector.js re-dispatches `change`, with the value kept, whenever it repopulates.
+   */
+  function stopSitesMissing(src) {
+    const slice = (from, to) => {
+      const start = src.indexOf(from);
+      const end = src.indexOf(to, start);
+      if (start < 0 || end <= start) throw new Error(`slice: ${from} … ${to} not found`);
+      return src.slice(start, end);
+    };
+    const leave = slice('function leaveModule(', '// BACK BUTTON');
+    const bookChange = slice(
+      "bookSelect.addEventListener('change'",
+      "chapterSelect.addEventListener('change'"
+    );
+    const missing = [];
+    const at = leave.indexOf('stopTicks();');
+    if (at < 0) missing.push('leaveModule');
+    else if (
+      at > leave.indexOf("querySelectorAll('.edit-panel.active')") ||
+      at > leave.indexOf('moduleData = null;')
+    ) {
+      missing.push('leaveModule, first');
+    }
+    if (!bookChange.includes('stopTicks();')) missing.push('book change');
+    else if (
+      !squash(bookChange).includes(
+        'if(bookSelect.value!==currentBook)stopTicks();currentBook=bookSelect.value;'
+      )
+    ) {
+      missing.push('book change, on a switch');
+    }
+    return missing;
+  }
+
+  it('the segment editor ends its session when it leaves the unit and when the book changes (§7.2, §7.8)', () => {
+    expect(stopSitesMissing(editorSrc)).toEqual([]);
+    const stop = squash(fnBody(editorSrc, 'stopTicks', 'withTickSession'));
+    // Guarded: a page without the tick client, or a cached one older than stop(), does nothing.
+    expect(stop).toContain(
+      "if(!window.ActivityTicks||typeofwindow.ActivityTicks.stop!=='function')return;window.ActivityTicks.stop();"
+    );
+  });
+
+  it('control: the stop pin names a site that does not stop, or stops after the unit is gone', () => {
+    const leaveCall = /(function leaveModule\(\) \{[\s\S]*?)\n\s*stopTicks\(\);/;
+    expect(editorSrc).toMatch(leaveCall);
+    const noLeave = editorSrc.replace(leaveCall, '$1');
+    expect(stopSitesMissing(noLeave)).toEqual(['leaveModule']);
+    const late = noLeave.replace(
+      '    moduleData = null;\n',
+      '    moduleData = null;\n    stopTicks();\n'
+    );
+    expect(late).not.toBe(noLeave);
+    expect(stopSitesMissing(late)).toEqual(['leaveModule, first']);
+    const bookCall = 'if (bookSelect.value !== currentBook) stopTicks();';
+    expect(editorSrc.split(bookCall)).toHaveLength(2);
+    expect(stopSitesMissing(editorSrc.replace(bookCall, ''))).toEqual(['book change']);
+    expect(stopSitesMissing(editorSrc.replace(bookCall, 'stopTicks();'))).toEqual([
+      'book change, on a switch',
+    ]);
   });
 
   it('the context is the open pane, else the cursor row, and nothing while no unit is open', () => {

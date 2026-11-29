@@ -17,7 +17,9 @@ const segmentValidation = require('../public/js/segment-validation');
  * on a navigation away, the page's own navigator.sendBeacon was called and returned true, while page.route,
  * context.route, the context's `request` event and a CDP Network session on the page all saw nothing (the browser
  * sends a keepalive request from a document it is unloading outside the page's interception). So the pagehide test
- * runs its page through a loopback HTTP proxy in the test process, which sees the request on the wire.
+ * runs its page through a loopback HTTP proxy in the test process, which sees the request on the wire. The Back test
+ * (ActivityTicks.stop) uses the same proxy: it sees a beacon and an ordinary ticks POST alike, so it does not depend
+ * on whether Playwright can see a beacon sent from a page that stays open.
  *
  * READ-ONLY: every save is a route.fulfill stub, so nothing is written. Rows used: append-safe rows nearest the
  * middle of fixture m68664, away from the rows sibling specs claim (helpers/segments.js); a stubbed save touches
@@ -29,6 +31,7 @@ const MODULE = 'm68664';
 const MODULE_URL = `/api/segment-editor/${BOOK}/${CHAPTER}/${MODULE}`;
 const GLOSSARY_BOOK = 'efnafraedi-2e';
 const SESSION_ID = '5e551011d0000000000000000000a13b';
+const SESSION_ID_2 = '5e551022d0000000000000000000b24c';
 const TICK_MS = 500;
 const CAPTURE = {
   capture: true,
@@ -129,6 +132,87 @@ async function stubbedSave(page, seg) {
   return posted;
 }
 
+/**
+ * The witness for beacons: a loopback proxy that records every ticks POST it carries, beacons included, and answers
+ * 204; everything else goes on to the E2E server. Resolves to `{ ticks, port, close }`, each entry of `ticks` being
+ * `{ type, body }`.
+ */
+async function startTickProxy() {
+  const ticks = [];
+  const proxy = http.createServer((req, res) => {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      const body = Buffer.concat(chunks);
+      const url = new URL(req.url);
+      if (url.pathname === '/api/research/ticks') {
+        ticks.push({
+          type: req.headers['content-type'],
+          body: JSON.parse(body.toString('utf8')),
+        });
+        res.statusCode = 204;
+        res.end();
+        return;
+      }
+      const upstream = http.request(
+        {
+          host: '127.0.0.1',
+          port: 3456,
+          method: req.method,
+          path: url.pathname + url.search,
+          headers: req.headers,
+        },
+        (up) => {
+          res.writeHead(up.statusCode || 502, up.headers);
+          up.pipe(res);
+        }
+      );
+      upstream.on('error', () => {
+        res.statusCode = 502;
+        res.end();
+      });
+      upstream.end(body);
+    });
+  });
+  await new Promise((resolve) => proxy.listen(0, '127.0.0.1', () => resolve(undefined)));
+  const address = proxy.address();
+  const port = address && typeof address === 'object' ? address.port : 0;
+  const close = () => new Promise((resolve) => proxy.close(() => resolve(undefined)));
+  return { ticks, port, close };
+}
+
+/**
+ * A signed-in admin context whose traffic goes through the proxy on `port`. The session request is stubbed at the
+ * context, before the proxy: its nth request (from 0) is answered `answerFor(n)`, and every request body is recorded
+ * in `sessions`.
+ */
+async function proxiedContext(browser, port, answerFor) {
+  const sessions = [];
+  const context = await browser.newContext({
+    baseURL: 'http://localhost:3456',
+    proxy: { server: `http://127.0.0.1:${port}` },
+  });
+  await context.addCookies([
+    {
+      name: 'auth_token',
+      value: getTestToken('admin'),
+      domain: 'localhost',
+      path: '/',
+      httpOnly: true,
+    },
+  ]);
+  await context.route('**/api/research/session', (route) => {
+    const n = sessions.length;
+    sessions.push(route.request().postDataJSON());
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(answerFor(n)),
+    });
+  });
+  return { context, sessions };
+}
+
 test.describe('the tick client on the two pages (B1 spec §7.3, §7.7, §7.8)', () => {
   test('the segment editor shows the line, ticks with the session, and a save carries its id', async ({
     page,
@@ -195,11 +279,6 @@ test.describe('the tick client on the two pages (B1 spec §7.3, §7.7, §7.8)', 
     await openModule(page);
     await expect.poll(() => sessions.length).toBeGreaterThan(0);
 
-    // The line's container is on screen, so only its own hidden attribute keeps it from view.
-    await expect(page.locator('#save-status-bar')).toBeVisible();
-    await expect(page.locator('#research-capture-line')).toHaveAttribute('hidden', '');
-    await expect(page.locator('#research-capture-line')).toBeHidden();
-
     await rowOf(page, seg.segmentId).locator('.btn-edit').click();
     const body = await stubbedSave(page, seg);
     expect(body.segmentId).toBe(seg.segmentId);
@@ -208,73 +287,84 @@ test.describe('the tick client on the two pages (B1 spec §7.3, §7.7, §7.8)', 
     // Four of the capture stub's intervals: a capturing page would have sent ticks by now.
     await page.waitForTimeout(4 * TICK_MS);
     expect(ticks).toHaveLength(0);
+
+    // Checked only now, long after the refusal was answered: the span ships hidden, so a check made as soon as the
+    // request is seen could pass before the page had read the answer. The line's container is on screen, so only
+    // its own hidden attribute keeps it from view.
+    await expect(page.locator('#save-status-bar')).toBeVisible();
+    await expect(page.locator('#research-capture-line')).toHaveAttribute('hidden', '');
+    await expect(page.locator('#research-capture-line')).toBeHidden();
+  });
+
+  test('going Back ends the session: one beacon with finalSeq, no tick after it, the line hidden; opening the unit again starts a new session (§7.2, §7.8)', async ({
+    browser,
+  }) => {
+    const proxy = await startTickProxy();
+    const ids = [SESSION_ID, SESSION_ID_2];
+    const { context, sessions } = await proxiedContext(browser, proxy.port, (n) => ({
+      ...CAPTURE,
+      sessionId: ids[Math.min(n, ids.length - 1)],
+    }));
+    const of = (id) => proxy.ticks.filter((t) => t.body.sessionId === id);
+    try {
+      const page = await context.newPage();
+      await openModule(page);
+      const line = page.locator('#research-capture-line');
+      await expect(line).toBeVisible();
+      // Control: the unit's session ticks, and nothing has ended it yet.
+      await expect.poll(() => of(SESSION_ID).length, { timeout: 10000 }).toBeGreaterThan(1);
+      expect(proxy.ticks.some((t) => 'finalSeq' in t.body)).toBe(false);
+
+      await page.locator('#btn-back').click();
+      await expect(page.locator('#module-selector')).toBeVisible();
+      await expect
+        .poll(() => proxy.ticks.some((t) => 'finalSeq' in t.body), { timeout: 10000 })
+        .toBe(true);
+      const ended = proxy.ticks.filter((t) => 'finalSeq' in t.body);
+      expect(ended).toHaveLength(1);
+      expect(ended[0].type).toBe('application/json');
+      expect(ended[0].body.sessionId).toBe(SESSION_ID);
+      const finalSeq = ended[0].body.finalSeq;
+      expect(Number.isInteger(finalSeq)).toBe(true);
+      const seqsOf = (id) => records(of(id).map((t) => t.body)).map((r) => r.seq);
+      expect(finalSeq).toBe(Math.max(...seqsOf(SESSION_ID)));
+
+      // On the module list nothing ticks: four of the stub's intervals pass with no ticks POST at all. The span's own
+      // hidden attribute is checked, because its container (#editor-container) is hidden after Back either way.
+      const posts = proxy.ticks.length;
+      await page.waitForTimeout(4 * TICK_MS);
+      expect(proxy.ticks).toHaveLength(posts);
+      expect(Math.max(...seqsOf(SESSION_ID))).toBe(finalSeq);
+      await expect(line).toHaveAttribute('hidden', '');
+      expect(sessions).toHaveLength(1); // and stop() asks for nothing
+
+      // Opening the unit again asks for a new session, sending the ended one as prevSessions.
+      await page.locator(`.module-card[title^="${MODULE} "]`).click();
+      await expect(page.locator('#editor-container')).toBeVisible({ timeout: 15000 });
+      await expect.poll(() => sessions.length, { timeout: 10000 }).toBe(2);
+      expect(sessions[1]).toEqual({
+        page: 'segment-editor',
+        book: BOOK,
+        prevSessions: [{ sessionId: SESSION_ID, finalSeq }],
+      });
+      await expect(line).toBeVisible();
+      await expect.poll(() => of(SESSION_ID_2).length, { timeout: 10000 }).toBeGreaterThan(0);
+      expect(seqsOf(SESSION_ID_2)[0]).toBe(1);
+      expect(of(SESSION_ID)).toHaveLength(posts); // the ended session never sent again
+    } finally {
+      await context.close();
+      await proxy.close();
+    }
   });
 
   test('leaving a ticking page sends its queue by beacon, carrying finalSeq (§7.3)', async ({
     browser,
   }) => {
-    // The witness: a loopback proxy that records every ticks POST it carries, beacons included, and answers 204;
-    // everything else goes on to the E2E server. The session answer is stubbed at the context, before the proxy.
-    const ticks = [];
-    const proxy = http.createServer((req, res) => {
-      const chunks = [];
-      req.on('data', (c) => chunks.push(c));
-      req.on('end', () => {
-        const body = Buffer.concat(chunks);
-        const url = new URL(req.url);
-        if (url.pathname === '/api/research/ticks') {
-          ticks.push({
-            type: req.headers['content-type'],
-            body: JSON.parse(body.toString('utf8')),
-          });
-          res.statusCode = 204;
-          res.end();
-          return;
-        }
-        const upstream = http.request(
-          {
-            host: '127.0.0.1',
-            port: 3456,
-            method: req.method,
-            path: url.pathname + url.search,
-            headers: req.headers,
-          },
-          (up) => {
-            res.writeHead(up.statusCode || 502, up.headers);
-            up.pipe(res);
-          }
-        );
-        upstream.on('error', () => {
-          res.statusCode = 502;
-          res.end();
-        });
-        upstream.end(body);
-      });
-    });
-    await new Promise((resolve) => proxy.listen(0, '127.0.0.1', () => resolve(undefined)));
-    const address = proxy.address();
-    const port = address && typeof address === 'object' ? address.port : 0;
-    const context = await browser.newContext({
-      baseURL: 'http://localhost:3456',
-      proxy: { server: `http://127.0.0.1:${port}` },
-    });
+    // The witness is the loopback proxy (startTickProxy); the session answer is stubbed at the context, before it.
+    const proxy = await startTickProxy();
+    const { ticks } = proxy;
+    const { context } = await proxiedContext(browser, proxy.port, () => CAPTURE);
     try {
-      await context.addCookies([
-        {
-          name: 'auth_token',
-          value: getTestToken('admin'),
-          domain: 'localhost',
-          path: '/',
-          httpOnly: true,
-        },
-      ]);
-      await context.route('**/api/research/session', (route) =>
-        route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify(CAPTURE),
-        })
-      );
       const page = await context.newPage();
       await openModule(page);
       // Control: the proxy carries the page's ordinary ticks, and none has ended the session yet.
@@ -294,7 +384,7 @@ test.describe('the tick client on the two pages (B1 spec §7.3, §7.7, §7.8)', 
       );
     } finally {
       await context.close();
-      await new Promise((resolve) => proxy.close(() => resolve(undefined)));
+      await proxy.close();
     }
   });
 

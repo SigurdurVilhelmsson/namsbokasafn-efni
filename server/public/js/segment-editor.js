@@ -680,6 +680,9 @@
   const chapterSelect = document.getElementById('chapter-select');
 
   bookSelect.addEventListener('change', async () => {
+    // A session is bound to its book (§7.2): another book ends it, and the next unit load asks for the new book's.
+    // Only a real switch: bookSelector.js dispatches `change` again whenever it repopulates, keeping the value.
+    if (bookSelect.value !== currentBook) stopTicks();
     currentBook = bookSelect.value;
     chapterSelect.disabled = !currentBook;
     chapterSelect.innerHTML = '<option value="">' + UI.common.loadingChapter + '</option>';
@@ -763,9 +766,9 @@
   // ACTIVITY TICKS (B1 spec §7.3, §7.7, §7.8)
   // ================================================================
   /**
-   * Ask for a tick session for the open unit's book (activity-ticks.js). Called at every unit load: the same book
-   * keeps the session, another book ends it and asks for a new one (§7.2). A page without the tick client does
-   * nothing.
+   * Ask for a tick session for the open unit's book (activity-ticks.js). Called at every unit load. Leaving a unit
+   * and changing book end the session first (stopTicks), so a load after either asks for a new one; a reload of the
+   * open unit keeps it. A page without the tick client does nothing.
    */
   function startTicks() {
     if (!window.ActivityTicks) return;
@@ -774,6 +777,17 @@
       book: currentBook,
       getContext: tickContext,
     });
+  }
+
+  /**
+   * End the tick session (activity-ticks.js stop(): beacon with finalSeq, line hidden). Called when the editor leaves
+   * the unit and when the book changes, so the module list is never captured: the consent line sits beside the save
+   * status, which the module list hides (§7.8), and time there would be filed under a book left behind (§7.2).
+   * Guarded: a page without the tick client, or a cached one older than stop(), does nothing.
+   */
+  function stopTicks() {
+    if (!window.ActivityTicks || typeof window.ActivityTicks.stop !== 'function') return;
+    window.ActivityTicks.stop();
   }
 
   /**
@@ -4104,6 +4118,8 @@
    * decision 12).
    */
   function leaveModule() {
+    // First, while the unit is still open: the session's final partial tick names the segment being worked on.
+    stopTicks();
     // Close every pane as renderSegments does, without its confirm and without reverting a text: hidden panes left
     // open would be found by Escape, which would close one and save the draft without it.
     document.querySelectorAll('.edit-panel.active').forEach((panel) => {

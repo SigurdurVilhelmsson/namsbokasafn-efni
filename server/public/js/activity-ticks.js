@@ -11,6 +11,10 @@
  *                                      duration. `purpose` is `propagation`, `review-note` or `other` (anything else
  *                                      is sent as `other`).
  *   sessionId()                        The current session id, or null, for request bodies (§7.7).
+ *   stop()                             End the session as a book switch does (beacon with finalSeq, entry marked
+ *                                      ended), hide the line, cancel a pending session request, and ask for nothing
+ *                                      until the next start(): the page has left what it ticked for (§7.2, §7.8).
+ *                                      With no session it changes nothing; a stopped client (a 401) stays stopped.
  *
  * getContext() returns { chapter, moduleId, segmentId, occurrence } on the segment editor and {} on the book glossary
  * page. The server drops a WHOLE record if a field has the wrong type (researchTicks.validateRecord), so chapter and
@@ -18,8 +22,8 @@
  *
  * States: idle → requesting → capturing, or waiting (asking again every retryMs while visible; before any answer
  * has given retryMs, at the 1st, 2nd, 4th, 8th, … activity after the failure or at a return to visible), or stopped (a 401). A capturing session ends at
- * pagehide or a book switch, at an ingest's { capture: false } (back to waiting) and at a 401 (stopped). A
- * back-forward-cache restore asks for a new session.
+ * pagehide or a book switch, at stop() (back to idle), at an ingest's { capture: false } (back to waiting) and at a
+ * 401 (stopped). A back-forward-cache restore asks for a new session, unless stop() came first.
  *
  * - Every limit comes from the session answer (plan call 3); the script keeps no copy of a constant.
  * - Time comes only from performance.now(); Date.now() is recorded beside it (wallMs) to detect clock anomalies.
@@ -681,6 +685,26 @@
     }
   }
 
+  /**
+   * The page has left what it was ticking for: the segment editor's unit, or its book (§7.2, §7.8). The session ends
+   * as at a book switch (endSession: a partial tick, the entry marked ended, the queue by beacon with finalSeq), which
+   * also hides the line, cancels a pending retry and ends unused a session answer still on its way. Back to idle
+   * with no page or book, so nothing asks again (a back-forward-cache restore included) until the next start(),
+   * which asks for a new session even for the same page and book. With no session, or capture off, nothing is sent.
+   * A client a 401 or an unexpected failure stopped stays stopped (§7.3): that state is already torn down, and
+   * returning it to idle would let the next start() ask again.
+   */
+  function stop() {
+    try {
+      if (state === 'stopped') return;
+      endSession();
+      args = null;
+      state = 'idle';
+    } catch {
+      halt();
+    }
+  }
+
   function recordModal(purpose, startedAt) {
     try {
       if (!capturing()) return;
@@ -725,5 +749,5 @@
     }
   }
 
-  root.ActivityTicks = { start, modal, sessionId };
+  root.ActivityTicks = { start, modal, sessionId, stop };
 })(window);
