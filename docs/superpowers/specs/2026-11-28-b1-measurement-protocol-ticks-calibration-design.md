@@ -15,6 +15,26 @@
   ([2026-11-24](../../decisions/2026-11-24-editors-start-from-fable-text.md)) and that each unit has one sign-off by a
   head editor who is not its owner ([2026-11-28](../../decisions/2026-11-28-one-sign-off-per-unit-head-editors-own-terms.md)).
 
+> **✏️ AMENDED 2026-11-29: PR 2's plan departs from §7 in six places.** The plan is
+> [`docs/superpowers/plans/2026-11-29-b1-pr2-ticks.md`](../plans/2026-11-29-b1-pr2-ticks.md); its "Calls beyond the
+> spec" give the reasons. [USER] approved the first two on 2026-11-29 and let the rest of the plan's calls stand; the
+> last two are the build's.
+> - **§7.9, §7.2, §7.5:** a session's end is a row in `research_session_ends (session_id, editor_key, final_seq,
+>   recorded_ms)`, inserted once after a duplicate check, not a `research_sessions.final_seq` column set later. Setting
+>   a column is an `UPDATE`, which the append-only guard forbids. Wherever this design says a body "sets
+>   `final_seq`", read "inserts that row"; §8 reads the value through a join.
+> - **§7.2, §7.5:** the session and tick paths never attempt to open the research file (`researchDb.peekHandle()`),
+>   because an open attempt logs at the time of the request that caused it. The outage monitor's timer drives
+>   reopening.
+> - **§7.2:** both answers carry `retryMs`; a capture answer also carries `queueMax`, `beaconMaxBytes` and `ack` (the
+>   `prevSessions` ids whose end the server holds).
+> - **§7.11:** the tick-health floor counts editor keys with sessions in the window, not keys with ticks, so a total
+>   write failure stays visible.
+> - **§7.14:** for a research path the error handler logs no error object and no message, only its type, code, status
+>   and method: a JSON parse failure carries the raw request body, and Node's parse message quotes part of it.
+> - **§7.15:** the confirmation text also names the second deletion step, in the consent text's own words ([USER]'s
+>   instruction, 2026-11-29).
+
 ---
 
 ## 1. Intent
