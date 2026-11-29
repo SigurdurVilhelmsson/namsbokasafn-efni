@@ -1,15 +1,15 @@
 {
  "version": 1,
  "basename": "CNX_Chem_03_01_chloroform",
- "renderHash": "569d163c1f496e06",
+ "renderHash": "31cc296972983c52",
  "composedHash": "569d163c1f496e06",
  "composedVersion": "6",
- "composerVersion": "1",
+ "composerVersion": "6",
  "blocks": {
-  "Element": "Þáttur",
+  "Element": "Frumefni",
   "Quantity": "Fjöldi",
-  "Average atomic|mass (amu)": "Meðalsætismassi (amu)",
+  "Average atomic|mass (amu)": "Meðalatómmassi (amu)",
   "Subtotal|(amu)": "Samtals (amu)",
-  "Molecular mass": "Mólmassi"
+  "Molecular mass": "Sameindamassi"
  }
 }

@@ -1,13 +1,13 @@
 {
  "version": 1,
  "basename": "CNX_Chem_04_04_limiting",
- "renderHash": "4a48464be4679fba",
+ "renderHash": "ad4324b18a47d902",
  "composedHash": "4a48464be4679fba",
  "composedVersion": "6",
- "composerVersion": "1",
+ "composerVersion": "6",
  "blocks": {
   "Before reaction": "Fyrir hvarf",
-  "After reaction": "Eftir viðbrögð",
+  "After reaction": "Eftir hvarf",
   "6 H2 and 4 Cl2": "6 H2 og 4 Cl2",
   "8 HCl and 2 H2": "8 HCl og 2 H2"
  }

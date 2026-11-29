@@ -2,13 +2,13 @@
  "version": 1,
  "basename": "CNX_Chem_03_02_argon_img-9025",
  "state": "flagged",
- "renderHash": "fe09ccb940d3d97a",
+ "renderHash": "b02c5e1fe456badd",
  "composedHash": "d464b666bb8e8b75",
  "composedVersion": "6",
  "composerVersion": "6",
  "blocks": {
-  "Moles of|Ar atoms (mol)": "Mól af Ar atómum (mól)",
+  "Moles of|Ar atoms (mol)": "Mól Ar atóma (mól)",
   "Mass of|Ar atoms (g)": "Massi Ar atóma (g)",
-  "Multiply by molar|mass (g/mol)": "Margfaldaðu með mólmassa (g/mól)"
+  "Multiply by molar|mass (g/mol)": "Margfalda með mólmassa (g/mól)"
  }
 }
