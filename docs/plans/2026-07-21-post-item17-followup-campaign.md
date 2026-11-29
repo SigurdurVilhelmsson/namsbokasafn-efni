@@ -16,6 +16,12 @@
   offered. Icelandic queries match head forms and stored inflections. Candidates are resolved lazily up to ten
   answers. Six mutants each failed exactly their test; the route test is a wire test with the old `lookupTerm` made to
   throw.
+- **Speed, measured before merge:** on a synthetic bank of the real size (70,661 concepts, 225,326 terms, built from
+  the chemistry text), one query per keystroke took **126–421 ms** on an idle machine. The cost was the inflection
+  match: driven through the `(lang, text)` index, every Icelandic row needed a random lookup back into the table. Now
+  tier 1 finds exact and prefix matches by index range seeks (as typed, lower-cased, capitalised) and the contains
+  scan runs only if fewer than ten answers remain, its Icelandic branch as a sequential scan: **1–39 ms**, with
+  identical results on all 14 queries compared. The tier split's four mutants each failed their test.
 - **Security, caught by the automated review of the first commit:** the lookup row put an HTML-escaped term inside an
   inline `onclick` string, where the browser decodes `&#x27;` back to `'`. The shape predates the PR; the term now
   rides in `data-term` behind one delegated listener (test red first).
@@ -29,14 +35,24 @@
   no-request check for the queue and mined endpoints after a book is chosen; each control was proved by a mutant.
   **Retired:** `server/e2e/glossary-dialog.spec.js` (TE-01, TE-02, TE-04 and the three correction flows), whose six UI
   flows fail against the read-only page by design; their routes stay covered over the API in `terminology.spec.js`.
-  The 2026-11-14 decision record is frozen and unchanged.
+  The 2026-11-14 decision record is frozen and unchanged. `termFallbackClientPins.test.js`'s quick-lookup block (item
+  18's byte pins of the old renderer) is replaced by behaviour tests that run the new renderer: the subject badge, and
+  no fallback mark, since the lookup offers no out-of-chain answer. `terminology-multibook.spec.js`'s lookup test, which sent no
+  book and so could only see `[]`, now sends chemistry's and asserts a real answer through the full route.
+- **Checked beyond the page:** no other page or script calls `/api/terminology`, and nothing on the page reaches a
+  write function except through the hidden controls. My Work's "Orðatillögur þínar" card lists a user's old proposals
+  with no action, so it stays. **Known difference:** the lookup resolves at the book default (chapter 0), as the export
+  does, while the term panel resolves at the open chapter, so a chapter-level preference can make the two differ.
 
 #### §C266 (NEW, 2026-11-29) — `admin.html` builds an inline handler's string from HTML-escaped data
 - **Where:** `server/views/admin.html` builds `onclick="retryFetchSource('…')"` from `escapeHtml(bookSlug)` at two
   sites. Inside an inline handler the browser decodes an entity before the script parser runs, so HTML escaping does
   not protect a JS string there.
-- **Why it is not live:** book slugs are validated at registration (`BOOK_SLUG` in `server/services/bookRegistration.js`),
-  so no slug can carry a quote, and only an admin sees the page.
+- **Why it is not live, as traced:** the books grid renders the button only for a registered book, from its
+  `registeredSlug` (validated by `BOOK_SLUG` in `server/services/bookRegistration.js` before registration succeeds) or
+  the catalogue's own slug; the progress panel's button gets the slug the admin just registered, used only after
+  `/register` succeeded; the retries pass the same slug back. No such value can carry a quote, and only an admin sees
+  the page.
 - **Done when:** both sites carry the slug in a `data-` attribute behind a delegated listener, as PR #848 did for the
   lookup rows. Found by the census in PR #848, whose regex was shown to find the pre-fix lookup line.
 - **Owner:** code. **Trigger:** the next change to the admin page's books tab.
