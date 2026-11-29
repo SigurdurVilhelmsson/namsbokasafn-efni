@@ -373,6 +373,20 @@ describe('research-tick-health CLI', () => {
     expect(JSON.parse(res.stdout).endUnknownShare).toBe(1);
   });
 
+  it('--to stops at the end of its own day: an ended session issued the day after leaves endUnknownShare at 1', () => {
+    const lastDay = Date.UTC(2026, 10, 10, 23, 59);
+    for (let i = 0; i < 3; i++) {
+      addSession(i + 1, i, lastDay);
+      addTick(i + 1, i, 1, { server: lastDay });
+    }
+    // Noon the day after --to, with an end record: counted, it would make endUnknownShare 3/4.
+    addSession(9, 0, Date.UTC(2026, 10, 11, 12, 0));
+    addEnd(9, 0, 1);
+    const res = spawn(['--from', '2026-11-01', '--to', '2026-11-10']);
+    expect(res.status).toBe(0);
+    expect(JSON.parse(res.stdout).endUnknownShare).toBe(1);
+  });
+
   it('usage errors exit 1 and print no figure: invalid date, --to before --from', () => {
     threeKeyFixture();
     for (const args of [
