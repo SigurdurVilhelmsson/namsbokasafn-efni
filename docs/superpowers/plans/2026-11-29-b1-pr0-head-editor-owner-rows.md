@@ -45,16 +45,20 @@ This is the first of four plans; PR 1 (protocol), PR 2 (ticks) and PR 3 (calibra
 - [ ] **The spec and this plan reach `main` first.** They are on `docs/b1-measurement-design` (not pushed). With
   [USER]'s go: push it, open a docs-only PR, merge it. A docs push to `main` strands prod's content backup until the
   next deploy (CLAUDE.md § Content delivery); PR 0's deploy releases it.
-- [ ] **Make the worktree from the updated `main`:**
+- [ ] **Make the worktree from the updated `main`.** Absolute paths, because a session may be sitting in another
+  worktree, where a relative path would nest the new one and the symlinks would dangle:
 
 ```bash
-git fetch origin
-git worktree add .worktrees/b1-pr0 -b feat/b1-pr0-head-editor-owners origin/main
-ln -s "$PWD/node_modules" .worktrees/b1-pr0/node_modules
-ln -s "$PWD/server/node_modules" .worktrees/b1-pr0/server/node_modules
+MAIN=/home/siggi/dev/repos/namsbokasafn-efni
+git -C "$MAIN" fetch origin
+git -C "$MAIN" worktree add "$MAIN/.worktrees/b1-pr0" -b feat/b1-pr0-head-editor-owners origin/main
+ln -s "$MAIN/node_modules" "$MAIN/.worktrees/b1-pr0/node_modules"
+ln -s "$MAIN/server/node_modules" "$MAIN/.worktrees/b1-pr0/server/node_modules"
 ```
 
-Expected: `cd .worktrees/b1-pr0 && npx vitest run server/__tests__/assignmentGate.test.js` passes on the untouched tree.
+Expected: both links resolve (`ls "$MAIN/.worktrees/b1-pr0/server/node_modules/better-sqlite3"` lists files), and
+from `$MAIN/.worktrees/b1-pr0`, `npx vitest run server/__tests__/assignmentGate.test.js` passes on the untouched
+tree. Every later command runs from that directory.
 
 ---
 
@@ -163,8 +167,10 @@ The admin `bypass-role` case in `CASES` and the page test's `byId[ids.admin].ref
 
 Run: `npx vitest run server/__tests__/assignmentGate.test.js`
 Expected: FAIL. 1a, 1b, 1c, 1h and the changed control get `'bypass-role'` where they expect `null` or another
-reason; 1d's reason is `'bypass-role'`; 1g fails, because the gate's destructured `isStudyBook` ignores the spy. 1e
-and 1f pass already (they pin behaviour B-8 must not change).
+reason; 1d's reason is `'bypass-role'`. 1g fails on its **control**: its first assertion passes on the old gate (a
+chemistry head editor is `bypass-role` anyway, spy or no spy, since the gate's destructured `isStudyBook` ignores the
+spy), and the control then expects `null` and gets `'bypass-role'`. 1e and 1f pass already (they pin behaviour B-8
+must not change).
 
 - [ ] **Step 3: Change the gate in `server/services/assignmentGate.js`**
 
@@ -284,9 +290,14 @@ every `MUTANT … is caught by …` line, the new `OK:` line, and `exit=0`.
 - New `replayHeadEditorOwner()`, called after the other two and joined into `ok`. Provider id `'880003'`. It inserts a
   `users` row with role `'head-editor'`, calls `userService.assignBookAccess(userId, BOOK, 'head-editor', 'replay-admin')`
   and `licenceClauses.recordClause(...)`, then:
-  1. `setChapterAssignee` must throw `{code: 'ASSIGNMENT_REFUSED', reason: 'no-consent-decision'}` (the consent check now reaches head editors);
-  2. plant the declined `research_consent` row as `assignLicensedEditor` does; `setChapterAssignee` must succeed;
-  3. `moduleOpenings.openOnServe` for chapter 1, module `'m68664'`, must return `status: 'opened'`.
+  1. `setChapterAssignee(userId, BOOK, 2, 'replay-admin')` must throw `{code: 'ASSIGNMENT_REFUSED', reason: 'no-consent-decision'}` (the consent check now reaches head editors);
+  2. plant the declined `research_consent` row as `assignLicensedEditor` does; the same `setChapterAssignee` must succeed;
+  3. `moduleOpenings.openOnServe` for **chapter 2, module `'m68684'`**, must return `status: 'opened'`.
+
+  **Its own chapter and module, not chapter 1:** the three replays share one throwaway database, `replayRoleChange`
+  has already opened chapter 1's `m68664`, and an opening is keyed on (book, chapter, module) and set once, so a
+  second serve of it answers `skipped: already-opened`. Chapter 2 also keeps `setChapterAssignee` from replacing the
+  role-change replay's row.
 
   It reports `B-8 (a head editor of the book owns a chapter): REFUSED without a consent decision, then ASSIGNED and
   OPENED` when all three hold, and `NOT as B-8 says: <which step>` otherwise. Update the file's header comment.
@@ -348,7 +359,7 @@ commit: `docs(verify): move the assign-gate sync commit to <hash> (B-8)`.
 ```bash
 npm test 2>&1 | tail -5; echo "exit=${PIPESTATUS[0]}"
 npm run lint && npm run format:check
-(cd server && CI=1 npm run test:e2e) 2>&1 | tail -5
+(cd server && CI=1 npm run test:e2e) 2>&1 | tail -5; echo "e2e exit=${PIPESTATUS[0]}"
 server/verification/assign-gate/check.sh && node server/verification/assign-gate/replay-findings.js
 ```
 
