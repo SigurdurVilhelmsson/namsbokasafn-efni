@@ -950,7 +950,7 @@
       grid.innerHTML = books.map(function(book) {
         var isReg = book.registered;
         var regSlug = book.registeredSlug || book.slug;
-        var fetchBtn = (isReg && !book.sourceFetchedAt && book.repoUrl) ? '<button class="btn btn-sm btn-secondary" onclick="retryFetchSource(\'' + escapeHtml(regSlug) + '\')" title="S\u00e6kja CNXML upprunaskr\u00e1r">\u2b07 S\u00e6kja</button>' : '';
+        var fetchBtn = (isReg && !book.sourceFetchedAt && book.repoUrl) ? '<button class="btn btn-sm btn-secondary" data-retry-fetch="' + escapeHtml(regSlug) + '" title="S\u00e6kja CNXML upprunaskr\u00e1r">\u2b07 S\u00e6kja</button>' : '';
         return '<div class="book-card' + (isReg ? ' registered' : '') + '"><div class="book-card-header"><div><h3>' + escapeHtml(book.title) + '</h3>' + (isReg && book.titleIs ? '<div class="subtitle">' + escapeHtml(book.titleIs) + '</div>' : '') + '</div>' + (isReg ? '<span class="badge badge-success">Skr\u00e1\u00f0</span>' : '<span class="badge badge-muted">\u00d3skr\u00e1\u00f0</span>') + '</div>' + (book.description ? '<p class="description">' + escapeHtml(book.description.substring(0,150)) + (book.description.length>150?'...':'') + '</p>' : '') + '<div class="meta"><span>' + escapeHtml(book.slug) + '</span>' + (book.chapterCount ? '<span>' + book.chapterCount + ' kaflar</span>' : '') + (book.sourceFetchedAt ? '<span title="Commit: ' + escapeHtml(book.sourceCommitHash || '') + '">\u2713 Upprunaskr\u00e1r</span>' : '') + '</div><div class="actions">' + (isReg ? '<a href="/library?book=' + escapeHtml(regSlug) + '" class="btn btn-sm btn-secondary">Sko\u00f0a</a><button class="btn btn-sm btn-secondary" onclick="booksGenerateData(\'' + escapeHtml(book.slug) + '\')" title="Endurgera">&#8635;</button>' + fetchBtn : '<button class="btn btn-sm btn-primary" onclick="booksOpenRegisterModal(\'' + escapeHtml(book.slug) + '\',\'' + escapeHtml(book.title.replace(/'/g,"\\'")) + '\')">Skr\u00e1</button>') + (book.repoUrl ? '<a href="' + escapeHtml(book.repoUrl) + '" target="_blank" class="btn btn-sm btn-secondary">\u2197</a>' : '') + '</div></div>';
       }).join('');
     }
@@ -1091,7 +1091,7 @@
             el.className = 'fetch-progress failed';
             header.innerHTML = '<span class="fetch-progress-title">\u2717 Villa vi\u00f0 s\u00f3kn</span>';
             detail.textContent = job.error || 'Unknown error';
-            el.innerHTML += '<div class="actions"><button class="btn btn-sm btn-primary" onclick="retryFetchSource(\'' + escapeHtml(bookSlug) + '\')">Reyna aftur</button> <button class="btn btn-sm btn-secondary" onclick="this.closest(\'.fetch-progress\').remove()">Loka</button></div>';
+            el.innerHTML += '<div class="actions"><button class="btn btn-sm btn-primary" data-retry-fetch="' + escapeHtml(bookSlug) + '">Reyna aftur</button> <button class="btn btn-sm btn-secondary" onclick="this.closest(\'.fetch-progress\').remove()">Loka</button></div>';
           } else {
             // Still running — show latest output line
             if (job.output && job.output.length > 0) {
@@ -1104,6 +1104,18 @@
         }
       }, 2000);
     }
+
+    /**
+     * Register §C266: the books grid's "Sækja" and the progress banner's "Reyna aftur" carry the book's
+     * slug in data-retry-fetch, and this one delegated listener fetches it. They used to put
+     * escapeHtml(slug) inside a JS string in an inline click handler; there the browser decodes &#x27;
+     * back to ' before the script runs, so HTML escaping did not protect the string.
+     */
+    function booksRetryFetchClick(e) {
+      var button = e.target.closest('[data-retry-fetch]');
+      if (button) retryFetchSource(button.dataset.retryFetch);
+    }
+    document.addEventListener('click', booksRetryFetchClick);
 
     window.retryFetchSource = async function(slug, confirmed) {
       var existing = document.getElementById('fetch-progress-banner');
