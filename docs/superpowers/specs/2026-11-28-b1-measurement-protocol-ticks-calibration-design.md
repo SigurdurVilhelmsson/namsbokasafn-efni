@@ -15,7 +15,7 @@
   ([2026-11-24](../../decisions/2026-11-24-editors-start-from-fable-text.md)) and that each unit has one sign-off by a
   head editor who is not its owner ([2026-11-28](../../decisions/2026-11-28-one-sign-off-per-unit-head-editors-own-terms.md)).
 
-> **✏️ AMENDED 2026-11-29: PR 2's plan departs from §7 in nine places.** The plan is
+> **✏️ AMENDED 2026-11-29: PR 2's plan departs from §7 in nine places and adds one thing.** The plan is
 > [`docs/superpowers/plans/2026-11-29-b1-pr2-ticks.md`](../plans/2026-11-29-b1-pr2-ticks.md); its "Calls beyond the
 > spec" give the reasons. [USER] approved the first two on 2026-11-29 and let the rest of the plan's calls stand; the
 > last five are the build's.
@@ -45,6 +45,9 @@
 >   routes never log (§7.5). The shared message now comes from the consent routes (the page's read among them, which
 >   any member visiting `/research` makes), `researchDeletion` and `researchLog.ensureKey`. It names no act, but a
 >   line's time still dates a failed consent-page request.
+> - **An addition (the build's):** research paths get their own rate-limit bucket. The general limiter is keyed by
+>   IP, a ticking tab posts every 5 seconds, and editors behind one school NAT share an IP, so ticks could otherwise
+>   use up the budget their saves need.
 
 ---
 
