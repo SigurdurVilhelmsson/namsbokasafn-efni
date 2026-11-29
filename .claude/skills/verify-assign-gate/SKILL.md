@@ -51,7 +51,7 @@ Run this; any output means yes. It compares the sync commit (in the coverage rec
 so uncommitted edits count — do not add `HEAD`, which would hide them:
 
 ```sh
-git diff --stat 22c5f0c01 -- server/services/assignmentGate.js server/services/userService.js \
+git diff --stat dc735190b -- server/services/assignmentGate.js server/services/userService.js \
   server/services/moduleOpenings.js server/services/licenceClauses.js server/services/researchConsent.js \
   server/lib/servedLayer.js server/lib/researchScope.js \
   server/lib/editorScope.js server/middleware/validateParams.js server/routes/admin.js server/routes/research.js \
@@ -138,9 +138,13 @@ action per line.
 
 ## Coverage record
 
-**Sync commit: `22c5f0c01`** — the model was last confirmed to describe the code at this commit (moved from
-`8a3540e15` after the licence-removal refusal: only `licenceClauses.js` and the licence route in `admin.js` changed
-between the two, and `RemoveLicence` now says what they do).
+**Sync commit: `dc735190b`** — the model was last confirmed to describe the code at this commit (moved from
+`22c5f0c01` for B-8, 2026-11-29, after checking each covered change between the two: `assignmentGate.js` gained the
+served-layer guard and B-8's study-book head editor, both in `GateAllows` in the code's order; `servedLayer.js` is a
+frozen map, the constant `Layer`; `admin.js` changed one message's wording; migration 015 now leaves newly
+registered books alone (§C250) and 061 touches only `served_text_versions`, so no migration adds a path that writes
+an assignment, consent, licence or role row in the study book. Before that it moved from `8a3540e15` after the
+licence-removal refusal).
 
 | Model action / rule | Code (open it to check) |
 |---|---|
