@@ -4,6 +4,16 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-11-29 (§C265 fixed by PR #847, which carries this entry: the admin dialog's no-rows lines, with [USER]'s approved wording) — CLOSES §C265; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+- **[USER] approved the wording on 2026-11-29 (option A of two),** which reuses the assignments page's approved terms:
+  - the hint: *"Í bók þar sem kaflaúthlutun er þvinguð (alltaf í rannsóknarbókinni) fá yfirlesarar aðeins aðgang að
+    köflum sem þeim hafa verið úthlutaðir. Í öðrum bókum hefur notandi án úthlutunar aðgang að öllum köflum.
+    Stjórnendur og aðalritstjórar bókar hafa aðgang að öllum köflum hennar."*;
+  - the empty line: *"Engir kaflar úthlutaðir."*
+- The rejected option B said the same thing book by book; it needed a new field on the dialog's chapters route.
+- **Tested:** one test pins the approved hint, and the old claim's absence; one runs the page's own loader with no
+  rows. Both were red first. #846's *" — aðgangur að öllum köflum"* beside an admin's or head editor's tags is unchanged.
+
 ### ⏭ 2026-11-29 (§C263 fixed by PR #846, which carries this entry: B1 PR 0's review minors and the admin page's all-chapters note; one new item, §C265) — CLOSES §C263; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 - **Tests** (`server/__tests__/assignmentGate.test.js`, B-8 block): 1e's books-less control now shows the account
   resolves, and `requireBookAccess` is driven with a row-holding head editor; 1d gains a head editor's `[5, 0]`
@@ -21,6 +31,7 @@
   Icelandic. The test runs the page's own function, and it was red first.
 
 #### §C265 (NEW, 2026-11-29) — the admin dialog says an unassigned user may write every chapter, which is false in the study book
+**✅ FIXED 2026-11-29 by [PR #847](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/847), with the wording [USER] approved** (the newest entry above quotes it).
 - **Where:** `server/views/admin.html`, the users dialog's chapter section. Its static hint reads "Ef engir kaflar eru
   úthlutaðir hefur notandi aðgang að öllum köflum", and the list's empty line reads "Engir kaflar úthlutaðir —
   aðgangur að öllum köflum".
