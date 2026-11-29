@@ -98,6 +98,7 @@ const rateLimit = require('express-rate-limit');
 const { createRequestTimer, DEFAULT_SLOW_REQUEST_MS } = require('./middleware/requestTiming');
 const { refuseCompressedBodies } = require('./middleware/refuseCompressedBodies');
 const { errorHandler } = require('./middleware/errorHandler');
+const { createGeneralLimiter, createResearchLimiter } = require('./middleware/rateLimits');
 
 // Every /api/* router, in mount order (routes/apiMounts.js). The route census reads the same list
 // (G1.13 spec §6.1), so mount a new API router there, not here.
@@ -139,25 +140,10 @@ app.use(
   })
 );
 
-// Rate limiting - general limiter for all routes
-// Authenticated users get a higher limit but are still rate-limited
-const generalLimiter = rateLimit({
-  windowMs: config.rateLimit.windowMs,
-  max: (req) => {
-    // Authenticated users get 5x the limit, but are still rate-limited
-    if (req.cookies && req.cookies.auth_token) {
-      return config.rateLimit.maxRequests * 5;
-    }
-    return config.rateLimit.maxRequests;
-  },
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    error: 'Too many requests',
-    message: 'Please try again later',
-    retryAfter: Math.ceil(config.rateLimit.windowMs / 1000),
-  },
-});
+// Rate limiting - the general limiter covers every route but research paths, which have their own
+// bucket so a ticking tab never spends the budget an editor's saves use (middleware/rateLimits.js).
+const generalLimiter = createGeneralLimiter(config);
+const researchLimiter = createResearchLimiter(config);
 
 // Stricter rate limiting for auth endpoints to prevent brute force
 const authLimiter = rateLimit({
@@ -217,6 +203,7 @@ app.use(cookieParser());
 
 // Apply general rate limiting to all routes (static assets already served above)
 app.use(generalLimiter);
+app.use('/api/research', researchLimiter);
 
 // CORS: the reader's origins may call the API, never with credentials (Skerfur plan G1.19).
 // The reasoning, and the origin rules, live in lib/corsOptions.js.
