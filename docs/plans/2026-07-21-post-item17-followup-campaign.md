@@ -4,6 +4,35 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-11-28 (deploy: #837 and #838 live; §C262's editor fixes in production before the first unit opens) — RECORDS A DEPLOY THAT CLOSES §C262'S BUILT FIXES; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+- **[USER] ran `./scripts/deploy.sh` on 2026-11-28. Checked read-only over ssh at 22:19Z:**
+  - production's `HEAD` is `5ebba60c3` (#838's merge), and `pipeline-output/.deployed-commit` names it;
+  - the reflog shows `rebase (start)` and `rebase (finish)` at 22:18:20Z; `ritstjorn` is active since 22:18:32Z;
+  - `/api/health` reads `status: ok` with every check ok;
+  - 0 ahead and 0 behind `origin/main`, clean tree, no new stash.
+- **The editor's new code is what browsers get:** `/js/segment-editor.js` and `/js/ui-strings.js` are served with the
+  same sha256 as `5ebba60c3`'s files. The served script carries the history guard on both Ctrl+Enter and
+  Ctrl+Shift+Enter and the unchanged-pane hint (both wordings in `ui-strings.js`), and the old Ctrl+Enter line is gone.
+- **What it shipped:** #837 `558b4b787` (register: G1.21's merge and deploy records; a journal snapshot) and #838
+  `5ebba60c3` (§C262's five editor fixes and the test tightening).
+- **What this closes:** §C262's built fixes, so the task editors meet at the first unit includes them. The rest of
+  §C262's list stays open as can-wait, as triaged there. The previous deploy was `186b4c0d2` (#836), 20:52Z.
+
+### ⏭ 2026-11-28 (§C262's editor fixes and test tightening merged as #838; NOT deployed) — RECORDS A MERGE; IT DOES NOT CHANGE THE OTHER ENTRIES OR THEIR NEXT
+- **Merged as PR #838** (merge commit `5ebba60c3`, 2026-11-28 22:15Z), CI green on head `0be64f34e`: test, e2e, lint
+  and audit.
+- **What changes for editors** (before the first unit opens, so B1 measures one task throughout):
+  - Ctrl+Enter on an unchanged pane accepts nothing; where Ctrl+Shift+Enter would accept the row, it puts the cursor
+    there and says so (both wordings approved by [USER] 2026-11-28);
+  - while the version history is open, Ctrl+Enter and Ctrl+Shift+Enter leave the table alone;
+  - a unit approval that answers after the reviewer left the unit says so in a toast naming the unit;
+  - a refused ✓ whose answer carries no rows reloads the unit.
+- **The detail, the measurement and the tests:** §C262.
+- **Not deployed.** It reaches editors only with [USER]'s next `./scripts/deploy.sh`, and it must be live **before the
+  first unit opens**. No migration.
+- ⚠️ The merge put prod one commit behind `main`: the next content backup with anything to push is rejected until that
+  deploy.
+
 ### ⏭ 2026-11-28 (deploy: #834–#836 live; G1.21 + s25 in production before the first unit opens) — RECORDS A DEPLOY THAT CLOSES G1.21, s25 AND SD9'S SIDECAR DELETION; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 - **[USER] ran `./scripts/deploy.sh` on 2026-11-28. Checked read-only over ssh at 20:56Z:**
   - production's `HEAD` is `186b4c0d2` (#836's merge), and `pipeline-output/.deployed-commit` names it;
@@ -361,7 +390,7 @@
       check), an unknown starting id (restart from the top) and an empty edit list (counted as handled). A fifth
       mutant (`displayedEdit` reading an empty list as an edit) survives because it is equivalent: the stand-in is
       not approvable either;
-    - the hint's wording, for [USER] to read in the PR: MT "Textinn er óbreyttur — engin breyting er vistuð. Ef
+    - the hint's wording, **approved by [USER] 2026-11-28** (read in PR #838): MT "Textinn er óbreyttur — engin breyting er vistuð. Ef
       vélþýðingin er rétt eins og hún er, ýttu á Ctrl+Shift+Enter til að staðfesta hana."; Fable (chemistry) the
       same with "Ef upphafstextinn er réttur eins og hann er, … staðfesta hann." The late-answer toast reuses the
       approved result text behind the unit's id, so it adds no new words.
@@ -379,7 +408,7 @@
 
 ### ⏭ 2026-11-26 (consent text against the data protection act: the no-AI-reads rule merged as #821, the SD6 cell floor raised to three as #822, and the derived dataset given contents and an end date; one new item, §C255) — ADDS ONE ITEM; IT DOES NOT CHANGE THE OTHER ENTRIES OR THEIR NEXT
 - **Merged 2026-11-26 and DEPLOYED (docs only; prod at `5cc033d08`, #825's merge: `rebase (finish)` 15:37:16Z, restart 15:38:34Z, `/api/health` ok, 0 ahead / 0 behind; with #823–#825):** [#821](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/821) (`e54ce602d`), CLAUDE.md § Purpose's rule that no Claude Code session reads the research database, named editing rows or logs that name editors, in force once a consent text is approved; [#822](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/822) (`a896104bd`), SD6 and the cell rule in the Skerfur plan now say at least **three** editors ([USER] ruling 2026-11-26).
-- **The private consent draft (G1.4), as ruled 2026-11-26:** item 5 publishes only aggregate figures in groups of at least three editors; item 19 deletes raw research rows on 31 December 2029 (G1.15(b)'s date) and keeps only a derived dataset of aggregate figures, in item 5's groups, with nothing about individual editors, **deleted 31 December 2030**. Still open in the draft, for [USER]: who holds decisions, signed sheets and withdrawals; the controller and the data protection officer. Then it goes to the officer. ✏️ *Later on 2026-11-26 ([USER]): both settled (Sigurður Vilhelmsson holds decisions, sheets and withdrawals, and item 9 now states the double role; the school is the controller, its data protection officer also the contact), the objection clause narrowed to (e) for a public controller, and the text **sent to the officer** with a cover email. ▶ **NEXT: waiting on the officer's answer** on the two legal-basis brackets (editing records; further use of decliners' data), whether an impact assessment is needed (29. gr.), and recital 43. Then fill the brackets, align the objection sentence, rebuild the Word file, and the five preconditions follow.*
+- **The private consent draft (G1.4), as ruled 2026-11-26:** item 5 publishes only aggregate figures in groups of at least three editors; item 19 deletes raw research rows on 31 December 2029 (G1.15(b)'s date) and keeps only a derived dataset of aggregate figures, in item 5's groups, with nothing about individual editors, **deleted 31 December 2030**. Still open in the draft, for [USER]: who holds decisions, signed sheets and withdrawals; the controller and the data protection officer. Then it goes to the officer. ✏️ *Later on 2026-11-26 ([USER]): both settled ([USER] holds decisions, sheets and withdrawals, and item 9 now states the double role; the school is the controller, its data protection officer also the contact), the objection clause narrowed to (e) for a public controller, and the text **sent to the officer** with a cover email. ▶ **NEXT: waiting on the officer's answer** on the two legal-basis brackets (editing records; further use of decliners' data), whether an impact assessment is needed (29. gr.), and recital 43. Then fill the brackets, align the objection sentence, rebuild the Word file, and the five preconditions follow.*
 
 #### §C255 (NEW, 2026-11-26) — the derived dataset's 31 December 2030 deletion is a manual step with no owner in the code; owned by G1.5/G1.6
 - **What the consent text promises:** after the raw rows go (31 December 2029), only a derived dataset of aggregate figures is kept, at the cell floor (three editors, SD6 as amended by #822), and it is **deleted 31 December 2030**.
