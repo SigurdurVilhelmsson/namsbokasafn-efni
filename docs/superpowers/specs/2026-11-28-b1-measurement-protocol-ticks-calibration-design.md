@@ -15,10 +15,10 @@
   ([2026-11-24](../../decisions/2026-11-24-editors-start-from-fable-text.md)) and that each unit has one sign-off by a
   head editor who is not its owner ([2026-11-28](../../decisions/2026-11-28-one-sign-off-per-unit-head-editors-own-terms.md)).
 
-> **✏️ AMENDED 2026-11-29: PR 2's plan departs from §7 in seven places.** The plan is
+> **✏️ AMENDED 2026-11-29: PR 2's plan departs from §7 in eight places.** The plan is
 > [`docs/superpowers/plans/2026-11-29-b1-pr2-ticks.md`](../plans/2026-11-29-b1-pr2-ticks.md); its "Calls beyond the
 > spec" give the reasons. [USER] approved the first two on 2026-11-29 and let the rest of the plan's calls stand; the
-> last three are the build's.
+> last four are the build's.
 > - **§7.9, §7.2, §7.5:** a session's end is a row in `research_session_ends (session_id, editor_key, final_seq,
 >   recorded_ms)`, inserted once after a duplicate check, not a `research_sessions.final_seq` column set later. Setting
 >   a column is an `UPDATE`, which the append-only guard forbids. Wherever this design says a body "sets
@@ -39,6 +39,8 @@
 >   from the back-forward cache asks for a new session. An unmarked entry may belong to a page still open in another
 >   tab, and recording its end early, and write-once, would hide a later tail loss. So a tab killed without
 >   `pagehide` gets no known end: it counts as *end unknown* (§7.5), which the loss record reports.
+> - **§7.2:** "Ticks naming another book are dropped" cannot arise: a record carries no book (§7.4), the stored book is
+>   the session's, and a book switch starts a new session.
 
 ---
 
