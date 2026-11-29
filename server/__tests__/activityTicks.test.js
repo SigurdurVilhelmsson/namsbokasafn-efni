@@ -598,6 +598,24 @@ describe('activity-ticks.js: transport (§7.3)', () => {
     expect(tickPosts(world)).toHaveLength(posts); // torn down: nothing more goes
     expect(tab.beacons).toHaveLength(blobs.length);
   });
+
+  it('a page closed while hidden ends with a partial tick measured up to the moment it was hidden', async () => {
+    const world = makeWorld();
+    const tab = world.tab();
+    tab.start();
+    await flush();
+    await world.advance(5000); // tick 1
+    await world.advance(1500.25);
+    tab.hide(); // a background tab, later closed: time away never becomes a duration
+    await world.advance(20000);
+    tab.pagehide();
+
+    const blobs = await beaconBodies(tab);
+    expect(blobs.flatMap((b) => b.body.ticks)).toEqual([
+      expect.objectContaining({ seq: 2, kind: 'tick', durMs: 1500 }),
+    ]);
+    expect(blobs.at(-1).body.finalSeq).toBe(2);
+  });
 });
 
 describe('activity-ticks.js: local storage and prevSessions (§7.2, §7.3; spec ✏️ AMENDED 2026-11-29)', () => {
@@ -963,6 +981,57 @@ describe('activity-ticks.js: modals and book switches (§7.3; plan call 4)', () 
     await world.advance(10000);
     expect(tickPosts(world).every((p) => p.body.sessionId === current)).toBe(true);
     expect(tickPosts(world).length).toBeGreaterThan(0);
+  });
+
+  it('a tick answer that arrives after a book switch never touches the new session', async () => {
+    // Each case answers the old session's POST only after the switch: the whole answer late (a 401, a
+    // capture false), or the answer on time with its body late, so each of send()'s token checks is reached.
+    const cases = [
+      {
+        name: '401, late',
+        late: { status: 401, body: { error: 'Unauthorized' } },
+        bodyLate: false,
+      },
+      {
+        name: 'capture false, late',
+        late: { status: 200, body: { capture: false } },
+        bodyLate: false,
+      },
+      { name: 'capture false, its body late', late: null, bodyLate: true },
+    ];
+    for (const c of cases) {
+      const world = makeWorld();
+      let first = null;
+      let releaseAnswer;
+      let releaseBody;
+      world.answerTicks = (body) => {
+        if (body.sessionId !== first) return { status: 204 };
+        if (c.bodyLate) {
+          return { status: 200, body: new Promise((resolve) => (releaseBody = resolve)) };
+        }
+        return new Promise((resolve) => (releaseAnswer = resolve));
+      };
+      const tab = world.tab();
+      tab.start({ book: 'efnafraedi-2e' });
+      await flush();
+      first = tab.api.sessionId();
+      await world.advance(5000); // the old session's POST, held open (or its body held)
+
+      tab.start({ book: 'liffraedi-2e' });
+      await flush();
+      const second = tab.api.sessionId();
+      expect(second, c.name).not.toBe(null);
+      if (c.bodyLate) releaseBody({ capture: false });
+      else releaseAnswer(c.late);
+      await flush();
+
+      expect(tab.api.sessionId(), c.name).toBe(second);
+      expect(tab.line.hidden, c.name).toBe(false);
+      const before = tickPosts(world).length;
+      await world.advance(5000);
+      expect(tickPosts(world), c.name).toHaveLength(before + 1);
+      expect(lastPost(world).body.sessionId, c.name).toBe(second);
+    }
   });
 });
 
