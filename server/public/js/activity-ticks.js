@@ -16,9 +16,10 @@
  * page. The server drops a WHOLE record if a field has the wrong type (researchTicks.validateRecord), so chapter and
  * occurrence must be integers and moduleId and segmentId non-empty strings. An absent or empty field is sent as null.
  *
- * States: idle → requesting → capturing, or waiting (asking again every retryMs while visible), or stopped (a 401).
- * A capturing session ends at pagehide or a book switch, at an ingest's { capture: false } (back to waiting) and at
- * a 401 (stopped). A back-forward-cache restore asks for a new session.
+ * States: idle → requesting → capturing, or waiting (asking again every retryMs while visible; before any answer
+ * has given retryMs, at the next activity or return to visible), or stopped (a 401). A capturing session ends at
+ * pagehide or a book switch, at an ingest's { capture: false } (back to waiting) and at a 401 (stopped). A
+ * back-forward-cache restore asks for a new session.
  *
  * - Every limit comes from the session answer (plan call 3); the script keeps no copy of a constant.
  * - Time comes only from performance.now(); Date.now() is recorded beside it (wallMs) to detect clock anomalies.
@@ -29,7 +30,8 @@
  *   their own page marked ended are sent as prevSessions. An unmarked entry may belong to a page still open in
  *   another tab (spec ✏️ AMENDED 2026-11-29).
  * - It never throws into the page and never delays an editor's action: every handler is guarded, the activity
- *   listeners are passive and only count, and an unexpected failure stops ticking quietly.
+ *   listeners are passive and only count (or schedule a waiting page's next session request on a timer), and an
+ *   unexpected failure stops ticking quietly.
  */
 (function (root) {
   'use strict';
@@ -59,6 +61,7 @@
   let tickTimer = null;
   let retryTimer = null;
   let retryWhenVisible = false;
+  let retryAtActivity = false;
   let listening = false;
 
   const now = () => performance.now();
@@ -248,12 +251,18 @@
     if (Array.isArray(answer.ack)) for (const id of answer.ack) removeEntry(id);
   }
 
-  /** Ask again every retryMs while visible. With no retryMs known yet, ask at the next return to visible. */
+  /**
+   * Ask again every retryMs while visible. With no retryMs known yet (every answer so far failed: a rejected fetch,
+   * a non-2xx other than 401, an unparseable body), ask at the next activity or the next return to visible,
+   * whichever comes first: one request per such event, none while one is in flight, so a failing server is never
+   * asked in a loop and the page needs no constant of its own (plan call 3).
+   */
   function waitAndRetry() {
     clearRetry();
     state = 'waiting';
     if (!isPositive(retryMs)) {
       retryWhenVisible = true;
+      retryAtActivity = true;
       return;
     }
     retryTimer = setTimeout(
@@ -271,6 +280,25 @@
     if (retryTimer !== null) clearTimeout(retryTimer);
     retryTimer = null;
     retryWhenVisible = false;
+    retryAtActivity = false;
+  }
+
+  /**
+   * The activity that retries a failed session request. The request goes from a timer, so the listener does no work
+   * that could delay the page (§7.5); clearing the flags spends them, so a burst of events asks once.
+   */
+  function retryAfterActivity() {
+    if (state !== 'waiting' || !isVisible()) return;
+    clearRetry();
+    retryTimer = setTimeout(
+      guarded(() => {
+        retryTimer = null;
+        if (state !== 'waiting') return;
+        if (isVisible()) requestSession();
+        else waitAndRetry();
+      }),
+      0
+    );
   }
 
   function begin(answer) {
@@ -442,10 +470,18 @@
     send();
   });
 
-  /** Activity only counts: no work that could delay the page. Synthetic events are not activity. */
+  /**
+   * Activity only counts, or schedules a waiting page's session request: no work that could delay the page.
+   * Synthetic events are not activity.
+   */
   function onActivity(event) {
     try {
-      if (!event || event.isTrusted !== true || !capturing()) return;
+      if (!event || event.isTrusted !== true) return;
+      if (retryAtActivity) {
+        retryAfterActivity();
+        return;
+      }
+      if (!capturing()) return;
       const s = session;
       const t = now();
       // Idle beyond the cap: ticking resumes at this activity, so the gap is not counted.
@@ -503,7 +539,12 @@
 
   // ─── Transport (§7.3) ─────────────────────────────────────────────────────────────────────
 
-  /** POST the queue. One POST at a time; a failure keeps the queue; a success removes only what it carried. */
+  /**
+   * POST the queue. One POST at a time. Only a 204 acknowledges, and it removes only what the POST carried; a JSON
+   * { capture: false } or a 401 stops; anything else (a rejected fetch, a non-2xx, a 2xx with an unparseable body or
+   * any other JSON) is a failure, and the queue stays for the next POST. A resend is harmless: the server skips a
+   * seq it already holds.
+   */
   function send() {
     const s = session;
     if (!s || s.sending || s.queue.length === 0) return;
@@ -520,17 +561,16 @@
           state = 'stopped';
           return undefined;
         }
+        if (res.status === 204) return acknowledge(s, top); // the only acknowledgement
         if (!res.ok) return undefined; // 429, 5xx: the queue stays
-        if (res.status === 204) return acknowledge(s, top);
         return readJson(res).then((answer) => {
           if (mine !== token) return;
           if (answer && answer.capture === false) {
             // Withdrawn, or consent could not be confirmed: stop, empty the queue, hide the line, ask again.
             teardown(true);
             waitAndRetry();
-            return;
           }
-          acknowledge(s, top);
+          // Any other body is no acknowledgement: the queue stays.
         });
       })
       .catch(() => {

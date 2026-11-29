@@ -238,6 +238,7 @@ function makeWorld({ storage = memoryStorage() } = {}) {
       );
     }
     vm.runInContext(fs.readFileSync(SCRIPT, 'utf8'), context, { filename: 'activity-ticks.js' });
+    tab.context = context; // the tab's globals, for a test that swaps one (a clock that throws)
     tab.api = window.ActivityTicks;
     tab.start = (over = {}) =>
       tab.api.start({
@@ -338,6 +339,98 @@ describe('activity-ticks.js: the session (§7.2, §7.3)', () => {
     expect(tab.line.hidden).toBe(false);
     await world.advance(30000 * 2);
     expect(sessionRequests(world)).toHaveLength(4); // a capturing page asks no more
+  });
+
+  it('a failed session request with no retryMs known is asked again at the next activity or return to visible, once per event, never in a loop', async () => {
+    const failures = [
+      [
+        'a rejected fetch',
+        () => {
+          throw new TypeError('Failed to fetch');
+        },
+      ],
+      ['a 500', () => ({ status: 500 })],
+      ['a 429', () => ({ status: 429 })],
+      ['a 200 with an unparseable body', () => ({ status: 200 })],
+    ];
+    for (const [name, fail] of failures) {
+      const world = makeWorld();
+      world.answerSession = fail;
+      const tab = world.tab();
+      tab.start();
+      await flush();
+      expect(sessionRequests(world), name).toHaveLength(1);
+
+      // With no event nothing asks again, however long: no constant, no timer, no loop.
+      await world.advance(600000);
+      expect(sessionRequests(world), name).toHaveLength(1);
+      tab.act('keydown', false); // an untrusted event is not activity
+      await world.advance(0);
+      expect(sessionRequests(world), name).toHaveLength(1);
+
+      // The next activity asks again, once for a burst of events.
+      tab.act('keydown');
+      tab.act('scroll');
+      tab.act('mousedown');
+      await world.advance(0);
+      expect(sessionRequests(world), name).toHaveLength(2);
+      tab.act('wheel'); // it failed again: the next activity asks again
+      await world.advance(0);
+      expect(sessionRequests(world), name).toHaveLength(3);
+
+      // An activity and a return to visible before the request goes: one request, whichever came first.
+      tab.act('keydown');
+      tab.hide();
+      tab.show();
+      await world.advance(0);
+      expect(sessionRequests(world), name).toHaveLength(4);
+      tab.hide(); // a return to visible alone asks too
+      tab.show();
+      await world.advance(0);
+      expect(sessionRequests(world), name).toHaveLength(5);
+
+      // An activity, then hidden before the request goes (a tab-switch shortcut's keydown): nothing asks
+      // while hidden, and the return to visible asks once.
+      tab.act('keydown');
+      tab.hide();
+      await world.advance(0);
+      expect(sessionRequests(world), name).toHaveLength(5);
+      tab.show();
+      await world.advance(0);
+      expect(sessionRequests(world), name).toHaveLength(6);
+
+      // A capture answer: ticking starts, activity asks for no more sessions, and it counts again.
+      world.answerSession = () => world.capture();
+      tab.act('input');
+      await world.advance(0);
+      expect(sessionRequests(world), name).toHaveLength(7);
+      expect(tab.api.sessionId(), name).not.toBe(null);
+      for (const type of ACTIVITY) tab.act(type);
+      await world.advance(5000);
+      expect(sessionRequests(world), name).toHaveLength(7);
+      expect(sentRecords(world), name).toEqual([
+        expect.objectContaining({ seq: 1, acts: ACTIVITY.length }),
+      ]);
+    }
+  });
+
+  it('with retryMs known from an earlier answer, a failed session request is asked again every retryMs, and activity does not ask', async () => {
+    const world = makeWorld();
+    world.answerSession = () => REFUSAL; // retryMs: 30000
+    const tab = world.tab();
+    tab.start();
+    await flush();
+    world.answerSession = () => ({ status: 502 });
+    await world.advance(30000);
+    expect(sessionRequests(world)).toHaveLength(2);
+
+    tab.act('keydown');
+    await world.advance(0);
+    expect(sessionRequests(world)).toHaveLength(2);
+    await world.advance(29999);
+    expect(sessionRequests(world)).toHaveLength(2);
+    await world.advance(1);
+    expect(sessionRequests(world)).toHaveLength(3);
   });
 
   it('shows the consent line, a link to /research reading UI.research.captureLine (§7.8)', async () => {
@@ -630,6 +723,36 @@ describe('activity-ticks.js: transport (§7.3)', () => {
     world.answerTicks = () => ({ status: 204 });
     await world.advance(5000);
     expect(seqs(lastPost(world).body.ticks)).toEqual([16, 17, 18]);
+  });
+
+  it('only a 204 acknowledges a ticks POST: a 200 with an unparseable body or any other JSON keeps the queue', async () => {
+    const world = makeWorld();
+    world.answerSession = () => world.capture({ idleCapMs: 600000 });
+    const tab = world.tab();
+    tab.start();
+    await flush();
+
+    world.answerTicks = () => ({ status: 200 }); // a truncated body, or a proxy's page
+    await world.advance(5000);
+    expect(seqs(lastPost(world).body.ticks)).toEqual([1]);
+    world.answerTicks = () => ({ status: 200, body: {} });
+    await world.advance(5000);
+    expect(seqs(lastPost(world).body.ticks)).toEqual([1, 2]); // not acknowledged: sent again
+    world.answerTicks = () => ({ status: 200, body: { capture: true } });
+    await world.advance(5000);
+    expect(seqs(lastPost(world).body.ticks)).toEqual([1, 2, 3]);
+    world.answerTicks = () => ({ status: 200, body: null });
+    await world.advance(5000);
+    expect(seqs(lastPost(world).body.ticks)).toEqual([1, 2, 3, 4]);
+    // None of them stops the page: only { capture: false } and a 401 do.
+    expect(tab.api.sessionId()).not.toBe(null);
+    expect(tab.line.hidden).toBe(false);
+
+    world.answerTicks = () => ({ status: 204 }); // control: a 204 acknowledges
+    await world.advance(5000);
+    expect(seqs(lastPost(world).body.ticks)).toEqual([1, 2, 3, 4, 5]);
+    await world.advance(5000);
+    expect(seqs(lastPost(world).body.ticks)).toEqual([6]);
   });
 
   it('pagehide sends the queue by sendBeacon in blobs under beaconMaxBytes, the last carrying finalSeq', async () => {
@@ -995,6 +1118,63 @@ describe('activity-ticks.js: modals and book switches (§7.3; plan call 4)', () 
     expect(quiet.tab('B').api.modal('other', () => 42)).toBe(42);
     await quiet.advance(10000);
     expect(tickPosts(quiet)).toEqual([]);
+  });
+
+  it("an unexpected throw in modal()'s own bookkeeping halts: ticking stops, the line hides, and fn's value is still returned", async () => {
+    const world = makeWorld();
+    let broken = false;
+    const tab = world.tab();
+    tab.start({
+      getContext: () => {
+        if (broken) throw new Error('a bug in the page');
+        return { ...CONTEXT };
+      },
+    });
+    await flush();
+    const id = tab.api.sessionId();
+
+    // A throwing getContext never reaches modal()'s guard: context() catches it, so the dialog is
+    // recorded with a null context and the page keeps capturing.
+    await world.advance(1000.25);
+    broken = true;
+    expect(tab.api.modal('other', () => 'first')).toBe('first');
+    broken = false;
+    expect(tab.api.sessionId()).toBe(id);
+    await world.advance(4000);
+    expect(sentRecords(world)).toEqual([
+      expect.objectContaining({ seq: 1, kind: 'tick', segmentId: null }),
+      expect.objectContaining({ seq: 2, kind: 'modal', segmentId: null }),
+      expect.objectContaining({ seq: 3, kind: 'tick', segmentId: CONTEXT.segmentId }),
+    ]);
+
+    // A fault the guard does not expect: the partial tick's wall-clock stamp throws, once.
+    await world.advance(1000);
+    const wallNow = tab.context.wallNow;
+    tab.context.wallNow = () => {
+      tab.context.wallNow = wallNow;
+      throw new Error('a broken clock');
+    };
+    let calls = 0;
+    let value;
+    expect(() => {
+      value = tab.api.modal('propagation', () => {
+        calls += 1;
+        return 'kept';
+      });
+    }).not.toThrow();
+    expect(tab.context.wallNow).toBe(wallNow); // control: the fault fired, inside the guard
+    // Straight after the dialog, before any timer runs, so modal() itself halted.
+    expect(value).toBe('kept');
+    expect(calls).toBe(1);
+    expect(tab.api.sessionId()).toBe(null);
+    expect(tab.line.hidden).toBe(true);
+    expect(entry(world, id)).toMatchObject({ ended: true });
+
+    const posts = tickPosts(world).length;
+    tab.act('keydown');
+    await world.advance(60000);
+    expect(tickPosts(world)).toHaveLength(posts); // no tick and no modal record after the halt
+    expect(sessionRequests(world)).toHaveLength(1); // stopped, not waiting: no new session
   });
 
   it('switching book ends the session and asks for a new one', async () => {
