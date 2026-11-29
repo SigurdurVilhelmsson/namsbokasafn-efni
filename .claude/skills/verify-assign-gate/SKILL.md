@@ -34,7 +34,7 @@ One **known finding** remains — the code does not keep it, by the spec's choic
 
 | Finding (TLA+ name) | The shortest path TLC finds, in the code's words |
 |---|---|
-| `OnlyOwnersHoldRows`, `OnlyOwnersOpen` | the editor records a consent decision → an admin records their licence → the editor is assigned the chapter → **an admin makes them admin** → they open the module, and the unit opens. Runbook line: the G1.13 design's amendment items 7(a) and 10. |
+| `OnlyOwnersHoldRows`, `OnlyOwnersOpen` | an editor records a consent decision → an admin records their licence → the editor is assigned the chapter → **an admin makes them admin** → they open the module, and the unit opens. Runbook line: the G1.13 design's amendment items 7(a) and 10. |
 
 Since B-8 (2026-11-29; B1 measurement design §5A) a head editor of the study book is an owner: the gate asks them
 for a consent decision, a licence clause and the Fable layer, as it asks an editor, and they may hold a row. So

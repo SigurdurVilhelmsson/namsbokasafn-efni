@@ -70,6 +70,11 @@ export function group(v) {
 export const colors = { waiting: 'blue', assigned: 'teal', opened: 'purple', broken: 'orange' };
 
 const changedUser = (from, to) => Object.keys(to.role).find((u) => from.role[u] !== to.role[u]);
+/** Who a consent step acted for, named by role: since B-8 an owner may be an editor or a head editor. */
+const consentActor = (from, to) => {
+  const u = Object.keys(to.consent).find((k) => from.consent[k] !== to.consent[k]);
+  return (u && ROLE[to.role[u]]) || 'the user';
+};
 
 export function step(action, from, to) {
   switch (action) {
@@ -86,9 +91,9 @@ export function step(action, from, to) {
         : `an admin makes them ${ROLE[r]}`;
     }
     case 'RecordDecision':
-      return 'the editor records a consent decision';
+      return `${consentActor(from, to)} records a consent decision`;
     case 'Withdraw':
-      return 'the editor withdraws consent';
+      return `${consentActor(from, to)} withdraws consent`;
     case 'RecordLicence':
       return 'an admin records their licence clause';
     case 'RemoveLicence':
