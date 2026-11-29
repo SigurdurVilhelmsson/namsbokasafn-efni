@@ -303,6 +303,110 @@ describe('noteFailure and the seams', () => {
   });
 });
 
+describe('peekHandle (plan call 2): never opens, never logs, never throws, changes no state', () => {
+  const logger = require('../lib/logger');
+  const LOG_METHODS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'child'];
+  const spyLogs = () => LOG_METHODS.map((m) => vi.spyOn(logger, m));
+  const logged = (spies) => spies.map((s) => s.mock.calls.length);
+  const NO_CALLS = LOG_METHODS.map(() => 0);
+  afterEach(() => {
+    vi.restoreAllMocks();
+    researchDb._setTestDb(null);
+  });
+
+  it('no handle held: null, no open attempt, no file created, no logger call', () => {
+    const logs = spyLogs();
+    expect({
+      handle: researchDb.peekHandle(),
+      status: researchDb.status(),
+      created: fs.existsSync(researchPath),
+      logged: logged(logs),
+    }).toEqual({
+      handle: null,
+      status: { state: 'unopened', reason: null, lastAttemptAtMs: null, sticky: false },
+      created: false,
+      logged: NO_CALLS,
+    });
+  });
+
+  it('after a failed open: still null, and the retry minute is not spent', () => {
+    researchDb._setTestPaths({ researchPath: '/nonexistent/dir/r.db', editorialPath });
+    expect(researchDb.openAtBoot().ok).toBe(false);
+    const before = researchDb.status();
+    const logs = spyLogs();
+    expect([researchDb.peekHandle(), researchDb.status(), logged(logs)]).toEqual([
+      null,
+      before,
+      NO_CALLS,
+    ]);
+  });
+
+  it('an open handle at its path is returned, the one getHandle returns', () => {
+    researchDb.openAtBoot();
+    const h = researchDb.getHandle();
+    const logs = spyLogs();
+    expect([researchDb.peekHandle() === h, logged(logs)]).toEqual([true, NO_CALLS]);
+  });
+
+  it('during the busy cool-off: null, then the handle once it ends', () => {
+    const T = 1_800_000_000_000;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(T);
+    researchDb.openAtBoot();
+    const h = researchDb.getHandle();
+    researchDb.noteFailure({ code: 'SQLITE_BUSY' });
+    const before = researchDb.status();
+    vi.setSystemTime(T + researchDb.BUSY_TIMEOUT_MS - 1);
+    const during = researchDb.peekHandle();
+    vi.setSystemTime(T + researchDb.BUSY_TIMEOUT_MS);
+    expect([during, researchDb.peekHandle() === h, researchDb.status()]).toEqual([
+      null,
+      true,
+      before,
+    ]);
+  });
+
+  it('a file removed under the handle: null, and the handle is neither closed nor reopened', () => {
+    researchDb.openAtBoot();
+    const h = researchDb.getHandle();
+    rmResearch();
+    const before = researchDb.status();
+    const logs = spyLogs();
+    expect({
+      handle: researchDb.peekHandle(),
+      stillOpen: h.open,
+      status: researchDb.status(),
+      recreated: fs.existsSync(researchPath),
+      logged: logged(logs),
+    }).toEqual({
+      handle: null,
+      stillOpen: true,
+      status: before,
+      recreated: false,
+      logged: NO_CALLS,
+    });
+  });
+
+  it('a test DB, when set, is returned', () => {
+    const d = new Database(':memory:');
+    try {
+      researchDb._setTestDb(d);
+      expect(researchDb.peekHandle()).toBe(d);
+    } finally {
+      d.close();
+    }
+  });
+
+  it('a throw inside is null, never an exception', () => {
+    researchDb.openAtBoot();
+    researchDb.noteFailure({ code: 'SQLITE_BUSY' }); // so the cool-off check reads the clock
+    vi.spyOn(Date, 'now').mockImplementation(() => {
+      throw new Error('clock');
+    });
+    expect(researchDb.peekHandle()).toBeNull();
+  });
+});
+
 describe('the boot step in index.js (spec §5.1)', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
   it('opens the research file after the editorial migrations and before listening', () => {
