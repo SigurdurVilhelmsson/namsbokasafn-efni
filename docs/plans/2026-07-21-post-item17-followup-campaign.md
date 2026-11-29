@@ -4,6 +4,17 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-11-29 (§C264 fixed by PR #845, which carries this entry: the protocol gate's and draft's eight minors) — CLOSES §C264; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+- **The gate** (`server/lib/b1Protocol.js`), red first unless noted: a key named twice in the `b1-params` block is
+  refused; the frozen banner needs a date that exists; a share lies in [0, 1] and every other value is a positive whole
+  number; `.gitattributes` covers `docs/research/**`, pinned by a test that asks `git check-attr`; a gate-level CRLF
+  test (a coverage pin; a mutant splitting lines on `\n` alone fails it).
+- **The draft:** a "Terms used" section before P1; P15 item 15 defines suggestion precision (the 2026-10-28 record,
+  decision 4); P10 and P11 point at each other, and how figures by period meet the cell rule is a new `[PROPOSED]`
+  item 19, because the development plan's §4.1 holds both rules and reconciles neither. **P15 now holds twenty-one
+  values for [USER]** at freeze step 4; the questions about the registered file are items 20–21.
+- No runtime change. Merging puts prod behind `main` until the next deploy.
+
 ### ⏭ 2026-11-29 (B1 PR 1 merged as #843: the protocol draft, and no consent text until it is frozen; NOT deployed, nothing runs at runtime; one new item, §C264) — ADVANCES G1.5; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 - **Merged as [PR #843](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/843)** (merge commit
   `a8ecc09a7`, 2026-11-29 11:22Z), pinned to head `1f6ae2f78`, on which CI's test, e2e, lint and audit passed. Plan:
@@ -38,6 +49,7 @@
   §7). [USER] changes nginx before PR 2 deploys (design §7.14).
 
 #### §C264 (NEW, 2026-11-29) — B1 PR 1's deferred review minors (all can-wait; fix before the freeze)
+**✅ FIXED 2026-11-29 by [PR #845](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/845), all eight, test-first where code** (the newest entry above says how).
 - **The protocol draft:**
   - P15 item 15 uses "suggestion precision" without defining it (the served-version design's §5.9 term);
   - P10's "never by calendar period" and P11's "figures by period are descriptive only" need one reconciling clause;
