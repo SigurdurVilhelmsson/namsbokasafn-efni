@@ -30,7 +30,8 @@ const { isResearchPath } = require('../lib/researchLogRules');
  * incident: /api/health answers in 2.7 ms and every ch3 module loads in 5 ms,
  * so anything past a second is pathological rather than merely large. This is
  * only the *alarm* threshold — every request's duration is logged at info
- * regardless, which is what makes p95 computable at all.
+ * regardless (except on a research path, which is never timed, §7.14), which
+ * is what makes p95 computable at all.
  */
 const DEFAULT_SLOW_REQUEST_MS = 1000;
 

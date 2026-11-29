@@ -371,6 +371,27 @@ describe('research traffic leaves no request or error log line (spec §7.14; Tas
     expect(all.filter((l) => l.includes(TOKEN) || l.includes('/api/research'))).toEqual([]);
   });
 
+  it('a short token placed where the parse fails stays out of every research-side log argument, and reaches the control message', async () => {
+    // V8's parse message quotes only ~10 characters past the error position, so the long token above never
+    // appears in one. This one (<= 10 characters) sits exactly at the failure, inside the quoted window.
+    const SHORT = 'QZXWVUTSR1';
+    const badShort = `{"seq": ${SHORT}`;
+    const post = (url) =>
+      fetch(`${app.url}${url}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: badShort,
+      });
+    const research = spyLogs();
+    expect((await post('/api/research/ticks')).status).toBe(400);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(lines(research).filter((l) => l.includes(SHORT))).toEqual([]);
+    const control = spyLogs();
+    expect((await post('/api/probe-not-research')).status).toBe(400);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(lines(control).some((l) => l.includes(SHORT))).toBe(true);
+  });
+
   it('the same malformed body to a mixed-case /API/RESEARCH/ticks leaves no timer line and no line with the token or path', async () => {
     const spies = spyLogs();
     const res = await send('/API/RESEARCH/ticks');
