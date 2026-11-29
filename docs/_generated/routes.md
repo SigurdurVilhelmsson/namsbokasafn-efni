@@ -206,6 +206,8 @@
 | GET | `/consent` |
 | POST | `/consent` |
 | POST | `/consent/withdraw` |
+| POST | `/session` |
+| POST | `/ticks` |
 
 ## /sections
 

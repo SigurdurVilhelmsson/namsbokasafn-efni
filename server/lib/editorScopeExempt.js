@@ -19,6 +19,8 @@ const TERMINOLOGY = 'G1.17: the shared concept model, which takes no book (spec 
 const OWN_SESSION = "the caller's own session or profile; no book";
 const OWN_NOTIFICATIONS = "the caller's own notifications; no book";
 const OWN_CONSENT = "the caller's own consent decision; no book";
+const OWN_TICKS =
+  "the caller's own research timing (B1 spec §7.2, §7.5): writes no book's text or editorial record";
 const PUBLIC_FEEDBACK = 'the public feedback form (spec §6.1)';
 const FEEDBACK_TRIAGE = "reader feedback triage: writes no book's text or editorial record";
 
@@ -79,6 +81,8 @@ const EDITOR_SCOPE_EXEMPT = Object.freeze({
   'PUT /api/notifications/preferences': OWN_NOTIFICATIONS,
   'POST /api/research/consent': OWN_CONSENT,
   'POST /api/research/consent/withdraw': OWN_CONSENT,
+  'POST /api/research/session': OWN_TICKS,
+  'POST /api/research/ticks': OWN_TICKS,
 
   // Reader feedback
   'POST /api/feedback': PUBLIC_FEEDBACK,

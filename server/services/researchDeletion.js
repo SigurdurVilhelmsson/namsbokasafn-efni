@@ -10,12 +10,16 @@
  * records it, and until it does the interval stays due.
  *
  * Write-only to routes (§5.16): it reads the key only to delete by it, and returns statuses, never
- * a key or a count. Routes reach research data only through this module and researchLog.
+ * a key or a count. Routes reach research data only through this module, researchLog and
+ * researchTicks.
  *
- * Never throws, and logs only an error code: a failure here never changes a route's response.
- * Call it bare: a test bans a try-wrapped call (activityLogCallsiteGuard.test.js).
+ * Never throws, and logs only an error code, with the research routes' one shared message (B1 spec
+ * §7.14; plan call 6): a line saying what failed would say that someone withdrew then. A failure
+ * here never changes a route's response. Call it bare: a test bans a try-wrapped call
+ * (activityLogCallsiteGuard.test.js).
  */
 const log = require('../lib/logger');
+const { logResearchFailure } = require('../lib/researchLogRules');
 const researchDb = require('./researchDb');
 const researchConsent = require('./researchConsent');
 
@@ -48,10 +52,7 @@ function deleteIntervalRowsNow(intervalId) {
       .immediate();
   } catch (err) {
     // research-withdrawal.js completes the deletion; the interval stays due until it does (spec §5.15).
-    log.error(
-      { errorCode: err.code || err.name },
-      'research rows not deleted at withdrawal (spec §5.15)'
-    );
+    logResearchFailure(log, err);
     researchDb.noteFailure(err);
   }
   try {
@@ -61,10 +62,7 @@ function deleteIntervalRowsNow(intervalId) {
       .run(intervalId);
     result.losses = 'deleted';
   } catch (err) {
-    log.error(
-      { errorCode: err.code || err.name },
-      'loss rows not deleted at withdrawal (spec §5.15)'
-    );
+    logResearchFailure(log, err); // the loss rows: research-withdrawal.js deletes them too (spec §5.15)
   }
   return result;
 }
