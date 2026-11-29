@@ -4,6 +4,28 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-11-29 (deploy: #839–#842 live; B-8, head editors as chapter owners in the study book, in production) — RECORDS A DEPLOY THAT CLOSES B1'S PR 0; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+- **[USER] ran `./scripts/deploy.sh` on 2026-11-29. Checked read-only over ssh at 10:21Z:**
+  - production's `HEAD` is `433d9a90c` (#842's merge), and `pipeline-output/.deployed-commit` names it;
+  - the reflog shows `rebase (start)` and `rebase (finish)` at 10:19:48Z; `ritstjorn` is active since 10:20:01Z;
+  - `/api/health` reads `status: ok` with every check ok;
+  - 0 ahead and 0 behind `origin/main`, clean tree, no new stash (the newest is from April).
+- **The B-8 gate is the code on disk:** `server/services/assignmentGate.js` on production has the same sha256 as
+  `433d9a90c`'s file, and a different one from the previous deploy's (`5ebba60c3`). It carries the study-book check
+  in `isBypassRole` and the new `bypass-role` wording. The service started after the pull, so it runs that file.
+- **Not checked on production:** the gate's answer for a real head editor. Asking it needs a user and their book
+  rows, which names a person (CLAUDE.md § Purpose). The unit tests and the replay against the real code are the
+  evidence for the behaviour.
+- **What it shipped:** #839 `22526776d` (register: §C262's merge and deploy), #840 `ef4aa2d8c` (the B1 design and
+  PR 0's plan), #841 `5ea17435c` (PR 0, B-8) and #842 `433d9a90c` (register: PR 0's merge, §C255 decided, §C263).
+  No migration.
+- **What this closes:** B1's PR 0. A head editor can now be given a chapter of the study book, through the same
+  gate as an editor (consent decision, licence clause, Fable layer); assigning anyone still waits on G1.4's consent
+  text. ▶ B1's NEXT is unchanged: PR 1, the protocol draft (entry below).
+- **Content backup:** its last run, 10:00:09Z, came before the deploy and wrote its heartbeat, which it does only on
+  a healthy run, so no content commit was stranded by #839–#842. The first run after the deploy is at 12:00Z. The
+  previous deploy was `5ebba60c3` (#838), 22:18Z on 28 Nov.
+
 ### ⏭ 2026-11-29 (B1 measurement designed: the design and PR 0's plan merged as #840; PR 0, head editors as chapter owners in the study book, merged as #841, NOT deployed; one new item, §C263) — ADVANCES THE EDITING GATE (G1.3, G1.5, G1.6 designed; G1.13 amended by B-8) AND DECIDES §C255; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 - **The B1 measurement design, approved by [USER] 2026-11-29, merged as [PR #840](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/840)**
   (merge commit `ef4aa2d8c`): [`2026-11-28-b1-measurement-protocol-ticks-calibration-design.md`](../superpowers/specs/2026-11-28-b1-measurement-protocol-ticks-calibration-design.md).
@@ -36,8 +58,10 @@
     are §C263.
   - **Not deployed.** [USER] deploys it, **before any head editor is given a chapter of the study book.** No
     migration.
+    - ✏️ *2026-11-29 10:21Z: **DEPLOYED** at 10:19Z by [USER]; see the deploy entry above.*
 - ⚠️ #839, #840 and #841 put prod behind `main`: the next content backup with anything to push is rejected until that
   deploy.
+  - ✏️ *2026-11-29 10:21Z: the deploy came first; no content run was rejected (deploy entry above).*
 - **§C255 is decided** (B-4, design §6.3): see the dated note on §C255.
 
 #### §C263 (NEW, 2026-11-29) — B1 PR 0's deferred review minors, and one admin-page note (all can-wait)
