@@ -21,3 +21,6 @@ books/*/residue-report.*.json merge=ours
 # state on every apply/restore, committed by both the prod git-backup cron and
 # dev — same class as the manifests above, keep the current side.
 books/*/03-faithful-translation/*/*-review-status.json merge=ours
+# docs/research/: the B1 protocol's freeze pins its sha256 over the file's raw bytes (server/lib/b1Protocol.js),
+# so no checkout may rewrite these files' line endings.
+docs/research/*.md -text

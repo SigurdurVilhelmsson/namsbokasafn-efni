@@ -6,14 +6,19 @@
 import { describe, it, expect } from 'vitest';
 import { createRequire } from 'module';
 import crypto from 'crypto';
+import fs from 'fs';
 const require = createRequire(import.meta.url);
 const {
+  PROTOCOL_PATH,
+  FROZEN_PROTOCOL_SHA256,
   DRAFT_BANNER,
   PARAM_KEYS,
   readBanner,
   readParams,
   gateProblems,
 } = require('../lib/b1Protocol');
+// The exported list itself, never currentConsentText(): a test seam can override the accessors, not the export.
+const { APPROVED_CONSENT_TEXTS } = require('../lib/researchConsentText');
 
 const DRAFT_PARAMS = {
   TICK_MS: 5000,
@@ -242,4 +247,38 @@ describe('readParams', () => {
 
   it('params: the body must be a JSON object', () =>
     expect(readParams(text(doc({ rawParams: '[5000]' }))).ok).toBe(false));
+});
+
+describe('the real consent list and protocol', () => {
+  const bytes = fs.existsSync(PROTOCOL_PATH) ? fs.readFileSync(PROTOCOL_PATH) : null;
+  /** The `n` of every `## P<n>. ` heading, in file order. */
+  const headings = (b) =>
+    b
+      .toString('utf8')
+      .split(/\r?\n/)
+      .map((line) => /^## P(\d+)\. /.exec(line))
+      .filter(Boolean)
+      .map((m) => `P${m[1]}`);
+
+  it('the gate passes on the real list, file and pin', () =>
+    expect(
+      gateProblems({
+        approvedTexts: APPROVED_CONSENT_TEXTS,
+        protocolBytes: bytes,
+        frozenSha256: FROZEN_PROTOCOL_SHA256,
+      })
+    ).toEqual([]));
+
+  // Holds only while the file is a draft: the freeze PR, which sets the pin, turns this into the pass with the pin.
+  it('control: the same file fails the gate when a text is listed and no pin is set', () =>
+    expect(
+      gateProblems({
+        approvedTexts: [{ version: 'x', sha256: 'a'.repeat(64) }],
+        protocolBytes: bytes,
+        frozenSha256: null,
+      })
+    ).not.toEqual([]));
+
+  it('the sections are P1 to P15, each once, in order', () =>
+    expect(headings(bytes)).toEqual(Array.from({ length: 15 }, (_, i) => `P${i + 1}`)));
 });
