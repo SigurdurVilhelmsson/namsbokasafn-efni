@@ -91,6 +91,7 @@ describe('openSession: a consenting member on a study book gets a session (§7.2
       retryMs: 300000,
       queueMax: 720,
       beaconMaxBytes: 60000,
+      prevSessionsMax: 20,
       ack: [],
     });
   });
@@ -246,13 +247,15 @@ describe('openSession: failures are refusals that log nothing (§7.2 "it never f
       throw Object.assign(new Error('sessions.db unreadable'), { code: 'SQLITE_IOERR' });
     });
     const peek = vi.spyOn(researchDb, 'peekHandle');
+    const noted = vi.spyOn(researchDb, 'noteFailure');
     const logs = spyLogs();
     const answer = open({ providerId: 'p-f1' });
-    expect({ answer, logged: callCounts(logs), peeked: peek.mock.calls.length }).toEqual({
-      answer: REFUSAL,
-      logged: NO_CALLS,
-      peeked: 0,
-    });
+    expect({
+      answer,
+      logged: callCounts(logs),
+      peeked: peek.mock.calls.length,
+      noted: noted.mock.calls.length,
+    }).toEqual({ answer: REFUSAL, logged: NO_CALLS, peeked: 0, noted: 0 });
   });
 
   it('a failed research write: the refusal, nothing written, no logger call', () => {
@@ -262,13 +265,51 @@ describe('openSession: failures are refusals that log nothing (§7.2 "it never f
     const before = snapshot();
     // Every random draw is the id of a session that exists, so the session insert collides.
     vi.spyOn(crypto, 'randomBytes').mockImplementation(() => Buffer.from(taken, 'hex'));
+    const noted = vi.spyOn(researchDb, 'noteFailure');
     const logs = spyLogs();
     const answer = open({ providerId: 'p-f2' });
-    expect({ answer, logged: callCounts(logs), written: snapshot() }).toEqual({
+    expect({
+      answer,
+      logged: callCounts(logs),
+      written: snapshot(),
+      notedCodes: noted.mock.calls.map((c) => c[0].code),
+    }).toEqual({
       answer: REFUSAL,
       logged: NO_CALLS,
       written: before,
+      notedCodes: ['SQLITE_CONSTRAINT_PRIMARYKEY'],
     });
+  });
+
+  it('a busy research write is noted: a real SQLITE_BUSY starts the cool-off (§5.1)', () => {
+    consenting('p-f3');
+    const before = snapshot();
+    const locker = new Database(researchPath);
+    locker.exec('BEGIN IMMEDIATE'); // another writer holds the file, as a backup could
+    try {
+      const noted = vi.spyOn(researchDb, 'noteFailure'); // calls through
+      const logs = spyLogs();
+      const answer = open({ providerId: 'p-f3' });
+      const duringCoolOff = researchDb.peekHandle();
+      expect({
+        answer,
+        logged: callCounts(logs),
+        notedCodes: noted.mock.calls.map((c) => c[0].code),
+        duringCoolOff,
+      }).toEqual({
+        answer: REFUSAL,
+        logged: NO_CALLS,
+        notedCodes: ['SQLITE_BUSY'],
+        duringCoolOff: null,
+      });
+    } finally {
+      locker.exec('ROLLBACK');
+      locker.close();
+      vi.restoreAllMocks();
+      researchDb._reset(); // ends the cool-off, so the next test has its handle
+      expect(researchDb.openAtBoot()).toEqual({ ok: true });
+    }
+    expect(snapshot()).toEqual(before);
   });
 });
 
@@ -483,6 +524,16 @@ describe('openSession never throws', () => {
     expect([a.capture, a.ack, b.capture, b.ack]).toEqual([true, [own], true, []]);
   });
 
+  it('finalSeq 2^31-1, the shared bound, is recorded', () => {
+    consenting('p-n-max');
+    const S = open({ providerId: 'p-n-max' }).sessionId;
+    const a = open({
+      providerId: 'p-n-max',
+      prevSessions: [{ sessionId: S, finalSeq: 2 ** 31 - 1 }],
+    });
+    expect([a.ack, endRow(S).final_seq]).toEqual([[S], 2n ** 31n - 1n]);
+  });
+
   // Each malformed entry sits on its own session that has no end. In the combined test above an earlier valid entry
   // has already ended the session, so a malformed one there is skipped as a repeat whether or not it is checked.
   const MALFORMED = [
@@ -490,6 +541,7 @@ describe('openSession never throws', () => {
     ['finalSeq 1.5', (id) => ({ sessionId: id, finalSeq: 1.5 })],
     ['finalSeq a string', (id) => ({ sessionId: id, finalSeq: '3' })],
     ['finalSeq beyond a safe integer', (id) => ({ sessionId: id, finalSeq: 2 ** 53 })],
+    ['finalSeq 2^31, above the shared bound', (id) => ({ sessionId: id, finalSeq: 2 ** 31 })],
     ['sessionId an object', () => ({ sessionId: {}, finalSeq: 1 })],
     ['sessionId an array coercing to a real id', (id) => ({ sessionId: [id], finalSeq: 1 })],
   ];
