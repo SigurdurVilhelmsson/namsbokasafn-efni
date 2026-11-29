@@ -4,6 +4,20 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-11-29 (§C267 ruled and built by PR #849, which carries this entry: [USER] chose option A, so the segment editor hides the term issue flags) — CLOSES §C267, AND WITH #848 COMPLETES G1.17; NOTHING REACHES EDITORS UNTIL THE NEXT DEPLOY; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+- **[USER]'s ruling, 2026-11-29: option A** of the three in the entry below. Hide the module's "hugtakavandamál"
+  chip, the "Hugtakavandamál" filter and the per-segment list until the QA population is defined.
+- **Built:** one switch, `TERM_ISSUES_SHOWN = false` in `server/public/js/segment-editor.js`, gates the three. The
+  filter's option is removed and its branch guarded. The issues are still computed by `GET /terms`; only their display
+  is off. Untouched: the "hugtök" chip, term highlighting, the term panel, Fable meaning flags and MT findings. The
+  switch is global, since chemistry is the only book being edited and the ruling waits on a definition, not a book.
+- **Tested:** `server/e2e/term-issue-flags-hidden.spec.js`, red first. It stubs `/terms` with two matches and two
+  issues on a fixture unit, asserts the three surfaces absent (the "hugtök" chip counting the stubbed matches is the
+  control), and asks the real route that the issues are still carried. Each gate was proved by a mutant that failed
+  exactly its assertion.
+- **What un-hiding needs:** a defined QA population. The entry below names the five problems behind the false flags.
+  Fixing them is not scheduled; it waits on that definition.
+
 ### ⏭ 2026-11-29 (§C267 measured: the editor's term issue flags on the text editors are served, all 170 chemistry study units; a ruling for [USER]) — ADVANCES §C267 TO [USER]'S RULING; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 - **Method, so it can be reconstructed.** A read-only script piped to production on stdin (cwd `server/scripts`,
   nothing written; afterwards `git status --porcelain` 0 and no new `.locked` file), at HEAD `433d9a90c`, 2026-11-29
@@ -101,7 +115,7 @@
 - **Owner:** code. **Trigger:** the next change to the admin page's books tab.
 
 #### §C267 (NEW, 2026-11-29) — G1.17's issue-flag half: measure before deciding
-**⏳ MEASURED 2026-11-29; WAITING ON [USER]'S RULING** (the newest entry above has the numbers and the options).
+**✅ RULED 2026-11-29 (option A) AND BUILT BY [PR #849](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/849)** (the two newest entries above have the measurement and the build).
 - **What:** the follow-on plan's G1.17 row also asks to hide the editor's issue flags until the QA population is
   defined (§C157, §C165; D15). It estimates about 2.81 issues per segment on day one.
 - **[USER]'s ruling, 2026-11-29:** separate from the controls half, and measured first: issues per segment on the
