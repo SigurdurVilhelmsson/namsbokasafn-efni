@@ -4,6 +4,34 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-11-29 (§C263 fixed by PR #846, which carries this entry: B1 PR 0's review minors and the admin page's all-chapters note; one new item, §C265) — CLOSES §C263; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+- **Tests** (`server/__tests__/assignmentGate.test.js`, B-8 block): 1e's books-less control now shows the account
+  resolves, and `requireBookAccess` is driven with a row-holding head editor; 1d gains a head editor's `[5, 0]`
+  request (refused, chapter 5 unwritten); 1f gains a head editor serving a unit someone else owns (no opening; the
+  owner's serve opens it). These pin existing behaviour, so each was proved by a mutant of the code it guards
+  (`requireBookAccess`'s head-editor bypass, the route's check-every-chapter-first loop, the opening predicate's row
+  check), and each mutant failed exactly its test.
+- **The model and its skill:** `replay-findings.js` asserts its B-8 fixture is a head editor of the book, by the gate's
+  own lookup. Measured first: given a plain editor's book access, the old replay still printed that B-8 holds and
+  exited 0. `view.mjs` names who records or withdraws consent (a new unit test, red first). The skill's sync note names
+  all twelve migrations changed between `22c5f0c01` and `dc735190b`, re-derived by `git diff --name-only`. The sync
+  commit stays at `dc735190b`, because the skill's covered-file diff against it is empty.
+- **The admin page:** an admin, or a head editor of that book, now gets the page's existing words beside that book's
+  chapter tags (" — aðgangur að öllum köflum"), so a study-book head editor's tags no longer read as a limit. No new
+  Icelandic. The test runs the page's own function, and it was red first.
+
+#### §C265 (NEW, 2026-11-29) — the admin dialog says an unassigned user may write every chapter, which is false in the study book
+- **Where:** `server/views/admin.html`, the users dialog's chapter section. Its static hint reads "Ef engir kaflar eru
+  úthlutaðir hefur notandi aðgang að öllum köflum", and the list's empty line reads "Engir kaflar úthlutaðir —
+  aðgangur að öllum köflum".
+- **Why it is wrong:** a study book is always enforced (`isAlwaysEnforced`; G1.13 spec §6.2), so there an editor
+  with no rows may write no chapter. Both lines are true only for a book whose enforcement is off. Found while fixing
+  §C263.
+- **Stakes:** only [USER] uses the page, and access is decided by the server, not by this text. But it misdescribes
+  the study's main rule to the person who assigns chapters.
+- **Done when:** both lines tell the truth per book (for example, by saying which books enforce). That needs new
+  Icelandic copy, which [USER] approves.
+
 ### ⏭ 2026-11-29 (the image track: [USER]'s six answers on publishing the recomposed chemistry figures; §C140 ㉕'s ten labels written into five sidecars, NOT recomposed) — ADVANCES §C140 ㉕ AND THE HELD CHEMISTRY SYNC; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 - **[USER]'s answers, 2026-11-29 (in the project thread, "go with your recommendations"):** ① the release ships the pure-MT preview; Fable's text on the reader is a separate, later decision (the serving spec's amendment 2 stands); ② §C140 ㉕'s labels as below; ③ the '7' layout requests (Nitrogen's and recycle's three lines, the periodic tables' left alignment) do not hold the release; ④ the argon flag of 2026-11-02 is to be looked into (below); ⑤ the 8 English September segments (the 2026-10-25 night entry's list): the rebuild checks whether inject can read layer 1s for them cheaply, and otherwise ships them English and leaves them to editing; ⑥ the sync runs as soon as [USER]'s preview passes. The release path itself is unchanged: plan 2026-10-10 4.5's whole-book rebuild on current `main` and its QC (§C206), [USER]'s preview, redirect rows first, then the sync (§C207's order). Images reach readers only through it: `main`'s published tree is older than `media/` (§C204).
 - **§C140 ㉕, written on branch `claude/project-thread-wzmimg`:** value-only sidecar edits shaped like `applyApprovedFigureEdits` (`composerVersion` '6', `renderHash` recomputed, no `state`), in `CNX_Chem_03_01_alsulfatemass_img`, `_aspirin`, `_chloroform` (Element → *Frumefni*, Molecular mass → *Sameindamassi*, Average atomic mass → *Meðalatómmassi (amu)*), `CNX_Chem_04_01_rxn2` (Product side → *Myndefnamegin*, Product → *Myndefni*) and `CNX_Chem_04_04_limiting` (After reaction → *Eftir hvarf*). The values are ⑪'s list and the 2026-09-15 judging's best candidates. ⚠️ **NOT recomposed:** the artwork trees (`sources.local.json`) exist only on the local box, so the five `_IS.svg` still draw the old words. ▶ **[CODE], on the local box, 0 ISK, before 4.5's rebuild:** `figure-run.js --book efnafraedi-2e --chapter 3 --stale` and `--chapter 4 --stale` (the five figures, and argon, read stale now), then check each new word by value in its `_IS.svg`.
@@ -138,6 +166,7 @@
 - **§C255 is decided** (B-4, design §6.3): see the dated note on §C255.
 
 #### §C263 (NEW, 2026-11-29) — B1 PR 0's deferred review minors, and one admin-page note (all can-wait)
+**✅ FIXED 2026-11-29 by [PR #846](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/846), all six, test-first** (the newest B1 entry above says how).
 - **Tests that could be sharper** (`server/__tests__/assignmentGate.test.js`, B-8 block):
   - 1e's `books: []` control cannot tell "held to its one row" from "no such user"; adding
     `canWriteChapter(…, chapter 3) → true` would. `requireRole` is not exercised with a row-holding head editor.
