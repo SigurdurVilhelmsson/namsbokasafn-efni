@@ -30,7 +30,7 @@ const PROTOCOL_PATH = path.join(
 const FROZEN_PROTOCOL_SHA256 = null;
 
 const DRAFT_BANNER = 'Status: DRAFT — not frozen';
-const FROZEN_BANNER_RE = /^Status: FROZEN \d{4}-\d{2}-\d{2}$/;
+const FROZEN_BANNER_RE = /^Status: FROZEN (\d{4})-(\d{2})-(\d{2})$/;
 /** The banner line must sit within the file's first lines; a "Status:" line further down is not a banner. */
 const BANNER_MAX_LINE = 10;
 const OPEN_MARKERS = ['[RULING NEEDED]', '[PROPOSED]'];
@@ -76,19 +76,45 @@ function readBanner(text) {
   });
   if (at.length !== 1 || at[0].i >= BANNER_MAX_LINE) return { state: 'unknown' };
   if (at[0].line === DRAFT_BANNER) return { state: 'draft' };
-  if (FROZEN_BANNER_RE.test(at[0].line)) return { state: 'frozen' };
+  const frozen = FROZEN_BANNER_RE.exec(at[0].line);
+  if (frozen && isCalendarDate(Number(frozen[1]), Number(frozen[2]), Number(frozen[3]))) {
+    return { state: 'frozen' };
+  }
   return { state: 'unknown' };
 }
 
-const isAmount = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+/** True only for a date that exists (so 2027-02-29 and 2027-13-45 are refused, 2028-02-29 is not). */
+function isCalendarDate(y, m, d) {
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
+}
+
+/** Shares lie in [0, 1]; every other value is a count or a duration in ms, so a positive whole number. */
+const SHARE_KEYS = ['LOSS_LIMIT_SHARE'];
+const isShare = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
+const isPositiveWhole = (v) => Number.isInteger(v) && v > 0;
 
 function valueProblem(key, v) {
-  if (v === null || isAmount(v)) return null;
-  if (key === RANGE_KEY && Array.isArray(v) && v.length === 2 && v.every(isAmount) && v[0] <= v[1])
-    return null;
-  return key === RANGE_KEY
-    ? `${key} must be null or two ascending numbers ≥ 0`
-    : `${key} must be null or a finite number ≥ 0`;
+  if (v === null) return null;
+  if (SHARE_KEYS.includes(key)) {
+    return isShare(v) ? null : `${key} must be null or a share between 0 and 1`;
+  }
+  if (key === RANGE_KEY) {
+    const ok = Array.isArray(v) && v.length === 2 && v.every(isPositiveWhole) && v[0] <= v[1];
+    return ok ? null : `${key} must be null or two ascending positive whole numbers`;
+  }
+  return isPositiveWhole(v) ? null : `${key} must be null or a positive whole number`;
+}
+
+/**
+ * Keys named more than once in the block's body. JSON.parse keeps the last of two equal keys silently. No valid value
+ * is a string, so every `"name":` in a valid body is a key.
+ */
+function duplicateKeys(body) {
+  const seen = new Map();
+  for (const m of body.matchAll(/"((?:[^"\\]|\\.)*)"\s*:/g))
+    seen.set(m[1], (seen.get(m[1]) || 0) + 1);
+  return [...seen].filter(([, n]) => n > 1).map(([k]) => k);
 }
 
 /**
@@ -102,9 +128,10 @@ function readParams(text) {
     return { ok: false, problem: `expected one ${PARAMS_OPEN} block, found ${opens.length}` };
   const close = ls.indexOf(PARAMS_CLOSE, opens[0] + 1);
   if (close === -1) return { ok: false, problem: 'the block is not closed' };
+  const body = ls.slice(opens[0] + 1, close).join('\n');
   let params;
   try {
-    params = JSON.parse(ls.slice(opens[0] + 1, close).join('\n'));
+    params = JSON.parse(body);
   } catch (err) {
     return { ok: false, problem: `not JSON (${err.message})` };
   }
@@ -114,7 +141,9 @@ function readParams(text) {
   const keys = Object.keys(params);
   const missing = PARAM_KEYS.filter((k) => !keys.includes(k));
   const unexpected = keys.filter((k) => !PARAM_KEYS.includes(k));
+  const duplicate = duplicateKeys(body);
   const problems = [
+    ...(duplicate.length ? [`duplicate: ${duplicate.join(', ')}`] : []),
     ...(missing.length ? [`missing: ${missing.join(', ')}`] : []),
     ...(unexpected.length ? [`unexpected: ${unexpected.join(', ')}`] : []),
     ...PARAM_KEYS.filter((k) => keys.includes(k))

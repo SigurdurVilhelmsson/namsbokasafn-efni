@@ -7,6 +7,8 @@ import { describe, it, expect } from 'vitest';
 import { createRequire } from 'module';
 import crypto from 'crypto';
 import fs from 'fs';
+import path from 'path';
+import { spawnSync } from 'child_process';
 const require = createRequire(import.meta.url);
 const {
   PROTOCOL_PATH,
@@ -312,5 +314,66 @@ describe('gate decision (the final review)', () => {
     expect(gateProblems({ approvedTexts: T, protocolBytes: b, frozenSha256: sha(b) })).toEqual(
       matching(/open marker: \[RULING NEEDED\]/)
     );
+  });
+});
+
+describe('register §C264 (the final review’s minors)', () => {
+  it('params: a duplicated key fails', () => {
+    const body = JSON.stringify(DRAFT_PARAMS, null, 2).replace(
+      '"TICK_MS": 5000,',
+      '"TICK_MS": 5000,\n  "TICK_MS": 6000,'
+    );
+    const r = readParams(text(doc({ rawParams: body })));
+    expect(r.ok).toBe(false);
+    expect(r.problem).toMatch(/duplicate: TICK_MS/);
+  });
+
+  it('banner: an impossible frozen date is unknown', () => {
+    expect(readBanner(text(doc({ banner: 'Status: FROZEN 2027-13-45' }))).state).toBe('unknown');
+    expect(readBanner(text(doc({ banner: 'Status: FROZEN 2027-02-29' }))).state).toBe('unknown');
+    expect(readBanner(text(doc({ banner: 'Status: FROZEN 2028-02-29' }))).state).toBe('frozen'); // a leap day
+  });
+
+  it('params: a share must lie in [0, 1]', () => {
+    const r = readParams(text(doc({ params: { ...allRuled, LOSS_LIMIT_SHARE: 1.5 } })));
+    expect(r.ok).toBe(false);
+    expect(r.problem).toMatch(/LOSS_LIMIT_SHARE/);
+    expect(readParams(text(doc({ params: { ...allRuled, LOSS_LIMIT_SHARE: 0 } }))).ok).toBe(true);
+    expect(readParams(text(doc({ params: { ...allRuled, LOSS_LIMIT_SHARE: 1 } }))).ok).toBe(true);
+  });
+
+  it('params: counts and durations must be positive whole numbers', () => {
+    for (const bad of [
+      { TICK_MS: 0 },
+      { QUEUE_MAX: 2.5 },
+      { CELL_FLOOR: 0 },
+      { IDLE_SENSITIVITY_RANGE_MS: [0, 600000] },
+    ]) {
+      const r = readParams(text(doc({ params: { ...allRuled, ...bad } })));
+      expect(r.ok, JSON.stringify(bad)).toBe(false);
+      expect(r.problem).toMatch(new RegExp(Object.keys(bad)[0]));
+    }
+  });
+
+  it('the gate passes a CRLF draft and a CRLF frozen file pinned to its own bytes', () => {
+    expect(
+      gateProblems({ approvedTexts: [], protocolBytes: doc({ eol: '\r\n' }), frozenSha256: null })
+    ).toEqual([]);
+    const b = doc({ banner: FROZEN, params: allRuled, eol: '\r\n' });
+    expect(gateProblems({ approvedTexts: T, protocolBytes: b, frozenSha256: sha(b) })).toEqual([]);
+  });
+
+  it('git converts no line endings anywhere under docs/research/', () => {
+    const repo = path.join(path.dirname(PROTOCOL_PATH), '..', '..');
+    const rels = [
+      'docs/research/b1-measurement-protocol.md',
+      'docs/research/README.md',
+      'docs/research/amendments/x.md',
+    ];
+    const out = spawnSync('git', ['-C', repo, 'check-attr', 'text', '--', ...rels], {
+      encoding: 'utf8',
+    });
+    expect(out.status).toBe(0);
+    expect(out.stdout.trim().split('\n')).toEqual(rels.map((r) => `${r}: text: unset`));
   });
 });
