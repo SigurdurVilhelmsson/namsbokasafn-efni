@@ -16,6 +16,15 @@
   let _loadingModuleId = null; // re-entrancy guard for loadModule()
   let moduleData = null;
   let termData = null; // Per-segment term matches and issues
+  /**
+   * Register §C267, [USER]'s ruling of 2026-11-29 (option A): the term QA issues are NOT SHOWN (the
+   * module's "hugtakavandamál" chip, the "Hugtakavandamál" filter and the per-segment list) until the
+   * QA population is defined. Measured first on the served chemistry text: 1.12 issues per segment,
+   * 44.7% of segments flagged, and at least a third of the missing and tie flags on correct text. In a
+   * study of editing effort a flag on correct text can prompt an edit the comparison then counts.
+   * The issues are still computed (GET /terms); only their display is off. One switch.
+   */
+  const TERM_ISSUES_SHOWN = false;
   let repetitionData = {}; // segmentId → { suggestion: {is_text, book, chapter, module_id} }
   let userRole = 'viewer';
   let userName = null;
@@ -1713,7 +1722,7 @@
           termData
             ? `
           <div class="stat-chip terms"><strong>${termMatchCount}</strong> hugtök</div>
-          ${termIssueCount > 0 ? `<div class="stat-chip term-issues"><strong>${termIssueCount}</strong> hugtakavandamál</div>` : ''}
+          ${TERM_ISSUES_SHOWN && termIssueCount > 0 ? `<div class="stat-chip term-issues"><strong>${termIssueCount}</strong> hugtakavandamál</div>` : ''}
         `
             : ''
         }
@@ -1923,7 +1932,7 @@
         const edits = moduleData.edits[s.segmentId] || [];
         return edits.some((e) => e.status === 'pending');
       });
-    } else if (filterType === 'term-issues') {
+    } else if (filterType === 'term-issues' && TERM_ISSUES_SHOWN) {
       segments = segments.filter((s) => {
         const td = termData?.[s.segmentId];
         return td && td.issues && td.issues.length > 0;
@@ -2483,7 +2492,7 @@
 
     // Build term issue indicators for IS column
     let termIssuesHtml = '';
-    if (segTerms?.issues?.length > 0) {
+    if (TERM_ISSUES_SHOWN && segTerms?.issues?.length > 0) {
       termIssuesHtml = segTerms.issues
         .map(
           (issue) => `
@@ -4104,6 +4113,9 @@
   // ================================================================
   // FILTERS
   // ================================================================
+  // §C267: the "Hugtakavandamál" filter goes with the issues it filters on (TERM_ISSUES_SHOWN).
+  if (!TERM_ISSUES_SHOWN)
+    document.querySelector('#filter-type option[value="term-issues"]')?.remove();
   document.getElementById('filter-type').addEventListener('change', renderSegments);
   document.getElementById('filter-category').addEventListener('change', renderSegments);
   document.getElementById('filter-status').addEventListener('change', renderSegments);
