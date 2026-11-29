@@ -76,6 +76,45 @@ function runRequest(timer, { req, res, elapsedMs, clock }) {
   clock.value = elapsedMs;
 }
 
+describe('createRequestTimer and research paths (spec §7.14)', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('a research path writes no timer line at entry, close or watchdog', () => {
+    const logger = fakeLogger();
+    const clock = { value: 0 };
+    const timer = createRequestTimer({ logger, thresholdMs: 1000, now: () => clock.value });
+    const next = vi.fn();
+    const res = fakeRes();
+    timer(fakeReq({ method: 'POST', path: '/api/research/ticks' }), res, next);
+    vi.advanceTimersByTime(5000); // past the watchdog
+    clock.value = 5000;
+    res.complete();
+    const closedAtEntry = fakeRes({ closed: true });
+    timer(fakeReq({ path: '/api/research' }), closedAtEntry, next);
+    expect(next).toHaveBeenCalledTimes(2);
+    expect([logger.info.mock.calls, logger.warn.mock.calls]).toEqual([[], []]);
+  });
+
+  it('control: /api/health in the same run writes its line', () => {
+    const logger = fakeLogger();
+    const timer = createRequestTimer({ logger, thresholdMs: 1000, now: () => 0 });
+    const res = fakeRes();
+    timer(fakeReq({ path: '/api/health' }), res, () => {});
+    res.complete();
+    expect(logger.calls('info').map((c) => c.fields.path)).toEqual(['/api/health']);
+  });
+
+  it('a path that only starts with the research prefix is still timed', () => {
+    const logger = fakeLogger();
+    const timer = createRequestTimer({ logger, thresholdMs: 1000, now: () => 0 });
+    const res = fakeRes();
+    timer(fakeReq({ path: '/api/researchers' }), res, () => {});
+    res.complete();
+    expect(logger.calls('info')).toHaveLength(1);
+  });
+});
+
 describe('createRequestTimer', () => {
   let clock;
   let now;

@@ -15,6 +15,7 @@
  */
 
 const log = require('../lib/logger');
+const { isResearchPath } = require('../lib/researchLogRules');
 
 const KB = 1024;
 const MB = 1024 * KB;
@@ -43,7 +44,23 @@ function fileTooLargeMessage(limitBytes) {
 
 // Error handler (next is required by Express error handler signature)
 function errorHandler(err, req, res, _next) {
-  log.error({ err, method: req.method, path: req.path }, 'Unhandled request error');
+  // A research path logs no path, no error object and no message (§7.14): a body-parser failure carries the raw
+  // request body in `err.body`, and Node's JSON parse message quotes part of the input. The full URL is read, as
+  // a router may have stripped its mount prefix from req.path by now.
+  const fullPath = typeof req.originalUrl === 'string' ? req.originalUrl.split('?')[0] : req.path;
+  if (isResearchPath(fullPath) || isResearchPath(req.path)) {
+    log.error(
+      {
+        method: req.method,
+        errType: err.type || err.name,
+        errorCode: err.code,
+        status: err.status,
+      },
+      'Unhandled request error'
+    );
+  } else {
+    log.error({ err, method: req.method, path: req.path }, 'Unhandled request error');
+  }
 
   // Handle multer errors
   if (err.code === 'LIMIT_FILE_SIZE') {

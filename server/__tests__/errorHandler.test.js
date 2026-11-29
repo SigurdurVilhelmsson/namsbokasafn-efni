@@ -7,12 +7,14 @@
  * handler that hid everything could not pass. The two multer branches are checked with multer's
  * own MulterError here, and over a real socket in multerUploadRoutes.test.js.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { errorHandler } = require('../middleware/errorHandler');
 const { MulterError } = require('multer');
+const logger = require('../lib/logger');
+const { isResearchPath } = require('../lib/researchLogRules');
 
 const SECRET = 'SQLITE_CONSTRAINT at /srv/app/pipeline-output/sessions.db';
 
@@ -103,5 +105,50 @@ describe('errorHandler', () => {
 
   it('ends the request itself: it never passes the error on', () => {
     expect(handle(new Error(SECRET)).calledNext).toBeUndefined();
+  });
+});
+
+describe('errorHandler logging of research paths (spec §7.14)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const run = (path, err) => {
+    const spy = vi.spyOn(logger, 'error').mockImplementation(() => {});
+    const res = { status: () => res, json: () => res };
+    errorHandler(err, { method: 'POST', path }, res, () => {});
+    return spy.mock.calls;
+  };
+  const parseError = () =>
+    Object.assign(new SyntaxError('Unexpected token \'a\', "abc" is not valid JSON'), {
+      type: 'entity.parse.failed',
+      status: 400,
+      body: 'abc-RAW-BODY',
+    });
+
+  it('omits the path, the error object and the message for a research path', () => {
+    const calls = run('/api/research/ticks', parseError());
+    expect(calls).toEqual([
+      [
+        { method: 'POST', errType: 'entity.parse.failed', errorCode: undefined, status: 400 },
+        'Unhandled request error',
+      ],
+    ]);
+  });
+
+  it('control: another path is logged with its path and error', () => {
+    const err = parseError();
+    expect(run('/api/probe', err)).toEqual([
+      [{ err, method: 'POST', path: '/api/probe' }, 'Unhandled request error'],
+    ]);
+  });
+});
+
+describe('isResearchPath', () => {
+  it.each([
+    ['/api/research', true],
+    ['/api/research/ticks', true],
+    ['/api/researchers', false],
+    ['/api/health', false],
+  ])('%s -> %s', (p, expected) => {
+    expect(isResearchPath(p)).toBe(expected);
   });
 });

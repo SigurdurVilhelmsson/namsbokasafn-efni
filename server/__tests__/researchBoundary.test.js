@@ -854,8 +854,7 @@ describe('B1 PR2: what the session and tick routes send a browser', () => {
     expect(researchDbB1.openAtBoot()).toEqual({ ok: true });
     consent(makeUser('p-b1-yes'));
     makeUser('p-b1-no'); // a member who never decided
-    // The request timer still logs every path until Task 7; keep its lines out of this file's output.
-    app = await startResearchApp({ logger: { info() {}, warn() {} } });
+    app = await startResearchApp();
     consenting = app.cookieFor({ providerId: 'p-b1-yes' });
     notConsenting = app.cookieFor({ providerId: 'p-b1-no' });
   });

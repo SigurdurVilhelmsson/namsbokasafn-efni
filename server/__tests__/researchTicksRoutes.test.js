@@ -36,13 +36,6 @@ const SERVER_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 let app;
 let reader;
-const timerLines = [];
-// The request timer logs every request's path until Task 7 exempts research paths; it gets its own logger here so
-// the failure-line assertions below read only what the routes and services log.
-const timerLogger = {
-  info: (...a) => timerLines.push(['info', ...a]),
-  warn: (...a) => timerLines.push(['warn', ...a]),
-};
 
 /** POST or GET through the real app; `body` is the parsed JSON, or null for an empty answer. */
 async function call(method, route, { cookie, body } = {}) {
@@ -124,7 +117,7 @@ beforeAll(async () => {
   reader = new Database(researchPath, { readonly: true });
   reader.defaultSafeIntegers(true);
   for (const pid of ['p-chain', 'p-other', 'p-fail', 'p-quiet']) makeUser(pid);
-  app = await startResearchApp({ logger: timerLogger });
+  app = await startResearchApp();
 });
 
 afterEach(() => {
@@ -347,5 +340,44 @@ describe('one failure message for every research route (spec §7.14; plan call 6
     expect(found).toEqual([]);
     // Control: these are the files that log through the shared rule, so an empty or wrong read cannot pass.
     for (const text of texts) expect(text).toContain('logResearchFailure(');
+  });
+});
+
+describe('research traffic leaves no request or error log line (spec §7.14; Task 7)', () => {
+  const TOKEN = 'SENTINEL-7f3a9c1e-not-in-any-log';
+  // A body no JSON parser accepts, with the token inside it. Node's parse message quotes part of the input.
+  const BAD = `{"seq": ${TOKEN}`;
+  const lines = (spies) =>
+    LOG_METHODS.flatMap((m) =>
+      spies[m].mock.calls.map((args) =>
+        JSON.stringify(args, (_k, v) =>
+          v instanceof Error ? { ...v, message: v.message, stack: v.stack } : v
+        )
+      )
+    );
+  const send = (url) =>
+    fetch(`${app.url}${url}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: BAD,
+    });
+
+  it('a malformed JSON body on POST /api/research/ticks leaves neither the path nor the body in any log line', async () => {
+    const spies = spyLogs();
+    const res = await send('/api/research/ticks');
+    expect(res.status).toBe(400);
+    await new Promise((r) => setTimeout(r, 50)); // let a close-time line, if any, land
+    const all = lines(spies);
+    expect(all.filter((l) => l.includes(TOKEN) || l.includes('/api/research'))).toEqual([]);
+  });
+
+  it('control: the same body to a non-research mounted path is logged with its path and the token', async () => {
+    const spies = spyLogs();
+    const res = await send('/api/probe-not-research');
+    expect(res.status).toBe(400);
+    await new Promise((r) => setTimeout(r, 50));
+    const all = lines(spies);
+    expect(all.some((l) => l.includes('/api/probe-not-research'))).toBe(true);
+    expect(all.some((l) => l.includes(TOKEN))).toBe(true);
   });
 });
