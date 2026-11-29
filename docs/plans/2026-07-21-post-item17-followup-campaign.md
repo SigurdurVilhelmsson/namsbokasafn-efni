@@ -4,15 +4,20 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
-### ⏭ 2026-11-29 (B1 PR 2 in build on `feat/b1-pr2-ticks`, NOT pushed: [USER] approved the plan's calls and copy; one new item, §C268, found by the build) — ADDS §C268; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+### ⏭ 2026-11-29 (B1 PR 2 built and reviewed on `feat/b1-pr2-ticks`, NOT pushed: ticks, the consent line and page, the log exemption, the outage monitor; three new items, §C268–§C270) — ADVANCES G1.3; [USER] CHANGES NGINX BEFORE IT DEPLOYS; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
-- **B1 PR 2** (design §7: active-time ticks, the consent line and page, the log exemption, the outage monitor) is
-  being built from [the plan](../superpowers/plans/2026-11-29-b1-pr2-ticks.md). On 2026-11-29 [USER] approved calls 1
-  and 2 (`research_session_ends`; `peekHandle`), let calls 3 to 8 and the build's rulings stand, and approved the
-  Icelandic copy, the withdrawal confirmation included. The design's ✏️ AMENDED 2026-11-29 block lists the seven
-  departures from §7. PR 2's own entry replaces this one when it opens.
+- **B1 PR 2** (design §7) was built from [the plan](../superpowers/plans/2026-11-29-b1-pr2-ticks.md), task by task with a
+  review of each. On 2026-11-29 [USER] approved calls 1 and 2 (`research_session_ends`; `peekHandle`), let calls 3
+  to 8 and the build's rulings stand, and approved the Icelandic copy, the withdrawal confirmation included. The
+  design's ✏️ AMENDED 2026-11-29 block lists the departures from §7 and the one addition (a rate-limit bucket of
+  its own for research traffic). Nothing is captured until a consent text is listed. PR 2's description carries
+  the nginx lines read from production, the checks after the reload, and the build's findings.
+- **[USER] changes nginx before PR 2 is deployed** (design §7.14): the PR description gives the exact snippet and
+  locations, and the checks become freeze step 3.
 - **[USER] adds a clause about the `/research` withdraw button to the consent text's §16 before listing it.** The
   draft's §16 names only withdrawal by telling [USER]; PR 2's page deletes at once from a button.
+- **The unit-approval route's 400 message still says the body may hold only `items`** (it now admits `sessionId`
+  too). New wording waits for [USER]'s approval of the Icelandic.
 
 #### §C268 (NEW, 2026-11-29) — the error handler writes a malformed request body to the journal
 - **Where:** `server/middleware/errorHandler.js` logs `{ err, method, path }` for every error that reaches it. When
@@ -30,6 +35,28 @@
 - **Done when:** the handler logs no request body and no parse message on any path, pinned by a sentinel test (a
   unique token in a malformed body, absent from every logged argument; control: the token is visible to the probe).
 - **Owner:** code. **Trigger:** after B1 PR 2 merges, whose research-path half and test it extends.
+
+#### §C269 (NEW, 2026-11-29) — log lines B1 PR 2's census found outside the research routes
+- **What:** B1 PR 2 brought every act-naming log line reachable from a research route under one shared message
+  (plan call 6). Its census also found lines it did not change, because other callers reach them:
+  - `express-rate-limit` writes its validation warnings through `console`, not the server's logger, and a warning
+    can quote the request IP, on any path;
+  - CORS's blocked-origin line logs the origin only (no path, no person);
+  - `researchDb`'s "research file unavailable" line names no act, but it is reachable from the consent routes as
+    well as from every editorial capture, so its time can date a consent-page request during an outage.
+- **Done when:** each is decided: left (with the reason written next to it), moved to the shared logger, or made
+  silent on research paths. Measure each before changing it.
+- **Owner:** code, with [USER] for the decision. **Trigger:** before the freeze (design §6.5), since the freeze
+  checks the logs.
+
+#### §C270 (NEW, 2026-11-29) — seeded E2E users share an id range with `unit-done.spec.js`'s admin logins
+- **What:** `server/e2e/unit-done.spec.js` computes its admin login ids from `Date.now() % 1000` in the range
+  89100–90799. The seeded editor rows 90123, 90201, 90202 and 90301 (`server/e2e/seed-fixture.js`) fall inside it,
+  so a run that hits one signs that spec's admin in as a seeded editor: a rare flake, not a defect in either
+  feature. B1 PR 2's new seeded row (91401) is outside the range.
+- **Done when:** the spec's range and the seeded ids cannot meet (move the range, or derive the spec's ids from a
+  block no fixture uses), with a test that asserts the two sets are disjoint.
+- **Owner:** code. **Trigger:** the next change to either file, or the first flake traced to it.
 
 ### ⏭ 2026-11-29 (deploy: #843–#849 live; Orðasafn read-only, the editor's term lookup on the book glossary and the term issue flags hidden, in production) — RECORDS A DEPLOY THAT COMPLETES G1.17; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 - **[USER] ran `./scripts/deploy.sh` twice on 2026-11-29: to `9878638ea` (#848) at 14:23:32Z and to `baefff634`
