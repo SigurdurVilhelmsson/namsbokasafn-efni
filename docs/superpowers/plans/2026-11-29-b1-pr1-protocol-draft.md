@@ -380,3 +380,16 @@ title: `docs(research): the B1 protocol draft, and no consent text until it is f
 In the register's ⏩ RESUME block: PR 1 merged; the protocol is a draft; the gate is live in CI; P15 waits on
 [USER] at freeze step 4. Bring the dashboard into line in the same session (memory note `dashboard-artifact`): s09's
 next becomes PR 2, and the G1.5 gate note says the draft has landed.
+
+---
+
+✏️ **Amended 2026-11-29, after the final review** (the plan above is otherwise as executed):
+- **The coverage matrix missed one row:** P8 now states the withdrawal rule, which the served-version design (§5.15)
+  gives to the protocol: results not yet published are recomputed without a withdrawn editor; published aggregates
+  stay. PR 2 and PR 3's plans inherit it.
+- **P15 grew from 17 to 20 items:** 16, which modes make up the primary time figure; 17, where the intervention
+  calendar's dates are kept; 18, the derived dataset's tables. The two questions about the registered file moved to
+  19 and 20. Item 6 also covers the loss of a session whose end is unknown.
+- **The protocol's prose says "the development plan"**, not the name the plan's filename carries, which is the
+  follow-on grant's (CLAUDE.md: filenames in citations only).
+- **The gate** fails closed on a consent list that is not an array, and matches a marker wrapped across lines.
