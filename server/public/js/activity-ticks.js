@@ -11,7 +11,7 @@
  *                                      as stop() does, and ticks nothing. The same check guards every later session
  *                                      request (a retry, a back-forward-cache restore) and every capture answer, and
  *                                      every tick: a line gone, detached or hidden while capturing ends the session
- *                                      as stop() does.
+ *                                      as stop() does, except that the span since the last tick is not recorded.
  *   modal(purpose, fn)                 Run a native dialog (`fn`) and return its value; while capturing, push a
  *                                      partial tick for the present time before it, then one `modal` record with its
  *                                      duration. `purpose` is `propagation`, `review-note` or `other` (anything else
@@ -542,9 +542,11 @@
   const onInterval = guarded(() => {
     if (!capturing()) return;
     // No consent line, no capture (§7.8, B-6), enforced here too: a line gone, detached or hidden while capturing
-    // ends the session as stop() does, and nothing more is captured until the next start().
+    // ends the session as stop() does, and nothing more is captured until the next start(). But with no final
+    // partial tick: the line may have gone at any moment since the last tick, and time when capture should not
+    // happen is never recorded (design §7.3, §7.8, AMENDED 2026-11-30). Queued ticks and finalSeq still go.
     if (!lineStillShown()) {
-      stop();
+      endAndIdle(false);
       return;
     }
     const s = session;
@@ -733,12 +735,13 @@
   /**
    * End a capturing session: a final partial tick (none if the page is away: that span was closed as it left), the
    * entry marked ended, then the queue by sendBeacon. The entry comes first, so a refused beacon still leaves the
-   * end for the next session request to send.
+   * end for the next session request to send. With `recordSpan` false there is no final partial tick: the span since
+   * the last tick is not recorded (the tick timer's line-gone path, where capture may already have been barred).
    */
-  function endSession() {
+  function endSession(recordSpan = true) {
     const s = session;
     if (capturing()) {
-      pushPartialTick(now());
+      if (recordSpan) pushPartialTick(now());
       writeEntry(s, true);
       for (const body of beaconBodies(s.id, s.queue, s.seq, limits.beaconMaxBytes)) {
         try {
@@ -793,9 +796,14 @@
    * returning it to idle would let the next start() ask again.
    */
   function stop() {
+    endAndIdle(true);
+  }
+
+  /** stop()'s work. `recordSpan` false ends the session with no final partial tick (endSession). */
+  function endAndIdle(recordSpan) {
     try {
       if (state === 'stopped') return;
-      endSession();
+      endSession(recordSpan);
       args = null;
       state = 'idle';
     } catch {

@@ -635,9 +635,10 @@ describe('activity-ticks.js: no capture where the consent line cannot be shown (
     ['hidden', (tab) => (tab.line.hidden = true)],
     ['no longer connected', (tab) => (tab.line.isConnected = false)],
   ])(
-    'the line %s while capturing: the next interval ends the session as stop() does, and nothing more is sent',
+    'the line %s while capturing: the next interval ends the session without recording the span since the last tick, and nothing more is sent',
     async (_label, takeAway) => {
       const world = makeWorld();
+      world.answerTicks = () => ({ status: 500 }); // tick 1 stays queued, so the beacon must still carry it
       const tab = world.tab('A');
       tab.start();
       await flush();
@@ -650,13 +651,14 @@ describe('activity-ticks.js: no capture where the consent line cannot be shown (
       expect(tab.api.sessionId()).toBe(null);
       const bodies = await beaconBodies(tab);
       expect(bodies).toHaveLength(1);
-      // stop() ends it with its partial tick for the span since the last tick, by beacon, carrying finalSeq.
+      // The queued tick and finalSeq go by beacon; the span since the last tick, when the line may already have
+      // been gone, is not recorded (design §7.3, §7.8, AMENDED 2026-11-30).
       expect(bodies[0].body).toEqual({
         sessionId: id,
-        ticks: [expect.objectContaining({ seq: 2, kind: 'tick', durMs: LIMITS.tickMs })],
-        finalSeq: 2,
+        ticks: [expect.objectContaining({ seq: 1, kind: 'tick', durMs: LIMITS.tickMs })],
+        finalSeq: 1,
       });
-      expect(entry(world, id)).toMatchObject({ seq: 2, ended: true });
+      expect(entry(world, id)).toMatchObject({ seq: 1, ended: true });
       await world.advance(5 * LIMITS.retryMs);
       expect(tickPosts(world)).toHaveLength(1);
       expect(tab.beacons).toHaveLength(1);
