@@ -184,13 +184,18 @@ function main(argv) {
   }
   try {
     const { sessions, records } = readCalibrationRows(db);
-    const result = computeActiveTime(sessions, records, params).sessions.map((s) => ({
-      ...s,
-      stretches: activeStretches(
-        records.filter((r) => r.sessionId === s.sessionId),
-        params
-      ),
-    }));
+    const result = computeActiveTime(sessions, records, params).sessions.map((s) => {
+      const shown = {
+        ...s,
+        stretches: activeStretches(
+          records.filter((r) => r.sessionId === s.sessionId),
+          params
+        ),
+      };
+      // Nothing per editor is printed (design §8.3): the editor key stays out of both outputs.
+      delete shown.editorKey;
+      return shown;
+    });
     process.stdout.write(
       values.json
         ? `${JSON.stringify({ params, sessions: result })}\n`

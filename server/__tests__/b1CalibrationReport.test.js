@@ -157,15 +157,61 @@ describe('b1-calibration-report', () => {
       idleCapMs: B1_PARAMS.TICK_IDLE_CAP_MS,
       lossLimitShare: B1_PARAMS.LOSS_LIMIT_SHARE,
     };
-    const expected = computeActiveTime(sessions, records, params).sessions.map((s) => ({
-      ...s,
-      stretches: activeStretches(
-        records.filter((x) => x.sessionId === s.sessionId),
-        params
-      ),
-    }));
+    // The script prints every field of the computed session except the editor key (design §8.3).
+    const expected = computeActiveTime(sessions, records, params).sessions.map(
+      ({ editorKey, ...s }) => {
+        expect(editorKey).toBe(KEY); // control: the library's result carries the key the script drops
+        return {
+          ...s,
+          stretches: activeStretches(
+            records.filter((x) => x.sessionId === s.sessionId),
+            params
+          ),
+        };
+      }
+    );
     expect(out.sessions).toEqual(expected);
     expect(out.sessions).toHaveLength(2);
+  });
+
+  it('json_holds_no_editor_key', () => {
+    // Nothing per editor is printed by any script in this PR (design §8.3), so the JSON carries no editor key:
+    // neither the field, under any nesting, nor the key's value under another name.
+    fixture();
+    const r = run([
+      '--research',
+      file,
+      '--idle-threshold-ms',
+      IDLE,
+      '--lookup-limit-ms',
+      LOOKUP,
+      '--json',
+    ]);
+    expect(r.status).toBe(0);
+    const out = JSON.parse(r.stdout);
+    expect(out.sessions).toHaveLength(2); // control: the sessions are there to carry a key
+    const keysAnywhere = [];
+    const walk = (v) => {
+      if (Array.isArray(v)) v.forEach(walk);
+      else if (v && typeof v === 'object') {
+        for (const [k, x] of Object.entries(v)) {
+          keysAnywhere.push(k);
+          walk(x);
+        }
+      }
+    };
+    walk(out);
+    expect(keysAnywhere).not.toContain('editorKey');
+    expect(r.stdout).not.toContain(KEY);
+  });
+
+  it('human_output_holds_no_editor_key', () => {
+    fixture();
+    const r = run(['--research', file, '--idle-threshold-ms', IDLE, '--lookup-limit-ms', LOOKUP]);
+    expect(r.status).toBe(0);
+    expect(r.stdout).toMatch(/session /); // control: sessions were printed
+    expect(r.stdout).not.toContain(KEY);
+    expect(r.stdout).not.toMatch(/editorKey/);
   });
 
   it('readCalibrationRows_joins_the_end_and_gives_numbers', () => {
