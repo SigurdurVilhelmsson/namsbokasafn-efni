@@ -838,6 +838,31 @@ describe('activity-ticks.js: ticking (§7.3, §7.4)', () => {
     }
   });
 
+  it('an away the tick timer notices pushes no partial tick: time away never becomes a duration', async () => {
+    // Design §7.3: time away never becomes a duration. The interval cannot tell when in the span since the last tick
+    // the page left, so it pushes none of it; that span is never pushed later either. Up to one tickMs of present
+    // time before an unannounced away goes unrecorded, the safe direction.
+    const world = makeWorld();
+    const tab = world.tab();
+    tab.start();
+    await flush();
+    await world.advance(5000); // tick 1, at 5 s
+    await world.advance(1000);
+    tab.document.focused = false; // at 6 s, with no blur
+    await world.advance(15000);
+    tab.document.focused = true; // at 21 s, announced
+    tab.window.dispatch('focus');
+    await world.advance(9000); // to 30 s
+
+    const records = sentRecords(world);
+    // Present: 0–6 s and 21–30 s, 15 s in all.
+    expect(records.reduce((sum, r) => sum + r.durMs, 0)).toBeLessThanOrEqual(15000);
+    expect(records.map((r) => r.durMs)).toEqual([5000, 4000, 5000]);
+    const back = records.find((r) => r.awayMs !== null);
+    expect(back).toMatchObject({ seq: 2, durMs: 4000, sameSegment: true });
+    expect(back.awayMs).toBeGreaterThan(0);
+  });
+
   it('a page that starts hidden or unfocused records no awayMs and no sameSegment on its first return; a later away does', async () => {
     // Design §7.3, AMENDED 2026-11-30: time before first use is not an interruption, for example a glossary page
     // opened in a background tab. Active time is unaffected: durMs is asserted beside the two nulls.
