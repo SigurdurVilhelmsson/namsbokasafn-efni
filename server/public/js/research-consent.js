@@ -13,6 +13,10 @@
 
   const T = UI.research.consentPage;
 
+  // The key prefix of the tick client's local-storage entries: activity-ticks.js's ENTRY_PREFIX. This page does not
+  // load that script, so it keeps a copy; activityTicks.test.js pins the two as equal.
+  const TICK_ENTRY_PREFIX = 'research-ticks:';
+
   // The title, from the strings, before layout.js reads data-title on DOMContentLoaded.
   const main = document.querySelector('main.page-content');
   main.dataset.title = T.title;
@@ -67,6 +71,25 @@
   /** The server's own message: a visitor's is in `message`, a failure's in `error`. */
   function serverMessage(body) {
     return (body && (body.message || body.error)) || UI.common.error;
+  }
+
+  /**
+   * Remove every tick-client entry this browser holds (design §7.15, §7.3, AMENDED 2026-11-30): the consent text's
+   * "everything recorded is deleted" covers them, and each holds the time a capture began. Keys are collected before
+   * any is removed, since removing shifts the indexes. Never throws: blocked storage holds nothing to remove. A tab
+   * still ticking rewrites its own entry at its next POST, which is then refused; that entry stays, marked ended.
+   */
+  function clearTickEntries() {
+    try {
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (typeof key === 'string' && key.indexOf(TICK_ENTRY_PREFIX) === 0) keys.push(key);
+      }
+      for (const key of keys) localStorage.removeItem(key);
+    } catch {
+      // storage unavailable: nothing to clear
+    }
   }
 
   async function readJson(res) {
@@ -132,6 +155,8 @@
     }
     els.confirmYes.disabled = false;
     els.confirmNo.disabled = false;
+    // Any 2xx withdrew, whether or not its body is readable.
+    if (res && res.ok) clearTickEntries();
     if (res && res.ok && body) {
       els.notice.textContent = T.afterWithdrawal;
       els.notice.hidden = false;

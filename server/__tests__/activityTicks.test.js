@@ -1839,3 +1839,50 @@ describe('activity-ticks.js: the records match the server (§7.4; plan Task 4)',
     expect(researchTicks.validateRecord({ ...tick, durMs: tick.durMs - 0.25 }, ctx)).toBeNull();
   });
 });
+
+describe('the consent page clears the entries this script writes (design §7.15, §7.3)', () => {
+  // research-consent.js does not load this script, so it keeps its own copy of the prefix. The pin keeps the two
+  // equal: a drifted copy would clear nothing after a withdrawal, with every consent-page test still green.
+  const CONSENT_SCRIPT = path.join(here, '..', 'public', 'js', 'research-consent.js');
+
+  /** The problems with the two prefixes, as names; [] when the consent page clears exactly this script's keys. */
+  function prefixDrift(ticksSrc, consentSrc) {
+    const literal = (src, name) => {
+      const found = [...src.matchAll(new RegExp(`const ${name} = '([^']*)';`, 'g'))];
+      return found.length === 1 ? found[0][1] : undefined;
+    };
+    const ours = literal(ticksSrc, 'ENTRY_PREFIX');
+    const theirs = literal(consentSrc, 'TICK_ENTRY_PREFIX');
+    const problems = [];
+    if (typeof ours !== 'string' || ours === '') problems.push('activity-ticks.js ENTRY_PREFIX');
+    if (typeof theirs !== 'string' || theirs === '')
+      problems.push('research-consent.js TICK_ENTRY_PREFIX');
+    if (problems.length === 0 && ours !== theirs) problems.push('the prefixes differ');
+    if (!/\.indexOf\(TICK_ENTRY_PREFIX\) === 0/.test(consentSrc))
+      problems.push('the copy is not used');
+    return problems;
+  }
+
+  const ticksSrc = fs.readFileSync(SCRIPT, 'utf8');
+  const consentSrc = () => fs.readFileSync(CONSENT_SCRIPT, 'utf8');
+
+  it('research-consent.js clears by the same prefix activity-ticks.js writes', () => {
+    expect(prefixDrift(ticksSrc, consentSrc())).toEqual([]);
+    expect(ticksSrc).toContain(`const ENTRY_PREFIX = '${PREFIX}';`); // the harness reads the same keys
+  });
+
+  it('control: a drifted, missing or unused copy is named', () => {
+    const src = consentSrc();
+    const copy = `const TICK_ENTRY_PREFIX = '${PREFIX}';`;
+    expect(src.split(copy)).toHaveLength(2); // the anchor exists once
+    expect(
+      prefixDrift(ticksSrc, src.replace(copy, "const TICK_ENTRY_PREFIX = 'research-tick:';"))
+    ).toEqual(['the prefixes differ']);
+    expect(prefixDrift(ticksSrc, src.replace(copy, ''))).toEqual([
+      'research-consent.js TICK_ENTRY_PREFIX',
+    ]);
+    expect(
+      prefixDrift(ticksSrc, src.replace(/\.indexOf\(TICK_ENTRY_PREFIX\) === 0/g, '.length > 0'))
+    ).toEqual(['the copy is not used']);
+  });
+});
