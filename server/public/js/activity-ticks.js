@@ -369,7 +369,9 @@
     state = 'capturing';
     writeEntry(session, false);
     tidyEntries(session.id, Array.isArray(answer.ack) ? answer.ack : [], limits.prevSessionsMax);
-    if (!isPresent()) session.away = { at: t, segment: currentSegment() };
+    // A page that starts hidden or unfocused is away from the start; `initial` marks that its return is no
+    // interruption (noteReturn).
+    if (!isPresent()) session.away = { at: t, segment: currentSegment(), initial: true };
     showLine();
     tickTimer = setInterval(onInterval, limits.tickMs);
   }
@@ -496,6 +498,13 @@
   /** The first tick after a return carries the time away (summed, if the page left twice between ticks). */
   function noteReturn(t) {
     const s = session;
+    if (s.away.initial) {
+      // The first return of a page that started hidden or unfocused carries no awayMs and no sameSegment: time
+      // before first use is not an interruption (design §7.3, AMENDED 2026-11-30). Active time is unaffected.
+      s.away = null;
+      s.lastTickAt = t;
+      return;
+    }
     const before = s.pendingReturn;
     const from = before ? before.from : s.away.segment;
     const segment = currentSegment();

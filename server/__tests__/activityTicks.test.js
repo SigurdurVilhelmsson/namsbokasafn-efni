@@ -838,6 +838,54 @@ describe('activity-ticks.js: ticking (§7.3, §7.4)', () => {
     }
   });
 
+  it('a page that starts hidden or unfocused records no awayMs and no sameSegment on its first return; a later away does', async () => {
+    // Design §7.3, AMENDED 2026-11-30: time before first use is not an interruption, for example a glossary page
+    // opened in a background tab. Active time is unaffected: durMs is asserted beside the two nulls.
+    const starts = [
+      [
+        'started hidden',
+        (tab) => {
+          tab.document.visibilityState = 'hidden';
+          tab.document.focused = false;
+        },
+      ],
+      ['started visible but unfocused', (tab) => (tab.document.focused = false)],
+    ];
+    for (const [label, setUp] of starts) {
+      const world = makeWorld();
+      const tab = world.tab();
+      setUp(tab);
+      tab.start();
+      await flush();
+      await world.advance(3600e3); // an hour in the background before first use
+      tab.show();
+      tab.act('keydown');
+      await world.advance(LIMITS.tickMs);
+      expect(sentRecords(world), label).toEqual([
+        expect.objectContaining({
+          seq: 1,
+          kind: 'tick',
+          durMs: LIMITS.tickMs,
+          acts: 1,
+          awayMs: null,
+          sameSegment: null,
+        }),
+      ]);
+
+      // Control: an away after first use is an interruption, and carries its awayMs.
+      await world.advance(1000);
+      tab.hide();
+      await world.advance(10000);
+      tab.show();
+      await world.advance(LIMITS.tickMs);
+      expect(sentRecords(world).at(-1), label).toMatchObject({
+        kind: 'tick',
+        awayMs: 10000,
+        sameSegment: true,
+      });
+    }
+  });
+
   it('each trusted keydown, mousedown, wheel, scroll, input and touchstart counts, heard in the capture phase', async () => {
     const world = makeWorld();
     const tab = world.tab();
