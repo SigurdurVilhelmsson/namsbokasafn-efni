@@ -76,8 +76,13 @@
   /**
    * Remove every tick-client entry this browser holds (design §7.15, §7.3, AMENDED 2026-11-30): the consent text's
    * "everything recorded is deleted" covers them, and each holds the time a capture began. Keys are collected before
-   * any is removed, since removing shifts the indexes. Never throws: blocked storage holds nothing to remove. A tab
-   * still ticking rewrites its own entry at its next POST, which is then refused; that entry stays, marked ended.
+   * any is removed, since removing shifts the indexes. Never throws: blocked storage holds nothing to remove.
+   *
+   * Called after a successful withdrawal, and whenever this page reads a state that is not consented. The tick client
+   * removes an entry only on a capture answer, which an editor who is not consenting never gets: a tab still ticking
+   * at a withdrawal rewrites its own entry (marked ended) at its next POST, and a withdrawal made in another browser
+   * clears nothing here. Such an entry stays in this browser until this page next reads a state that is not
+   * consented, or until a capture answer after a new consent acknowledges it.
    */
   function clearTickEntries() {
     try {
@@ -122,6 +127,9 @@
       showLine('read-failed', serverMessage(body));
       return;
     }
+    // A state read that is not consented: no capture answer will acknowledge this browser's entries, so they go
+    // (clearTickEntries). Only the three such states; any other answer is drawn as a failed read and clears nothing.
+    if (['undecided', 'declined', 'withdrawn'].includes(body.state)) clearTickEntries();
     render(body);
   }
 

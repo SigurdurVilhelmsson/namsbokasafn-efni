@@ -229,6 +229,57 @@ test.describe('The consent page (/research)', () => {
       .toBeNull();
   });
 
+  // Entries are otherwise removed only by a capture answer, which an editor who is not consenting never gets: a tab
+  // still ticking at a withdrawal rewrites its own entry, and a withdrawal made in another browser clears nothing
+  // here. So the page clears them whenever it reads a state that is not consented, and never on a failed read.
+  const TICK_ENTRY = 'research-ticks:0123456789abcdef0123456789abcdef';
+  /** Seed one entry and one unrelated key before the page's own script reads the state. */
+  const seedBeforeLoad = (page) =>
+    page.addInitScript((k) => {
+      localStorage.setItem(k, '{"seq":3,"startMs":1764504000000,"ended":true}');
+      localStorage.setItem('e2e-unrelated-key', 'kept');
+    }, TICK_ENTRY);
+  const stored = (page, key) => page.evaluate((k) => localStorage.getItem(k), key);
+
+  for (const state of ['withdrawn', 'undecided', 'declined']) {
+    test(`reading the state ${state} clears the research-ticks: entries and no other key`, async ({
+      page,
+    }) => {
+      await seedBeforeLoad(page);
+      await stubConsent(page, 200, {
+        state,
+        decidedTextVersion: state === 'undecided' ? null : VERSION,
+        currentTextVersion: VERSION,
+      });
+      await openPage(page);
+      const s = await strings(page);
+      await expect(stateLine(page, state)).toHaveText(s[state]);
+      expect(await stored(page, TICK_ENTRY)).toBeNull();
+      expect(await stored(page, 'e2e-unrelated-key')).toBe('kept');
+    });
+  }
+
+  test('reading the state consented keeps the research-ticks: entries', async ({ page }) => {
+    await seedBeforeLoad(page);
+    await stubConsent(page, 200, {
+      state: 'consented',
+      decidedTextVersion: VERSION,
+      currentTextVersion: VERSION,
+    });
+    await openPage(page);
+    const consentedLine = await page.evaluate((v) => UI.research.consentPage.consented(v), VERSION);
+    await expect(stateLine(page, 'consented')).toHaveText(consentedLine);
+    expect(await stored(page, TICK_ENTRY)).not.toBeNull();
+  });
+
+  test('a failed read of the state keeps the research-ticks: entries', async ({ page }) => {
+    await seedBeforeLoad(page);
+    await stubConsent(page, 500, { error: SENTINEL });
+    await openPage(page);
+    await expect(stateLine(page, 'read-failed')).toHaveText(SENTINEL);
+    expect(await stored(page, TICK_ENTRY)).not.toBeNull();
+  });
+
   // A live interval can always be ended here: the withdraw route needs no listed text, so consented outranks
   // "no text listed" (research-consent.js render()).
   test('consented with no text listed still shows the version and the withdraw button', async ({
