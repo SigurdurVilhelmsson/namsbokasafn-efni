@@ -1,0 +1,219 @@
+// server/__tests__/b1CalibrationReport.test.js
+//
+// B1 PR 3, Task 5 (design §8.6): the calibration report script. Every row is synthetic, in a throwaway file
+// built with ensureResearchSchema under os.tmpdir().
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { createRequire } from 'module';
+import { spawnSync } from 'child_process';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+const require = createRequire(import.meta.url);
+const Database = require('better-sqlite3');
+const { ensureResearchSchema } = require('../lib/researchSchema');
+const { B1_PARAMS } = require('../lib/b1Params');
+const { computeActiveTime, activeStretches } = require('../lib/b1ActiveTime');
+const { readCalibrationRows } = require('../scripts/b1-calibration-report');
+
+const SCRIPT = path.join(__dirname, '..', 'scripts', 'b1-calibration-report.js');
+const KEY = 'a'.repeat(32);
+const sid = (n) => n.toString(16).padStart(32, '0');
+const T0 = Date.UTC(2026, 10, 30, 9, 0, 0);
+// Values chosen by this test; the analysis parameters are not ruled yet (P15 items 2, 3).
+const IDLE = '60000';
+const LOOKUP = '20000';
+
+let dir;
+let file;
+let db;
+
+function addSession(n, issuedMs) {
+  db.prepare(
+    `INSERT INTO research_sessions (session_id, editor_key, page, book, issued_ms) VALUES (?,?,?,?,?)`
+  ).run(sid(n), KEY, 'segment-editor', 'bk', issuedMs);
+}
+function addEnd(n, finalSeq) {
+  db.prepare(
+    `INSERT INTO research_session_ends (session_id, editor_key, final_seq, recorded_ms) VALUES (?,?,?,?)`
+  ).run(sid(n), KEY, finalSeq, T0);
+}
+function addTick(n, seq, o = {}) {
+  db.prepare(
+    `INSERT INTO research_ticks (session_id, seq, editor_key, kind, mode, book, dur_ms, wall_ms, server_time_ms, idle_ms, away_ms, same_segment)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`
+  ).run(
+    sid(n),
+    seq,
+    KEY,
+    o.kind || 'tick',
+    o.mode || 'editing',
+    'bk',
+    o.dur ?? 5000,
+    o.wall ?? T0 + seq * 5000,
+    T0,
+    o.idle ?? null,
+    o.away ?? null,
+    o.same ?? null
+  );
+}
+
+beforeEach(() => {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'b1-cal-report-'));
+  file = path.join(dir, 'research.db');
+  db = new Database(file);
+  expect(ensureResearchSchema(db).ok).toBe(true);
+  db.prepare(`INSERT INTO editor_keys (interval_id, editor_key) VALUES (?,?)`).run(1, KEY);
+});
+afterEach(() => {
+  db.close();
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+const run = (args, env = process.env) =>
+  spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', env });
+
+function fixture() {
+  addSession(1, T0);
+  addEnd(1, 4);
+  for (let s = 1; s <= 4; s++) addTick(1, s);
+  addSession(2, T0 + 600000);
+  for (let s = 1; s <= 3; s++) addTick(2, s, { mode: 'review', wall: T0 + 600000 + s * 5000 });
+  addTick(2, 4, {
+    mode: 'review',
+    wall: T0 + 600000 + 40000,
+    dur: 15000,
+    away: 10000,
+    same: 1,
+  });
+}
+
+describe('b1-calibration-report', () => {
+  it('refuses_a_path_outside_the_temporary_directory', () => {
+    const r = run([
+      '--research',
+      'pipeline-output/research.db',
+      '--idle-threshold-ms',
+      IDLE,
+      '--lookup-limit-ms',
+      LOOKUP,
+    ]);
+    expect(r.status).toBe(2);
+    expect(r.stderr).toMatch(/temporary directory|absolute/);
+  });
+
+  it('refuses_a_missing_absolute_path_outside_tmp_without_opening_it', () => {
+    const r = run([
+      '--research',
+      '/nonexistent-b1/research.db',
+      '--idle-threshold-ms',
+      IDLE,
+      '--lookup-limit-ms',
+      LOOKUP,
+    ]);
+    expect(r.status).toBe(2);
+    expect(r.stderr).not.toMatch(/cannot open/);
+  });
+
+  it('refuses_without_research_flag', () => {
+    const r = run(['--idle-threshold-ms', IDLE, '--lookup-limit-ms', LOOKUP]);
+    expect(r.status).toBe(2);
+    expect(r.stderr).toMatch(/--research/);
+  });
+
+  it('refuses_unruled_threshold', () => {
+    expect(B1_PARAMS.IDLE_THRESHOLD_MS).toBeNull();
+    const r = run(['--research', file, '--lookup-limit-ms', LOOKUP]);
+    expect(r.status).toBe(2);
+    expect(r.stderr).toMatch(/--idle-threshold-ms/);
+  });
+
+  it('refuses_unruled_lookup_limit', () => {
+    expect(B1_PARAMS.LOOKUP_LIMIT_MS).toBeNull();
+    const r = run(['--research', file, '--idle-threshold-ms', IDLE]);
+    expect(r.status).toBe(2);
+    expect(r.stderr).toMatch(/--lookup-limit-ms/);
+  });
+
+  it('prints_sessions_and_stretches', () => {
+    fixture();
+    const r = run([
+      '--research',
+      file,
+      '--idle-threshold-ms',
+      IDLE,
+      '--lookup-limit-ms',
+      LOOKUP,
+      '--json',
+    ]);
+    expect(r.status).toBe(0);
+    const out = JSON.parse(r.stdout);
+    const ro = new Database(file, { readonly: true });
+    const { sessions, records } = readCalibrationRows(ro);
+    ro.close();
+    const params = {
+      idleThresholdMs: Number(IDLE),
+      lookupLimitMs: Number(LOOKUP),
+      tickMs: B1_PARAMS.TICK_MS,
+      idleCapMs: B1_PARAMS.TICK_IDLE_CAP_MS,
+      lossLimitShare: B1_PARAMS.LOSS_LIMIT_SHARE,
+    };
+    const expected = computeActiveTime(sessions, records, params).sessions.map((s) => ({
+      ...s,
+      stretches: activeStretches(
+        records.filter((x) => x.sessionId === s.sessionId),
+        params
+      ),
+    }));
+    expect(out.sessions).toEqual(expected);
+    expect(out.sessions).toHaveLength(2);
+  });
+
+  it('readCalibrationRows_joins_the_end_and_gives_numbers', () => {
+    fixture();
+    const ro = new Database(file, { readonly: true });
+    ro.defaultSafeIntegers(true);
+    const { sessions, records } = readCalibrationRows(ro);
+    ro.close();
+    const s1 = sessions.find((s) => s.sessionId === sid(1));
+    const s2 = sessions.find((s) => s.sessionId === sid(2));
+    expect([s1.finalSeq, s2.finalSeq]).toEqual([4, null]);
+    expect(typeof s1.issuedMs).toBe('number');
+    expect(typeof records[0].wallMs).toBe('number');
+    expect(records.find((r) => r.sessionId === sid(2) && r.seq === 4).sameSegment).toBe(1);
+  });
+
+  it('human_output_has_the_header_and_iso_times', () => {
+    fixture();
+    const r = run(['--research', file, '--idle-threshold-ms', IDLE, '--lookup-limit-ms', LOOKUP]);
+    expect(r.status).toBe(0);
+    expect(r.stdout).toMatch(/calibration data from a throwaway file/i);
+    expect(r.stdout).toContain(new Date(T0).toISOString());
+  });
+
+  it('exit_code_defaults_to_failure', () => {
+    const src = fs.readFileSync(SCRIPT, 'utf8');
+    expect(src).toMatch(/process\.exitCode = 1/);
+    expect(src).not.toMatch(/process\.exit\(/);
+    const unreadable = path.join(dir, 'not-a-database.db');
+    fs.writeFileSync(unreadable, 'this is not sqlite');
+    const r = run([
+      '--research',
+      unreadable,
+      '--idle-threshold-ms',
+      IDLE,
+      '--lookup-limit-ms',
+      LOOKUP,
+    ]);
+    expect(r.status).not.toBe(0);
+    const missing = path.join(dir, 'absent.db');
+    const r2 = run([
+      '--research',
+      missing,
+      '--idle-threshold-ms',
+      IDLE,
+      '--lookup-limit-ms',
+      LOOKUP,
+    ]);
+    expect(r2.status).not.toBe(0);
+  });
+});
