@@ -1,0 +1,192 @@
+// server/__tests__/b1ActiveTime.test.js
+//
+// Active time, lookup time, loss, clock anomalies and overlap, computed from hand-built tick rows
+// (design §8.3, §7.4). Every record is built here; nothing reads research data.
+import { describe, it, expect } from 'vitest';
+import { createRequire } from 'module';
+import fs from 'fs';
+import path from 'path';
+const require = createRequire(import.meta.url);
+const { tickActivePart, computeActiveTime, activeStretches } = require('../lib/b1ActiveTime');
+
+const params = {
+  idleThresholdMs: 30000,
+  lookupLimitMs: 60000,
+  tickMs: 5000,
+  idleCapMs: 1800000,
+  lossLimitShare: 0.1,
+};
+const T0 = 1_000_000;
+
+// A tick row whose wall clock is the end of its own span, one tick after the previous seq.
+const rec = (seq, o = {}) => ({
+  sessionId: 's1',
+  seq,
+  kind: 'tick',
+  mode: 'edit',
+  durMs: 5000,
+  idleMs: 0,
+  acts: 3,
+  awayMs: null,
+  sameSegment: null,
+  modal: null,
+  wallMs: T0 + seq * 5000,
+  serverTimeMs: T0 + seq * 5000,
+  ...o,
+});
+const modal = (seq, durMs, purpose, o = {}) =>
+  rec(seq, {
+    kind: 'modal',
+    mode: purpose === 'propagation' ? 'propagation' : 'edit',
+    durMs,
+    idleMs: null,
+    acts: null,
+    modal: purpose,
+    ...o,
+  });
+const sess = (sessionId, o = {}) => ({
+  sessionId,
+  editorKey: 'k1',
+  page: 'editor',
+  book: 'efnafraedi',
+  issuedMs: T0,
+  finalSeq: null,
+  ...o,
+});
+const run = (sessions, records, p = params) => computeActiveTime(sessions, records, p).sessions;
+
+// n consecutive active ticks of one session starting at wall offset `startTick` (in ticks).
+const ticksOf = (sessionId, n, startTick) =>
+  Array.from({ length: n }, (_, i) =>
+    rec(i + 1, { sessionId, wallMs: T0 + (startTick + i + 1) * 5000 })
+  );
+
+describe('b1ActiveTime', () => {
+  it('active_part_formula', () => {
+    const f = (idleMs) => tickActivePart({ durMs: 5000, idleMs }, 30000);
+    expect([f(0), f(28000), f(33000), f(40000)]).toEqual([5000, 5000, 2000, 0]);
+  });
+
+  it('modal_counts_up_to_the_threshold_in_its_mode', () => {
+    const [a] = run([sess('s1')], [modal(1, 12000, 'propagation')]);
+    expect(a.byMode.propagation.modalActiveMs).toBe(12000);
+    const [b] = run([sess('s1')], [modal(1, 90000, 'propagation')]);
+    expect(b.byMode.propagation.modalActiveMs).toBe(30000);
+    expect(b.totals.recordedMs).toBe(90000);
+  });
+
+  it('lookup_is_its_own_component', () => {
+    const one = (o) => run([sess('s1')], [rec(1, { idleMs: 90000, ...o })])[0];
+    const hit = one({ awayMs: 20000, sameSegment: 1 });
+    expect([hit.totals.lookupMs, hit.totals.activeMs]).toEqual([20000, 0]);
+    expect(one({ awayMs: 70000, sameSegment: 1 }).totals.lookupMs).toBe(0);
+    expect(one({ awayMs: 20000, sameSegment: 0 }).totals.lookupMs).toBe(0);
+    expect(one({ awayMs: 70000, sameSegment: 1 }).totals.activeMs).toBe(0);
+  });
+
+  it('loss_against_final_seq_or_highest_seq', () => {
+    const seqs = [1, 2, 3, 4, 5, 6, 7, 8, 10].map((s) => rec(s));
+    const [a] = run([sess('s1', { finalSeq: 12 })], seqs);
+    expect(a.loss).toEqual({ claimed: 12, received: 9, share: 0.25, endKnown: true });
+    expect(a.flags.overLossLimit).toBe(true);
+    const [b] = run([sess('s1')], seqs);
+    expect([b.loss.claimed, b.loss.endKnown, b.flags.endUnknown]).toEqual([10, false, true]);
+    const [c] = run([sess('s1', { finalSeq: 5 })], [...seqs, rec(9)]);
+    expect(c.loss.claimed).toBe(10);
+    const [d] = run(
+      [sess('s1', { finalSeq: 5 })],
+      [1, 2, 3, 4, 5, 9].map((s) => rec(s))
+    );
+    expect(d.loss.claimed).toBe(9);
+  });
+
+  it('clock_anomaly_one_tick_rule', () => {
+    const anomalies = (records) => run([sess('s1')], records)[0].flags.clockAnomalies;
+    expect(anomalies([rec(1), rec(2, { wallMs: T0 + 5000 + 5000 + 6000 })])).toBe(1);
+    expect(anomalies([rec(1), rec(2, { wallMs: T0 + 5000 + 5000 + 4000 })])).toBe(0);
+    expect(
+      anomalies([rec(1, { idleMs: 1800000 - 5000 }), rec(2, { wallMs: T0 + 5000 + 600000 })])
+    ).toBe(0);
+    expect(anomalies([rec(1), rec(2, { awayMs: 20000, wallMs: T0 + 5000 + 5000 + 20000 })])).toBe(
+      0
+    );
+  });
+
+  const overlapFixture = () => {
+    const sessions = [
+      sess('a', { issuedMs: T0 }),
+      sess('b', { issuedMs: T0 + 1 }),
+      sess('c', { editorKey: 'k2', issuedMs: T0 + 2 }),
+    ];
+    // a covers ticks 0-9, b covers ticks 7-16 (3 shared), c covers ticks 0-9 under another key.
+    const records = [...ticksOf('a', 10, 0), ...ticksOf('b', 10, 7), ...ticksOf('c', 10, 0)];
+    return { sessions, records };
+  };
+
+  it('overlap_counts_the_intersecting_span_once', () => {
+    const { sessions, records } = overlapFixture();
+    const [a, b, c] = run(sessions, records);
+    expect([a.flags.overlapMs, b.flags.overlapMs, c.flags.overlapMs]).toEqual([0, 15000, 0]);
+    expect(a.totals.activeMs + b.totals.activeMs).toBe(85000);
+    expect(c.totals.activeMs).toBe(50000);
+  });
+
+  it('active_stretches_split_at_idle_and_away', () => {
+    const rows = [];
+    let seq = 0;
+    let wall = T0;
+    const push = (o) => {
+      seq += 1;
+      wall += o.durMs ?? 5000;
+      wall += o.awayMs ?? 0;
+      rows.push(rec(seq, { wallMs: wall, ...o }));
+    };
+    for (let i = 0; i < 6; i++) push({});
+    for (let i = 0; i < 8; i++) push({ idleMs: 40000 + i * 5000 });
+    for (let i = 0; i < 3; i++) push({});
+    for (let i = 0; i < 4; i++) push(i === 0 ? { awayMs: 20000, sameSegment: 1 } : {});
+    const s = activeStretches(rows.slice().reverse(), params);
+    expect(s).toEqual([
+      { startWallMs: T0, endWallMs: T0 + 6 * 5000, activeMs: 30000 },
+      { startWallMs: T0 + 14 * 5000, endWallMs: T0 + 17 * 5000, activeMs: 15000 },
+      { startWallMs: T0 + 17 * 5000 + 20000, endWallMs: T0 + 21 * 5000 + 20000, activeMs: 20000 },
+    ]);
+  });
+
+  it('input_order_does_not_change_the_result', () => {
+    const { sessions, records } = overlapFixture();
+    let x = 12345;
+    const rnd = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const shuffle = (arr) => {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(rnd() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    };
+    const base = computeActiveTime(sessions, records, params);
+    const shuffled = computeActiveTime(shuffle(sessions), shuffle(records), params);
+    expect(shuffled).toEqual(base);
+    expect(base.sessions[1].flags.overlapMs).toBe(15000);
+  });
+
+  it('a_repeated_seq_after_the_first_is_ignored', () => {
+    const [a] = run([sess('s1')], [rec(1), rec(1, { durMs: 5000, idleMs: 99999 }), rec(2)]);
+    expect([a.totals.activeMs, a.loss.received]).toEqual([10000, 2]);
+  });
+
+  it('parameters_are_required', () => {
+    expect(() => computeActiveTime([], [], { ...params, idleThresholdMs: null })).toThrow();
+    expect(() => computeActiveTime([], [], { ...params, lookupLimitMs: -1 })).toThrow();
+    expect(() => computeActiveTime([], [], { ...params, tickMs: 0 })).toThrow();
+    expect(() => computeActiveTime([], [], { ...params, lossLimitShare: 2 })).toThrow();
+    expect(() => computeActiveTime([], [], { ...params, lossLimitShare: null })).not.toThrow();
+  });
+
+  it('per_editor_nothing_is_printed', () => {
+    const src = fs.readFileSync(path.join(__dirname, '../lib/b1ActiveTime.js'), 'utf8');
+    expect(src).not.toMatch(/console\./);
+    expect(src).not.toMatch(/process\.stdout/);
+  });
+});

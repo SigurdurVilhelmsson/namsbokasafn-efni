@@ -1,0 +1,229 @@
+/**
+ * b1ActiveTime — active time, lookup time, loss, clock anomalies and overlap from research tick rows
+ * (design §8.3, §7.4; protocol P5, P8, P15 items 6-9). Pure: it takes rows and parameters and returns numbers.
+ *
+ * The analysis parameters are arguments and have no defaults here (P15 items 2, 3 and 6 are not ruled), so a
+ * caller that forgets one fails loudly instead of measuring with an invented value.
+ */
+
+/**
+ * A tick's active part: the present time left once the idle run is judged against the threshold (design §8.3).
+ * `idleMs` is the idle run at the END of the tick, so the run's start inside this tick is `idleMs - durMs`.
+ * @param {{durMs: number, idleMs: number|null}} tick
+ * @param {number} idleThresholdMs
+ * @returns {number}
+ */
+function tickActivePart({ durMs, idleMs }, idleThresholdMs) {
+  const idle = idleMs === null || idleMs === undefined ? 0 : idleMs;
+  return Math.min(Math.max(idleThresholdMs - (idle - durMs), 0), durMs);
+}
+
+/** A modal's active part: its whole length, up to the idle threshold (design §8.3). */
+function modalActivePart({ durMs }, idleThresholdMs) {
+  return Math.min(durMs, idleThresholdMs);
+}
+
+function recordActivePart(r, params) {
+  return r.kind === 'modal'
+    ? modalActivePart(r, params.idleThresholdMs)
+    : tickActivePart(r, params.idleThresholdMs);
+}
+
+function validateParams(params) {
+  const p = params || {};
+  const finite = (v) => typeof v === 'number' && Number.isFinite(v);
+  if (!finite(p.idleThresholdMs) || p.idleThresholdMs < 0)
+    throw new RangeError('idleThresholdMs must be a number >= 0');
+  if (!finite(p.lookupLimitMs) || p.lookupLimitMs < 0)
+    throw new RangeError('lookupLimitMs must be a number >= 0');
+  if (!finite(p.tickMs) || p.tickMs <= 0) throw new RangeError('tickMs must be a number > 0');
+  if (!finite(p.idleCapMs) || p.idleCapMs <= 0)
+    throw new RangeError('idleCapMs must be a number > 0');
+  if (p.lossLimitShare !== null && p.lossLimitShare !== undefined) {
+    if (!finite(p.lossLimitShare) || p.lossLimitShare < 0 || p.lossLimitShare > 1)
+      throw new RangeError('lossLimitShare must be null or a number in [0, 1]');
+  }
+}
+
+/** A session's records by seq, a repeated seq ignored after the first. */
+function orderedRecords(records) {
+  const sorted = records.slice().sort((a, b) => a.seq - b.seq);
+  const out = [];
+  for (const r of sorted) {
+    if (out.length && out[out.length - 1].seq === r.seq) continue;
+    out.push(r);
+  }
+  return out;
+}
+
+/** Merge half-open intervals into a sorted, disjoint list. */
+function mergeSpans(spans) {
+  const s = spans.filter(([a, b]) => b > a).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  const out = [];
+  for (const [a, b] of s) {
+    const last = out[out.length - 1];
+    if (last && a <= last[1]) last[1] = Math.max(last[1], b);
+    else out.push([a, b]);
+  }
+  return out;
+}
+
+/** Total length of the intersection of two merged span lists. */
+function intersectionMs(xs, ys) {
+  let i = 0;
+  let j = 0;
+  let total = 0;
+  while (i < xs.length && j < ys.length) {
+    const lo = Math.max(xs[i][0], ys[j][0]);
+    const hi = Math.min(xs[i][1], ys[j][1]);
+    if (hi > lo) total += hi - lo;
+    if (xs[i][1] < ys[j][1]) i += 1;
+    else j += 1;
+  }
+  return total;
+}
+
+/** Wall-clock spans of a session's active time (ticks and modals; a lookup is not active time). */
+function activeSpans(ordered, params) {
+  return ordered
+    .map((r) => {
+      const part = recordActivePart(r, params);
+      const start = r.wallMs - r.durMs;
+      return [start, start + part];
+    })
+    .filter(([a, b]) => b > a);
+}
+
+/** P15 item 8's one-tick rule over consecutive records (call 6). */
+function countClockAnomalies(ordered, params) {
+  let n = 0;
+  for (let i = 1; i < ordered.length; i++) {
+    const a = ordered[i - 1];
+    const b = ordered[i];
+    if (b.seq !== a.seq + 1) continue; // a lost record hides time in the step; loss reports that
+    if (a.kind !== 'modal' && a.idleMs >= params.idleCapMs - params.tickMs) continue;
+    const step = b.wallMs - a.wallMs;
+    if (Math.abs(step - (b.durMs + (b.awayMs ?? 0))) > params.tickMs) n += 1;
+  }
+  return n;
+}
+
+function loadSession(s, ordered, params) {
+  const byMode = {};
+  const slot = (mode) => {
+    const key = mode === null || mode === undefined ? 'unknown' : String(mode);
+    if (!byMode[key]) byMode[key] = { activeMs: 0, modalActiveMs: 0, lookupMs: 0 };
+    return byMode[key];
+  };
+  let recordedMs = 0;
+  for (const r of ordered) {
+    const m = slot(r.mode);
+    recordedMs += r.durMs;
+    if (r.kind === 'modal') m.modalActiveMs += modalActivePart(r, params.idleThresholdMs);
+    else m.activeMs += tickActivePart(r, params.idleThresholdMs);
+    const isLookup =
+      r.awayMs !== null &&
+      r.awayMs !== undefined &&
+      Number(r.sameSegment) === 1 &&
+      r.awayMs <= params.lookupLimitMs;
+    if (isLookup) m.lookupMs += r.awayMs;
+  }
+  const highest = ordered.length ? ordered[ordered.length - 1].seq : 0;
+  const endKnown = s.finalSeq !== null && s.finalSeq !== undefined;
+  const claimed = Math.max(endKnown ? s.finalSeq : 0, highest);
+  const received = ordered.length;
+  const share = claimed > 0 ? (claimed - received) / claimed : 0;
+  const modes = Object.values(byMode);
+  const sum = (k) => modes.reduce((t, m) => t + m[k], 0);
+  return {
+    sessionId: s.sessionId,
+    editorKey: s.editorKey,
+    page: s.page,
+    book: s.book,
+    byMode,
+    totals: {
+      activeMs: sum('activeMs') + sum('modalActiveMs'),
+      lookupMs: sum('lookupMs'),
+      recordedMs,
+    },
+    loss: { claimed, received, share, endKnown },
+    flags: {
+      endUnknown: !endKnown,
+      overLossLimit:
+        params.lossLimitShare !== null &&
+        params.lossLimitShare !== undefined &&
+        share > params.lossLimitShare,
+      clockAnomalies: countClockAnomalies(ordered, params),
+      overlapMs: 0,
+    },
+  };
+}
+
+/**
+ * Active, modal-active and lookup time per session, with loss, clock anomalies and overlap.
+ * `totals.activeMs` is tick plus modal active time minus `flags.overlapMs`; `byMode` keeps the raw per-mode
+ * figures, so per-mode sums can exceed the total by the overlap (call 5). A record of a session not in
+ * `sessions` is ignored.
+ * @param {Array<{sessionId: string, editorKey: string, page: string, book: string, issuedMs: number,
+ *   finalSeq: number|null}>} sessions
+ * @param {Array<object>} records tick and modal rows in any order
+ * @param {{idleThresholdMs: number, lookupLimitMs: number, tickMs: number, idleCapMs: number,
+ *   lossLimitShare: number|null}} params
+ * @returns {{sessions: object[]}}
+ */
+function computeActiveTime(sessions, records, params) {
+  validateParams(params);
+  const bySession = new Map();
+  for (const r of records) {
+    if (!bySession.has(r.sessionId)) bySession.set(r.sessionId, []);
+    bySession.get(r.sessionId).push(r);
+  }
+  const ordered = sessions
+    .slice()
+    .sort((a, b) => a.issuedMs - b.issuedMs || (a.sessionId < b.sessionId ? -1 : 1));
+  const earlierByEditor = new Map();
+  const results = ordered.map((s) => {
+    const recs = orderedRecords(bySession.get(s.sessionId) || []);
+    const result = loadSession(s, recs, params);
+    const mine = mergeSpans(activeSpans(recs, params));
+    const earlier = earlierByEditor.get(s.editorKey) || [];
+    const overlap = intersectionMs(mine, earlier);
+    result.flags.overlapMs = overlap;
+    result.totals.activeMs -= overlap;
+    earlierByEditor.set(s.editorKey, mergeSpans([...earlier, ...mine]));
+    return result;
+  });
+  return { sessions: results };
+}
+
+/**
+ * Maximal runs of records with consecutive seq, no `awayMs` on the later record and an active part above 0.
+ * @param {Array<object>} sessionRecords one session's records, any order
+ * @param {object} params as for computeActiveTime
+ * @returns {Array<{startWallMs: number, endWallMs: number, activeMs: number}>}
+ */
+function activeStretches(sessionRecords, params) {
+  validateParams(params);
+  const out = [];
+  let cur = null;
+  let prevSeq = null;
+  for (const r of orderedRecords(sessionRecords)) {
+    const part = recordActivePart(r, params);
+    const continues =
+      cur !== null && r.seq === prevSeq + 1 && (r.awayMs === null || r.awayMs === undefined);
+    prevSeq = r.seq;
+    if (part <= 0) {
+      cur = null;
+      continue;
+    }
+    if (!continues) {
+      cur = { startWallMs: r.wallMs - r.durMs, endWallMs: r.wallMs, activeMs: 0 };
+      out.push(cur);
+    }
+    cur.endWallMs = r.wallMs;
+    cur.activeMs += part;
+  }
+  return out;
+}
+
+module.exports = { tickActivePart, computeActiveTime, activeStretches };
