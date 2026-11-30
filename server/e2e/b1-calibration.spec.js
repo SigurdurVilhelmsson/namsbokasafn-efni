@@ -3,7 +3,7 @@ const fs = require('fs');
 const { test, expect } = require('@playwright/test');
 const Database = require('better-sqlite3');
 const { getTestToken, loginAs } = require('./helpers/auth');
-const { installPresence } = require('./helpers/presence');
+const { installPresence, setPresence } = require('./helpers/presence');
 const CAL = require('./calibration-paths');
 const { CALIBRATION_TEXT } = require('./calibration-text');
 const {
@@ -17,6 +17,7 @@ const {
 } = require('./calibration-seed');
 const { readCalibrationRows } = require('../scripts/b1-calibration-report');
 const { computeActiveTime } = require('../lib/b1ActiveTime');
+const { B1_PARAMS } = require('../lib/b1Params');
 
 /**
  * The B1 scripted calibration (design §8.4): the real tick client (public/js/activity-ticks.js) against the real server,
@@ -49,8 +50,31 @@ const { computeActiveTime } = require('../lib/b1ActiveTime');
  * - **Flushing.** The client POSTs its queue from the tick timer, one POST at a time. A case flushes at a tick boundary:
  *   it waits until no ticks POST is in flight, then crosses the boundary and waits for that POST's 204. The batch must
  *   carry the boundary's tick, or the harness, not PR 2, failed (asserted so).
- * - **Presence** is emulated by helpers/presence.js (call 9). These cases leave every page present; the emulation is
- *   installed so every page starts from the same state as the cases that move it.
+ * - **Presence** is emulated by helpers/presence.js (call 9): headless Chromium reports every page visible and focused,
+ *   so an away, a blur or an unfocused tab exists only through the shim. Each case says what it emulates; the cases
+ *   that leave presence alone still install the shim, so every page starts from the same state. The shim's events are
+ *   untrusted, and the client counts only trusted events as activity: a return adds no act and does not reset idleness
+ *   (the hidden-tab case checks this in its rows).
+ * - **The clock belongs to the context, not the page** (Playwright's page.clock is its context's clock; measured
+ *   2026-11-30): runFor moves every page of a context together, and a second install() resets every page's Date.now() to
+ *   its time, so a second page never installs. A segment editor or book glossary page opened while the clock is paused
+ *   never asks for a session (its loading waits on timers), while the consent page renders. So a second ticking page
+ *   in one context is loaded before the clock is paused (the second-tab and killed-tab cases), or the clock is resumed
+ *   for it once the first page has stopped ticking (the blocked-beacon and killed-tab cases' last page).
+ * - **Step 1 of the plan's Task 7, measured 2026-11-30 on this server:**
+ *   - **page.close() fires pagehide.** With page.close(), and with page.close({runBeforeUnload: true}), the segment
+ *     editor's entry turned `ended`, and the server received the partial tick (seq 3, 2500 ms) and an end row 3. So
+ *     page.close() is an ordinary close, not a kill. A CDP `Page.crash` is a kill: the entry stayed unmarked, nothing
+ *     after seq 2 arrived, no end row was written, and a second page of the same context stayed alive. The killed-tab
+ *     case kills with Page.crash.
+ *   - **A getHandle() caller can run during a segment-editor load.** A load requests auth/me, books/list, two chapter
+ *     lists, the chapter, the unit, research/session, terms, repetitions, figures and figure images. Of these only the
+ *     unit's GET can reach getHandle(): at a unit's first serve to a member assigned to its chapter in a study book it
+ *     records the opening and emits the `module-opened` research event (researchLog.record → writeEvent →
+ *     getHandle). Over six loads one such event was written; the session route uses peekHandle only. So the outage
+ *     case opens a unit in a chapter its editor is not assigned (no opening, no event), which keeps its window free
+ *     of getHandle() callers in any case order. The one caller left is the outage monitor's real 5-minute timer,
+ *     which the case detects in the server's log.
  * - **One consenting editor per case** (call 13; calibration-seed.js), consented through the real route (call 12).
  * - **A case runs once per server.** Its editor's sessions stay in the research file, so a second run of the same case
  *   against the same server (`--retries`, `--repeat-each`) puts a second session of that editor on the same page time,
@@ -103,11 +127,17 @@ const everyFrom = (from, to, every) => {
   return out;
 };
 
-/** Counts the page's ticks POSTs in flight (a beacon sent as a page is left is not seen; no case here leaves one). */
+/**
+ * Counts the page's ticks POSTs in flight and sent, and its session requests (`sessionAsks`). A beacon sent as a page
+ * is left is not seen (activity-ticks.spec.js's header); the cases that leave a page read the research file instead.
+ */
 function trackTickPosts(page) {
-  const tracker = { inFlight: 0, sent: 0 };
+  const tracker = { inFlight: 0, sent: 0, sessionAsks: 0 };
   const isTicks = (req) => req.method() === 'POST' && req.url().endsWith('/api/research/ticks');
   page.on('request', (req) => {
+    if (req.method() === 'POST' && req.url().endsWith('/api/research/session')) {
+      tracker.sessionAsks += 1;
+    }
     if (!isTicks(req)) return;
     tracker.inFlight += 1;
     tracker.sent += 1;
@@ -120,53 +150,88 @@ function trackTickPosts(page) {
   return tracker;
 }
 
+const isSessionPost = (r) =>
+  r.request().method() === 'POST' && r.url().endsWith('/api/research/session');
+const isTicksPost = (r) =>
+  r.request().method() === 'POST' && r.url().endsWith('/api/research/ticks');
+
 /**
- * A signed-in page for one case's editor, with presence emulated and the clock installed at `t0`, and a
- * tracker of its ticks POSTs. Resolves once the page has been asked to load `url`, with the session answer.
+ * A signed-in page for one case's editor, with presence emulated, and a tracker of its ticks POSTs. Resolves once the
+ * page has been asked to load `url`, with the session answer.
+ * - `installClock` (default true) installs the context's clock at `t0`. Only a context's first page may: the clock
+ *   is the context's, and a second install resets every page's time (see the header).
+ * - `presence` is the state every document of the page starts in (present by default).
+ * - `initScript`, if given, is added before the first navigation (the blocked-beacon case).
  */
-async function loadPage(context, editor, url, t0) {
+async function loadPage(context, editor, url, t0, opts = {}) {
+  const { installClock = true, presence, initScript } = opts;
   const page = await context.newPage();
   await loginAs(page, roleOf(editor), subOf(editor));
-  await installPresence(page);
-  await page.clock.install({ time: t0 });
+  await installPresence(page, presence);
+  if (initScript) await page.addInitScript(initScript);
+  if (installClock) await page.clock.install({ time: t0 });
   const tracker = trackTickPosts(page);
-  const answered = page.waitForResponse(
-    (r) => r.request().method() === 'POST' && r.url().endsWith('/api/research/session')
-  );
+  const answered = page.waitForResponse(isSessionPost);
   await page.goto(url);
   const answer = await (await answered).json();
   return { page, tracker, answer };
 }
 
+/** The client's local-storage entry for `sessionId` (`{seq, startMs, ended}`), or null. */
+const entryOf = (page, sessionId) =>
+  page.evaluate(
+    (id) => JSON.parse(localStorage.getItem(`research-ticks:${id}`) || 'null'),
+    sessionId
+  );
+
 /**
- * Open `url` for a consenting editor and pause the clock once the session has begun. Resolves to the timeline:
- * `elapsed` is the page time since the session's begin, advanced only by advanceTo.
+ * A loaded page whose session the client has begun: the answer is a capture answer and the client holds its id.
+ * Resolves to the page's view, `{page, tracker, answer, sessionId, startMs}`, `startMs` being the client's own
+ * Date.now() at begin (its local-storage entry), the instant its tick interval is anchored on.
  */
-async function openPage(context, editor, url, t0) {
-  const { page, tracker, answer } = await loadPage(context, editor, url, t0);
+async function begun({ page, tracker, answer }) {
   expect(answer, 'the session answer for a consenting editor').toMatchObject({
     capture: true,
     tickMs: TICK_MS,
   });
   expect(typeof answer.idleCapMs).toBe('number');
   await expect.poll(() => page.evaluate(() => ActivityTicks.sessionId())).toBe(answer.sessionId);
-  const { startMs, wallNow } = await page.evaluate((id) => {
-    const entry = JSON.parse(localStorage.getItem(`research-ticks:${id}`) || 'null');
-    return { startMs: entry ? entry.startMs : null, wallNow: Date.now() };
-  }, answer.sessionId);
-  expect(typeof startMs, "the client's local-storage entry holds the session's begin").toBe(
-    'number'
-  );
-  const pauseAt = startMs + PAUSE_AFTER_BEGIN_MS;
+  const entry = await entryOf(page, answer.sessionId);
+  expect(
+    typeof (entry && entry.startMs),
+    "the client's local-storage entry holds the session's begin"
+  ).toBe('number');
+  return { page, tracker, answer, sessionId: answer.sessionId, startMs: entry.startMs };
+}
+
+/**
+ * Open `url` for a consenting editor and pause the clock once the session has begun. Resolves to the timeline:
+ * `elapsed` is the page time since the session's begin, advanced only by advanceTo; `offset` is 0 (the timeline's
+ * origin is this page's begin). `opts` as for loadPage.
+ */
+async function openPage(context, editor, url, t0, opts = {}) {
+  const view = await begun(await loadPage(context, editor, url, t0, opts));
+  const wallNow = await view.page.evaluate(() => Date.now());
+  const pauseAt = view.startMs + PAUSE_AFTER_BEGIN_MS;
   // Harness precondition: the pause must land before the first tick and after now.
   expect(
     wallNow,
     'harness: the clock must be paused before PAUSE_AFTER_BEGIN_MS has passed'
   ).toBeLessThan(pauseAt - PAUSE_MARGIN_MS);
-  await page.clock.pauseAt(pauseAt);
-  await expect(page.locator(LINE)).toBeVisible();
-  return { page, tracker, answer, sessionId: answer.sessionId, elapsed: PAUSE_AFTER_BEGIN_MS };
+  await view.page.clock.pauseAt(pauseAt);
+  await expect(view.page.locator(LINE)).toBeVisible();
+  return { ...view, offset: 0, elapsed: PAUSE_AFTER_BEGIN_MS };
 }
+
+/**
+ * Another page of a timeline's context, already begun: its `offset` is its begin on the timeline (its startMs less
+ * the timeline page's), so its k-th tick boundary is at offset + k × TICK_MS.
+ */
+const onTimeline = (tl, view) => ({ ...view, offset: view.startMs - tl.startMs });
+
+/** The first tick boundary of page `p` at or after `t` (ms on the timeline). */
+const boundaryFrom = (p, t) =>
+  p.offset + Math.max(1, Math.ceil((t - p.offset) / TICK_MS)) * TICK_MS;
 
 /** Open a pane in the segment editor and put the keyboard in its textarea (the click is activity too). */
 async function openPane(tl) {
@@ -188,12 +253,28 @@ async function advanceTo(tl, t) {
 
 /** At each of `times` (ms since the begin, ascending), one trusted key: `x` in a pane, Shift elsewhere. */
 async function keysAt(tl, times, key) {
+  await keysOn(tl, tl, times, key);
+}
+
+/** keysAt for page `p` of the timeline's context: the timeline's clock moves, the key goes to `p`. */
+async function keysOn(tl, p, times, key) {
   for (const t of times) {
     await advanceTo(tl, t);
-    if (key === 'type') await tl.page.keyboard.type('x');
-    else await tl.page.keyboard.press(key);
+    if (key === 'type') await p.page.keyboard.type('x');
+    else await p.page.keyboard.press(key);
   }
 }
+
+/** A session's local-storage entry as the context holds it, readable after its page has gone. */
+async function entryInContext(context, sessionId) {
+  const state = await context.storageState();
+  const origin = state.origins.find((o) => o.origin === BASE_URL);
+  const item = origin && origin.localStorage.find((x) => x.name === `research-ticks:${sessionId}`);
+  return item ? JSON.parse(item.value) : null;
+}
+
+/** Whole numbers 1..n, a session's seqs with no gap. */
+const seqsTo = (n) => Array.from({ length: n }, (_, i) => i + 1);
 
 /**
  * Cross the tick boundary `t` with nothing in flight, so its POST carries the whole queue, and wait for its 204.
@@ -215,8 +296,82 @@ async function flushAt(tl, t) {
   await expect.poll(() => tl.tracker.inFlight, { timeout: 10000 }).toBe(0);
 }
 
-/** Read the throwaway research file (synthetic data; read-only) and analyse one editor's sessions. */
-async function analyse(sessionId, idleCapMs) {
+/** The highest seq the client has issued for page `p`'s session (its local-storage entry). */
+async function issuedSeq(p) {
+  const entry = await entryOf(p.page, p.sessionId);
+  return entry ? entry.seq : null;
+}
+
+/**
+ * flushAt for a page whose records are not all whole ticks (a partial tick at an away or a dialog shifts the seq),
+ * or whose boundaries are not the timeline's (`p`, another page of the context; default the timeline's own page).
+ * Crosses `p`'s tick boundary `t` with nothing of `p`'s in flight and waits for that POST's 204. The batch must carry
+ * the newest record the client has issued, or the harness, not PR 2, failed: this checks the transport is flushed,
+ * and says nothing about what the records hold, which each case asserts from the rows.
+ */
+async function flushPage(tl, t, p = tl) {
+  if ((t - p.offset) % TICK_MS !== 0) throw new Error(`harness: ${t} is not a tick boundary`);
+  await advanceTo(tl, t - 1);
+  await expect.poll(() => p.tracker.inFlight, { timeout: 10000 }).toBe(0);
+  await tl.page.waitForTimeout(100); // real time, for the page to run the last POST's answer
+  const posted = p.page.waitForResponse(isTicksPost);
+  await advanceTo(tl, t);
+  const response = await posted;
+  expect(response.status(), 'only a 204 acknowledges a ticks POST').toBe(204);
+  const seqs = (response.request().postDataJSON().ticks || []).map((r) => r.seq);
+  expect(Math.max(...seqs), "harness: the flush's batch carries the client's newest record").toBe(
+    await issuedSeq(p)
+  );
+  await expect.poll(() => p.tracker.inFlight, { timeout: 10000 }).toBe(0);
+}
+
+/** Run one read-only query on the throwaway research file (synthetic data). */
+function researchQuery(sql, ...params) {
+  const db = new Database(CAL.researchDb, { readonly: true, fileMustExist: true });
+  try {
+    return db
+      .prepare(sql)
+      .all(...params)
+      .map((row) =>
+        Object.fromEntries(
+          Object.entries(row).map(([k, v]) => [k, typeof v === 'bigint' ? Number(v) : v])
+        )
+      );
+  } finally {
+    db.close();
+  }
+}
+
+/** The seqs the research file holds for a session, ascending. */
+const storedSeqs = (sessionId) =>
+  researchQuery('SELECT seq FROM research_ticks WHERE session_id = ? ORDER BY seq', sessionId).map(
+    (r) => r.seq
+  );
+
+/** The session's end rows' final_seq values (at most one, once inserted). */
+const storedEnds = (sessionId) =>
+  researchQuery(
+    'SELECT final_seq AS finalSeq FROM research_session_ends WHERE session_id = ?',
+    sessionId
+  ).map((r) => r.finalSeq);
+
+/** Wait until the research file holds every record the client has issued for page `p`'s session. */
+async function settled(p) {
+  const issued = await issuedSeq(p);
+  await expect
+    .poll(() => Math.max(0, ...storedSeqs(p.sessionId)), {
+      message: 'harness: every issued record reached the research file',
+      timeout: 10000,
+    })
+    .toBe(issued);
+}
+
+/**
+ * Read the throwaway research file (synthetic data; read-only) and analyse one editor's sessions. `overrides`
+ * replaces analysis parameters for one case (the modal case's threshold). Resolves to the named session's result
+ * and records, and every session of the editor (`all`, each with its records).
+ */
+async function analyse(sessionId, idleCapMs, overrides = {}) {
   const db = new Database(CAL.researchDb, { readonly: true, fileMustExist: true });
   let rows;
   try {
@@ -228,13 +383,20 @@ async function analyse(sessionId, idleCapMs) {
   expect(own, `the research file holds session ${sessionId}`).toBeTruthy();
   const sessions = rows.sessions.filter((s) => s.editorKey === own.editorKey);
   const records = rows.records.filter((r) => r.editorKey === own.editorKey);
-  const result = computeActiveTime(sessions, records, { ...PARAMS, idleCapMs });
+  const result = computeActiveTime(sessions, records, { ...PARAMS, idleCapMs, ...overrides });
   const session = result.sessions.find((s) => s.sessionId === sessionId);
   await test.info().attach(`rows for ${sessionId}`, {
     contentType: 'application/json',
     body: JSON.stringify({ sessions, records, result }, null, 1),
   });
-  return { session, records: records.filter((r) => r.sessionId === sessionId) };
+  const recordsOf = (id) => records.filter((r) => r.sessionId === id).sort((a, b) => a.seq - b.seq);
+  const all = new Map(
+    result.sessions.map((s) => [
+      s.sessionId,
+      { ...s, issuedMs: sessions.find((x) => x.sessionId === s.sessionId).issuedMs },
+    ])
+  );
+  return { session, records: recordsOf(sessionId), all, recordsOf };
 }
 
 /**
@@ -573,6 +735,780 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
       expect(rows).toEqual([{ decision: 'declined', intervalId: null }]);
     } finally {
       sdb.close();
+    }
+  });
+
+  // ─── The remaining cases of design §8.4's table ───────────────────────────────────────────────
+
+  test('hidden_tab_counts_no_time_and_records_away', async ({ browser }) => {
+    // Presence emulated (the tab hidden, call 9); the rest real. Typing every 2 s to 16 s; hidden from 17 s to 37 s;
+    // no key until after the first tick back (40 s); typing at 41, 43, 45, 47 and 49 s; flushed at 50 s.
+    // Truth: no active time while hidden, so active = 17 s before + (50 − 37) s after = 30 s; the first record after
+    // the return has awayMs = the hidden length, 20 s; no record covers the hidden span; 0 clock anomalies.
+    const HIDE_AT = 17000;
+    const RETURN_AT = 37000;
+    const END_MS = 50000;
+    const KEYS_BEFORE = everyFrom(PAUSE_AFTER_BEGIN_MS, 16000, KEY_EVERY_MS);
+    const KEYS_AFTER = [41000, 43000, 45000, 47000, 49000];
+    const LAST_KEY_BEFORE = KEYS_BEFORE[KEYS_BEFORE.length - 1];
+    const TRUTH_ACTIVE_MS = HIDE_AT + (END_MS - RETURN_AT);
+    const TRUTH_AWAY_MS = RETURN_AT - HIDE_AT;
+    const context = await newContext(browser);
+    try {
+      const tl = await openPage(
+        context,
+        CALIBRATION_EDITORS.hidden,
+        unitUrl(HELD_CHAPTER, HELD_MODULE),
+        T0
+      );
+      await openPane(tl);
+      // What the page reads at each visibilitychange: a hidden document has no focus, also on the way back.
+      await tl.page.evaluate(() => {
+        window.__visibilitySeen = [];
+        document.addEventListener('visibilitychange', () =>
+          window.__visibilitySeen.push({
+            state: document.visibilityState,
+            focus: document.hasFocus(),
+          })
+        );
+      });
+      await keysAt(tl, KEYS_BEFORE, 'type');
+      await advanceTo(tl, HIDE_AT);
+      // `focused: true` on purpose: the shim must keep a hidden document unfocused whatever it is passed.
+      await setPresence(tl.page, { visible: false, focused: true });
+      for (let t = HIDE_AT + TICK_MS - (HIDE_AT % TICK_MS); t < RETURN_AT; t += TICK_MS) {
+        await advanceTo(tl, t); // the tick timer fires while hidden
+      }
+      await advanceTo(tl, RETURN_AT);
+      await setPresence(tl.page, { visible: true, focused: true });
+      await keysAt(tl, KEYS_AFTER, 'type');
+      await flushPage(tl, END_MS);
+      const seen = await tl.page.evaluate(() => window.__visibilitySeen);
+      const { session, records } = await analyse(tl.sessionId, tl.answer.idleCapMs);
+      const hideWall = tl.startMs + HIDE_AT;
+      const returnWall = tl.startMs + RETURN_AT;
+      const firstBack = records.find((r) => r.wallMs > returnWall);
+      note('hidden_tab_counts_no_time_and_records_away', {
+        truthActiveMs: TRUTH_ACTIVE_MS,
+        truthAwayMs: TRUTH_AWAY_MS,
+        activeMs: session.totals.activeMs,
+        awayMs: firstBack ? firstBack.awayMs : null,
+        clockAnomalies: session.flags.clockAnomalies,
+        firstBack: firstBack ? { acts: firstBack.acts, idleMs: firstBack.idleMs } : null,
+      });
+      expectNoOverlap(session);
+      expectWithinOneTick(session.totals.activeMs, TRUTH_ACTIVE_MS, 'active time');
+      const inHidden = records.filter(
+        (r) => r.wallMs - r.durMs < returnWall && r.wallMs > hideWall
+      );
+      expect(
+        inHidden.map((r) => r.seq),
+        'no record covers any of the hidden span'
+      ).toEqual([]);
+      expect(firstBack, 'a record after the return').toBeTruthy();
+      expectWithinOneTick(firstBack.awayMs, TRUTH_AWAY_MS, 'awayMs on the first record back');
+      // The shim's return events are not activity (the client counts only trusted keydown, mousedown, wheel, scroll,
+      // input and touchstart): the first tick back counts no act, and its idle runs from the last key before the away.
+      expect(firstBack.acts, 'the return added no act').toBe(0);
+      expect(firstBack.idleMs, 'the return did not reset idleness').toBe(
+        firstBack.wallMs - (tl.startMs + LAST_KEY_BEFORE)
+      );
+      expect(session.flags.clockAnomalies).toBe(0);
+      // After the values, so a broken emulation fails them first (Step 4's red); this pins the shim's own rule.
+      expect(
+        seen,
+        "harness: the shim keeps a hidden document unfocused, also during the return's visibilitychange"
+      ).toEqual([
+        { state: 'hidden', focus: false },
+        { state: 'visible', focus: false },
+      ]);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('blur_back_to_same_segment_is_lookup', async ({ browser }) => {
+    // Focus emulated (call 9); the rest real. The hidden case's schedule, but the page stays visible and only loses
+    // focus from 17 s to 37 s, with the same pane open throughout. Truth: lookupMs = the blur's length, 20 s (under
+    // lookupLimitMs, 60 s); the return is to the segment left; active time excludes the blur: 17 + 13 = 30 s.
+    const BLUR_AT = 17000;
+    const RETURN_AT = 37000;
+    const END_MS = 50000;
+    const KEYS_BEFORE = everyFrom(PAUSE_AFTER_BEGIN_MS, 16000, KEY_EVERY_MS);
+    const KEYS_AFTER = [41000, 43000, 45000, 47000, 49000];
+    const TRUTH_LOOKUP_MS = RETURN_AT - BLUR_AT;
+    const TRUTH_ACTIVE_MS = BLUR_AT + (END_MS - RETURN_AT);
+    const context = await newContext(browser);
+    try {
+      const tl = await openPage(
+        context,
+        CALIBRATION_EDITORS.blur,
+        unitUrl(HELD_CHAPTER, HELD_MODULE),
+        T0
+      );
+      await openPane(tl);
+      await keysAt(tl, KEYS_BEFORE, 'type');
+      await advanceTo(tl, BLUR_AT);
+      await setPresence(tl.page, { visible: true, focused: false });
+      for (let t = BLUR_AT + TICK_MS - (BLUR_AT % TICK_MS); t < RETURN_AT; t += TICK_MS) {
+        await advanceTo(tl, t);
+      }
+      await advanceTo(tl, RETURN_AT);
+      await setPresence(tl.page, { visible: true, focused: true });
+      await keysAt(tl, KEYS_AFTER, 'type');
+      await flushPage(tl, END_MS);
+      const { session, records } = await analyse(tl.sessionId, tl.answer.idleCapMs);
+      const firstBack = records.find((r) => r.wallMs > tl.startMs + RETURN_AT);
+      note('blur_back_to_same_segment_is_lookup', {
+        truthLookupMs: TRUTH_LOOKUP_MS,
+        truthActiveMs: TRUTH_ACTIVE_MS,
+        lookupMs: session.totals.lookupMs,
+        activeMs: session.totals.activeMs,
+        sameSegment: firstBack ? firstBack.sameSegment : null,
+        clockAnomalies: session.flags.clockAnomalies,
+      });
+      expectNoOverlap(session);
+      expect(firstBack, 'a record after the return').toBeTruthy();
+      expect(firstBack.sameSegment, 'the return is to the segment left').toBe(1);
+      expectWithinOneTick(session.totals.lookupMs, TRUTH_LOOKUP_MS, 'lookup time');
+      expectWithinOneTick(
+        session.totals.activeMs,
+        TRUTH_ACTIVE_MS,
+        'active time (the blur excluded)'
+      );
+      expect(session.flags.clockAnomalies).toBe(0);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('unfocused_second_tab_sends_no_ticks', async ({ browser }) => {
+    // Presence emulated (call 9): two pages of one browser on the same unit. The second opens first, visible and
+    // unfocused (a window beside the first); the first is focused and typed in until 17 s, when focus moves to the
+    // second, which is typed in until its flush. Truth: the second page has no record while it is unfocused, and the
+    // first none after it lost focus; together they count one page's time, from the first page's begin to the second's
+    // flush, with no overlap.
+    const editor = CALIBRATION_EDITORS.secondTab;
+    const url = unitUrl(HELD_CHAPTER, HELD_MODULE);
+    const SWITCH_AT = 17000;
+    const context = await newContext(browser);
+    try {
+      const secondView = await begun(
+        await loadPage(context, editor, url, T0, { presence: { visible: true, focused: false } })
+      );
+      const tl = await openPage(context, editor, url, T0, { installClock: false });
+      const second = onTimeline(tl, secondView);
+      const END_MS = boundaryFrom(second, SWITCH_AT + 15000);
+      const TRUTH_TOTAL_MS = END_MS; // from the first page's begin (the timeline's 0) to the second's flush
+      await openPane(tl);
+      await keysAt(tl, everyFrom(tl.elapsed, SWITCH_AT - 1000, KEY_EVERY_MS), 'type');
+      await advanceTo(tl, SWITCH_AT);
+      await setPresence(tl.page, { visible: true, focused: false });
+      await setPresence(second.page, { visible: true, focused: true });
+      await openPane(second);
+      await keysOn(tl, second, everyFrom(SWITCH_AT, END_MS - 1000, KEY_EVERY_MS), 'type');
+      await flushPage(tl, END_MS, second);
+      await settled(tl); // the first page's partial tick at the switch, posted at its next tick
+      const switchWall = tl.startMs + SWITCH_AT;
+      const { all, recordsOf } = await analyse(tl.sessionId, tl.answer.idleCapMs);
+      const first = all.get(tl.sessionId);
+      const other = all.get(second.sessionId);
+      const firstRecords = recordsOf(tl.sessionId);
+      const secondRecords = recordsOf(second.sessionId);
+      note('unfocused_second_tab_sends_no_ticks', {
+        truthTotalMs: TRUTH_TOTAL_MS,
+        firstActiveMs: first.totals.activeMs,
+        secondActiveMs: other.totals.activeMs,
+        secondRecords: secondRecords.length,
+        overlapMs: [first.flags.overlapMs, other.flags.overlapMs],
+      });
+      expect(second.sessionId, 'harness: two sessions').not.toBe(tl.sessionId);
+      expect(
+        [first.flags.overlapMs, other.flags.overlapMs],
+        'no overlap between the two pages (or a rerun on this server)'
+      ).toEqual([0, 0]);
+      expect(secondRecords.length, 'control: the second page ticks once focused').toBeGreaterThan(
+        0
+      );
+      expect(
+        secondRecords.filter((r) => r.wallMs - r.durMs < switchWall).map((r) => r.seq),
+        'the second page has no record while unfocused'
+      ).toEqual([]);
+      expect(
+        firstRecords.filter((r) => r.wallMs > switchWall).map((r) => r.seq),
+        'the first page has no record after it lost focus'
+      ).toEqual([]);
+      expectWithinOneTick(
+        first.totals.activeMs + other.totals.activeMs,
+        TRUTH_TOTAL_MS,
+        'the two pages together (one page of time)'
+      );
+      expect([first.flags.clockAnomalies, other.flags.clockAnomalies]).toEqual([0, 0]);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('two_devices_overlap_counted_once', async ({ browser }) => {
+    // All real: one editor in two browser contexts (two devices), both present, as headless Chromium reports. The
+    // first device types for 12 ticks; the second's clock starts 20 s later and it types for 12 ticks too. Truth,
+    // from each session's begin and the schedule: the later-issued session's overlapMs = the wall-clock span both
+    // covered; the earlier nets nothing; the two active times sum to the union of the two spans.
+    const editor = CALIBRATION_EDITORS.twoDevices;
+    const url = unitUrl(HELD_CHAPTER, HELD_MODULE);
+    const TICKS = 12;
+    const SPAN_MS = TICKS * TICK_MS;
+    const SHIFT_MS = 20000;
+    const contextA = await newContext(browser);
+    const contextB = await newContext(browser);
+    try {
+      const tlA = await openPage(contextA, editor, url, T0);
+      await openPane(tlA);
+      await activeStretch(tlA, TICKS);
+      const tlB = await openPage(contextB, editor, url, T0 + SHIFT_MS);
+      await openPane(tlB);
+      await activeStretch(tlB, TICKS);
+      const shared = Math.max(
+        0,
+        Math.min(tlA.startMs, tlB.startMs) + SPAN_MS - Math.max(tlA.startMs, tlB.startMs)
+      );
+      const TRUTH_OVERLAP_MS = shared;
+      const TRUTH_UNION_MS = 2 * SPAN_MS - shared;
+      const { all } = await analyse(tlA.sessionId, tlA.answer.idleCapMs);
+      const a = all.get(tlA.sessionId);
+      const b = all.get(tlB.sessionId);
+      note('two_devices_overlap_counted_once', {
+        truthOverlapMs: TRUTH_OVERLAP_MS,
+        truthUnionMs: TRUTH_UNION_MS,
+        overlapMs: [a.flags.overlapMs, b.flags.overlapMs],
+        activeMs: [a.totals.activeMs, b.totals.activeMs],
+        clockAnomalies: [a.flags.clockAnomalies, b.flags.clockAnomalies],
+      });
+      expect(shared, 'harness: the two spans overlap in part').toBeGreaterThan(0);
+      expect(shared, 'harness: the two spans overlap in part').toBeLessThan(SPAN_MS);
+      expect(b.issuedMs, 'harness: the second device was issued its session later').toBeGreaterThan(
+        a.issuedMs
+      );
+      expect(a.flags.overlapMs, 'the earlier-issued session nets nothing').toBe(0);
+      expectWithinOneTick(
+        b.flags.overlapMs,
+        TRUTH_OVERLAP_MS,
+        'overlap of the later-issued session'
+      );
+      expectWithinOneTick(
+        a.totals.activeMs + b.totals.activeMs,
+        TRUTH_UNION_MS,
+        'summed active time (the union)'
+      );
+      expect([a.flags.clockAnomalies, b.flags.clockAnomalies]).toEqual([0, 0]);
+    } finally {
+      await contextA.close();
+      await contextB.close();
+    }
+  });
+
+  test('propagation_modal_counts_up_to_threshold', async ({ browser }) => {
+    // A real propagation confirm() from the pane's button, held open 4 s of real time and dismissed (accepting would
+    // write edits into other units); the clock runs freely while it is open (call 15: a dialog blocks the page, so its
+    // clock cannot be advanced then). The pane is opened and not typed in, so the button saves nothing first.
+    // Truth: one modal record, mode propagation, durMs 4000 ± 1000. Analysed with idleThresholdMs 2000, this case
+    // only, so the cap shows inside the test's timeout: modalActiveMs 2000, and recordedMs the sum of every record's
+    // whole duration, the modal's included; 0 clock anomalies.
+    const HOLD_MS = 4000;
+    const HOLD_TOLERANCE_MS = 1000;
+    const THRESHOLD_MS = 2000;
+    // Three eligible occurrences for this editor in its own chapter (measured 2026-11-30; checked below).
+    const SEGMENT = 'm68664:abstract:auto-2';
+    const context = await newContext(browser);
+    try {
+      const tl = await openPage(
+        context,
+        CALIBRATION_EDITORS.propagation,
+        unitUrl(HELD_CHAPTER, HELD_MODULE),
+        T0
+      );
+      const preview = await tl.page.request.get(
+        `/api/segment-editor/${CALIBRATION_BOOK}/${HELD_CHAPTER}/${HELD_MODULE}/propagation-preview?segmentId=${encodeURIComponent(SEGMENT)}`
+      );
+      expect(preview.ok()).toBe(true);
+      expect(
+        (await preview.json()).eligible.length,
+        'harness: the preview offers occurrences, so the button asks'
+      ).toBeGreaterThan(0);
+      const row = tl.page.locator(`#segments-body tr[data-segment-id="${SEGMENT}"]`);
+      await row.locator('.btn-edit').first().click();
+      await expect(row.locator('.edit-panel.active textarea')).toBeVisible();
+      await advanceTo(tl, TICK_MS + 100); // the first tick has fired, so the dialog can fit before the second
+      let dialogType = null;
+      const dismissed = new Promise((resolve) => {
+        tl.page.once('dialog', async (dialog) => {
+          dialogType = dialog.type();
+          await new Promise((r) => setTimeout(r, HOLD_MS)); // real time
+          await dialog.dismiss();
+          resolve(undefined);
+        });
+      });
+      // The tick after the dialog posts the modal record (enqueued as the dialog returns, after the partial tick at
+      // its start), on the interval's own grid while the clock runs.
+      const modalPosted = tl.page.waitForResponse(
+        (r) =>
+          isTicksPost(r) &&
+          ((r.request().postDataJSON() || {}).ticks || []).some((x) => x.kind === 'modal')
+      );
+      await tl.page.clock.resume();
+      await row.locator('.btn-propagate').click();
+      await dismissed;
+      const response = await modalPosted;
+      expect(response.status(), 'only a 204 acknowledges a ticks POST').toBe(204);
+      // Pause again, short of the next tick. A jump that crosses a due timer fires it once, at the jump's end, and
+      // re-anchors the interval there (measured 2026-11-30: a jump from 9.5 s to 11 s fired the 10 s tick at 11 s).
+      const now = (await tl.page.evaluate(() => Date.now())) - tl.startMs;
+      const pauseAt = now + PAUSE_MARGIN_MS;
+      expect(
+        (Math.floor(now / TICK_MS) + 1) * TICK_MS,
+        'harness: no tick falls inside the jump to the pause'
+      ).toBeGreaterThan(pauseAt + PAUSE_MARGIN_MS);
+      await tl.page.clock.pauseAt(tl.startMs + pauseAt);
+      tl.elapsed = pauseAt;
+      await settled(tl);
+      const { session, records } = await analyse(tl.sessionId, tl.answer.idleCapMs, {
+        idleThresholdMs: THRESHOLD_MS,
+      });
+      const modals = records.filter((r) => r.kind === 'modal');
+      note('propagation_modal_counts_up_to_threshold', {
+        holdMs: HOLD_MS,
+        modals: modals.map((m) => ({ durMs: m.durMs, mode: m.mode, modal: m.modal })),
+        modalActiveMs: session.byMode.propagation?.modalActiveMs,
+        recordedMs: session.totals.recordedMs,
+        clockAnomalies: session.flags.clockAnomalies,
+      });
+      expect(dialogType, 'harness: the button raised a confirm').toBe('confirm');
+      expectNoOverlap(session);
+      expect(modals.length, 'one modal record').toBe(1);
+      const [modal] = modals;
+      expect(modal.modal).toBe('propagation');
+      expect(modal.mode, 'stamped propagation by the server').toBe('propagation');
+      expect(
+        Math.abs(modal.durMs - HOLD_MS),
+        `modal durMs ${modal.durMs}, held ${HOLD_MS} ± ${HOLD_TOLERANCE_MS}`
+      ).toBeLessThanOrEqual(HOLD_TOLERANCE_MS);
+      expect(session.byMode.propagation.modalActiveMs, 'counted up to the threshold').toBe(
+        THRESHOLD_MS
+      );
+      expect(session.totals.recordedMs, "recorded: every record's whole duration").toBe(
+        records.reduce((t, r) => t + r.durMs, 0)
+      );
+      expect(session.flags.clockAnomalies).toBe(0);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('pagehide_beacon_arrives_whole', async ({ browser }) => {
+    // All real: leaving the page mid-tick sends the queue and a final partial tick by the page's own beacon. The
+    // server receives it (Playwright cannot see it: activity-ticks.spec.js's header), so the research file is read.
+    // Four ticks flushed, then the page is left 2.5 s into the fifth. Truth: seqs 1–5 with no gap; an end row of 5,
+    // the highest seq; the fifth record is the partial tick, 2500 ms.
+    const TICKS = 4;
+    const MID_MS = 2500;
+    const TRUTH_SEQS = seqsTo(TICKS + 1);
+    const TRUTH_FINAL_SEQ = TICKS + 1;
+    const context = await newContext(browser);
+    try {
+      const tl = await openPage(
+        context,
+        CALIBRATION_EDITORS.pagehide,
+        unitUrl(HELD_CHAPTER, HELD_MODULE),
+        T0
+      );
+      for (let k = 1; k < TICKS; k += 1) await advanceTo(tl, k * TICK_MS);
+      await flushAt(tl, TICKS * TICK_MS);
+      await advanceTo(tl, TICKS * TICK_MS + MID_MS);
+      await tl.page.goto('about:blank');
+      await expect
+        .poll(() => storedEnds(tl.sessionId).length, {
+          message: 'the beacon reached the server',
+          timeout: 10000,
+        })
+        .toBe(1);
+      const { session, records } = await analyse(tl.sessionId, tl.answer.idleCapMs);
+      const ends = storedEnds(tl.sessionId);
+      note('pagehide_beacon_arrives_whole', {
+        truthSeqs: TRUTH_SEQS,
+        truthFinalSeq: TRUTH_FINAL_SEQ,
+        seqs: records.map((r) => r.seq),
+        ends,
+        lastDurMs: records.length ? records[records.length - 1].durMs : null,
+        loss: session.loss,
+      });
+      expectNoOverlap(session);
+      expect(
+        records.map((r) => r.seq),
+        'no sequence gap'
+      ).toEqual(TRUTH_SEQS);
+      expect(ends, 'the end row: the highest seq').toEqual([TRUTH_FINAL_SEQ]);
+      expect(records[records.length - 1].durMs, 'the partial tick the beacon carried').toBe(MID_MS);
+      expect(session.loss).toMatchObject({ share: 0, endKnown: true });
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('blocked_beacon_end_arrives_with_next_session', async ({ browser }) => {
+    // navigator.sendBeacon is replaced by () => false on the first page (an init script on that page only); the rest
+    // is real. Two ticks flushed, then the page is left 2.5 s into the third: its partial tick (seq 3) and its end go
+    // only into the refused beacon and the client's local-storage entry. A second page of the same browser then opens
+    // the unit. Truth: its session request carries the old session as prevSessions with finalSeq 3; the old session's
+    // end row is 3; it holds seqs 1–2, so its loss reads 1 of 3.
+    const editor = CALIBRATION_EDITORS.blockedBeacon;
+    const url = unitUrl(HELD_CHAPTER, HELD_MODULE);
+    const TRUTH_FINAL_SEQ = 3;
+    const TRUTH_RECEIVED = [1, 2];
+    const context = await newContext(browser);
+    try {
+      const tl = await openPage(context, editor, url, T0, {
+        initScript: () => {
+          navigator.sendBeacon = () => false;
+        },
+      });
+      expect(
+        await tl.page.evaluate(() => Object.prototype.hasOwnProperty.call(navigator, 'sendBeacon')),
+        "harness: this page's sendBeacon is the refusing stub"
+      ).toBe(true);
+      await advanceTo(tl, TICK_MS);
+      await flushAt(tl, 2 * TICK_MS);
+      await advanceTo(tl, 2 * TICK_MS + 2500);
+      await tl.page.goto('about:blank');
+      expect(
+        await entryInContext(context, tl.sessionId),
+        "the client's fallback: the entry marked ended at the last seq"
+      ).toEqual({ seq: TRUTH_FINAL_SEQ, startMs: tl.startMs, ended: true });
+      await tl.page.waitForTimeout(1500); // real time: a delivered beacon would have arrived by now
+      expect(storedEnds(tl.sessionId), 'control: the refused beacon delivered no end').toEqual([]);
+      expect(storedSeqs(tl.sessionId), 'control: nor the partial tick').toEqual(TRUTH_RECEIVED);
+      // The next page of this browser. The context's clock is paused, and a segment editor never asks for a session
+      // under a paused clock (see the header), so it is resumed: the first page has gone.
+      const next = await context.newPage();
+      await installPresence(next);
+      await next.clock.resume();
+      const asked = next.waitForRequest(
+        (r) => r.method() === 'POST' && r.url().endsWith('/api/research/session')
+      );
+      const answered = next.waitForResponse(isSessionPost);
+      await next.goto(url);
+      const body = (await asked).postDataJSON();
+      const answer = await (await answered).json();
+      const { session, records } = await analyse(tl.sessionId, tl.answer.idleCapMs);
+      const ends = storedEnds(tl.sessionId);
+      note('blocked_beacon_end_arrives_with_next_session', {
+        truthFinalSeq: TRUTH_FINAL_SEQ,
+        prevSessions: body.prevSessions,
+        ends,
+        seqs: records.map((r) => r.seq),
+        loss: session.loss,
+      });
+      expect(answer.capture, 'harness: the next page is granted a session').toBe(true);
+      expectNoOverlap(session);
+      expect(body.prevSessions, 'the next session request sends the old end').toContainEqual({
+        sessionId: tl.sessionId,
+        finalSeq: TRUTH_FINAL_SEQ,
+      });
+      expect(answer.ack, 'the server acknowledges it').toContain(tl.sessionId);
+      expect(ends, "the old session's end row").toEqual([TRUTH_FINAL_SEQ]);
+      expect(records.map((r) => r.seq)).toEqual(TRUTH_RECEIVED);
+      expect(session.loss).toMatchObject({
+        claimed: TRUTH_FINAL_SEQ,
+        received: TRUTH_RECEIVED.length,
+        endKnown: true,
+      });
+      expect(session.loss.share, 'the lost tail reads as loss').toBe(
+        (TRUTH_FINAL_SEQ - TRUTH_RECEIVED.length) / TRUTH_FINAL_SEQ
+      );
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('killed_tab_keeps_no_end_other_session_unaffected', async ({ browser }) => {
+    // Two pages of one browser ticking in turn: the book glossary (opened first, unfocused) and the segment editor.
+    // Presence is emulated to alternate them (call 9). The segment editor is then killed by CDP Page.crash (page.close()
+    // fires pagehide: see the header), the glossary page is left normally, and a third page asks for a session.
+    // Truth (call 10): each page kept its own local-storage entry, at its own seq, until the kill; the killed session's
+    // end is unknown and the next session request does not carry it; the glossary session's records are whole
+    // (seqs 1..n), its end row is n, and its active time is the span it had focus.
+    const editor = CALIBRATION_EDITORS.killedTab;
+    const SWITCH_1 = 12000;
+    const context = await newContext(browser);
+    try {
+      const glossaryView = await begun(
+        await loadPage(context, editor, GLOSSARY_URL, T0, {
+          presence: { visible: true, focused: false },
+        })
+      );
+      const tl = await openPage(context, editor, unitUrl(HELD_CHAPTER, HELD_MODULE), T0, {
+        installClock: false,
+      });
+      const glossary = onTimeline(tl, glossaryView);
+      // The segment editor in focus.
+      await keysAt(tl, everyFrom(tl.elapsed, 2 * TICK_MS - 1000, KEY_EVERY_MS), 'Shift');
+      await flushAt(tl, 2 * TICK_MS);
+      await keysAt(tl, [SWITCH_1 - 1000], 'Shift');
+      await advanceTo(tl, SWITCH_1);
+      await setPresence(tl.page, { visible: true, focused: false });
+      await setPresence(glossary.page, { visible: true, focused: true });
+      // The glossary page in focus.
+      const glossaryFlush = boundaryFrom(glossary, SWITCH_1 + 12000);
+      await keysOn(tl, glossary, everyFrom(SWITCH_1, glossaryFlush - 1000, KEY_EVERY_MS), 'Shift');
+      await flushPage(tl, glossaryFlush, glossary);
+      const SWITCH_2 = glossaryFlush + 1000;
+      await keysOn(tl, glossary, [SWITCH_2 - 500], 'Shift');
+      await advanceTo(tl, SWITCH_2);
+      await setPresence(glossary.page, { visible: true, focused: false });
+      await setPresence(tl.page, { visible: true, focused: true });
+      const TRUTH_GLOSSARY_ACTIVE_MS = SWITCH_2 - SWITCH_1;
+      // The segment editor in focus again.
+      const editorFlush = boundaryFrom(tl, SWITCH_2 + 6000);
+      await keysAt(tl, everyFrom(SWITCH_2, editorFlush - 1000, KEY_EVERY_MS), 'Shift');
+      await flushPage(tl, editorFlush);
+      await settled(glossary); // its partial tick at the second switch, posted at its next tick
+      // Until the kill, each page holds its own entry, at its own seq.
+      const editorEntry = await entryOf(tl.page, tl.sessionId);
+      const glossaryEntry = await entryOf(tl.page, glossary.sessionId);
+      const editorStored = storedSeqs(tl.sessionId);
+      const glossaryStored = storedSeqs(glossary.sessionId);
+      expect(editorEntry, "the segment editor's own entry before the kill").toEqual({
+        seq: Math.max(...editorStored),
+        startMs: tl.startMs,
+        ended: false,
+      });
+      expect(glossaryEntry, "the glossary page's own entry before the kill").toEqual({
+        seq: Math.max(...glossaryStored),
+        startMs: glossary.startMs,
+        ended: false,
+      });
+      // The kill.
+      const cdp = await context.newCDPSession(tl.page);
+      const crashed = new Promise((resolve) => tl.page.once('crash', () => resolve(undefined)));
+      cdp.send('Page.crash').catch(() => {}); // the renderer dies, so this never answers
+      await crashed;
+      expect(
+        await entryInContext(context, tl.sessionId),
+        'the killed page marked nothing: its entry is as it was'
+      ).toEqual(editorEntry);
+      // The crashed page is closed: its renderer is dead, so nothing runs, and the context's clock can be resumed
+      // below only once no crashed page is left in the context.
+      await tl.page.close();
+      // The glossary page is left normally: its end goes by beacon.
+      await glossary.page.goto('about:blank');
+      await expect
+        .poll(() => storedEnds(glossary.sessionId).length, {
+          message: "the glossary page's beacon reached the server",
+          timeout: 10000,
+        })
+        .toBe(1);
+      // A later session request from this browser. The clock is resumed: both ticking pages have gone.
+      const next = await context.newPage();
+      await installPresence(next);
+      await next.clock.resume();
+      const asked = next.waitForRequest(
+        (r) => r.method() === 'POST' && r.url().endsWith('/api/research/session')
+      );
+      await next.goto(GLOSSARY_URL);
+      const prevIds = ((await asked).postDataJSON().prevSessions || []).map((e) => e.sessionId);
+      const { session, all, recordsOf } = await analyse(glossary.sessionId, tl.answer.idleCapMs);
+      const killed = all.get(tl.sessionId);
+      const glossaryRecords = recordsOf(glossary.sessionId);
+      const glossaryEnds = storedEnds(glossary.sessionId);
+      note('killed_tab_keeps_no_end_other_session_unaffected', {
+        truthGlossaryActiveMs: TRUTH_GLOSSARY_ACTIVE_MS,
+        glossaryActiveMs: session.totals.activeMs,
+        glossarySeqs: glossaryRecords.map((r) => r.seq),
+        glossaryEnds,
+        killedEndUnknown: killed.flags.endUnknown,
+        killedSeqs: recordsOf(tl.sessionId).map((r) => r.seq),
+        prevSessionsSent: prevIds.map((id) =>
+          id === tl.sessionId ? 'killed' : id === glossary.sessionId ? 'glossary' : 'other'
+        ),
+      });
+      expect(
+        [killed.flags.overlapMs, session.flags.overlapMs],
+        'no overlap: the two pages ticked in turn (or a rerun on this server)'
+      ).toEqual([0, 0]);
+      expect(prevIds, 'the next request carries the glossary session, ended at pagehide').toContain(
+        glossary.sessionId
+      );
+      expect(prevIds, 'and not the killed one, which no page marked ended').not.toContain(
+        tl.sessionId
+      );
+      expect(killed.flags.endUnknown, 'the killed session keeps no end').toBe(true);
+      expect(storedEnds(tl.sessionId)).toEqual([]);
+      expect(
+        recordsOf(tl.sessionId).map((r) => r.seq),
+        'the killed session lost only its end: its records all arrived before the kill'
+      ).toEqual(seqsTo(editorEntry.seq));
+      expect(
+        glossaryRecords.map((r) => r.seq),
+        "the glossary session's records are whole"
+      ).toEqual(seqsTo(glossaryEntry.seq));
+      expect(glossaryEnds, "the glossary session's end row: its highest seq").toEqual([
+        glossaryEntry.seq,
+      ]);
+      expect(Object.keys(session.byMode)).toEqual(['term-decision']);
+      expectWithinOneTick(
+        session.totals.activeMs,
+        TRUTH_GLOSSARY_ACTIVE_MS,
+        "the glossary session's active time (the span it had focus)"
+      );
+      expect(session.loss).toMatchObject({ share: 0, endKnown: true });
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('outage_at_load_then_session_after_retry', async ({ browser }) => {
+    // The research file is unavailable at page load, emulated by renaming it away and back (call 11): the server keeps
+    // its handle, and peekHandle refuses while the path no longer names that file. The page opens a unit in a chapter
+    // its editor is not assigned, so the load records no opening and no getHandle() caller runs in the window (see the
+    // header). Truth: the first answer is capture: false; the page asks nothing more until its retry is due; after the
+    // rename back, runFor(SESSION_RETRY_MS) brings a session request that is granted.
+    const editor = CALIBRATION_EDITORS.outage;
+    const away = `${CAL.researchDb}.away`;
+    const logFrom = fs.statSync(CAL.logFile).size;
+    // The outage monitor logs each change of state; a line here means its real 5-minute timer ran in the window.
+    const monitorLines = () =>
+      fs
+        .readFileSync(CAL.logFile)
+        .subarray(logFrom)
+        .toString('utf8')
+        .split('\n')
+        .filter((line) => /Research file (unavailable|available again)/.test(line));
+    const MONITOR_MESSAGE =
+      "harness: the outage monitor's timer overlapped the window (its line is in the server's log): it closed the " +
+      'research handle, which only its next run reopens, so this run cannot speak to PR 2 (call 11)';
+    let renamed = false;
+    const context = await newContext(browser);
+    try {
+      fs.renameSync(CAL.researchDb, away);
+      renamed = true;
+      const loaded = await loadPage(context, editor, unitUrl(UNHELD_CHAPTER, UNHELD_MODULE), T0);
+      const now = await loaded.page.evaluate(() => Date.now());
+      await loaded.page.clock.pauseAt(now + 1000);
+      fs.renameSync(away, CAL.researchDb);
+      renamed = false;
+      const first = loaded.answer;
+      expect(monitorLines(), MONITOR_MESSAGE).toEqual([]);
+      expect(first, 'the first answer, the research file away').toEqual({
+        capture: false,
+        retryMs: B1_PARAMS.SESSION_RETRY_MS,
+      });
+      expect(loaded.tracker.sessionAsks, 'one session request so far').toBe(1);
+      await loaded.page.clock.runFor(first.retryMs - TICK_MS);
+      expect(loaded.tracker.sessionAsks, 'no request before the retry is due').toBe(1);
+      const retried = loaded.page.waitForResponse(isSessionPost);
+      await loaded.page.clock.runFor(TICK_MS);
+      const second = await (await retried).json();
+      note('outage_at_load_then_session_after_retry', {
+        first,
+        second: { capture: second.capture },
+        monitorLines: monitorLines().length,
+      });
+      expect(monitorLines(), MONITOR_MESSAGE).toEqual([]);
+      expect(second, 'the retried session request is granted').toMatchObject({ capture: true });
+      await expect
+        .poll(() => loaded.page.evaluate(() => ActivityTicks.sessionId()))
+        .toBe(second.sessionId);
+      await expect(loaded.page.locator(LINE)).toBeVisible();
+    } finally {
+      if (renamed) fs.renameSync(away, CAL.researchDb);
+      await context.close();
+    }
+  });
+
+  test('withdrawal_mid_session_stops_and_deletes', async ({ browser }) => {
+    // Real: the editor withdraws on the real consent page (§7.15), in a second page of the same browser, while the
+    // segment editor ticks. Truth: the next ingest answers capture: false; ticking stops; the consent line is hidden;
+    // no research_ticks or research_sessions row and no editor key remain for the editor.
+    const editor = CALIBRATION_EDITORS.withdrawal;
+    const context = await newContext(browser);
+    try {
+      const tl = await openPage(context, editor, unitUrl(HELD_CHAPTER, HELD_MODULE), T0);
+      await keysAt(tl, everyFrom(tl.elapsed, 2 * TICK_MS - 1000, KEY_EVERY_MS), 'Shift');
+      await flushAt(tl, 2 * TICK_MS);
+      // Read before the withdrawal, while the session's row still names the editor's key; never printed.
+      const [{ editorKey }] = researchQuery(
+        'SELECT editor_key AS editorKey FROM research_sessions WHERE session_id = ?',
+        tl.sessionId
+      );
+      const rowsOf = () => ({
+        sessions: researchQuery(
+          'SELECT session_id AS id FROM research_sessions WHERE editor_key = ?',
+          editorKey
+        ).map((r) => r.id),
+        ticks: researchQuery(
+          'SELECT seq FROM research_ticks WHERE editor_key = ? ORDER BY seq',
+          editorKey
+        ).map((r) => r.seq),
+        ends: researchQuery(
+          'SELECT final_seq AS f FROM research_session_ends WHERE editor_key = ?',
+          editorKey
+        ).map((r) => r.f),
+        keyIntervals: researchQuery(
+          'SELECT interval_id AS id FROM editor_keys WHERE editor_key = ?',
+          editorKey
+        ).map((r) => r.id),
+      });
+      expect(rowsOf(), "control: the editor's rows exist before the withdrawal").toEqual({
+        sessions: [tl.sessionId],
+        ticks: [1, 2],
+        ends: [],
+        keyIntervals: [liveIntervalOf(editor)],
+      });
+      await advanceTo(tl, 2 * TICK_MS + 2000);
+      // The consent page renders with the clock paused (see the header).
+      const consent = await context.newPage();
+      await installPresence(consent);
+      await consent.goto('/research');
+      await expect(consent.locator('#research-state')).toHaveAttribute('data-state', 'consented');
+      await consent.locator('#research-withdraw').click();
+      const withdrew = consent.waitForResponse(
+        (r) => r.request().method() === 'POST' && r.url().endsWith('/api/research/consent/withdraw')
+      );
+      await consent.locator('#research-confirm-yes').click();
+      expect((await withdrew).status(), 'harness: the withdrawal went through').toBe(200);
+      await expect(consent.locator('#research-state')).toHaveAttribute('data-state', 'withdrawn');
+      // The segment editor's next ingest.
+      const ingest = tl.page.waitForResponse(isTicksPost);
+      await advanceTo(tl, 3 * TICK_MS);
+      const response = await ingest;
+      const answer = await response.json();
+      await expect.poll(() => tl.tracker.inFlight, { timeout: 10000 }).toBe(0);
+      const sentAtRefusal = tl.tracker.sent;
+      await advanceTo(tl, 6 * TICK_MS); // three more ticks' time
+      const after = rowsOf();
+      note('withdrawal_mid_session_stops_and_deletes', {
+        ingestStatus: response.status(),
+        ingestAnswer: answer,
+        ticksPostsAfterRefusal: tl.tracker.sent - sentAtRefusal,
+        remaining: {
+          sessions: after.sessions.length,
+          ticks: after.ticks.length,
+          ends: after.ends.length,
+          keys: after.keyIntervals.length,
+        },
+      });
+      expect(answer, 'the next ingest').toEqual({ capture: false });
+      expect(tl.tracker.sent, 'ticking stopped: no ticks POST after the refusal').toBe(
+        sentAtRefusal
+      );
+      expect(await tl.page.evaluate(() => ActivityTicks.sessionId())).toBeNull();
+      await expect(tl.page.locator(LINE)).toHaveAttribute('hidden', '');
+      await expect(tl.page.locator(LINE)).toBeHidden();
+      expect(after.ticks, 'no research_ticks row remains').toEqual([]);
+      expect(after.sessions, 'no research_sessions row remains').toEqual([]);
+      expect(after.ends, 'no research_session_ends row remains').toEqual([]);
+      expect(after.keyIntervals, 'no editor key remains').toEqual([]);
+    } finally {
+      await context.close();
     }
   });
 

@@ -10,21 +10,25 @@
  * presence is emulated: the handlers, the timer, the transport, the server and the research file run unchanged.
  *
  * HOW. An init script, so it is in place before any page script reads either property, on every document the page
- * loads (each starts present). It defines `visibilityState` and `hidden` on the document and replaces
- * `document.hasFocus`. A hidden document never has focus, as in a browser: `focused` is kept false while hidden,
- * whatever the caller passed, so on a return `hasFocus()` reads false during `visibilitychange` and true only once
- * `focus` fires. Events are dispatched in a browser's order:
- * leaving focus fires `blur` (window) before `visibilitychange` (document); returning fires `visibilitychange` before
- * `focus`. Each state is set before its event is dispatched, so a handler reads the new state.
+ * loads (each starts in the state given, present by default). It defines `visibilityState` and `hidden` on the
+ * document and replaces `document.hasFocus`. A hidden document never has focus, as in a browser: `focused` is kept
+ * false while hidden, whatever the caller passed, so on a return `hasFocus()` reads false during `visibilitychange`
+ * and true only once `focus` fires. Events are dispatched in a browser's order: leaving focus fires `blur` (window)
+ * before `visibilitychange` (document); returning fires `visibilitychange` before `focus`. Each state is set before
+ * its event is dispatched, so a handler reads the new state.
  */
 
 /**
  * Make the page's presence controllable. Call before the page's first navigation.
  * @param {import('@playwright/test').Page} page
+ * @param {{ visible: boolean, focused: boolean }} [initial] the state every document starts in (present by default)
  */
-async function installPresence(page) {
-  await page.addInitScript(() => {
-    const state = { visible: true, focused: true };
+async function installPresence(page, initial = { visible: true, focused: true }) {
+  if (typeof initial.visible !== 'boolean' || typeof initial.focused !== 'boolean') {
+    throw new TypeError('installPresence: visible and focused must both be booleans');
+  }
+  await page.addInitScript((start) => {
+    const state = { visible: start.visible, focused: start.visible && start.focused };
     Object.defineProperty(document, 'visibilityState', {
       configurable: true,
       get: () => (state.visible ? 'visible' : 'hidden'),
@@ -59,7 +63,7 @@ async function installPresence(page) {
         get: () => ({ visible: state.visible, focused: state.focused }),
       }),
     });
-  });
+  }, initial);
 }
 
 /**
