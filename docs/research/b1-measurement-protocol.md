@@ -136,12 +136,47 @@ an editor. Analysis code is written and tested on synthetic data, and [USER] run
 1. **the editor view:** the same normalisation as machine-translation acceptance
    (`acceptanceService.editorViewOf`, over `tools/lib/mt-normalize.cjs`);
 2. **Unicode NFC;**
-3. **markers:** each bracket marker type is classified as *keep inner text*, *one token* or *drop*, and each
-   `[[MATH:n]]` becomes one token. The classification table is a proposal: `[PROPOSED]` (P15, item 10);
-4. **characters:** Unicode code points, so þ, ð, æ and a composed á count as one each; each MATH token maps to one
-   private-use code point, unique per `n`;
+3. **markers:** each bracket marker type is classified by the table below, and a marker of a type the table lacks
+   stops the analysis. The table is a proposal: `[PROPOSED]` (P15, item 10);
+4. **characters:** Unicode code points, so þ, ð, æ and a composed á count as one each; each one-token marker is one
+   element, its own text (for example `[[MATH:3]]`), so two different markers differ by one substitution;
 5. **words:** maximal runs of letters, digits and combining marks, with internal hyphens and apostrophes, plus each
-   MATH token. Punctuation is not a word.
+   one-token marker. Punctuation is not a word.
+
+**The marker table** (P15, item 10; `[PROPOSED]`). The block below is the code's table, `MARKER_CLASSES` in
+`server/lib/b1Distance.js`, and a test asserts that the two agree. The classes:
+- `keep`: the inner text stays, normalised in turn, and an attribute after the last top-level `|` (a class, an id, a
+  url, a target) is dropped. `xref` and `docref` without a text part (`[[xref:id]]`) are one token, keyed on the whole
+  marker, so a changed target is one substitution;
+- `token`: the whole marker is one element;
+- `literal`: the character the marker stands for, `[[lb:]]` for `[` and `[[rb:]]` for `]`.
+
+No type is dropped outright. An unclosed `[[` stays literal text and is counted as malformed.
+
+```b1-marker-classes
+{
+  "MATH": "token",
+  "MEDIA": "token",
+  "TABLE": "token",
+  "BR": "token",
+  "SPACE": "token",
+  "lb": "literal",
+  "rb": "literal",
+  "sub": "keep",
+  "sup": "keep",
+  "xref": "keep",
+  "link": "keep",
+  "term": "keep",
+  "docref": "keep",
+  "fn": "keep",
+  "span": "keep",
+  "i": "keep",
+  "b": "keep",
+  "em": "keep",
+  "u": "keep",
+  "sc": "keep"
+}
+```
 
 **Edit distance** (the design, §8.2) is the Levenshtein distance over those tokens, at character level and at word
 level. It is computed by two independent implementations, Wagner–Fischer dynamic programming and Hyyrö's block-based
@@ -372,8 +407,8 @@ procedures. Items 20–21 are questions about the registered file itself.
 | 7 | Overlap | `[PROPOSED]` | Two sessions of one editor key whose tick intervals intersect. The intersecting span is counted once, and the overlap is flagged. Within one browser it cannot happen, since a tab ticks only while it has focus; it takes two browsers or devices | P8 |
 | 8 | Clock anomalies | `[PROPOSED]` | A wall-clock step that disagrees with the summed tick durations by more than one tick. Flagged and reported, never a reason to exclude, because no duration comes from the wall clock | P8 |
 | 9 | How a modal record counts | `[PROPOSED]` | In its mode, up to the idle threshold. Reading a confirm box is work, but an alert left open over lunch is not. The record keeps the modal's whole length, so this can be ruled otherwise | P5 |
-| 10 | The marker classes | `[PROPOSED]` | The principle now (keep inner text, one token, or drop, for each marker type); the table lands with the distance library (PR 3), pinned by a test that every marker type the extractor emits is classified | P4, P6 |
-| 11 | The stopwatch allowance for reaction time | `[PROPOSED]` | Proposed with the stopwatch runbook (PR 3; the design, §8.6): an allowance per stretch boundary, on top of the one-tick tolerance | P14, freeze step 2 |
+| 10 | The marker classes | `[PROPOSED]` | The table is the `b1-marker-classes` block in P4: keep inner text, one token, or the literal character (`lb`, `rb`), for each marker type of the extractor's taxonomy; none is dropped outright. Two tests pin it: the block equals the code's table, and every marker type in the study books' English, MT and AI-revised layers is classified | P4, P6 |
+| 11 | The stopwatch allowance for reaction time | `[PROPOSED]` | **2 seconds per stretch boundary**, on top of the one-tick tolerance (5 s): a stretch is judged within 5 s plus 2 s for each of its two ends. The stopwatch is pressed by a person who must notice that their activity changed, find the stopwatch and press it; the instrument ticks every 5 s, so a boundary the person marks late by up to about 2 s cannot be told from a tick-sized error and should not fail the check. It is not larger because 2 s is already the time to see and press, and a longer allowance would start to hide a real one-tick error. The runbook, `docs/research/b1-stopwatch-check.md`, applies it | P14, freeze step 2 |
 | 12 | The `chapter-metadata` units | `[PROPOSED]` | Outside the 134, because they are not module files; captured like any unit; reported as their own stratum. Each holds one title segment, too little to pool with the population's units | P2, P9 |
 | 13 | Where analysis copies of the raw data live | `[PROPOSED]` | Only in [USER]'s own encrypted storage, off the server and outside both backup tiers, never read by a Claude session, and deleted with the raw rows by 31 December 2029. They hold what the research database holds, so they keep its date and its protections | P13 |
 | 14 | Who writes the re-extraction id map | `[PROPOSED]` | The change that re-extracts, as a dated amendment (P14) carrying the map as a committed file and the script that applies it to every B1 table; [USER] runs the script on production. The map is then reviewable and the research rows are touched only by [USER] | P12 |

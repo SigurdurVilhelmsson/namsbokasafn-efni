@@ -82,4 +82,34 @@ describe('the marker table against the taxonomy and the corpus', () => {
       `b1Distance corpus walk: ${segments} segments, malformed total ${malformed}, ${Date.now() - started} ms`
     );
   });
+
+  // P4's table is the protocol draft's copy of MARKER_CLASSES (P15 item 10). It sits in a fenced
+  // ```b1-marker-classes block, the way ```b1-params holds the parameters.
+  describe('protocol_table_equals_code', () => {
+    const PROTOCOL = path.resolve(BOOKS, '../docs/research/b1-measurement-protocol.md');
+
+    /** @returns {Record<string, string>} the parsed block of the protocol draft */
+    function protocolTable() {
+      const blocks = [
+        ...fs.readFileSync(PROTOCOL, 'utf8').matchAll(/```b1-marker-classes\n([\s\S]*?)\n```/g),
+      ];
+      expect(blocks.length, 'the protocol draft holds exactly one b1-marker-classes block').toBe(1);
+      return JSON.parse(blocks[0][1]);
+    }
+
+    /** The marker types whose class differs between two tables, missing or extra ones included. */
+    const differences = (a, b) =>
+      [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k]).sort();
+
+    it('the_protocol_block_deep_equals_the_code_table', () => {
+      expect(protocolTable()).toEqual(MARKER_CLASSES);
+    });
+
+    it('a_doctored_block_is_caught_by_name', () => {
+      // Control: the comparison can fail. One class changed, one type removed, one type invented.
+      const doctored = { ...protocolTable(), i: 'token', zz: 'keep' };
+      delete doctored.u;
+      expect(differences(doctored, MARKER_CLASSES)).toEqual(['i', 'u', 'zz']);
+    });
+  });
 });

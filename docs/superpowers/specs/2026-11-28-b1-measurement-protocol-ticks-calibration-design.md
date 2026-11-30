@@ -113,6 +113,68 @@
 > location in the order they appear, so a regex location matching these paths added above it would take them; the
 > editor site has no other regex location today.
 
+> **✏️ AMENDED 2026-11-30: B1 PR 3 departs from §8 in thirteen places and adds one reading.** The plan is
+> [`docs/superpowers/plans/2026-11-30-b1-pr3-distance-active-time-calibration.md`](../plans/2026-11-30-b1-pr3-distance-active-time-calibration.md);
+> its "Calls beyond the spec" give the reasons. The last three were made during the build.
+> - **§8.1:** the editor view moves into `tools/lib/mt-normalize.cjs`. `acceptanceService.editorViewOf` is not
+>   exported, and requiring the service would pull the editorial database module into a pure library. The function
+>   moves verbatim next to the three steps it composes, and the service imports it from there, so MT acceptance runs
+>   the same code. *Cost if wrong:* none in behaviour; a reader looking for the function in the service finds an import.
+> - **§8.1, §8.2:** a one-token marker is one element of a token array, its own canonical text (for example
+>   `[[MATH:3]]`), not a private-use code point. Levenshtein needs only equality, so the distance is the same, and a
+>   bare `[[xref:id]]` or `[[docref:target]]` cannot be given a code point without a collision-prone hash. *Cost if
+>   wrong:* none in value; P4 now says so.
+> - **§8.1:** the marker table is classified by shape, as the protocol draft's `b1-marker-classes` block, and `lb`
+>   and `rb` are the literal characters `[` and `]` (from `tools/lib/exercise-html.js`). No type is dropped outright.
+>   A well-formed marker of a type the table lacks throws, so a new type stops the analysis instead of counting
+>   wrongly; an unclosed `[[` stays literal text and is counted. *Cost if wrong:* a type the extractor adds later
+>   stops the analysis until it is classified, which is the intended failure.
+> - **§8.3:** overlap between sessions is placed on the wall clock: a record's active span is
+>   `[wallMs - durMs, wallMs - durMs + activePart)`, and the intersecting span is subtracted from the later-issued
+>   session, so per-session totals sum to the union. It is the one place the analysis reads the wall clock, so a
+>   session with a clock anomaly can be misplaced. *Cost if wrong:* P15 item 7 can rule otherwise before the freeze.
+> - **§8.3:** a clock anomaly is P15 item 8's one-tick rule over consecutive records of a session, skipping a pair
+>   after a tick whose idle time reached the capture cap (ticking stopped there and resumed).
+>   `research-tick-health.js` keeps its own 60-second instrument-health rule; the two answer different questions.
+>   *Cost if wrong:* a resumed session after a long idle could be flagged; the skip is there to prevent it.
+> - **§8.4:** presence is emulated in the calibration and everything else is real. Every page reads visible and
+>   focused in headless Chromium whatever the test does (measured: a background tab, a second context and a minimised
+>   window all report visible), so no real away or blur can be produced in CI. An init script makes
+>   `document.visibilityState` and `document.hasFocus()` controllable per page and dispatches `blur`,
+>   `visibilitychange` and `focus` in a browser's order; the client's handlers, timer, transport, the server, the
+>   research file and the analysis run unchanged. *Cost if wrong:* a defect in how a real browser orders those events
+>   would not show; the handlers read the live properties, so the emulation exercises the same code path.
+> - **§8.4, killed tab:** the table says the killed session's `final_seq` arrives with the next session request, but
+>   the 2026-11-29 amendment sends only entries a page marked ended at `pagehide`. The case asserts the amended
+>   behaviour: the killed session counts as end unknown and the other session is unaffected. *Cost if wrong:* none;
+>   the table's row was superseded by the amendment.
+> - **§8.4, outage:** the research file is made unavailable by renaming it away and back. The session and tick paths
+>   read the handle only while it is still at its path (`peekHandle` with `stillAtPath`), so a rename reads as
+>   unavailable and renaming back restores it. No switch is added to the server. *Cost if wrong:* an outage that
+>   closes the handle differently (a corrupt file) is not exercised.
+> - **§8.4, seed and consent:** the seed adds editors and assignments only. Each case's editor consents or declines
+>   through `POST /api/research/consent` with `{decision, textVersion: 'b1-calibration'}`, which also mints the key
+>   the real way, instead of the seed inserting a consent row. One consenting editor serves one case, so cases cannot
+>   overlap each other and the withdrawal case deletes only its own rows. *Cost if wrong:* none; this is closer to
+>   production than a seeded row.
+> - **§8.4, modal case:** it runs on the free-running page clock. A native dialog blocks the page, and a clock cannot
+>   be advanced while one is open (measured: `fastForward` does not return), so the clock resumes while the dialog is
+>   held and the truth is its real length. *Cost if wrong:* the recorded length carries scheduling noise, so the case
+>   checks it against a range that the harness's own timings bound, not an exact value.
+> - **§8.4, pass bound (the build's):** "within one tick" is read strictly, under 5000 ms. The computed values match
+>   the truths exactly, and an inclusive bound could never fail a mutant off by exactly one tick. *Cost if wrong:* a
+>   value off by exactly one tick fails, which §8.4 calls a failure anyway.
+> - **§8.4, page clock (the build's):** the page clock runs while the segment editor loads and is paused about 2 s
+>   after the session begins, and each truth is measured from the client's own start. Pausing before load stops the
+>   editor's own `setTimeout` polling, so no unit opens. *Cost if wrong:* none, provided no truth is computed from
+>   the rows it checks; each is a constant of the case's schedule.
+> - **§8.4, killed tab (the build's):** the case uses a browser crash (CDP `Page.crash`), because Playwright's
+>   `page.close()` fires `pagehide`, which marks the entry ended and sends an end row. *Cost if wrong:* none.
+> - **§8.4, withdrawal (a reading, not a departure):** the table's "no rows remain" means the immediate deletion of
+>   the interval's data rows: events, ticks, session ends, sessions and loss rows. The key row is removed later by
+>   `research-withdrawal.js`, which [USER] runs (the G1.1+G1.2 spec's §5.15 and PR 4's decision 14). The case asserts
+>   the first step, and that the key row still exists, which pins the designed two-step deletion.
+
 ---
 
 ## 1. Intent
