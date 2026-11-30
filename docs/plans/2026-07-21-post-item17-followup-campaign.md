@@ -4,6 +4,64 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-11-30 (the nginx change on production, then the deploy of #852 with #854–#858: B1 PR 2 is live, and research traffic reaches neither nginx log nor the journal; freeze step 3 passes; #852 had first gone out at 05:31Z, by mistake before the nginx change, with nothing captured; on the way, plain HTTP served the editor for 5½ minutes) — RECORDS A DEPLOY AND COMPLETES FREEZE STEP 3 (§6.5); NOTHING IS CAPTURED UNTIL A CONSENT TEXT IS LISTED; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+
+- **What [USER] changed on production** (design §7.14, in the form PR #852's description gives):
+  `/etc/nginx/snippets/ritstjori-proxy.conf` holds the editor site's proxy lines, moved unchanged (byte for byte
+  #852's text). In the HTTPS server block, `location /` includes it, and a new `location ~* ^/api/research(/|$)`
+  includes it with `access_log off;` and `error_log /dev/null;`. The HTTP block (port 80) still only redirects. A copy
+  of the old site file is in [USER]'s home directory on production. The design named a prefix location; its ✏️ AMENDED
+  2026-11-30 block on §7.14 now records the regex and why.
+- **Freeze step 3, first half: passed** (design §6.5 and §7.14). Run by [USER] after the final reload at 16:23:07Z;
+  counts only, no log line read:
+  - control: an unauthenticated `GET /api/research/consent` gets `401`, so the location proxies; from the dev box,
+    `GET /API/RESEARCH/consent` also gets `401` (any letter case reaches the research router);
+  - `sudo nginx -T` shows the research location with the `include`, `access_log off;` and `error_log /dev/null;`;
+  - the editor site's access log held 1,449 lines at the reload; after that offset, lines matching `/api/research`
+    (any case): **0**; lines matching `/api/health`: **1**, the control request made after the reload;
+  - plain HTTP: `http://…/api/health` and `http://…/api/research/consent` both get `301` to HTTPS.
+- **An incident on the way, closed within four minutes of being found.** The walkthrough Claude gave said to replace "the
+  `location / { … }` block". The site file has one in each server block, and the HTTP block's comes first. The first
+  attempt replaced that one, which held `return 301 https://…`, and left the HTTPS block unchanged. **From the reload
+  at 16:15:36Z until [USER] restored the backup and reloaded at 16:21:01Z, plain HTTP served the editor directly**
+  (`http://…/api/health` gave `200`, measured from the dev box). Login sessions were not exposed: the auth cookie is
+  `secure` in production (`server/routes/auth.js`), so a browser never sends it over HTTP. No consent text is listed,
+  so no tick could be sent.
+  - **The redo** used a script that edits only the HTTPS block. It writes nothing if that block is not found exactly
+    once, if a research location already exists, or if the redirect would not survive. It was tested on a copy of
+    the backup first, and the file on production is byte for byte the tested result.
+  - **A second slip in the same walkthrough:** step 5's `N=$(sudo wc -l < log)` fails with a permissions error,
+    because the user's own shell opens a `<` redirect before `sudo` runs (the log is `www-data:adm`, mode 640).
+    `sudo cat log | wc -l` works. The next line, the reload, ran anyway, which is what made the misplaced edit live.
+  - ▶ **After any nginx change on this server, check the redirect too:** `curl -s -o /dev/null -w '%{http_code}'
+    http://ritstjorn.namsbokasafn.is/api/health` must give `301`. The walkthrough's checks had no such line; it would
+    have caught the misplaced edit at once.
+- **The deploy ([USER], 2026-11-30).** Production pulled `8ec9133e1` (#858's merge) at 16:31:12Z, after the
+  pre-deploy backup `sessions.2026-11-30-163109.db`. The service started at 16:31:19Z and had not restarted since. The
+  deploy carries #852 (B1 PR 2), #854 (§C268), #855 (the E2E `localhost` guard, test code), #856 (§C269), #857
+  (§C270, test code) and #858 (§C271). Read afterwards from the dev box:
+  - `/api/health` is `ok`, with all 11 checks passing (`research_db` included; 61 migrations);
+  - the served `activity-ticks.js` and `research-consent.js` are byte for byte the files at `8ec9133e1`;
+  - unauthenticated, `POST /api/research/session` gets `401`, and `/research` redirects to the login page.
+- **Freeze step 3, second half: passed** (design §7.14):
+  - an unauthenticated `POST /api/research/ticks` gets `401` (from the dev box, after the restart);
+  - journal lines since 16:31:19Z matching `/api/research` (any case): **0**; matching `/api/health`: **3** (run by
+    [USER], counts only). The dev box's research POSTs landed after the restart, so the 0 is not an idle journal.
+  - ✅ **With the first half, freeze step 3 passes:** neither nginx log nor the service journal records research
+    traffic.
+- **#852 first went out at 05:31Z, by mistake, before the nginx change** ([USER], 2026-11-30: `deploy.sh` was run
+  in error that morning). Production's reflog shows `713d92dcb` (#852's merge) pulled at 05:31:48Z, after the
+  pre-deploy backup `sessions.2026-11-30-053144.db`. So from 05:31Z until the nginx change took effect at 16:23:07Z,
+  #852 ran without the research location, and design §7.14's order (nginx first) was not kept. What that cost:
+  - no tick could be sent, because no consent text is listed and capture needs consent;
+  - requests to the consent routes went to nginx's access log, as they had before #852;
+  - the journal already left research paths out, since that exemption is #852's own code.
+  The order matters only once capture is possible, and the exemption has been in place since 16:23:07Z, so this
+  cannot happen again.
+- **This entry reaches production by a docs-only deploy** run right after its merge, so the content backup's next push
+  is not stranded (CLAUDE.md § Content delivery).
+- ▶ **B1's NEXT is unchanged: the PR 3 plan** (design §8).
+
 ### ⏭ 2026-11-30 (§C271 closed by [PR #858](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/858), which carries this entry: B1 PR 2's 45 deferred review minors, 28 fixed, 13 left with their reasons next to the code, 4 moot; four §7.3 changes and one consent-page change ruled by [USER]) — CLOSES §C271; NOT DEPLOYED: IT RIDES WITH THE NEXT DEPLOY, AFTER [USER]'S NGINX CHANGE; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
 - **Triage first:** each of the 45 items was checked against the code as merged (after #854 and #856), not against
@@ -108,6 +166,7 @@
   the nginx lines read from production, the checks after the reload, and the build's findings.
 - **[USER] changes nginx before PR 2 is deployed** (design §7.14): the PR description gives the exact snippet and
   locations, and the checks become freeze step 3.
+  ✅ *Done 2026-11-30; freeze step 3's first half passed (the 2026-11-30 nginx entry above).*
 - **[USER] adds a clause about the `/research` withdraw button to the consent text's §16 before listing it.** The
   draft's §16 names only withdrawal by telling [USER]; PR 2's page deletes at once from a button.
 - **The unit-approval route's 400 message names both keys it admits**, in the Icelandic [USER] approved on
@@ -118,6 +177,8 @@
   records the loss.
 - **The build's 45 deferred review minors are §C271** (eleven others were fixed before the PR).
 - **Not deployed.** The deploy that carries PR 2 waits for [USER]'s nginx change.
+  ✅ *Deployed 2026-11-30: first at 05:31Z, by mistake before the nginx change; again at 16:31Z with #854–#858, after
+  it (the 2026-11-30 nginx entry above).*
 - ▶ **B1's NEXT: the PR 3 plan** (the distance library, active-time computation, the calibration spec and report
   script, the stopwatch runbook; design §8). **[USER], in parallel:** the nginx change, then the deploy, before the
   first unit opens (design §9 step 3), and §7.14's check after the reload.
