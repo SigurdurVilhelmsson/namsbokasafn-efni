@@ -574,6 +574,12 @@
     }
   });
 
+  /**
+   * A blur around a native dialog (design §7.3, AMENDED 2026-11-30): unmeasured in Firefox/Safari (Chromium 159
+   * fires no blur around a native dialog). If they do, the dialog's time also appears as the next tick's awayMs;
+   * durations are not double-counted. Sign in the data: a modal record followed by a tick whose awayMs ≈ that
+   * modal's durMs.
+   */
   const onBlur = guarded(() => {
     if (capturing()) noteAway(now());
   });
