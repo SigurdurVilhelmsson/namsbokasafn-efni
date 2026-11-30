@@ -183,6 +183,9 @@
     const text = lineText();
     const link = document.createElement('a');
     link.href = CONSENT_PAGE;
+    // No referer: a GET /research carrying the segment editor's URL would land in the access log and show that
+    // capture was on for that editor. Set here rather than relying on the server's Referrer-Policy default.
+    link.rel = 'noreferrer';
     link.textContent = text;
     line.textContent = '';
     line.appendChild(link);

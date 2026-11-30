@@ -501,6 +501,9 @@ describe('activity-ticks.js: the session (§7.2, §7.3)', () => {
     const [link] = tab.line.children;
     expect(link.tagName.toLowerCase()).toBe('a');
     expect(link.href).toBe('/research');
+    // Without one, a GET /research would carry the editor's page as its referer into the access log, showing that
+    // capture was on for that editor; the server's helmet default is not relied on.
+    expect(link.rel).toBe('noreferrer');
     expect(link.textContent).toBe(CAPTURE_LINE);
     expect(tab.api.sessionId()).toMatch(/^[0-9a-f]{32}$/);
   });
