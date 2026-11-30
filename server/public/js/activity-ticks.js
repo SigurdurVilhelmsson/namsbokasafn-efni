@@ -515,6 +515,9 @@
     const s = session;
     const t = now();
     if (s.away && isPresent()) noteReturn(t); // a return the browser announced with no event
+    // An away it announced with none (no blur, no visibilitychange) is noticed here, so it gets awayMs and
+    // sameSegment; stamped up to tickMs late, its awayMs is short by at most that (design §7.3, AMENDED 2026-11-30).
+    if (!s.away && !isPresent()) noteAway(t);
     if (!s.away && isPresent() && t - s.lastActivityAt <= limits.idleCapMs) pushTick(t);
     send();
   });

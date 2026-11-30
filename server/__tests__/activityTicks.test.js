@@ -810,6 +810,34 @@ describe('activity-ticks.js: ticking (§7.3, §7.4)', () => {
     ]);
   });
 
+  it('the tick timer notices an away no event announced, so the first tick after the return carries awayMs', async () => {
+    // Design §7.3, AMENDED 2026-11-30. The away is stamped at the first interval after it, up to tickMs late, so its
+    // awayMs is short by at most tickMs.
+    const leaves = [
+      ['focus lost with no blur', (tab) => (tab.document.focused = false)],
+      ['hidden with no visibilitychange', (tab) => (tab.document.visibilityState = 'hidden')],
+    ];
+    for (const [label, leave] of leaves) {
+      const world = makeWorld();
+      const tab = world.tab();
+      tab.start();
+      await flush();
+      await world.advance(LIMITS.tickMs); // tick 1
+      await world.advance(1000);
+      leave(tab);
+      const away = 3 * LIMITS.tickMs;
+      await world.advance(away); // past an interval, and no event
+      tab.show();
+      await world.advance(LIMITS.tickMs);
+
+      const back = sentRecords(world).at(-1);
+      expect(back, label).toMatchObject({ kind: 'tick', sameSegment: true });
+      expect(back.awayMs, label).toBeGreaterThan(0);
+      expect(back.awayMs, label).toBeGreaterThanOrEqual(away - LIMITS.tickMs);
+      expect(back.awayMs, label).toBeLessThanOrEqual(away);
+    }
+  });
+
   it('each trusted keydown, mousedown, wheel, scroll, input and touchstart counts, heard in the capture phase', async () => {
     const world = makeWorld();
     const tab = world.tab();
