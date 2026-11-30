@@ -93,14 +93,18 @@ const { corsOptions } = require('./lib/corsOptions');
 const cookieParser = require('cookie-parser');
 const path = require('path');
 const helmet = require('helmet');
-const rateLimit = require('express-rate-limit');
 
 // ─── Route imports ──────────────────────────────────────────────────────────
 
 const { createRequestTimer, DEFAULT_SLOW_REQUEST_MS } = require('./middleware/requestTiming');
 const { refuseCompressedBodies } = require('./middleware/refuseCompressedBodies');
 const { errorHandler } = require('./middleware/errorHandler');
-const { createGeneralLimiter, createResearchLimiter } = require('./middleware/rateLimits');
+const {
+  createGeneralLimiter,
+  createResearchLimiter,
+  createAuthLimiter,
+  createPublicSubmitLimiter,
+} = require('./middleware/rateLimits');
 
 // Every /api/* router, in mount order (routes/apiMounts.js). The route census reads the same list
 // (G1.13 spec §6.1), so mount a new API router there, not here.
@@ -148,30 +152,11 @@ app.use(
 const generalLimiter = createGeneralLimiter(config);
 const researchLimiter = createResearchLimiter(config);
 
-// Stricter rate limiting for auth endpoints to prevent brute force
-const authLimiter = rateLimit({
-  windowMs: config.rateLimit.windowMs,
-  max: config.rateLimit.authMaxRequests,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    error: 'Too many authentication attempts',
-    message: 'Please try again later',
-    retryAfter: Math.ceil(config.rateLimit.windowMs / 1000),
-  },
-});
+// Stricter rate limiting for auth endpoints to prevent brute force (middleware/rateLimits.js)
+const authLimiter = createAuthLimiter(config);
 
-// Stricter rate limiting for public content-submission endpoints
-const publicSubmitLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10, // 10 submissions per 15 minutes
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    error: 'Too many submissions',
-    message: 'Please try again later',
-  },
-});
+// Stricter rate limiting for public content-submission endpoints (middleware/rateLimits.js)
+const publicSubmitLimiter = createPublicSubmitLimiter();
 
 // Static file serving for public assets (CSS, JS) — BEFORE rate limiter
 // so static assets don't consume rate limit budget
@@ -210,6 +195,10 @@ app.use('/api/research', researchLimiter);
 
 // CORS: the reader's origins may call the API, never with credentials (Skerfur plan G1.19).
 // The reasoning, and the origin rules, live in lib/corsOptions.js.
+// The blocked-origin line is left as it is (§C269, measured): it carries the origin alone, with no path, no IP and no
+// person, and Ritstjóri's own origin matches the reader-subdomain rule, so an editor's own request never reaches it
+// (__tests__/corsOptions.test.js pins that). What reaches it is a foreign page, a sandboxed frame ("null") or a
+// browser extension, none of which names an editor.
 app.use(cors(corsOptions({ onBlocked: (origin) => log.warn({ origin }, 'CORS blocked origin') })));
 // A compressed request body is refused before the parsers can inflate it, and
 // the parsers are told not to inflate one either (§C200, Node2Shell).

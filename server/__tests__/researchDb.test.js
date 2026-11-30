@@ -450,3 +450,34 @@ describe('the boot step in index.js (spec §5.1)', () => {
     expect(bootShapeOk(src.slice(0, t) + '{' + src.slice(t + 5))).toBe(false);
   });
 });
+
+describe('a failed open while serving writes no line; the boot attempt writes one (§C269)', () => {
+  const logger = require('../lib/logger');
+  const LOG_METHODS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace'];
+
+  it('boot logs the failure once with its reason and error code; a caller after the retry minute logs nothing', () => {
+    // A caller is a request (an editor's capture, a withdrawal) or the outage monitor's timer. Only the boot time and
+    // the monitor's timer date nothing; a line here would date the request that made the attempt.
+    const T = 1_800_000_000_000;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(T);
+    researchDb._setTestPaths({
+      researchPath: path.join(tmpRoot, 'no-such-dir-c269', 'r.db'),
+      editorialPath,
+    });
+    const spies = Object.fromEntries(
+      LOG_METHODS.map((m) => [m, vi.spyOn(logger, m).mockImplementation(() => {})])
+    );
+    expect(researchDb.openAtBoot()).toEqual({ ok: false, reason: 'unavailable' });
+    expect(spies.warn.mock.calls.map((c) => [Object.keys(c[0]), c[0].reason, c[1]])).toEqual([
+      [['reason', 'errorCode'], 'unavailable', 'research file unavailable (spec §5.1)'],
+    ]);
+    for (const s of Object.values(spies)) s.mockClear();
+
+    vi.setSystemTime(T + 61_000); // past the retry minute, so getHandle makes a fresh open attempt
+    const err = catchErr(() => researchDb.getHandle());
+    expect([err.code, err.reason]).toEqual(['RESEARCH_UNAVAILABLE', 'unavailable']);
+    expect(researchDb.status().lastAttemptAtMs).toBe(T + 61_000); // control: the attempt was made
+    expect(Object.values(spies).map((s) => s.mock.calls.length)).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+});

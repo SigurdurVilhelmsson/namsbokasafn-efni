@@ -6,8 +6,34 @@
  * saves use. Only those two: every other request, the consent routes under /api/research included, stays in the
  * general bucket, so a flood of ticks can never refuse a withdrawal (§7.2, §7.5, §7.15). Each request is metered by
  * exactly one of the two limiters. Neither limiter logs anything per request.
+ *
+ * Every limiter the server uses is created here (__tests__/rateLimitLogging.test.js checks that no other server file
+ * requires express-rate-limit), so each one gets `rateLimitLogger` (§C269).
  */
 const { rateLimit } = require('express-rate-limit');
+const log = require('../lib/logger');
+
+const RATE_LIMIT_MESSAGE = 'express-rate-limit reported a problem';
+const rateLimitFields = (error) => ({
+  errorCode: (error && error.code) || null,
+  errType: (error && error.name) || null,
+});
+
+/**
+ * The library's logger (§C269). Without one it writes its validation and store errors through `console`, around this
+ * server's logger, and a validation message can quote the request's IP (an invalid `request.ip`) or the limiter's
+ * key (an IP). So its lines carry the library's error code and name alone, never its message; the code names the
+ * problem (each has a page at express-rate-limit.github.io). Measured: behind nginx, which always sets
+ * X-Forwarded-For, neither request-time validation fires; a direct connection or a changed proxy setup brings them
+ * back.
+ */
+const rateLimitLogger = {
+  warn: (error) => log.warn(rateLimitFields(error), RATE_LIMIT_MESSAGE),
+  error: (error) => log.error(rateLimitFields(error), RATE_LIMIT_MESSAGE),
+};
+
+/** A limiter with this server's logger. */
+const limiter = (options) => rateLimit({ ...options, logger: rateLimitLogger });
 
 /** The two routes a ticking page calls (§7.2, §7.5), lowercased. */
 const TICK_PATHS = new Set(['/api/research/session', '/api/research/ticks']);
@@ -39,7 +65,7 @@ const message = (config) => ({
  * @returns {import('express').RequestHandler}
  */
 function createGeneralLimiter(config) {
-  return rateLimit({
+  return limiter({
     windowMs: config.rateLimit.windowMs,
     max: (req) => {
       if (req.cookies && req.cookies.auth_token) {
@@ -61,7 +87,7 @@ function createGeneralLimiter(config) {
  * @returns {import('express').RequestHandler}
  */
 function createResearchLimiter(config) {
-  return rateLimit({
+  return limiter({
     windowMs: config.rateLimit.windowMs,
     max: config.rateLimit.maxRequests * 5,
     skip: (req) => !isTickRequest(req),
@@ -71,4 +97,47 @@ function createResearchLimiter(config) {
   });
 }
 
-module.exports = { createGeneralLimiter, createResearchLimiter, isTickRequest };
+/**
+ * The stricter limiter for the sign-in routes, against brute force (index.js mounts it on /api/auth/login and
+ * /api/auth/callback).
+ * @param {{rateLimit: {windowMs: number, authMaxRequests: number}}} config
+ * @returns {import('express').RequestHandler}
+ */
+function createAuthLimiter(config) {
+  return limiter({
+    windowMs: config.rateLimit.windowMs,
+    max: config.rateLimit.authMaxRequests,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+      error: 'Too many authentication attempts',
+      message: 'Please try again later',
+      retryAfter: Math.ceil(config.rateLimit.windowMs / 1000),
+    },
+  });
+}
+
+/**
+ * The stricter limiter for public content submissions (index.js mounts it on POST /api/feedback): 10 per 15 minutes.
+ * @returns {import('express').RequestHandler}
+ */
+function createPublicSubmitLimiter() {
+  return limiter({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+      error: 'Too many submissions',
+      message: 'Please try again later',
+    },
+  });
+}
+
+module.exports = {
+  createGeneralLimiter,
+  createResearchLimiter,
+  createAuthLimiter,
+  createPublicSubmitLimiter,
+  isTickRequest,
+};

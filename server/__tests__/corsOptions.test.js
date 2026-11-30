@@ -70,4 +70,34 @@ describe('CORS for Ritstjóri', () => {
       allowedOrigins({ env: 'production', extra: 'https://a.example, https://b.example' })
     ).toEqual(expect.arrayContaining(['https://a.example', 'https://b.example']));
   });
+
+  // §C269: the blocked-origin line is left (index.js says why). Its premise is pinned here: Ritstjóri's own origin
+  // matches the reader-subdomain rule, so an editor's own request never reaches the line.
+  it("Ritstjóri's own origin is allowed and never reaches the blocked-origin line (§C269)", () => {
+    const blocked = [];
+    const { origin } = corsOptions({
+      env: 'production',
+      extra: '',
+      onBlocked: (o) => blocked.push(o),
+    });
+    let allowed;
+    origin('https://ritstjorn.namsbokasafn.is', (_err, ok) => {
+      allowed = ok;
+    });
+    expect([allowed, blocked]).toEqual([true, []]);
+  });
+
+  it('control: a foreign origin reaches the blocked-origin line, with the origin alone (§C269)', () => {
+    const blocked = [];
+    const { origin } = corsOptions({
+      env: 'production',
+      extra: '',
+      onBlocked: (...a) => blocked.push(a),
+    });
+    let allowed;
+    origin('https://evil.example', (_err, ok) => {
+      allowed = ok;
+    });
+    expect([allowed, blocked]).toEqual([false, [['https://evil.example']]]);
+  });
 });

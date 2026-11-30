@@ -15,9 +15,9 @@
  *
  * A change of reason while the file stays down is logged too (the reason is part of the state).
  *
- * Accepted behaviour: during an outage the real `reopen` (researchDb.getHandle) makes that function's own fail()
- * warn on each failed attempt, so about one line per OUTAGE_CHECK_MS. Those lines name no one and come from this
- * timer, never from an editor's request.
+ * This monitor is the one reporter of an outage after boot: researchDb's failed open attempts write no line (§C269),
+ * because getHandle() also makes them inside requests (an editor's capture, a withdrawal), where a line's time would
+ * date the request. Only the boot attempt logs, from researchDb.openAtBoot.
  */
 
 const DOWN = 'Research file unavailable';
