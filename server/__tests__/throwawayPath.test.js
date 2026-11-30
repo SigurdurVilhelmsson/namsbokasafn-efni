@@ -90,3 +90,71 @@ describe('throwawayPathProblem', () => {
     expect(throwawayPathProblem(path.join(dir, 'sessions.db'))).toBeNull();
   });
 });
+
+// os.tmpdir() reads TMPDIR on every call, so a bad TMPDIR moves the guard's root (B1 design §8.4). The guard refuses a
+// temporary root that is the filesystem root, an ancestor of this checkout or inside it, and a path inside the
+// checkout. Each case sets TMPDIR and restores it, deleting it when it was unset (assigning undefined would store the
+// string "undefined").
+describe('throwawayPathProblem with a bad TMPDIR', () => {
+  const CHECKOUT = fs.realpathSync(path.join(REPO_SERVER, '..'));
+  const PROD_RESEARCH = path.join(CHECKOUT, 'pipeline-output', 'research.db');
+  const savedTmp = process.env.TMPDIR;
+  const withTmp = (dir, fn) => {
+    process.env.TMPDIR = dir;
+    try {
+      expect(os.tmpdir(), 'harness: os.tmpdir() follows TMPDIR').toBe(dir);
+      return fn();
+    } finally {
+      if (savedTmp === undefined) delete process.env.TMPDIR;
+      else process.env.TMPDIR = savedTmp;
+    }
+  };
+
+  it('tmpdir_at_the_filesystem_root_is_refused', () => {
+    const fsRoot = path.parse(CHECKOUT).root;
+    withTmp(fsRoot, () => {
+      expect(throwawayPathProblem(PROD_RESEARCH)).toMatch(/is the filesystem root/);
+      expect(throwawayPathProblem(path.join(fsRoot, 'etc', 'passwd'))).toMatch(
+        /is the filesystem root/
+      );
+    });
+  });
+
+  it('tmpdir_at_the_checkout_is_refused', () => {
+    withTmp(CHECKOUT, () => {
+      expect(throwawayPathProblem(PROD_RESEARCH)).toMatch(/holds the checkout/);
+    });
+  });
+
+  it('tmpdir_an_ancestor_of_the_checkout_is_refused', () => {
+    // A path beside the checkout, inside the bad root and outside the checkout: only the ancestor rule refuses it.
+    const parent = path.dirname(CHECKOUT);
+    withTmp(parent, () => {
+      expect(
+        throwawayPathProblem(path.join(parent, 'b1-beside-the-checkout', 'sessions.db'))
+      ).toMatch(/holds the checkout/);
+    });
+  });
+
+  it('tmpdir_inside_the_checkout_is_refused', () => {
+    const inside = path.join(CHECKOUT, 'server');
+    withTmp(inside, () => {
+      expect(throwawayPathProblem(path.join(inside, 'b1-no-such-dir', 'sessions.db'))).toMatch(
+        /is inside the checkout/
+      );
+    });
+  });
+
+  it('control: an ordinary TMPDIR outside the checkout still accepts', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'b1cal-tmpdir-'));
+    made.push(dir);
+    withTmp(dir, () => {
+      expect(throwawayPathProblem(path.join(dir, 'sessions.db'))).toBeNull();
+    });
+  });
+
+  // Last, so it runs after the cases that set TMPDIR.
+  it('control: TMPDIR is restored after each case', () => {
+    expect(process.env.TMPDIR).toBe(savedTmp);
+  });
+});
