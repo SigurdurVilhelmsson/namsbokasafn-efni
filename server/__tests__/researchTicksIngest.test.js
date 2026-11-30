@@ -843,7 +843,9 @@ describe('ingestTicks: silent while the research file is unavailable (plan call 
 });
 
 describe('ingestTicks: a failed write answers { capture: true }, logs nothing and is noted (§7.5 step 6; §5.1)', () => {
-  it('a failed write answers { capture: true } and logs nothing', () => {
+  // The fake handle's prepare throws, so this fails at the statements (researchTicks statementsFor), before the
+  // session lookup and the write. The write itself failing is the next two tests (a real SQLITE_BUSY, a trigger).
+  it('a failed statement prepare before the write answers { capture: true }, logs nothing and is noted', () => {
     const m = member('p-f1');
     const failure = Object.assign(new Error('prepare failed'), { code: 'SQLITE_ERROR' });
     researchDb._setTestDb({
