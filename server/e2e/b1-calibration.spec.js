@@ -49,6 +49,10 @@ const { computeActiveTime } = require('../lib/b1ActiveTime');
  * - **Presence** is emulated by helpers/presence.js (call 9). These cases leave every page present; the emulation is
  *   installed so every page starts from the same state as the cases that move it.
  * - **One consenting editor per case** (call 13; calibration-seed.js), consented through the real route (call 12).
+ * - **A case runs once per server.** Its editor's sessions stay in the research file, so a second run of the same case
+ *   against the same server (`--retries`, `--repeat-each`) puts a second session of that editor on the same page time,
+ *   and overlap netting (design §8.3) leaves it about 0 active: the case then fails by value, and that is not a PR 2
+ *   finding. Each run of the project starts a fresh server and directory.
  */
 
 const T0 = Date.UTC(2026, 0, 12, 9, 0, 0); // a fixed page time, never the real clock
@@ -429,12 +433,23 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
         }
         await keysAt(tl, everyFrom(tl.elapsed, END_MS - KEY_EVERY_MS / 2, KEY_EVERY_MS), key);
         await flushAt(tl, END_MS);
-        const { session } = await analyse(tl.sessionId, tl.answer.idleCapMs);
+        const { session, records } = await analyse(tl.sessionId, tl.answer.idleCapMs);
         figures[visit.mode] = {
           modes: Object.keys(session.byMode),
           activeMs: session.byMode[visit.mode]?.activeMs,
+          clockAnomalies: session.flags.clockAnomalies,
           overlapMs: session.flags.overlapMs,
+          acts: records.map((r) => r.acts),
         };
+        // Harness check: four ticks are within the idle threshold even with no activity at all, so the truth cannot
+        // tell whether the keys registered. Every tick must have counted one (the Shift key on the glossary page
+        // included); otherwise the harness, not PR 2, failed.
+        expect(records.length, `harness: ${visit.mode}: the session has its ticks`).toBe(TICKS);
+        for (const r of records) {
+          expect(r.acts, `harness: ${visit.mode}: tick ${r.seq} counted activity`).toBeGreaterThan(
+            0
+          );
+        }
         expect(Object.keys(session.byMode), `${visit.mode}: every record stamped so`).toEqual([
           visit.mode,
         ]);
@@ -443,6 +458,7 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
           TRUTH_MS,
           `${visit.mode} active time`
         );
+        expect(session.flags.clockAnomalies).toBe(0);
         expect(session.flags.overlapMs).toBe(0);
       } finally {
         await context.close();
