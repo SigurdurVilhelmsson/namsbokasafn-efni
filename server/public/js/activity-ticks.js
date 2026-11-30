@@ -609,6 +609,9 @@
    */
   function send() {
     const s = session;
+    // A POST that never settles leaves `sending` set, and is left so: an unsettled POST only delays. The queue is
+    // kept, the pagehide beacon ignores `sending`, nginx's proxy timeout settles a hung upstream, and anything beyond
+    // queueMax is a recorded seq gap. Aborting it would need a timeout; derive it from tickMs (no new constant).
     if (!s || s.sending || s.queue.length === 0) return;
     s.sending = true;
     const mine = token;
