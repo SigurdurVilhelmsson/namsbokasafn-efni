@@ -102,6 +102,8 @@ function statementsFor(db) {
         `INSERT INTO research_sessions (session_id, editor_key, page, book, issued_ms)
          VALUES (?, ?, ?, ?, ?)`
       ),
+      // sessionKey and selectSession nearly repeat each other. Left so: two prepared statements cost nothing, and
+      // merging them changes no behaviour in a file the withdrawal model check watches.
       sessionKey: db.prepare('SELECT editor_key FROM research_sessions WHERE session_id = ?'),
       selectSession: db.prepare(
         'SELECT editor_key, page, book FROM research_sessions WHERE session_id = ?'
@@ -201,7 +203,12 @@ const intIn = (lo, hi) => (v) => Number.isSafeInteger(v) && v >= lo && v <= hi;
 const isCount = intIn(0, Number.MAX_SAFE_INTEGER);
 /** An optional field: absent reads as null; present, it must pass `ok`. */
 const optional = (v, ok) => (isNil(v) ? null : ok(v) ? v : BAD);
-/** A field this kind of record must not carry: absent reads as null, anything else fails. */
+/**
+ * A field this kind of record must not carry: absent reads as null, anything else fails. Strict on purpose: a modal
+ * record carrying idleMs or acts, or a tick carrying modal, is dropped whole. A mis-shaped record is a client defect,
+ * and dropping it shows as a seq gap instead of storing a wrong field; activityTicks.test.js's contract test pins
+ * the sending side against this function.
+ */
 const absent = (v) => (isNil(v) ? null : BAD);
 
 /**
@@ -267,7 +274,10 @@ function modeFor({ page, kind, modal, holderIds, userId }) {
 
 /**
  * One batch's holder lookup (§7.6): cached by chapter, the book being the session's. A failed sessions.db read is
- * null (unassigned) and is not retried within the batch; a record with no chapter has no holders.
+ * null (unassigned) and is not retried within the batch; a record with no chapter has no holders. A propagation
+ * dialog's record is looked up too, although modeFor ignores the holders for it: the lookup is cached per chapter
+ * per batch and a propagation record shares its chapter with the batch's ticks, so skipping it would save at most
+ * one sessions.db read while copying modeFor's rule order into stampedRows.
  */
 function holderLookup(book) {
   const cache = new Map();

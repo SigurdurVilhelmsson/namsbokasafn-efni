@@ -92,6 +92,9 @@ function tickHealth(db, { fromMs, toMs, belowFloor = false }) {
     .get(fromMs, toMs);
   const n = num(totals.n);
   const durMs = num(totals.durMs);
+  // A second scan of the same rows, for the floor's distinct-key count. Left so: this is a read-only report [USER]
+  // runs by hand, and folding the COUNT(DISTINCT) into the totals query would save milliseconds while mixing the
+  // floor's count into a figure's query.
   const tickKeys = db
     .prepare(
       `SELECT COUNT(DISTINCT editor_key) AS k FROM research_ticks

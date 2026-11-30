@@ -13,6 +13,8 @@
   // modal record rather than idle or away time. ActivityTicks is loaded on two pages only; without it
   // each helper calls the native function directly. Return values are the native ones.
   // ================================================================
+  // No catch here around ActivityTicks.modal: modal() itself returns fn's value even when its own bookkeeping
+  // throws (activityTicks.test.js drives that throw), and a catch that re-ran fn would show the dialog twice.
   function viaModal(purpose, fn) {
     return window.ActivityTicks ? window.ActivityTicks.modal(purpose, fn) : fn();
   }

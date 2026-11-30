@@ -653,6 +653,9 @@ describe('ingestTicks: the session end (plan call 1)', () => {
 
 // Each case differs from the control in one thing. Capture is switched on (afterEach restores the approved text),
 // so a refusal here is the gate's, not the global off-switch's — except in the case that clears it.
+// Some cases reach the same branch as another (an earlier interval's key is just another key; an unknown session is
+// refused with or without a caller key). They are kept: each names a distinct real-world cause, the duplication
+// costs milliseconds, and removing one saves nothing.
 const REFUSED = [
   [
     "another key's session",

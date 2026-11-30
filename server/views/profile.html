@@ -129,7 +129,10 @@
           </div>
         </div>
 
-        <!-- The consent page (B1 spec §7.15); its label is UI.research.consentPage.title, set below. -->
+        <!-- The consent page (B1 spec §7.15); its label is UI.research.consentPage.title, set below. It sits inside
+             #profile-form-wrapper, which a visitor never sees, on purpose: a visitor has no users row, so can never
+             hold an editor key or consent (§7.2). The page has nothing for them; its visitor state exists for a
+             hand-typed URL. -->
         <p class="profile-research"><a href="/research" id="profile-research-link"></a></p>
       </div>
     </div>

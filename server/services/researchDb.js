@@ -197,7 +197,13 @@ function openAtBoot() {
   return { ok: false, reason: r.reason };
 }
 
-/** @returns {{state: 'unopened'|'open'|'unavailable', reason: string|null, lastAttemptAtMs: number|null, sticky: boolean}} */
+/**
+ * The handle's state as last decided. It can disagree with peekHandle(): during a 100 ms busy cool-off, for a file
+ * moved since the last getHandle, or under a test DB. Left so: the outage monitor's timer calls reopen (getHandle)
+ * before every check, and its first observation follows openAtBoot by milliseconds; a check built on peekHandle
+ * instead would log a 100 ms cool-off as an outage window as long as the monitor's interval.
+ * @returns {{state: 'unopened'|'open'|'unavailable', reason: string|null, lastAttemptAtMs: number|null, sticky: boolean}}
+ */
 function status() {
   const s = state.handle ? 'open' : state.lastAttemptAtMs === null ? 'unopened' : 'unavailable';
   return {

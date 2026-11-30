@@ -297,6 +297,9 @@ describe('one failure message for every research route (spec §7.14; plan call 6
       body: { error: 'Ekki tókst að skrá ákvörðunina.' },
     });
 
+    // toEqual, not toStrictEqual, and enough: vitest's toEqual differs only on undefined-valued keys and on
+    // prototypes of the same class name. It already refuses an Error in place of a plain object, and pino writes no
+    // undefined key, so no logged line could pass one and fail the other.
     expect(spies.error.mock.calls).toEqual([
       [{ errorCode: 'SQLITE_PROBE' }, RESEARCH_FAILURE_MESSAGE],
       [{ errorCode: 'SQLITE_PROBE' }, RESEARCH_FAILURE_MESSAGE],
