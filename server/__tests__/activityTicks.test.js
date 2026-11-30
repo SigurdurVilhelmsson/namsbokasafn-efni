@@ -1349,6 +1349,28 @@ describe('activity-ticks.js: modals and book switches (§7.3; plan call 4)', () 
     expect(tickPosts(quiet)).toEqual([]);
   });
 
+  it("a dialog's close counts as activity: ticking goes on after a dialog longer than idleCapMs, and idleMs counts from the close", async () => {
+    // Design §7.3, AMENDED 2026-11-30: a native dialog's clicks and keys never reach the page, yet its close is the
+    // editor's own act. It sets the last-activity time and adds no act.
+    const world = makeWorld();
+    const tab = world.tab();
+    tab.start();
+    await flush();
+    await world.advance(1000);
+    tab.api.modal('other', () => world.pass(LIMITS.idleCapMs + 1)); // a dialog open past the idle cap
+    await world.advance(LIMITS.tickMs);
+
+    const records = sentRecords(world);
+    const at = records.findIndex((r) => r.kind === 'modal');
+    expect(records[at]).toMatchObject({ kind: 'modal', durMs: LIMITS.idleCapMs + 1 }); // control
+    const after = records.slice(at + 1);
+    expect(after.length).toBeGreaterThan(0);
+    for (const r of after) {
+      expect(r).toMatchObject({ kind: 'tick', acts: 0 });
+      expect(r.idleMs).toBeLessThanOrEqual(LIMITS.tickMs);
+    }
+  });
+
   it("an unexpected throw in modal()'s own bookkeeping halts: ticking stops, the line hides, and fn's value is still returned", async () => {
     const world = makeWorld();
     let broken = false;

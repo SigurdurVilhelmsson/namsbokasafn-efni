@@ -13,7 +13,7 @@
  *   modal(purpose, fn)                 Run a native dialog (`fn`) and return its value; while capturing, push a
  *                                      partial tick for the present time before it, then one `modal` record with its
  *                                      duration. `purpose` is `propagation`, `review-note` or `other` (anything else
- *                                      is sent as `other`).
+ *                                      is sent as `other`). Its close counts as activity, adding no act.
  *   sessionId()                        The current session id, or null, for request bodies (§7.7).
  *   stop()                             End the session as a book switch does (beacon with finalSeq, entry marked
  *                                      ended), hide the line, cancel a pending session request, and ask for nothing
@@ -763,6 +763,10 @@
         modal: MODAL_PURPOSES.indexOf(purpose) >= 0 ? purpose : 'other',
       });
       session.lastTickAt = t; // plan call 4: the dialog's time is not counted again in the next tick
+      // The close is the editor's own act, though a native dialog's clicks and keys never reach the page: it counts
+      // as activity, with no act (design §7.3, AMENDED 2026-11-30). Otherwise the ticks after a dialog report idleMs
+      // too high by its length, and after one longer than idleCapMs ticking waits for the next keystroke.
+      session.lastActivityAt = t;
     } catch {
       halt();
     }
