@@ -11,8 +11,8 @@
  * Left out, because no research test needs them and each would carry state across tests: helmet, the static
  * files, the rate limiters and CORS (the last logs only an origin).
  *
- * `logger` reaches the request timer only. The routes and the error handler log through the lib/logger
- * singleton, as in production, so a test that reads their lines spies on that.
+ * Everything logs through the lib/logger singleton, as in production (the request timer included), so a test
+ * that reads the lines spies on that.
  *
  * Require this file only AFTER the test file has set SESSIONS_DB_PATH (in a mkdtemp directory) and JWT_SECRET:
  * the router's services fix their database path, and auth.js its secret, when they load.
@@ -58,15 +58,13 @@ function cookieFor({ providerId, role = 'editor', username, name }) {
 }
 
 /**
- * @param {{ logger?: { info: Function, warn: Function } }} [options] the request timer's logger; the lib/logger
- *   singleton when omitted, as in index.js
  * @returns {Promise<{ url: string, cookieFor: typeof cookieFor, close: () => Promise<void> }>}
  */
-async function startResearchApp({ logger = require('../../lib/logger') } = {}) {
+async function startResearchApp() {
   const app = express();
   app.use(
     createRequestTimer({
-      logger,
+      logger: require('../../lib/logger'),
       thresholdMs: Number(process.env.SLOW_REQUEST_MS) || DEFAULT_SLOW_REQUEST_MS,
     })
   );

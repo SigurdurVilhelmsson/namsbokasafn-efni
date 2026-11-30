@@ -8,11 +8,14 @@
  *                                      (beacon with finalSeq) and asks for a new one. Only where the consent line
  *                                      can be shown (§7.8, B-6): with no #research-capture-line on the page, or no
  *                                      non-empty UI.research.captureLine, it asks for no session, ends one running
- *                                      as stop() does, and ticks nothing.
+ *                                      as stop() does, and ticks nothing. The same check guards every later session
+ *                                      request (a retry, a back-forward-cache restore) and every capture answer, and
+ *                                      every tick: a line gone, detached or hidden while capturing ends the session
+ *                                      as stop() does, except that the span since the last tick is not recorded.
  *   modal(purpose, fn)                 Run a native dialog (`fn`) and return its value; while capturing, push a
  *                                      partial tick for the present time before it, then one `modal` record with its
  *                                      duration. `purpose` is `propagation`, `review-note` or `other` (anything else
- *                                      is sent as `other`).
+ *                                      is sent as `other`). Its close counts as activity, adding no act.
  *   sessionId()                        The current session id, or null, for request bodies (§7.7).
  *   stop()                             End the session as a book switch does (beacon with finalSeq, entry marked
  *                                      ended), hide the line, cancel a pending session request, and ask for nothing
@@ -32,7 +35,8 @@
  * - Time comes only from performance.now(); Date.now() is recorded beside it (wallMs) to detect clock anomalies.
  *   Durations are whole milliseconds, because the server drops a record with a fractional one.
  * - Present time is recorded up to the moment presence stops: an away, a dialog's opening and pagehide each push a
- *   partial tick for the span since the last tick. Time away never becomes a duration.
+ *   partial tick for the span since the last tick. Time away never becomes a duration: an away no event announced,
+ *   noticed only by the tick timer, pushes no partial tick, and that span goes unrecorded.
  * - Local storage holds one entry per session: `research-ticks:<sessionId>` → { seq, startMs, ended }. Only entries
  *   their own page marked ended are sent as prevSessions. An unmarked entry may belong to a page still open in
  *   another tab (spec ✏️ AMENDED 2026-11-29).
@@ -176,12 +180,25 @@
     return Boolean(document.getElementById(LINE_ID)) && lineText().trim() !== '';
   }
 
+  /**
+   * While capturing: whether the line is still on the page, connected and not hidden. The client hides it only in
+   * teardown, so a line that fails this was taken away by something else. getElementById finds only an element in
+   * the document; isConnected is checked as well, in case a reference outlives its element.
+   */
+  function lineStillShown() {
+    const line = document.getElementById(LINE_ID);
+    return canShowLine() && line.isConnected !== false && line.hidden !== true;
+  }
+
   function showLine() {
     const line = document.getElementById(LINE_ID);
     if (!line) return;
     const text = lineText();
     const link = document.createElement('a');
     link.href = CONSENT_PAGE;
+    // No referer: a GET /research carrying the segment editor's URL would land in the access log and show that
+    // capture was on for that editor. Set here rather than relying on the server's Referrer-Policy default.
+    link.rel = 'noreferrer';
     link.textContent = text;
     line.textContent = '';
     line.appendChild(link);
@@ -228,6 +245,12 @@
 
   // ─── The session (§7.2) ───────────────────────────────────────────────────────────────────
 
+  /**
+   * A capture answer the client can use. One with `capture: true` and a malformed limit is treated as a refusal, and
+   * that is left so: the answer's limits are B1_PARAMS constants, pinned by value in researchTicksSession.test.js and
+   * by b1Params' protocol gate. A malformed limit needs a server defect those tests catch, and tick-health's
+   * endUnknownShare would show the sessions it leaves open.
+   */
   function isCaptureAnswer(answer) {
     return (
       answer !== null &&
@@ -239,7 +262,16 @@
     );
   }
 
+  /**
+   * Ask for a session. Only where the consent line can be shown (§7.8, B-6), checked here and not only in start():
+   * a retry and a back-forward-cache restore ask without passing start() again. Where it cannot, ask for nothing and
+   * go idle as stop() does, until the next start().
+   */
   function requestSession() {
+    if (!canShowLine()) {
+      stop();
+      return;
+    }
     clearRetry();
     state = 'requesting';
     token += 1;
@@ -327,7 +359,17 @@
     );
   }
 
+  /**
+   * Begin capturing with a capture answer: the one place a session starts, whether the answer came for start(), a
+   * retry or a back-forward-cache restore. The line may have gone while the request was in flight, and with no line
+   * nothing is captured (§7.8, B-6): the answer is then ended unused and the client goes idle as stop() does.
+   */
   function begin(answer) {
+    if (!canShowLine()) {
+      endUnused(answer);
+      stop();
+      return;
+    }
     limits = {};
     for (const k of LIMIT_KEYS) limits[k] = answer[k];
     const t = now();
@@ -346,7 +388,10 @@
     state = 'capturing';
     writeEntry(session, false);
     tidyEntries(session.id, Array.isArray(answer.ack) ? answer.ack : [], limits.prevSessionsMax);
-    if (!isPresent()) session.away = { at: t, segment: currentSegment() };
+    // A page that starts hidden or unfocused is away from the start; `initial` marks that its return is no
+    // interruption (noteReturn). It is per session, so a session begun mid-use while the page is unfocused (a retry
+    // after { capture: false }, a book switch, a start() after stop()) also drops its first awayMs; that is accepted.
+    if (!isPresent()) session.away = { at: t, segment: currentSegment(), initial: true };
     showLine();
     tickTimer = setInterval(onInterval, limits.tickMs);
   }
@@ -473,6 +518,13 @@
   /** The first tick after a return carries the time away (summed, if the page left twice between ticks). */
   function noteReturn(t) {
     const s = session;
+    if (s.away.initial) {
+      // The first return of a page that started hidden or unfocused carries no awayMs and no sameSegment: time
+      // before first use is not an interruption (design §7.3, AMENDED 2026-11-30). Active time is unaffected.
+      s.away = null;
+      s.lastTickAt = t;
+      return;
+    }
     const before = s.pendingReturn;
     const from = before ? before.from : s.away.segment;
     const segment = currentSegment();
@@ -489,9 +541,27 @@
 
   const onInterval = guarded(() => {
     if (!capturing()) return;
+    // No consent line, no capture (§7.8, B-6), enforced here too: a line gone, detached or hidden while capturing
+    // ends the session as stop() does, and nothing more is captured until the next start(). But with no final
+    // partial tick: the line may have gone at any moment since the last tick, and time when capture should not
+    // happen is never recorded (design §7.3, §7.8, AMENDED 2026-11-30). Queued ticks and finalSeq still go.
+    if (!lineStillShown()) {
+      endAndIdle(false);
+      return;
+    }
     const s = session;
     const t = now();
     if (s.away && isPresent()) noteReturn(t); // a return the browser announced with no event
+    // An away it announced with none (no blur, no visibilitychange) is noticed here, so it gets awayMs and
+    // sameSegment; stamped up to tickMs late, its awayMs is short by at most that (design §7.3, AMENDED 2026-11-30).
+    // No partial tick: when in the span since the last tick the page left is unknown, and time away never becomes a
+    // duration. That span is never pushed later either (noteReturn moves the baseline), so up to tickMs of present
+    // time before such an away goes unrecorded, the safe direction. Its acts go with it, so a tick's acts counts only
+    // events inside its own interval (design §7.3, AMENDED 2026-11-30).
+    if (!s.away && !isPresent()) {
+      s.away = { at: t, segment: currentSegment() };
+      s.acts = 0;
+    }
     if (!s.away && isPresent() && t - s.lastActivityAt <= limits.idleCapMs) pushTick(t);
     send();
   });
@@ -533,6 +603,15 @@
     }
   });
 
+  /**
+   * A blur around a native dialog (design §7.3, AMENDED 2026-11-30): unmeasured in Firefox/Safari (Chromium 159
+   * fires no blur around a native dialog). If they do fire one, durations are not double-counted, and the sign in
+   * the data depends on when the blur is delivered, since recordModal runs synchronously as the dialog returns:
+   * - delivered before the dialog blocks the page: the dialog's time also appears as the next tick's awayMs, so a
+   *   modal record is followed by a tick whose awayMs ≈ that modal's durMs;
+   * - queued and delivered only after the dialog closes: the away starts after the modal record, so a modal record
+   *   is followed by a tick with a small, non-null awayMs.
+   */
   const onBlur = guarded(() => {
     if (capturing()) noteAway(now());
   });
@@ -574,6 +653,9 @@
    */
   function send() {
     const s = session;
+    // A POST that never settles leaves `sending` set, and is left so: an unsettled POST only delays. The queue is
+    // kept, the pagehide beacon ignores `sending`, nginx's proxy timeout settles a hung upstream, and anything beyond
+    // queueMax is a recorded seq gap. Aborting it would need a timeout; derive it from tickMs (no new constant).
     if (!s || s.sending || s.queue.length === 0) return;
     s.sending = true;
     const mine = token;
@@ -628,8 +710,11 @@
   }
 
   /**
-   * The beacon bodies for a queue, each at most `maxBytes` once serialised; only the last carries finalSeq, and
-   * there is always a last, even for an empty queue. A record too large for any body is left out (a loss).
+   * The beacon bodies for a queue, each at most `maxBytes` once serialised; there is always at least one, even for
+   * an empty queue. A record too large for any body is left out (a loss). Every body carries finalSeq (design §7.3,
+   * AMENDED 2026-11-30): browsers cap the keepalive bodies in flight from one document at 64 KiB in total, so with
+   * bodies near beaconMaxBytes the second is refused while the first is sending, and a finalSeq on the last body
+   * alone was the one most likely lost. The server records the end once.
    */
   function beaconBodies(id, records, finalSeq, maxBytes) {
     const overhead = utf8Bytes(JSON.stringify({ sessionId: id, ticks: [], finalSeq }));
@@ -648,20 +733,19 @@
       size += bytes;
     }
     chunks.push(chunk);
-    return chunks.map((ticks, i) =>
-      i === chunks.length - 1 ? { sessionId: id, ticks, finalSeq } : { sessionId: id, ticks }
-    );
+    return chunks.map((ticks) => ({ sessionId: id, ticks, finalSeq }));
   }
 
   /**
    * End a capturing session: a final partial tick (none if the page is away: that span was closed as it left), the
    * entry marked ended, then the queue by sendBeacon. The entry comes first, so a refused beacon still leaves the
-   * end for the next session request to send.
+   * end for the next session request to send. With `recordSpan` false there is no final partial tick: the span since
+   * the last tick is not recorded (the tick timer's line-gone path, where capture may already have been barred).
    */
-  function endSession() {
+  function endSession(recordSpan = true) {
     const s = session;
     if (capturing()) {
-      pushPartialTick(now());
+      if (recordSpan) pushPartialTick(now());
       writeEntry(s, true);
       for (const body of beaconBodies(s.id, s.queue, s.seq, limits.beaconMaxBytes)) {
         try {
@@ -716,9 +800,14 @@
    * returning it to idle would let the next start() ask again.
    */
   function stop() {
+    endAndIdle(true);
+  }
+
+  /** stop()'s work. `recordSpan` false ends the session with no final partial tick (endSession). */
+  function endAndIdle(recordSpan) {
     try {
       if (state === 'stopped') return;
-      endSession();
+      endSession(recordSpan);
       args = null;
       state = 'idle';
     } catch {
@@ -739,6 +828,10 @@
         modal: MODAL_PURPOSES.indexOf(purpose) >= 0 ? purpose : 'other',
       });
       session.lastTickAt = t; // plan call 4: the dialog's time is not counted again in the next tick
+      // The close is the editor's own act, though a native dialog's clicks and keys never reach the page: it counts
+      // as activity, with no act (design §7.3, AMENDED 2026-11-30). Otherwise the ticks after a dialog report idleMs
+      // too high by its length, and after one longer than idleCapMs ticking waits for the next keystroke.
+      session.lastActivityAt = t;
     } catch {
       halt();
     }

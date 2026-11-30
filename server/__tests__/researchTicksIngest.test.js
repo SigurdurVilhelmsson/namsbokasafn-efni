@@ -653,6 +653,9 @@ describe('ingestTicks: the session end (plan call 1)', () => {
 
 // Each case differs from the control in one thing. Capture is switched on (afterEach restores the approved text),
 // so a refusal here is the gate's, not the global off-switch's — except in the case that clears it.
+// Some cases reach the same branch as another (an earlier interval's key is just another key; an unknown session is
+// refused with or without a caller key). They are kept: each names a distinct real-world cause, the duplication
+// costs milliseconds, and removing one saves nothing.
 const REFUSED = [
   [
     "another key's session",
@@ -736,6 +739,28 @@ const REFUSED = [
     },
   ],
 ];
+
+describe('the logger spies (the positive control for every "nothing logged" assertion in this file)', () => {
+  it('see a real line the research modules write through the lib/logger singleton', () => {
+    // researchDb's openAtBoot warns when the research path is the editorial path (spec §5.1). If spyLogs() spied on
+    // another object than the one the modules log through (a child logger, say), it would count 0 here, and every
+    // NO_CALLS assertion below would pass whatever the code logged.
+    const logs = spyLogs();
+    const same = path.join(tmpRoot, 'same-path.db');
+    researchDb._setTestPaths({ researchPath: same, editorialPath: same });
+    let result;
+    try {
+      result = researchDb.openAtBoot();
+    } finally {
+      researchDb._setTestPaths(null);
+      researchDb.openAtBoot(); // the real test file again (opens quietly)
+    }
+    expect(result).toEqual({ ok: false, reason: 'same-path' });
+    const counts = callCounts(logs);
+    expect(counts[LOG_METHODS.indexOf('warn')]).toBe(1);
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(1);
+  });
+});
 
 describe('ingestTicks: refusals (§7.5 steps 1 and 2)', () => {
   it.each(REFUSED)(
@@ -821,7 +846,9 @@ describe('ingestTicks: silent while the research file is unavailable (plan call 
 });
 
 describe('ingestTicks: a failed write answers { capture: true }, logs nothing and is noted (§7.5 step 6; §5.1)', () => {
-  it('a failed write answers { capture: true } and logs nothing', () => {
+  // The fake handle's prepare throws, so this fails at the statements (researchTicks statementsFor), before the
+  // session lookup and the write. The write itself failing is the next two tests (a real SQLITE_BUSY, a trigger).
+  it('a failed statement prepare before the write answers { capture: true }, logs nothing and is noted', () => {
     const m = member('p-f1');
     const failure = Object.assign(new Error('prepare failed'), { code: 'SQLITE_ERROR' });
     researchDb._setTestDb({

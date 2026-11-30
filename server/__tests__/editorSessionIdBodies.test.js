@@ -341,6 +341,25 @@ describe('the wiring (§7.3, §7.8)', () => {
     );
   });
 
+  // The placeholder (value '') can be chosen again after a book: the page then shows no book, so the session for the
+  // old one ends (§7.2), guarded as the segment editor's stopTicks is.
+  const GLOSSARY_STOP =
+    "if(window.ActivityTicks&&book){window.ActivityTicks.start({page:'book-glossary',book,getContext:()=>({})});}" +
+    "elseif(window.ActivityTicks&&typeofwindow.ActivityTicks.stop==='function'){window.ActivityTicks.stop();}";
+  const glossaryStops = (src) =>
+    squash(fnBody(src, 'selectBook', 'renderHistory')).includes(GLOSSARY_STOP);
+
+  it('the book glossary page ends its session when the placeholder is chosen', () => {
+    expect(glossaryStops(glossarySrc)).toBe(true);
+  });
+
+  it('control: the stop pin names a page whose placeholder leaves the session running', () => {
+    const branch =
+      /\s*\} else if \(window\.ActivityTicks && typeof window\.ActivityTicks\.stop === 'function'\) \{\n\s*window\.ActivityTicks\.stop\(\);\n(\s*)\}/;
+    expect(glossarySrc).toMatch(branch);
+    expect(glossaryStops(glossarySrc.replace(branch, '\n$1}'))).toBe(false);
+  });
+
   const scripts = (html) => [...html.matchAll(/<script src="\/js\/([^"]+)"/g)].map((m) => m[1]);
 
   it.each([

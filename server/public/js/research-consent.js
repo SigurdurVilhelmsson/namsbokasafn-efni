@@ -13,6 +13,10 @@
 
   const T = UI.research.consentPage;
 
+  // The key prefix of the tick client's local-storage entries: activity-ticks.js's ENTRY_PREFIX. This page does not
+  // load that script, so it keeps a copy; activityTicks.test.js pins the two as equal.
+  const TICK_ENTRY_PREFIX = 'research-ticks:';
+
   // The title, from the strings, before layout.js reads data-title on DOMContentLoaded.
   const main = document.querySelector('main.page-content');
   main.dataset.title = T.title;
@@ -69,6 +73,30 @@
     return (body && (body.message || body.error)) || UI.common.error;
   }
 
+  /**
+   * Remove every tick-client entry this browser holds (design §7.15, §7.3, AMENDED 2026-11-30): the consent text's
+   * "everything recorded is deleted" covers them, and each holds the time a capture began. Keys are collected before
+   * any is removed, since removing shifts the indexes. Never throws: blocked storage holds nothing to remove.
+   *
+   * Called after a successful withdrawal, and whenever this page reads a state that is not consented. The tick client
+   * removes an entry only on a capture answer, which an editor who is not consenting never gets: a tab still ticking
+   * at a withdrawal rewrites its own entry (marked ended) at its next POST, and a withdrawal made in another browser
+   * clears nothing here. Such an entry stays in this browser until this page next reads a state that is not
+   * consented, or until a capture answer after a new consent acknowledges it.
+   */
+  function clearTickEntries() {
+    try {
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (typeof key === 'string' && key.indexOf(TICK_ENTRY_PREFIX) === 0) keys.push(key);
+      }
+      for (const key of keys) localStorage.removeItem(key);
+    } catch {
+      // storage unavailable: nothing to clear
+    }
+  }
+
   async function readJson(res) {
     try {
       return await res.json();
@@ -99,6 +127,9 @@
       showLine('read-failed', serverMessage(body));
       return;
     }
+    // A state read that is not consented: no capture answer will acknowledge this browser's entries, so they go
+    // (clearTickEntries). Only the three such states; any other answer is drawn as a failed read and clears nothing.
+    if (['undecided', 'declined', 'withdrawn'].includes(body.state)) clearTickEntries();
     render(body);
   }
 
@@ -132,6 +163,15 @@
     }
     els.confirmYes.disabled = false;
     els.confirmNo.disabled = false;
+    // Any 2xx withdrew, whether or not its body is readable.
+    if (res && res.ok) clearTickEntries();
+    if (res && res.ok && !body) {
+      // It withdrew, but the answer cannot say what the state now is: read it again, so the page shows the truth
+      // (withdrawn, or still consented with the button), with no error and no claim of deletion.
+      els.confirm.hidden = true;
+      load();
+      return;
+    }
     if (res && res.ok && body) {
       els.notice.textContent = T.afterWithdrawal;
       els.notice.hidden = false;

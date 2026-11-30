@@ -442,9 +442,13 @@
     lookupPanel.hidden = true;
     statusLine.textContent = '';
     // B1 spec §7.2, §7.3: a tick session is bound to its book, so a switch ends it and asks for one for the new book.
-    // This page's ticks carry no place: the server reads them as term decisions (§7.6).
+    // This page's ticks carry no place: the server reads them as term decisions (§7.6). The placeholder (no book)
+    // can be chosen again after a book; the page then shows none, so the old book's session ends. Guarded as the
+    // segment editor's stopTicks is: a cached tick client older than stop() does nothing.
     if (window.ActivityTicks && book) {
       window.ActivityTicks.start({ page: 'book-glossary', book, getContext: () => ({}) });
+    } else if (window.ActivityTicks && typeof window.ActivityTicks.stop === 'function') {
+      window.ActivityTicks.stop();
     }
     // An entry can be pending when a book is opened (a write just before, on this page or
     // another), so its layer is watched like a write's (§C244 N2).

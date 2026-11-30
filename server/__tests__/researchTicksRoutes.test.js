@@ -187,18 +187,20 @@ describe('the session and tick routes over HTTP (spec §7.2, §7.5)', () => {
     ).toBe(204);
     const o = await post('/session', other, { page: 'book-glossary', book: STUDY_BOOK });
     expect(o.body.capture).toBe(true);
+    // The other member's session is ended too, so every kind of their row is there for a delete that over-reaches.
     expect(
-      (await post('/ticks', other, { sessionId: o.body.sessionId, ticks: [tick(1)] })).status
+      (await post('/ticks', other, { sessionId: o.body.sessionId, ticks: [tick(1)], finalSeq: 1 }))
+        .status
     ).toBe(204);
     // Controls: every kind of row the withdrawal must delete exists before it.
     expect(countsFor(myKey)).toEqual({ ticks: 3, ends: 1, sessions: 2 });
-    expect(countsFor(otherKey)).toEqual({ ticks: 1, ends: 0, sessions: 1 });
+    expect(countsFor(otherKey)).toEqual({ ticks: 1, ends: 1, sessions: 1 });
 
     const w = await post('/consent/withdraw', me);
     expect(w.status).toBe(200);
     expect(w.body.state).toBe('withdrawn');
     expect(countsFor(myKey)).toEqual({ ticks: 0, ends: 0, sessions: 0 });
-    expect(countsFor(otherKey)).toEqual({ ticks: 1, ends: 0, sessions: 1 });
+    expect(countsFor(otherKey)).toEqual({ ticks: 1, ends: 1, sessions: 1 });
 
     // The page still holds session B: its next batch is refused, and nothing is written.
     const after = await post('/ticks', me, { sessionId: b.body.sessionId, ticks: [tick(2)] });
@@ -295,6 +297,9 @@ describe('one failure message for every research route (spec §7.14; plan call 6
       body: { error: 'Ekki tókst að skrá ákvörðunina.' },
     });
 
+    // toEqual, not toStrictEqual, and enough: vitest's toEqual differs only on undefined-valued keys and on
+    // prototypes of the same class name. It already refuses an Error in place of a plain object, and pino writes no
+    // undefined key, so no logged line could pass one and fail the other.
     expect(spies.error.mock.calls).toEqual([
       [{ errorCode: 'SQLITE_PROBE' }, RESEARCH_FAILURE_MESSAGE],
       [{ errorCode: 'SQLITE_PROBE' }, RESEARCH_FAILURE_MESSAGE],
@@ -410,6 +415,14 @@ describe('no route logs a request body or a parse message (§C268; research path
     const all = lines(spies);
     expect(all.some((l) => l.includes('/api/probe-not-research'))).toBe(true);
     expect(all.filter((l) => l.includes(TOKEN))).toEqual([]);
+    // Control for every research-path "no line" assertion above: after the same wait, the request timer's
+    // close-time line for this path has landed, so the wait is long enough for the line a research path must not
+    // write. (The error handler's line above is written before the answer, so it cannot show this.)
+    expect(
+      spies.info.mock.calls.some(
+        ([fields, msg]) => msg === 'request' && fields && fields.path === '/api/probe-not-research'
+      )
+    ).toBe(true);
   });
 
   // Both tokens in one body: the long one where only err.body can carry it, the short one exactly where the parse

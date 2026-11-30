@@ -501,6 +501,9 @@ describe('activity-ticks.js: the session (§7.2, §7.3)', () => {
     const [link] = tab.line.children;
     expect(link.tagName.toLowerCase()).toBe('a');
     expect(link.href).toBe('/research');
+    // Without one, a GET /research would carry the editor's page as its referer into the access log, showing that
+    // capture was on for that editor; the server's helmet default is not relied on.
+    expect(link.rel).toBe('noreferrer');
     expect(link.textContent).toBe(CAPTURE_LINE);
     expect(tab.api.sessionId()).toMatch(/^[0-9a-f]{32}$/);
   });
@@ -561,6 +564,118 @@ describe('activity-ticks.js: no capture where the consent line cannot be shown (
     await world.advance(5 * LIMITS.retryMs);
     expect(sessionRequests(world)).toHaveLength(1);
     expect(tickPosts(world)).toEqual([]);
+  });
+
+  // The line is checked wherever a session is asked for or begun, not only in start(): a retry, a back-forward-cache
+  // restore and an answer that arrives late all reach requestSession() or begin() without passing start() again.
+  it('a retry after the line went asks for nothing, and nothing ticks', async () => {
+    const world = makeWorld();
+    world.answerSession = () => REFUSAL; // retryMs 30000
+    const a = world.tab('A');
+    const b = world.tab('B'); // the control: its line stays, so its retry asks and it captures
+    a.start();
+    b.start();
+    await flush();
+    a.removeLine();
+    world.answerSession = () => world.capture();
+    await world.advance(LIMITS.retryMs + LIMITS.tickMs);
+    expect(sessionRequests(world, 'A')).toHaveLength(1);
+    expect(tickPosts(world, 'A')).toEqual([]);
+    expect(a.api.sessionId()).toBe(null);
+    expect(sessionRequests(world, 'B')).toHaveLength(2); // control
+    expect(b.api.sessionId()).not.toBe(null);
+    expect(tickPosts(world, 'B').length).toBeGreaterThan(0);
+  });
+
+  it('a capture answer that arrives after the line went is ended at once and never used', async () => {
+    const world = makeWorld();
+    let release;
+    world.answerSession = () => new Promise((resolve) => (release = resolve));
+    const tab = world.tab('A');
+    tab.start();
+    await flush();
+    tab.removeLine();
+    const late = world.capture();
+    release(late);
+    await flush();
+    expect(tab.api.sessionId()).toBe(null);
+    expect(entry(world, late.body.sessionId)).toEqual({
+      seq: 0,
+      startMs: expect.any(Number),
+      ended: true,
+    });
+    await world.advance(5 * LIMITS.tickMs);
+    expect(tickPosts(world)).toEqual([]); // no interval was started: nothing ticked
+    expect(sessionRequests(world)).toHaveLength(1); // and it asks for no other
+  });
+
+  it('a back-forward-cache restore after the line went asks for nothing', async () => {
+    const world = makeWorld();
+    const a = world.tab('A');
+    const b = world.tab('B'); // the control: its restore asks again
+    a.start();
+    b.start();
+    await flush();
+    await world.advance(LIMITS.tickMs);
+    a.pagehide(true);
+    b.pagehide(true);
+    a.removeLine();
+    a.pageshow(true);
+    b.pageshow(true);
+    await world.advance(LIMITS.tickMs);
+    expect(sessionRequests(world, 'A')).toHaveLength(1);
+    expect(a.api.sessionId()).toBe(null);
+    expect(sessionRequests(world, 'B')).toHaveLength(2); // control
+  });
+
+  // The tick timer enforces it too, while capturing: the client hides the line only in teardown, so a line that is
+  // gone, hidden or detached during capture was taken away by something else, and nothing more may be captured.
+  it.each([
+    ['removed from the page', (tab) => tab.removeLine()],
+    ['hidden', (tab) => (tab.line.hidden = true)],
+    ['no longer connected', (tab) => (tab.line.isConnected = false)],
+  ])(
+    'the line %s while capturing: the next interval ends the session without recording the span since the last tick, and nothing more is sent',
+    async (_label, takeAway) => {
+      const world = makeWorld();
+      world.answerTicks = () => ({ status: 500 }); // tick 1 stays queued, so the beacon must still carry it
+      const tab = world.tab('A');
+      tab.start();
+      await flush();
+      const id = tab.api.sessionId();
+      await world.advance(LIMITS.tickMs);
+      expect(seqs(sentRecords(world))).toEqual([1]); // control: it was capturing
+      takeAway(tab);
+      await world.advance(LIMITS.tickMs);
+      expect(tickPosts(world)).toHaveLength(1); // no tick POST after the line went
+      expect(tab.api.sessionId()).toBe(null);
+      const bodies = await beaconBodies(tab);
+      expect(bodies).toHaveLength(1);
+      // The queued tick and finalSeq go by beacon; the span since the last tick, when the line may already have
+      // been gone, is not recorded (design §7.3, §7.8, AMENDED 2026-11-30).
+      expect(bodies[0].body).toEqual({
+        sessionId: id,
+        ticks: [expect.objectContaining({ seq: 1, kind: 'tick', durMs: LIMITS.tickMs })],
+        finalSeq: 1,
+      });
+      expect(entry(world, id)).toMatchObject({ seq: 1, ended: true });
+      await world.advance(5 * LIMITS.retryMs);
+      expect(tickPosts(world)).toHaveLength(1);
+      expect(tab.beacons).toHaveLength(1);
+      expect(sessionRequests(world)).toHaveLength(1); // idle, as after stop(): it asks for nothing
+    }
+  );
+
+  it('control: with the line left in place, ticking goes on', async () => {
+    const world = makeWorld();
+    const tab = world.tab('A');
+    tab.start();
+    await flush();
+    await world.advance(3 * LIMITS.tickMs);
+    expect(seqs(sentRecords(world))).toEqual([1, 2, 3]);
+    expect(tab.api.sessionId()).not.toBe(null);
+    expect(tab.line.hidden).toBe(false);
+    expect(tab.beacons).toEqual([]);
   });
 });
 
@@ -744,6 +859,173 @@ describe('activity-ticks.js: ticking (§7.3, §7.4)', () => {
     ]);
   });
 
+  // Design §7.3, AMENDED 2026-11-30. The away is stamped at the first interval after it, up to tickMs late, so its
+  // awayMs is short by at most tickMs.
+  it.each([
+    ['focus lost with no blur', (tab) => (tab.document.focused = false)],
+    ['hidden with no visibilitychange', (tab) => (tab.document.visibilityState = 'hidden')],
+  ])(
+    'the tick timer notices an away no event announced (%s), so the first tick after the return carries awayMs',
+    async (_label, leave) => {
+      const world = makeWorld();
+      const tab = world.tab();
+      tab.start();
+      await flush();
+      await world.advance(LIMITS.tickMs); // tick 1
+      await world.advance(1000);
+      leave(tab);
+      const away = 3 * LIMITS.tickMs;
+      await world.advance(away); // past an interval, and no event
+      tab.show();
+      await world.advance(LIMITS.tickMs);
+
+      const back = sentRecords(world).at(-1);
+      expect(back).toMatchObject({ kind: 'tick', sameSegment: true });
+      expect(back.awayMs).toBeGreaterThan(0);
+      expect(back.awayMs).toBeGreaterThanOrEqual(away - LIMITS.tickMs);
+      expect(back.awayMs).toBeLessThanOrEqual(away);
+    }
+  );
+
+  it('an away the tick timer notices pushes no partial tick: time away never becomes a duration', async () => {
+    // Design §7.3: time away never becomes a duration. The interval cannot tell when in the span since the last tick
+    // the page left, so it pushes none of it; that span is never pushed later either. Up to one tickMs of present
+    // time before an unannounced away goes unrecorded, the safe direction.
+    const world = makeWorld();
+    const tab = world.tab();
+    tab.start();
+    await flush();
+    await world.advance(5000); // tick 1, at 5 s
+    await world.advance(1000);
+    tab.document.focused = false; // at 6 s, with no blur
+    await world.advance(15000);
+    tab.document.focused = true; // at 21 s, announced
+    tab.window.dispatch('focus');
+    await world.advance(9000); // to 30 s
+
+    const records = sentRecords(world);
+    // Present: 0–6 s and 21–30 s, 15 s in all.
+    expect(records.reduce((sum, r) => sum + r.durMs, 0)).toBeLessThanOrEqual(15000);
+    expect(records.map((r) => r.durMs)).toEqual([5000, 4000, 5000]);
+    const back = records.find((r) => r.awayMs !== null);
+    expect(back).toMatchObject({ seq: 2, durMs: 4000, sameSegment: true });
+    expect(back.awayMs).toBeGreaterThan(0);
+  });
+
+  // Design §7.3, AMENDED 2026-11-30: with the span the timer drops go the acts counted in it, so a tick's acts counts
+  // only events inside its own interval.
+  it.each([
+    ['a key in the dropped span is not counted', [5500], 0],
+    ['control: a key after the return is counted', [5500, 22000], 1],
+  ])(
+    'an away the tick timer notices drops the acts of the span it drops (%s)',
+    async (_label, keysAt, expectedActs) => {
+      const world = makeWorld();
+      const tab = world.tab();
+      tab.start();
+      await flush();
+      const t0 = world.clock.perf;
+      const elapsed = () => world.clock.perf - t0;
+      /** Run to `ms` after the start, pressing a key at each of keysAt on the way. */
+      const runTo = async (ms) => {
+        for (const at of keysAt.filter((k) => k > elapsed() && k <= ms)) {
+          await world.advance(at - elapsed());
+          tab.act('keydown');
+        }
+        await world.advance(ms - elapsed());
+      };
+      await runTo(6000); // tick 1 at 5 s
+      tab.document.focused = false; // at 6 s, with no blur
+      await runTo(21000);
+      tab.document.focused = true; // at 21 s, announced
+      tab.window.dispatch('focus');
+      await runTo(30000);
+
+      const records = sentRecords(world);
+      expect(records.map((r) => r.durMs)).toEqual([5000, 4000, 5000]); // as above
+      expect(records[1]).toMatchObject({ seq: 2, acts: expectedActs });
+      expect(records[1].awayMs).toBeGreaterThan(0);
+    }
+  );
+
+  // Design §7.3, AMENDED 2026-11-30: time before first use is not an interruption, for example a glossary page
+  // opened in a background tab. Active time is unaffected: durMs is asserted beside the two nulls.
+  const STARTS_AWAY = [
+    [
+      'started hidden',
+      (tab) => {
+        tab.document.visibilityState = 'hidden';
+        tab.document.focused = false;
+      },
+    ],
+    ['started visible but unfocused', (tab) => (tab.document.focused = false)],
+  ];
+
+  it.each(STARTS_AWAY)(
+    'a page that %s records no awayMs and no sameSegment on its first return; a later away does',
+    async (_label, setUp) => {
+      const world = makeWorld();
+      const tab = world.tab();
+      setUp(tab);
+      tab.start();
+      await flush();
+      await world.advance(3600e3); // an hour in the background before first use
+      tab.show();
+      tab.act('keydown');
+      await world.advance(LIMITS.tickMs);
+      expect(sentRecords(world)).toEqual([
+        expect.objectContaining({
+          seq: 1,
+          kind: 'tick',
+          durMs: LIMITS.tickMs,
+          acts: 1,
+          awayMs: null,
+          sameSegment: null,
+        }),
+      ]);
+
+      // Control: an away after first use is an interruption, and carries its awayMs.
+      await world.advance(1000);
+      tab.hide();
+      await world.advance(10000);
+      tab.show();
+      await world.advance(LIMITS.tickMs);
+      expect(sentRecords(world).at(-1)).toMatchObject({
+        kind: 'tick',
+        awayMs: 10000,
+        sameSegment: true,
+      });
+    }
+  );
+
+  it.each(STARTS_AWAY)(
+    'a page that %s and returns with no event: the return the tick timer notices carries no awayMs either',
+    async (_label, setUp) => {
+      const world = makeWorld();
+      world.answerSession = () => world.capture({ idleCapMs: 600000 });
+      const tab = world.tab();
+      setUp(tab);
+      tab.start();
+      await flush();
+      await world.advance(30000); // in the background before first use
+      tab.document.visibilityState = 'visible'; // back, with no visibilitychange and no focus event
+      tab.document.focused = true;
+      await world.advance(2 * LIMITS.tickMs);
+      // The interval notices the return and ticks from it (a 0 ms tick at that moment), then a full tick.
+      expect(sentRecords(world)).toEqual([
+        expect.objectContaining({ seq: 1, durMs: 0, awayMs: null, sameSegment: null }),
+        expect.objectContaining({ seq: 2, durMs: LIMITS.tickMs, awayMs: null, sameSegment: null }),
+      ]);
+
+      // Control: a later away and return, both unannounced, carry their awayMs.
+      tab.document.focused = false;
+      await world.advance(2 * LIMITS.tickMs);
+      tab.document.focused = true;
+      await world.advance(LIMITS.tickMs);
+      expect(sentRecords(world).at(-1)).toMatchObject({ awayMs: 10000, sameSegment: true });
+    }
+  );
+
   it('each trusted keydown, mousedown, wheel, scroll, input and touchstart counts, heard in the capture phase', async () => {
     const world = makeWorld();
     const tab = world.tab();
@@ -870,7 +1152,7 @@ describe('activity-ticks.js: transport (§7.3)', () => {
     expect(seqs(lastPost(world).body.ticks)).toEqual([6]);
   });
 
-  it('pagehide sends the queue by sendBeacon in blobs under beaconMaxBytes, the last carrying finalSeq', async () => {
+  it('pagehide sends the queue by sendBeacon in blobs under beaconMaxBytes, each carrying finalSeq', async () => {
     const world = makeWorld();
     const MAX = 1500;
     world.answerSession = () => world.capture({ beaconMaxBytes: MAX });
@@ -896,8 +1178,8 @@ describe('activity-ticks.js: transport (§7.3)', () => {
     }
     expect(seqs(blobs.flatMap((b) => b.body.ticks))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     expect(blobs.at(-1).body.ticks.at(-1)).toMatchObject({ seq: 11, kind: 'tick', durMs: 2501 });
-    expect(blobs.slice(0, -1).every((b) => !('finalSeq' in b.body))).toBe(true);
-    expect(blobs.at(-1).body.finalSeq).toBe(11);
+    // Every blob carries finalSeq (design §7.3, AMENDED 2026-11-30): any one that arrives records the end.
+    expect(blobs.map((b) => b.body.finalSeq)).toEqual(blobs.map(() => 11));
     expect(entry(world, id)).toEqual({ seq: 11, startMs: startWall, ended: true });
 
     expect(tab.api.sessionId()).toBe(null);
@@ -906,6 +1188,54 @@ describe('activity-ticks.js: transport (§7.3)', () => {
     await world.advance(30000);
     expect(tickPosts(world)).toHaveLength(posts); // torn down: nothing more goes
     expect(tab.beacons).toHaveLength(blobs.length);
+  });
+
+  it('every beacon blob carries finalSeq, so the end survives a blob the 64 KiB in-flight keepalive cap refuses', async () => {
+    // The Fetch standard caps the keepalive bodies in flight from one document at 64 KiB in total. With blobs of
+    // up to beaconMaxBytes (60,000), the second is refused while the first is still sending; this sendBeacon does
+    // what a browser does there, and returns false.
+    const IN_FLIGHT_CAP = 65536;
+    const sent = [];
+    let inFlight = 0;
+    const sendBeacon = (url, blob) => {
+      const accepted = inFlight + blob.size <= IN_FLIGHT_CAP;
+      if (accepted) inFlight += blob.size;
+      sent.push({ url, blob, accepted });
+      return accepted;
+    };
+    const world = makeWorld();
+    world.answerSession = () =>
+      world.capture({
+        beaconMaxBytes: B1_PARAMS.BEACON_MAX_BYTES,
+        queueMax: 1000,
+        idleCapMs: 3600000,
+      });
+    world.answerTicks = () => ({ status: 500 }); // every POST fails, so the queue grows
+    const tab = world.tab('A', { sendBeacon });
+    // About 2 KB a record: 35 records need two blobs, the second well over the 5.5 KB the cap leaves.
+    tab.start({ getContext: () => ({ ...CONTEXT, segmentId: 'þ'.repeat(1000) }) });
+    await flush();
+    const id = tab.api.sessionId();
+    await world.advance(LIMITS.tickMs * 35);
+    tab.pagehide();
+
+    const blobs = await Promise.all(
+      sent.map(async ({ blob, accepted }) => ({
+        accepted,
+        size: blob.size,
+        body: JSON.parse(await blob.text()),
+      }))
+    );
+    const finalSeq = Math.max(...blobs.flatMap((b) => b.body.ticks.map((r) => r.seq)));
+    expect(finalSeq).toBe(35);
+    // Control: the queue needed two blobs, the first was accepted and the second refused by the cap.
+    expect(blobs.map((b) => b.accepted)).toEqual([true, false]);
+    expect(blobs.every((b) => b.size <= B1_PARAMS.BEACON_MAX_BYTES)).toBe(true);
+    expect(blobs.every((b) => b.body.sessionId === id)).toBe(true);
+    // The blob that arrived carries the end; so does every other.
+    expect(blobs[0].body.finalSeq).toBe(finalSeq);
+    expect(blobs.map((b) => b.body.finalSeq)).toEqual([finalSeq, finalSeq]);
+    expect(entry(world, id)).toMatchObject({ seq: finalSeq, ended: true });
   });
 
   it('a page closed while hidden ends with a partial tick measured up to the moment it was hidden', async () => {
@@ -1233,6 +1563,28 @@ describe('activity-ticks.js: modals and book switches (§7.3; plan call 4)', () 
     expect(quiet.tab('B').api.modal('other', () => 42)).toBe(42);
     await quiet.advance(10000);
     expect(tickPosts(quiet)).toEqual([]);
+  });
+
+  it("a dialog's close counts as activity: ticking goes on after a dialog longer than idleCapMs, and idleMs counts from the close", async () => {
+    // Design §7.3, AMENDED 2026-11-30: a native dialog's clicks and keys never reach the page, yet its close is the
+    // editor's own act. It sets the last-activity time and adds no act.
+    const world = makeWorld();
+    const tab = world.tab();
+    tab.start();
+    await flush();
+    await world.advance(1000);
+    tab.api.modal('other', () => world.pass(LIMITS.idleCapMs + 1)); // a dialog open past the idle cap
+    await world.advance(LIMITS.tickMs);
+
+    const records = sentRecords(world);
+    const at = records.findIndex((r) => r.kind === 'modal');
+    expect(records[at]).toMatchObject({ kind: 'modal', durMs: LIMITS.idleCapMs + 1 }); // control
+    const after = records.slice(at + 1);
+    expect(after.length).toBeGreaterThan(0);
+    for (const r of after) {
+      expect(r).toMatchObject({ kind: 'tick', acts: 0 });
+      expect(r.idleMs).toBeLessThanOrEqual(LIMITS.tickMs);
+    }
   });
 
   it("an unexpected throw in modal()'s own bookkeeping halts: ticking stops, the line hides, and fn's value is still returned", async () => {
@@ -1774,5 +2126,52 @@ describe('activity-ticks.js: the records match the server (§7.4; plan Task 4)',
     // Control: the validator refuses a fractional duration, so each pass above was a whole number.
     const tick = sent.find((r) => r.kind === 'tick');
     expect(researchTicks.validateRecord({ ...tick, durMs: tick.durMs - 0.25 }, ctx)).toBeNull();
+  });
+});
+
+describe('the consent page clears the entries this script writes (design §7.15, §7.3)', () => {
+  // research-consent.js does not load this script, so it keeps its own copy of the prefix. The pin keeps the two
+  // equal: a drifted copy would clear nothing after a withdrawal, with every consent-page test still green.
+  const CONSENT_SCRIPT = path.join(here, '..', 'public', 'js', 'research-consent.js');
+
+  /** The problems with the two prefixes, as names; [] when the consent page clears exactly this script's keys. */
+  function prefixDrift(ticksSrc, consentSrc) {
+    const literal = (src, name) => {
+      const found = [...src.matchAll(new RegExp(`const ${name} = '([^']*)';`, 'g'))];
+      return found.length === 1 ? found[0][1] : undefined;
+    };
+    const ours = literal(ticksSrc, 'ENTRY_PREFIX');
+    const theirs = literal(consentSrc, 'TICK_ENTRY_PREFIX');
+    const problems = [];
+    if (typeof ours !== 'string' || ours === '') problems.push('activity-ticks.js ENTRY_PREFIX');
+    if (typeof theirs !== 'string' || theirs === '')
+      problems.push('research-consent.js TICK_ENTRY_PREFIX');
+    if (problems.length === 0 && ours !== theirs) problems.push('the prefixes differ');
+    if (!/\.indexOf\(TICK_ENTRY_PREFIX\) === 0/.test(consentSrc))
+      problems.push('the copy is not used');
+    return problems;
+  }
+
+  const ticksSrc = fs.readFileSync(SCRIPT, 'utf8');
+  const consentSrc = () => fs.readFileSync(CONSENT_SCRIPT, 'utf8');
+
+  it('research-consent.js clears by the same prefix activity-ticks.js writes', () => {
+    expect(prefixDrift(ticksSrc, consentSrc())).toEqual([]);
+    expect(ticksSrc).toContain(`const ENTRY_PREFIX = '${PREFIX}';`); // the harness reads the same keys
+  });
+
+  it('control: a drifted, missing or unused copy is named', () => {
+    const src = consentSrc();
+    const copy = `const TICK_ENTRY_PREFIX = '${PREFIX}';`;
+    expect(src.split(copy)).toHaveLength(2); // the anchor exists once
+    expect(
+      prefixDrift(ticksSrc, src.replace(copy, "const TICK_ENTRY_PREFIX = 'research-tick:';"))
+    ).toEqual(['the prefixes differ']);
+    expect(prefixDrift(ticksSrc, src.replace(copy, ''))).toEqual([
+      'research-consent.js TICK_ENTRY_PREFIX',
+    ]);
+    expect(
+      prefixDrift(ticksSrc, src.replace(/\.indexOf\(TICK_ENTRY_PREFIX\) === 0/g, '.length > 0'))
+    ).toEqual(['the copy is not used']);
   });
 });

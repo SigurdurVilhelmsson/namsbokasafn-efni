@@ -160,6 +160,31 @@ describe('errorHandler logs no request body and no parse message (§C268; resear
     ]);
   });
 
+  // A handler mounted inside a router sees req.path without the router's mount prefix: only originalUrl then names
+  // the research path. Each case's req.path alone ('/ticks') is not a research path.
+  it.each([
+    ['a parse error', parseError],
+    ["a route's own error", () => Object.assign(new Error('route failed'), { status: 500 })],
+  ])(
+    '%s on a research path named only by originalUrl logs no path and no error object',
+    (_label, makeError) => {
+      const spy = vi.spyOn(logger, 'error').mockImplementation(() => {});
+      const res = { status: () => res, json: () => res };
+      const err = makeError();
+      errorHandler(
+        err,
+        { method: 'POST', path: '/ticks', originalUrl: '/api/research/ticks?x=1' },
+        res,
+        () => {}
+      );
+      expect(spy.mock.calls).toHaveLength(1);
+      const [logged] = spy.mock.calls[0];
+      expect(logged).not.toHaveProperty('path');
+      expect(logged).not.toHaveProperty('err');
+      expect(logged).toMatchObject({ method: 'POST', status: err.status });
+    }
+  );
+
   it("control: a route's own error (no parser type, no body) keeps its error object and path", () => {
     const err = Object.assign(new Error('route failed'), { status: 500 });
     expect(run('/api/probe', err)).toEqual([

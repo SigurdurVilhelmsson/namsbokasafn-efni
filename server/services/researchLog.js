@@ -624,6 +624,9 @@ function writeEvent(intervalId, row, items) {
         key = crypto.randomBytes(16).toString('hex');
         s.insertKey.run(intervalId, key); // minted at the first event if minting at consent failed (§5.16)
       }
+      // A replay keeps the first attempt's session id, with no test of its own, and needs none: saveRetry resends
+      // the stored body, sessionId included, and a duplicate is found here before any insert, so nothing of the
+      // replay is stored (researchLog.test.js's append-only test compares rows by value after later acts).
       if (row.client_action_id !== null && s.selectAction.get(key, row.client_action_id)) {
         return { status: 'duplicate' };
       }

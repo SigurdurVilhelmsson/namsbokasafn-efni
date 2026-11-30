@@ -215,6 +215,38 @@ describe('researchDeletion.deleteIntervalRowsNow', () => {
     expect(tickRows(keyA)).toEqual(NO_TICK_ROWS);
   });
 
+  // The mirror of the test above: there the failure comes after the events' deletes, here before them. A build that
+  // committed the tick-side deletes in a transaction of their own, ahead of the events', passes the test above and
+  // fails this one, leaving the key's events with its ticks gone.
+  it("the events' deletes share the tick-side transaction: one that fails first deletes no tick, end or session (§7.10)", () => {
+    const keyA = keyOf(A);
+    plantTicks(keyA, 'A');
+    const before = { events: eventsOf(keyA), items: itemsOf(keyA), ticks: tickRows(keyA) };
+    expect(before.items.length).toBeGreaterThan(0);
+    expect(countsOf(before.ticks)).toEqual(PLANTED_COUNTS);
+    const exec = (sql) => {
+      const w = new Database(researchPath, { timeout: 1000 });
+      try {
+        w.exec(sql);
+      } finally {
+        w.close();
+      }
+    };
+    exec(`CREATE TRIGGER t29_items_planted BEFORE DELETE ON research_event_items
+            BEGIN SELECT RAISE(ABORT, 'planted'); END`);
+    let r;
+    try {
+      r = deleteIntervalRowsNow(A);
+    } finally {
+      exec('DROP TRIGGER t29_items_planted');
+    }
+    expect(r).toEqual({ research: 'failed', losses: 'deleted' });
+    expect({ events: eventsOf(keyA), items: itemsOf(keyA), ticks: tickRows(keyA) }).toEqual(before);
+    // Control: with the trigger gone, the same call deletes them all.
+    expect(deleteIntervalRowsNow(A).research).toBe('deleted');
+    expect(tickRows(keyA)).toEqual(NO_TICK_ROWS);
+  });
+
   it('an interval with no key still loses its loss rows', () => {
     lossFor(999999, 'none-1');
     expect(deleteIntervalRowsNow(999999)).toEqual({ research: 'no-key', losses: 'deleted' });

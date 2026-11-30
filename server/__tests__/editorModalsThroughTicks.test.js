@@ -12,7 +12,13 @@ import vm from 'vm';
 const file = join(dirname(fileURLToPath(import.meta.url)), '../public/js/segment-editor.js');
 const src = readFileSync(file, 'utf8');
 const HELPERS = ['askConfirm', 'askPrompt', 'showAlert'];
-const NATIVE = /(?<![\w.])(?:window\.)?(?:confirm|prompt|alert)\(/;
+/**
+ * A native dialog call: bare, or through a global (window, globalThis, self, top, parent) in dot or bracket form,
+ * called directly or by .call/.apply. Any other object's property (UI.confirm.x) and any longer name (askConfirm,
+ * confirmed) is not one: nothing word-like or a dot may precede the match.
+ */
+const NATIVE =
+  /(?<![\w.$])(?:(?:window|globalThis|self|top|parent)\s*(?:\.\s*(?:confirm|prompt|alert)|\[\s*(['"`])(?:confirm|prompt|alert)\1\s*\])|(?:confirm|prompt|alert))\s*(?:\(|\.\s*(?:call|apply)\s*\()/;
 
 /** Code lines (1-based numbers) with comments blanked. */
 function codeLines(text) {
@@ -81,6 +87,28 @@ describe('segment-editor.js native dialogs', () => {
   it('pin control: the pin sees a raw call', () => {
     expect(strayNativeSites('function f() {\n  if (confirm("x")) alert("y");\n}')).toEqual([2]);
   });
+
+  it.each([
+    'globalThis.confirm("x")',
+    'self.alert("y")',
+    'top.prompt("t")',
+    'parent.alert("p")',
+    'window.confirm.call(window, "z")',
+    'alert.apply(null, ["a"])',
+    'window[\'prompt\']("w")',
+    'window["confirm"]("v")',
+  ])('pin control: the pin sees a native call written as %s', (form) => {
+    expect(strayNativeSites(`function f() {\n  ${form};\n}`)).toEqual([2]);
+  });
+
+  it.each([
+    'if (!askConfirm("other", UI.confirm.discardChanges)) return;',
+    'showToast(UI.alert.doneUnsaved);',
+    'const ok = askConfirm("other", m);',
+    'const confirmed = isConfirmed(x);',
+  ])('pin control: the pin does not fire on %s', (line) => {
+    expect(strayNativeSites(`function f() {\n  ${line}\n}`)).toEqual([]);
+  });
 });
 
 /** The helpers' source, run in a vm against a fake window. */
@@ -146,5 +174,69 @@ describe('segment-editor.js dialog helpers', () => {
   it('a cancelled native prompt stays null', () => {
     const api = load({ prompt: () => null });
     expect(api.askPrompt('other', 'x')).toBeNull();
+  });
+});
+
+/**
+ * The purposes the page passes (§7.6): the server reads a modal record's purpose to set its mode, and
+ * `propagation` is the only purpose with a mode of its own, so a propagation confirm sent as `other` would leave
+ * that mode silently empty. Pinned per call site, by the function that holds it, and as the whole set of
+ * purposes the file uses.
+ */
+describe('segment-editor.js dialog purposes', () => {
+  /** The text from `function name(` to the next top-level `function next(` (as editorSessionIdBodies.test.js). */
+  const fnBody = (text, name, next) => {
+    const start = text.search(new RegExp(`(?:async )?function ${name}\\(`));
+    const end = text.search(new RegExp(`(?:async )?function ${next}\\(`));
+    return start >= 0 && end > start ? text.slice(start, end) : '';
+  };
+  const CALL = /\b(askConfirm|askPrompt)\(\s*/g;
+
+  /** Every askConfirm/askPrompt call's first argument: the literal purpose, or null when it is not a literal. */
+  function purposes(text) {
+    const code = codeLines(text).join('\n');
+    const out = [];
+    for (const m of code.matchAll(CALL)) {
+      const rest = code.slice(m.index + m[0].length);
+      if (/^purpose\b/.test(rest)) continue; // the helper's own definition: function askConfirm(purpose, …)
+      const lit = /^'([^']*)'/.exec(rest);
+      out.push(lit ? lit[1] : null);
+    }
+    return out;
+  }
+
+  /** The problems with the purposes in `text`; [] when the propagation and review-note sites are right. */
+  function purposeProblems(text) {
+    const problems = [];
+    const propagate = fnBody(text, 'propagateSegment', 'reviewEdit');
+    if (!/askConfirm\(\s*'propagation',\s*UI\.segmentEditor\.propagateConfirm\(/.test(propagate)) {
+      problems.push('propagateSegment confirm');
+    }
+    const review = fnBody(text, 'reviewEdit', 'findEditById');
+    if (!/askPrompt\(\s*'review-note',/.test(review)) problems.push('reviewEdit prompt');
+    const set = [...new Set(purposes(text))].sort();
+    if (JSON.stringify(set) !== JSON.stringify(['other', 'propagation', 'review-note'])) {
+      problems.push(`purpose set ${JSON.stringify(set)}`);
+    }
+    return problems;
+  }
+
+  it('the propagation confirm passes propagation, the review prompt review-note, and no other purpose is used', () => {
+    expect(purposeProblems(src)).toEqual([]);
+    expect(purposes(src).length).toBeGreaterThan(10); // control: the census reads the call sites
+  });
+
+  it('control: a propagation confirm sent as other is named, and so is a non-literal purpose', () => {
+    const site = "askConfirm('propagation', UI.segmentEditor.propagateConfirm(";
+    expect(src.split(site)).toHaveLength(2); // the anchor exists once
+    expect(
+      purposeProblems(src.replace(site, "askConfirm('other', UI.segmentEditor.propagateConfirm("))
+    ).toEqual(['propagateSegment confirm', 'purpose set ["other","review-note"]']);
+    const prompt = "askPrompt('review-note',";
+    expect(src.split(prompt)).toHaveLength(2);
+    expect(purposeProblems(src.replace(prompt, 'askPrompt(kind,'))).toEqual([
+      'reviewEdit prompt',
+      'purpose set [null,"other","propagation"]',
+    ]);
   });
 });

@@ -103,13 +103,39 @@ describe('readResearchDbHealth', () => {
     expect(readResearchDbHealth({})).toEqual({ ok: false, reason: 'unavailable' });
   });
 
-  it('index.js wires the check inside the health handler', () => {
-    const src = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
-    expect(src).toContain("require('./services/researchHealthNow')");
-    const m = /checks\.research_db\s*=/.exec(src);
-    expect(m).not.toBeNull();
-    expect(m.index).toBeGreaterThan(src.indexOf("app.get('/api/health'"));
-    expect(m.index).toBeLessThan(src.indexOf('const allOk'));
+  // The health handler must read researchHealthNow, the one copy of the check: a toContain over the whole file is
+  // also satisfied by the outage monitor's require of the same module, so the assignment itself is pinned, inside
+  // the handler's span, and index.js must never reach for the check's library directly.
+  const INDEX = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
+  const ASSIGNMENT =
+    "checks.research_db = require('./services/researchHealthNow').researchHealthNow();";
+  /** The problems with how `src` wires the check into the health handler; [] when it is right. */
+  function wiringProblems(src) {
+    const problems = [];
+    const start = src.indexOf("app.get('/api/health'");
+    const end = src.indexOf('const allOk', start);
+    const span = start >= 0 && end > start ? src.slice(start, end) : '';
+    if (span === '') problems.push('no handler span');
+    if (span.split(ASSIGNMENT).length !== 2) problems.push('the assignment');
+    if (/require\(\s*['"]\.\/lib\/researchDbHealth['"]\s*\)/.test(src))
+      problems.push('a direct require');
+    return problems;
+  }
+
+  it('index.js wires the check inside the health handler, through researchHealthNow', () => {
+    expect(wiringProblems(INDEX)).toEqual([]);
+  });
+
+  it('control: an inline re-check in the handler is named, though the old whole-file pin would pass it', () => {
+    expect(INDEX.split(ASSIGNMENT)).toHaveLength(2); // the anchor exists once
+    const inline = INDEX.replace(
+      ASSIGNMENT,
+      "checks.research_db = require('./lib/researchDbHealth').readResearchDbHealth({});"
+    );
+    expect(wiringProblems(inline)).toEqual(['the assignment', 'a direct require']);
+    // The old pin: still satisfied, by the outage monitor's require and the bare assignment.
+    expect(inline).toContain("require('./services/researchHealthNow')");
+    expect(/checks\.research_db\s*=/.test(inline)).toBe(true);
   });
 });
 

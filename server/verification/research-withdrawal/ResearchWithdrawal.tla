@@ -39,7 +39,8 @@ VARIABLES
                 \* research_sessions, research_session_ends, research_ticks (B1 spec §7.10). One variable is
                 \* sound because every path that deletes one deletes them all in ONE transaction
                 \* (deleteIntervalRowsNow; runWithdrawal's research transaction, which research-restore.js
-                \* runs too), and every writer (researchLog.record; researchTicks.openSession, ingestTicks)
+                \* runs too; runRetention's, which deletes every row of every interval at once), and every
+                \* writer (researchLog.record; researchTicks.openSession, ingestTicks)
                 \* writes only for a live interval, in one synchronous step: Capture. A path that deletes
                 \* them separately needs its own variable here, not this comment.
   \* research-withdrawal.js, a separate process

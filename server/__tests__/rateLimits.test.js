@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const express = require('express');
+const cookieParser = require('cookie-parser');
 
 const MAX = 2;
 const CAP = MAX * 5; // research cap: an authenticated user's general cap
@@ -19,6 +20,7 @@ beforeEach(async () => {
   const { createGeneralLimiter, createResearchLimiter } = require('../middleware/rateLimits');
   const config = { rateLimit: { windowMs: 60_000, maxRequests: MAX } };
   const app = express();
+  app.use(cookieParser()); // before the general limiter, as index.js mounts it: the 5x arm reads req.cookies
   app.use(createGeneralLimiter(config));
   app.use('/api/research', createResearchLimiter(config));
   app.use((req, res) => res.json({ ok: true }));
@@ -32,10 +34,13 @@ afterEach(async () => {
 });
 
 const post = async (p) => (await fetch(base + p, { method: 'POST' })).status;
-const get = async (p) => (await fetch(base + p)).status;
+const get = async (p, headers = {}) => (await fetch(base + p, { headers })).status;
 
+/** POST `n` times; resolves to the statuses, in order. */
 async function exhaust(p, n) {
-  for (let i = 0; i < n; i++) await post(p);
+  const statuses = [];
+  for (let i = 0; i < n; i++) statuses.push(await post(p));
+  return statuses;
 }
 
 describe('rate-limit buckets', () => {
@@ -44,8 +49,8 @@ describe('rate-limit buckets', () => {
     expect(await get('/api/other')).toBe(200);
   });
 
-  it('research requests are capped by their own bucket', async () => {
-    await exhaust('/api/research/ticks', CAP);
+  it('research requests are capped by their own bucket: CAP answer 200, the next 429', async () => {
+    expect(await exhaust('/api/research/ticks', CAP)).toEqual(Array(CAP).fill(200));
     expect(await post('/api/research/ticks')).toBe(429);
   });
 
@@ -62,6 +67,25 @@ describe('rate-limit buckets', () => {
   it('a mixed-case research path is capped by the research bucket', async () => {
     await exhaust('/API/RESEARCH/ticks', CAP);
     expect(await post('/api/research/ticks')).toBe(429);
+  });
+});
+
+describe('the general limiter gives a signed-in caller five times the limit', () => {
+  const gets = async (n, headers) => {
+    const statuses = [];
+    for (let i = 0; i < n; i++) statuses.push(await get('/api/other', headers));
+    return statuses;
+  };
+
+  it('with an auth_token cookie, MAX x 5 requests answer 200 and the next 429', async () => {
+    const signedIn = { cookie: 'auth_token=x' };
+    expect(await gets(MAX * 5, signedIn)).toEqual(Array(MAX * 5).fill(200));
+    expect(await get('/api/other', signedIn)).toBe(429);
+  });
+
+  it('control: without the cookie, MAX requests answer 200 and the next 429', async () => {
+    expect(await gets(MAX)).toEqual(Array(MAX).fill(200));
+    expect(await get('/api/other')).toBe(429);
   });
 });
 

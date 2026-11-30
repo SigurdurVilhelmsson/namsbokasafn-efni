@@ -67,6 +67,41 @@
 > - **§7.7 (the build's):** the unit-approval route admits a top-level `sessionId` beside `items`; it refused every
 >   other key before (G1.21's ruling P14). Its 400 message names both keys, in the Icelandic [USER] approved on
 >   2026-11-30.
+>
+> **✏️ AMENDED 2026-11-30: §C271 (B1 PR 2's deferred review minors) changes §7.3 in four places and the consent page
+> in one, each [USER]'s call on 2026-11-30.** The register's §C271 entry and its PR give the evidence.
+> - **§7.3, activity:** a native dialog's close counts as activity: it sets the last-activity time and adds no act. A
+>   dialog's clicks and keys never reach the page, yet its close is always the editor's own act. Without this, the
+>   ticks after a dialog report `idleMs` too high by the dialog's length, and after a dialog longer than `idleCapMs`
+>   ticking waits for the next keystroke. *Cost if wrong:* a dialog's close resets idleness although the editor did
+>   nothing else.
+> - **§7.3, away detection:** the tick timer also notices an away that no event announced (the page no longer
+>   visible or focused), so that away gets `awayMs` and `sameSegment`, which it never got before. Time away never becomes
+>   a duration: the span between the last tick and an away only the timer notices, up to one `tickMs`, is not recorded,
+>   and neither are the acts in it. *Cost if wrong:* the away is stamped up to one `tickMs` late, so its `awayMs` is
+>   short by at most that, and up to one `tickMs` of present time before it goes unrecorded (the safe direction).
+> - **§7.3, the first return:** a page that starts hidden or unfocused records no `awayMs` and no `sameSegment` on its
+>   first return, because time before first use is not an interruption. Active time is unaffected. *Cost if wrong:* an
+>   interruption analysis loses those records. Before this, a background tab's waiting time, possibly hours, counted as
+>   an away.
+> - **§7.3, transport:** every `pagehide` beacon blob carries `finalSeq`, not only the last. Browsers cap the keepalive
+>   bodies in flight from one document at 64 KiB in total, so with `BEACON_MAX_BYTES` at 60,000 a second blob is
+>   refused while the first is sending, and the last blob, the one that carried `finalSeq`, was the one most likely
+>   lost. The record is unchanged, and the server records the end once.
+> - **§7.15, §7.3 (local storage):** after a successful withdrawal the consent page clears every `research-ticks:`
+>   entry this browser holds, because the consent text's "everything recorded is deleted" covers them. Each entry
+>   holds the time a capture began. The page also clears them whenever it reads a state that is not consented
+>   (undecided, declined or withdrawn), which covers a withdrawal made from another browser too. An entry that a
+>   ticking tab still open at the withdrawal rewrites afterwards stays, marked ended, until this browser next opens the
+>   consent page or the editor consents again.
+> - **Not changed:** whether Firefox or Safari fire a blur around a native dialog is unmeasured (Chromium 159 does not).
+>   Durations are not counted twice either way. The sign in the data depends on when the blur is delivered, and both
+>   forms are written next to the code: a blur before the dialog blocks gives a modal record followed by a tick whose
+>   `awayMs` is about that modal's `durMs`; a blur delivered only after the dialog closes gives a modal record followed
+>   by a tick with a small non-null `awayMs`.
+> - **§7.8 (enforcement, not a change):** "no consent line, no capture" is now checked where a session is requested,
+>   where an answer begins one, and at every tick. If the line is missing, detached or hidden, the session stops, and
+>   the time since the last tick is not recorded.
 
 ---
 
