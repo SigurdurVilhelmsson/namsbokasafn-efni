@@ -24,6 +24,9 @@ const { computeActiveTime } = require('../lib/b1ActiveTime');
  * Each case drives a page with a known timeline, reads the throwaway research file, runs computeActiveTime and compares
  * the computed active time with the case's truth BY VALUE. A row count is never the evidence.
  *
+ * "Call N" in this file is a numbered call in the plan's "Calls beyond the spec":
+ * docs/superpowers/plans/2026-11-30-b1-pr3-distance-active-time-calibration.md.
+ *
  * - **A failing case is a finding about PR 2's client or server** (the plan's global constraints). Its truth, the
  *   one-tick tolerance and its emulation are never adjusted to make it pass; each case attaches the rows it read.
  * - **The tolerance is strict: |computed − truth| < one tick (5000 ms).** The client's durations are exact under
@@ -51,8 +54,9 @@ const { computeActiveTime } = require('../lib/b1ActiveTime');
  * - **One consenting editor per case** (call 13; calibration-seed.js), consented through the real route (call 12).
  * - **A case runs once per server.** Its editor's sessions stay in the research file, so a second run of the same case
  *   against the same server (`--retries`, `--repeat-each`) puts a second session of that editor on the same page time,
- *   and overlap netting (design §8.3) leaves it about 0 active: the case then fails by value, and that is not a PR 2
- *   finding. Each run of the project starts a fresh server and directory.
+ *   and overlap netting (design §8.3) leaves it about 0 active. That is not a PR 2 finding, so every case asserts the
+ *   overlap it expects BEFORE its values, labelled as the harness's: such a rerun fails there, naming its cause. Each
+ *   run of the project starts a fresh server and directory.
  */
 
 const T0 = Date.UTC(2026, 0, 12, 9, 0, 0); // a fixed page time, never the real clock
@@ -233,6 +237,34 @@ async function analyse(sessionId, idleCapMs) {
   return { session, records: records.filter((r) => r.sessionId === sessionId) };
 }
 
+/**
+ * Harness check, run before any value: no session of this editor overlaps another. A rerun of a case on the same
+ * server puts the editor's second session on the same page time (see the header); this names that cause.
+ */
+function expectNoOverlap(session) {
+  expect(
+    session.flags.overlapMs,
+    'harness: no other session of this editor overlaps (a rerun on this server?)'
+  ).toBe(0);
+}
+
+/** The id of the editor's consent interval (its starting `consented` row, the throwaway sessions.db), or null. */
+function liveIntervalOf(editor) {
+  const sdb = new Database(CAL.sessionsDb, { readonly: true, fileMustExist: true });
+  try {
+    const row = sdb
+      .prepare(
+        `SELECT c.interval_id AS intervalId
+           FROM research_consent c JOIN users u ON u.id = c.user_id
+          WHERE u.provider_id = ? AND c.decision = 'consented' AND c.interval_id = c.id`
+      )
+      .get(String(editor.providerId));
+    return row ? Number(row.intervalId) : null;
+  } finally {
+    sdb.close();
+  }
+}
+
 /** Record a case's computed figures in the test's annotations (read from a JSON report). */
 function note(name, figures) {
   test
@@ -299,11 +331,11 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
         clockAnomalies: session.flags.clockAnomalies,
         lossShare: session.loss.share,
       });
+      expectNoOverlap(session);
       expect(Object.keys(session.byMode)).toEqual(['editing']);
       expectWithinOneTick(session.byMode.editing.activeMs, TRUTH_MS, 'editing active time');
       expect(session.flags.clockAnomalies).toBe(0);
       expect(session.loss.share).toBe(0);
-      expect(session.flags.overlapMs).toBe(0);
     } finally {
       await context.close();
     }
@@ -341,10 +373,13 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
         lastKeyMs: LAST_KEY_MS,
         activeMs: session.totals.activeMs,
         clockAnomalies: session.flags.clockAnomalies,
+        lossShare: session.loss.share,
       });
+      expectNoOverlap(session);
       expectWithinOneTick(session.totals.activeMs, TRUTH_MS, 'active time');
       expect(session.flags.clockAnomalies).toBe(0);
-      expect(session.flags.overlapMs).toBe(0);
+      // A lost tick 9 (the one carrying the threshold's last 4000 ms) computes 40000, inside the bound: loss says so.
+      expect(session.loss.share, 'every tick the session issued arrived').toBe(0);
     } finally {
       await context.close();
     }
@@ -377,10 +412,12 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
         truthMs: TRUTH_MS,
         activeMs: session.totals.activeMs,
         clockAnomalies: session.flags.clockAnomalies,
+        lossShare: session.loss.share,
       });
+      expectNoOverlap(session);
       expectWithinOneTick(session.totals.activeMs, TRUTH_MS, 'active time');
       expect(session.flags.clockAnomalies).toBe(1);
-      expect(session.flags.overlapMs).toBe(0);
+      expect(session.loss.share, 'every tick the session issued arrived').toBe(0);
     } finally {
       await context.close();
     }
@@ -441,6 +478,7 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
           overlapMs: session.flags.overlapMs,
           acts: records.map((r) => r.acts),
         };
+        expectNoOverlap(session);
         // Harness check: four ticks are within the idle threshold even with no activity at all, so the truth cannot
         // tell whether the keys registered. Every tick must have counted one (the Shift key on the glossary page
         // included); otherwise the harness, not PR 2, failed.
@@ -459,7 +497,6 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
           `${visit.mode} active time`
         );
         expect(session.flags.clockAnomalies).toBe(0);
-        expect(session.flags.overlapMs).toBe(0);
       } finally {
         await context.close();
       }
@@ -494,6 +531,12 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
       }
     };
     const before = readIds();
+    // Control: the instrument sees rows. Every consenting editor's key is minted at consent (beforeAll), in any case
+    // order; the active-stretch case's editor's interval must be among the keys read.
+    expect(
+      before.keyIntervals,
+      "control: the key query sees a consenting editor's interval"
+    ).toContain(liveIntervalOf(CALIBRATION_EDITORS.active));
     const context = await newContext(browser);
     try {
       const { page, tracker, answer } = await loadPage(

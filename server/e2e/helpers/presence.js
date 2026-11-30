@@ -11,7 +11,9 @@
  *
  * HOW. An init script, so it is in place before any page script reads either property, on every document the page
  * loads (each starts present). It defines `visibilityState` and `hidden` on the document and replaces
- * `document.hasFocus`. A hidden document never has focus, as in a browser. Events are dispatched in a browser's order:
+ * `document.hasFocus`. A hidden document never has focus, as in a browser: `focused` is kept false while hidden,
+ * whatever the caller passed, so on a return `hasFocus()` reads false during `visibilitychange` and true only once
+ * `focus` fires. Events are dispatched in a browser's order:
  * leaving focus fires `blur` (window) before `visibilitychange` (document); returning fires `visibilitychange` before
  * `focus`. Each state is set before its event is dispatched, so a handler reads the new state.
  */
@@ -51,7 +53,7 @@ async function installPresence(page) {
             state.visible = true;
             document.dispatchEvent(new Event('visibilitychange'));
           }
-          state.focused = focused;
+          state.focused = visible && focused; // a hidden document never has focus
           if (!wasFocused && nowFocused) window.dispatchEvent(new Event('focus'));
         },
         get: () => ({ visible: state.visible, focused: state.focused }),
