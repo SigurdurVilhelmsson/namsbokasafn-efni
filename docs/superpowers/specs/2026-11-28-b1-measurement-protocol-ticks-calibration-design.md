@@ -103,6 +103,16 @@
 >   where an answer begins one, and at every tick. If the line is missing, detached or hidden, the session stops, and
 >   the time since the last tick is not recorded.
 
+> **✏️ AMENDED 2026-11-30: §7.14's `location` is a regex, as PR 2 (#852) built it and as production has it since
+> 2026-11-30.** It reads `location ~* ^/api/research(/|$)`, not `location ^~ /api/research/`. Express matches routes
+> in any letter case, so `/API/RESEARCH/ticks` reaches the research router, while a prefix location is case-sensitive:
+> such a request would fall through to `location /` and be logged with the editor's address. `~*` matches in any case,
+> and `(/|$)` keeps a path like `/api/researchers` out. nginx checks regex locations after the prefix ones, and a
+> matching regex wins over `location /`. §7.14's checks read accordingly: `sudo nginx -T` shows both log lines inside
+> that block, and the counts match `/api/research` in any case. *Cost if wrong:* nginx uses the first matching regex
+> location in the order they appear, so a regex location matching these paths added above it would take them; the
+> editor site has no other regex location today.
+
 ---
 
 ## 1. Intent
