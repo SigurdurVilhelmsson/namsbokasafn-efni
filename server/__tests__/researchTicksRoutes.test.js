@@ -412,6 +412,14 @@ describe('no route logs a request body or a parse message (§C268; research path
     const all = lines(spies);
     expect(all.some((l) => l.includes('/api/probe-not-research'))).toBe(true);
     expect(all.filter((l) => l.includes(TOKEN))).toEqual([]);
+    // Control for every research-path "no line" assertion above: after the same wait, the request timer's
+    // close-time line for this path has landed, so the wait is long enough for the line a research path must not
+    // write. (The error handler's line above is written before the answer, so it cannot show this.)
+    expect(
+      spies.info.mock.calls.some(
+        ([fields, msg]) => msg === 'request' && fields && fields.path === '/api/probe-not-research'
+      )
+    ).toBe(true);
   });
 
   // Both tokens in one body: the long one where only err.body can carry it, the short one exactly where the parse
