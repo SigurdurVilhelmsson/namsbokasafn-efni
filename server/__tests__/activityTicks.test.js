@@ -858,14 +858,14 @@ describe('activity-ticks.js: ticking (§7.3, §7.4)', () => {
     ]);
   });
 
-  it('the tick timer notices an away no event announced, so the first tick after the return carries awayMs', async () => {
-    // Design §7.3, AMENDED 2026-11-30. The away is stamped at the first interval after it, up to tickMs late, so its
-    // awayMs is short by at most tickMs.
-    const leaves = [
-      ['focus lost with no blur', (tab) => (tab.document.focused = false)],
-      ['hidden with no visibilitychange', (tab) => (tab.document.visibilityState = 'hidden')],
-    ];
-    for (const [label, leave] of leaves) {
+  // Design §7.3, AMENDED 2026-11-30. The away is stamped at the first interval after it, up to tickMs late, so its
+  // awayMs is short by at most tickMs.
+  it.each([
+    ['focus lost with no blur', (tab) => (tab.document.focused = false)],
+    ['hidden with no visibilitychange', (tab) => (tab.document.visibilityState = 'hidden')],
+  ])(
+    'the tick timer notices an away no event announced (%s), so the first tick after the return carries awayMs',
+    async (_label, leave) => {
       const world = makeWorld();
       const tab = world.tab();
       tab.start();
@@ -879,12 +879,12 @@ describe('activity-ticks.js: ticking (§7.3, §7.4)', () => {
       await world.advance(LIMITS.tickMs);
 
       const back = sentRecords(world).at(-1);
-      expect(back, label).toMatchObject({ kind: 'tick', sameSegment: true });
-      expect(back.awayMs, label).toBeGreaterThan(0);
-      expect(back.awayMs, label).toBeGreaterThanOrEqual(away - LIMITS.tickMs);
-      expect(back.awayMs, label).toBeLessThanOrEqual(away);
+      expect(back).toMatchObject({ kind: 'tick', sameSegment: true });
+      expect(back.awayMs).toBeGreaterThan(0);
+      expect(back.awayMs).toBeGreaterThanOrEqual(away - LIMITS.tickMs);
+      expect(back.awayMs).toBeLessThanOrEqual(away);
     }
-  });
+  );
 
   it('an away the tick timer notices pushes no partial tick: time away never becomes a duration', async () => {
     // Design §7.3: time away never becomes a duration. The interval cannot tell when in the span since the last tick
@@ -911,20 +911,22 @@ describe('activity-ticks.js: ticking (§7.3, §7.4)', () => {
     expect(back.awayMs).toBeGreaterThan(0);
   });
 
-  it('a page that starts hidden or unfocused records no awayMs and no sameSegment on its first return; a later away does', async () => {
-    // Design §7.3, AMENDED 2026-11-30: time before first use is not an interruption, for example a glossary page
-    // opened in a background tab. Active time is unaffected: durMs is asserted beside the two nulls.
-    const starts = [
-      [
-        'started hidden',
-        (tab) => {
-          tab.document.visibilityState = 'hidden';
-          tab.document.focused = false;
-        },
-      ],
-      ['started visible but unfocused', (tab) => (tab.document.focused = false)],
-    ];
-    for (const [label, setUp] of starts) {
+  // Design §7.3, AMENDED 2026-11-30: time before first use is not an interruption, for example a glossary page
+  // opened in a background tab. Active time is unaffected: durMs is asserted beside the two nulls.
+  const STARTS_AWAY = [
+    [
+      'started hidden',
+      (tab) => {
+        tab.document.visibilityState = 'hidden';
+        tab.document.focused = false;
+      },
+    ],
+    ['started visible but unfocused', (tab) => (tab.document.focused = false)],
+  ];
+
+  it.each(STARTS_AWAY)(
+    'a page that %s records no awayMs and no sameSegment on its first return; a later away does',
+    async (_label, setUp) => {
       const world = makeWorld();
       const tab = world.tab();
       setUp(tab);
@@ -934,7 +936,7 @@ describe('activity-ticks.js: ticking (§7.3, §7.4)', () => {
       tab.show();
       tab.act('keydown');
       await world.advance(LIMITS.tickMs);
-      expect(sentRecords(world), label).toEqual([
+      expect(sentRecords(world)).toEqual([
         expect.objectContaining({
           seq: 1,
           kind: 'tick',
@@ -951,13 +953,13 @@ describe('activity-ticks.js: ticking (§7.3, §7.4)', () => {
       await world.advance(10000);
       tab.show();
       await world.advance(LIMITS.tickMs);
-      expect(sentRecords(world).at(-1), label).toMatchObject({
+      expect(sentRecords(world).at(-1)).toMatchObject({
         kind: 'tick',
         awayMs: 10000,
         sameSegment: true,
       });
     }
-  });
+  );
 
   it('each trusted keydown, mousedown, wheel, scroll, input and touchstart counts, heard in the capture phase', async () => {
     const world = makeWorld();
