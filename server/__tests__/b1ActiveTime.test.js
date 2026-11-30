@@ -176,6 +176,44 @@ describe('b1ActiveTime', () => {
     expect([a.totals.activeMs, a.loss.received]).toEqual([10000, 2]);
   });
 
+  it('per_mode_figures_sum_to_the_total_under_overlap', () => {
+    const sessions = [sess('a'), sess('b', { issuedMs: T0 + 1 })];
+    const at = (n) => T0 + n * 5000;
+    const records = [
+      ...[1, 2, 3, 4].map((i) => rec(i, { sessionId: 'a', mode: 'editing', wallMs: at(i) })),
+      rec(1, { sessionId: 'b', mode: 'review', wallMs: at(2) }),
+      rec(2, { sessionId: 'b', mode: 'review', wallMs: at(3) }),
+      modal(3, 5000, 'x', { sessionId: 'b', mode: 'review', wallMs: at(4) }),
+      rec(4, { sessionId: 'b', mode: 'review', wallMs: at(5) }),
+    ];
+    const [a, b] = run(sessions, records);
+    const sumModes = (r) =>
+      Object.values(r.byMode).reduce((t, m) => t + m.activeMs + m.modalActiveMs, 0);
+    expect([sumModes(a), sumModes(b)]).toEqual([a.totals.activeMs, b.totals.activeMs]);
+    expect(b.flags.overlapMs).toBe(15000);
+    expect([b.byMode.review.activeMs, b.byMode.review.modalActiveMs]).toEqual([5000, 0]);
+    expect(a.byMode.editing.activeMs).toBe(20000);
+  });
+
+  it('repeated_seq_is_order_independent', () => {
+    const early = rec(2, { durMs: 4000, serverTimeMs: T0 + 100 });
+    const late = rec(2, { durMs: 5000, serverTimeMs: T0 + 900 });
+    const records = [rec(1), early, late, rec(3)];
+    let x = 777;
+    const rnd = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const shuffle = (arr) => {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(rnd() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    };
+    const base = run([sess('s1')], records);
+    for (let n = 0; n < 10; n++) expect(run([sess('s1')], shuffle(records))).toEqual(base);
+    expect(base[0].totals.recordedMs).toBe(5000 + 4000 + 5000);
+  });
+
   it('parameters_are_required', () => {
     expect(() => computeActiveTime([], [], { ...params, idleThresholdMs: null })).toThrow();
     expect(() => computeActiveTime([], [], { ...params, lookupLimitMs: -1 })).toThrow();

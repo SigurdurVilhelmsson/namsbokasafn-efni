@@ -45,9 +45,23 @@ function validateParams(params) {
   }
 }
 
-/** A session's records by seq, a repeated seq ignored after the first. */
+const cmpNum = (a, b) => (a ?? 0) - (b ?? 0);
+
+/**
+ * A session's records by seq. A repeated seq keeps the first in the order serverTimeMs, wallMs, durMs, kind,
+ * so the result does not depend on input order.
+ */
 function orderedRecords(records) {
-  const sorted = records.slice().sort((a, b) => a.seq - b.seq);
+  const sorted = records
+    .slice()
+    .sort(
+      (a, b) =>
+        a.seq - b.seq ||
+        cmpNum(a.serverTimeMs, b.serverTimeMs) ||
+        cmpNum(a.wallMs, b.wallMs) ||
+        cmpNum(a.durMs, b.durMs) ||
+        (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0)
+    );
   const out = [];
   for (const r of sorted) {
     if (out.length && out[out.length - 1].seq === r.seq) continue;
@@ -108,7 +122,7 @@ function countClockAnomalies(ordered, params) {
   return n;
 }
 
-function loadSession(s, ordered, params) {
+function loadSession(s, ordered, params, earlier) {
   const byMode = {};
   const slot = (mode) => {
     const key = mode === null || mode === undefined ? 'unknown' : String(mode);
@@ -116,11 +130,17 @@ function loadSession(s, ordered, params) {
     return byMode[key];
   };
   let recordedMs = 0;
+  let overlapMs = 0;
   for (const r of ordered) {
     const m = slot(r.mode);
     recordedMs += r.durMs;
-    if (r.kind === 'modal') m.modalActiveMs += modalActivePart(r, params.idleThresholdMs);
-    else m.activeMs += tickActivePart(r, params.idleThresholdMs);
+    // The record's own overlap with the editor's earlier sessions is netted from its own mode.
+    const part = recordActivePart(r, params);
+    const start = r.wallMs - r.durMs;
+    const own = part > 0 ? intersectionMs([[start, start + part]], earlier) : 0;
+    overlapMs += own;
+    if (r.kind === 'modal') m.modalActiveMs += part - own;
+    else m.activeMs += part - own;
     const isLookup =
       r.awayMs !== null &&
       r.awayMs !== undefined &&
@@ -154,15 +174,16 @@ function loadSession(s, ordered, params) {
         params.lossLimitShare !== undefined &&
         share > params.lossLimitShare,
       clockAnomalies: countClockAnomalies(ordered, params),
-      overlapMs: 0,
+      overlapMs,
     },
   };
 }
 
 /**
  * Active, modal-active and lookup time per session, with loss, clock anomalies and overlap.
- * `totals.activeMs` is tick plus modal active time minus `flags.overlapMs`; `byMode` keeps the raw per-mode
- * figures, so per-mode sums can exceed the total by the overlap (call 5). A record of a session not in
+ * Each record's overlap with the editor's earlier sessions is subtracted from its own mode, so for every
+ * session the sum over modes of activeMs + modalActiveMs equals `totals.activeMs`, and per-session totals
+ * sum to the union (call 5). `flags.overlapMs` is the session's total overlap. A record of a session not in
  * `sessions` is ignored.
  * @param {Array<{sessionId: string, editorKey: string, page: string, book: string, issuedMs: number,
  *   finalSeq: number|null}>} sessions
@@ -184,12 +205,9 @@ function computeActiveTime(sessions, records, params) {
   const earlierByEditor = new Map();
   const results = ordered.map((s) => {
     const recs = orderedRecords(bySession.get(s.sessionId) || []);
-    const result = loadSession(s, recs, params);
-    const mine = mergeSpans(activeSpans(recs, params));
     const earlier = earlierByEditor.get(s.editorKey) || [];
-    const overlap = intersectionMs(mine, earlier);
-    result.flags.overlapMs = overlap;
-    result.totals.activeMs -= overlap;
+    const result = loadSession(s, recs, params, earlier);
+    const mine = mergeSpans(activeSpans(recs, params));
     earlierByEditor.set(s.editorKey, mergeSpans([...earlier, ...mine]));
     return result;
   });
