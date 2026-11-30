@@ -1427,7 +1427,10 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
   test('withdrawal_mid_session_stops_and_deletes', async ({ browser }) => {
     // Real: the editor withdraws on the real consent page (§7.15), in a second page of the same browser, while the
     // segment editor ticks. Truth: the next ingest answers capture: false; ticking stops; the consent line is hidden;
-    // no research_ticks or research_sessions row and no editor key remain for the editor.
+    // no research_events, research_ticks, research_session_ends or research_sessions row remains for the editor, and
+    // the editor key row itself still does: the withdrawal is two-step (G1.1+G1.2 spec §5.15, PR4 decision 14); the
+    // consent page deletes the interval's rows at once and keeps the key, and research-withdrawal.js, which [USER]
+    // runs, completes it with the key row last.
     const editor = CALIBRATION_EDITORS.withdrawal;
     const context = await newContext(browser);
     try {
@@ -1444,6 +1447,9 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
           'SELECT session_id AS id FROM research_sessions WHERE editor_key = ?',
           editorKey
         ).map((r) => r.id),
+        events: researchQuery('SELECT id FROM research_events WHERE editor_key = ?', editorKey).map(
+          (r) => r.id
+        ),
         ticks: researchQuery(
           'SELECT seq FROM research_ticks WHERE editor_key = ? ORDER BY seq',
           editorKey
@@ -1459,6 +1465,7 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
       });
       expect(rowsOf(), "control: the editor's rows exist before the withdrawal").toEqual({
         sessions: [tl.sessionId],
+        events: [],
         ticks: [1, 2],
         ends: [],
         keyIntervals: [liveIntervalOf(editor)],
@@ -1503,10 +1510,13 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
       expect(await tl.page.evaluate(() => ActivityTicks.sessionId())).toBeNull();
       await expect(tl.page.locator(LINE)).toHaveAttribute('hidden', '');
       await expect(tl.page.locator(LINE)).toBeHidden();
+      expect(after.events, 'no research_events row remains').toEqual([]);
       expect(after.ticks, 'no research_ticks row remains').toEqual([]);
       expect(after.sessions, 'no research_sessions row remains').toEqual([]);
       expect(after.ends, 'no research_session_ends row remains').toEqual([]);
-      expect(after.keyIntervals, 'no editor key remains').toEqual([]);
+      expect(after.keyIntervals, 'the editor key row stays until research-withdrawal.js').toEqual([
+        liveIntervalOf(editor),
+      ]);
     } finally {
       await context.close();
     }
