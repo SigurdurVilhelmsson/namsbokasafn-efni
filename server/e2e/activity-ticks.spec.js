@@ -154,9 +154,13 @@ async function startTickProxy() {
         res.end();
         return;
       }
+      // The E2E server listens on the NAME localhost (config.host), so dial that name, never an address: the name
+      // resolves here as it did when the server bound it. A runner whose localhost resolves to ::1 first binds the
+      // server to ::1 alone, and a proxy dialling 127.0.0.1 was refused there (CI, 2026-11-30: every proxied page
+      // got an empty 502 and the server never saw its requests).
       const upstream = http.request(
         {
-          host: '127.0.0.1',
+          host: 'localhost',
           port: 3456,
           method: req.method,
           path: url.pathname + url.search,
@@ -167,7 +171,11 @@ async function startTickProxy() {
           up.pipe(res);
         }
       );
-      upstream.on('error', () => {
+      upstream.on('error', (err) => {
+        // Say why in the test output; a bare 502 leaves the page empty and the test times out with no cause.
+        process.stderr.write(
+          `tick proxy: the E2E server could not be reached (${err.code || err.message})\n`
+        );
         res.statusCode = 502;
         res.end();
       });
