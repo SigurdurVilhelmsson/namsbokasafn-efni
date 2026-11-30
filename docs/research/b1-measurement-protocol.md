@@ -133,14 +133,16 @@ an editor. Analysis code is written and tested on synthetic data, and [USER] run
 ## P4. Distance
 
 **Normalisation** (the design, §8.1). Each text passes through, in order:
-1. **the editor view:** the same normalisation as machine-translation acceptance
-   (`acceptanceService.editorViewOf`, over `tools/lib/mt-normalize.cjs`);
+1. **the editor view:** the same normalisation as machine-translation acceptance (`editorViewOf` in
+   `tools/lib/mt-normalize.cjs`, which MT acceptance calls too);
 2. **Unicode NFC;**
-3. **markers:** each bracket marker type is classified by the table below, and a marker of a type the table lacks
+3. **trim:** whitespace is removed at both ends of the text and kept everywhere else (the editor view already joins
+   hard wraps);
+4. **markers:** each bracket marker type is classified by the table below, and a marker of a type the table lacks
    stops the analysis. The table is a proposal: `[PROPOSED]` (P15, item 10);
-4. **characters:** Unicode code points, so þ, ð, æ and a composed á count as one each; each one-token marker is one
+5. **characters:** Unicode code points, so þ, ð, æ and a composed á count as one each; each one-token marker is one
    element, its own text (for example `[[MATH:3]]`), so two different markers differ by one substitution;
-5. **words:** maximal runs of letters, digits and combining marks, with internal hyphens and apostrophes, plus each
+6. **words:** maximal runs of letters, digits and combining marks, with internal hyphens and apostrophes, plus each
    one-token marker. Punctuation is not a word.
 
 **The marker table** (P15, item 10; `[PROPOSED]`). The block below is the code's table, `MARKER_CLASSES` in
@@ -151,7 +153,8 @@ an editor. Analysis code is written and tested on synthetic data, and [USER] run
 - `token`: the whole marker is one element;
 - `literal`: the character the marker stands for, `[[lb:]]` for `[` and `[[rb:]]` for `]`.
 
-No type is dropped outright. An unclosed `[[` stays literal text and is counted as malformed.
+No type is dropped outright. An unclosed `[[`, a stray `]]`, a `keep` marker with no body (`[[i]]`) and a `literal`
+marker with a body (`[[lb:xyz]]`) stay literal text and are counted as malformed.
 
 ```b1-marker-classes
 {

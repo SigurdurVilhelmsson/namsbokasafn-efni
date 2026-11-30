@@ -113,9 +113,11 @@
 > location in the order they appear, so a regex location matching these paths added above it would take them; the
 > editor site has no other regex location today.
 
-> **✏️ AMENDED 2026-11-30: B1 PR 3 departs from §8 in thirteen places and adds one reading.** The plan is
+> **✏️ AMENDED 2026-11-30: B1 PR 3 departs from §8 in sixteen places and adds one reading, one bullet each.** The
+> killed-tab case has two bullets because it departs twice: once where the 2026-11-29 amendment superseded the table's
+> row, and once in how the build kills the tab. The plan is
 > [`docs/superpowers/plans/2026-11-30-b1-pr3-distance-active-time-calibration.md`](../plans/2026-11-30-b1-pr3-distance-active-time-calibration.md);
-> its "Calls beyond the spec" give the reasons. The last three were made during the build.
+> its "Calls beyond the spec" give the reasons. The three marked *(the build's)* were made during the build.
 > - **§8.1:** the editor view moves into `tools/lib/mt-normalize.cjs`. `acceptanceService.editorViewOf` is not
 >   exported, and requiring the service would pull the editorial database module into a pure library. The function
 >   moves verbatim next to the three steps it composes, and the service imports it from there, so MT acceptance runs
@@ -127,16 +129,35 @@
 > - **§8.1:** the marker table is classified by shape, as the protocol draft's `b1-marker-classes` block, and `lb`
 >   and `rb` are the literal characters `[` and `]` (from `tools/lib/exercise-html.js`). No type is dropped outright.
 >   A well-formed marker of a type the table lacks throws, so a new type stops the analysis instead of counting
->   wrongly; an unclosed `[[` stays literal text and is counted. *Cost if wrong:* a type the extractor adds later
+>   wrongly. An unclosed `[[`, a stray `]]`, a `keep` marker with no body (`[[i]]`) and a `literal` marker with a
+>   body (`[[lb:xyz]]`) stay literal text and are counted as malformed. *Cost if wrong:* a type the extractor adds later
 >   stops the analysis until it is classified, which is the intended failure.
+> - **§8.1, trim:** whitespace is removed at both ends of the text and kept everywhere else, a step between NFC and
+>   the markers that §8.1 does not list. Whitespace at the ends is not part of the text a reader sees, while a changed
+>   space inside it is a changed character; the editor view already joins hard wraps. *Cost if wrong:* an edit that
+>   only adds or removes whitespace at an end counts as no edit. P4 now states the step, so the protocol can rule
+>   otherwise.
 > - **§8.3:** overlap between sessions is placed on the wall clock: a record's active span is
 >   `[wallMs - durMs, wallMs - durMs + activePart)`, and the intersecting span is subtracted from the later-issued
 >   session, so per-session totals sum to the union. It is the one place the analysis reads the wall clock, so a
 >   session with a clock anomaly can be misplaced. *Cost if wrong:* P15 item 7 can rule otherwise before the freeze.
 > - **§8.3:** a clock anomaly is P15 item 8's one-tick rule over consecutive records of a session, skipping a pair
->   after a tick whose idle time reached the capture cap (ticking stopped there and resumed).
+>   after a tick whose idle time reached the capture cap (ticking stopped there and resumed), and skipping a pair
+>   whose seqs are not consecutive: a lost record's time sits in that step, and loss reports the lost record.
 >   `research-tick-health.js` keeps its own 60-second instrument-health rule; the two answer different questions.
->   *Cost if wrong:* a resumed session after a long idle could be flagged; the skip is there to prevent it.
+>   *Cost if wrong:* a resumed session after a long idle could be flagged; the first skip is there to prevent it. The
+>   second leaves a clock anomaly next to a lost record uncounted.
+> - **§8.3, loss:** a session's loss share is counted against `max(final_seq, highest received seq)` rather than
+>   `final_seq` alone, and against the highest received seq where the end is unknown (flagged as such, §7.5). An end
+>   row naming a lower number than one received would otherwise read as negative loss. *Cost if wrong:* such a
+>   session reads as no loss instead of showing the fault in its end row, and no figure reports that fault on its own.
+> - **§8.3, §6.5, the analysis parameters:** `server/lib/b1Params.js` gains the four analysis keys as `null`
+>   (`IDLE_THRESHOLD_MS`, `IDLE_SENSITIVITY_RANGE_MS`, `LOOKUP_LIMIT_MS` and `LOSS_LIMIT_SHARE`), matching the
+>   protocol's `b1-params` block, where they are open (P15 items 2, 3 and 6). The report script reads them as defaults
+>   and refuses a run while the threshold or the lookup limit is null; the libraries never read them and take every
+>   analysis parameter as an argument. The freeze PR fills the block and the constants together (§6.5 step 5).
+>   *Cost if wrong:* none in value; a value still null at the freeze makes the script refuse instead of measuring with
+>   an invented one.
 > - **§8.4:** presence is emulated in the calibration and everything else is real. Every page reads visible and
 >   focused in headless Chromium whatever the test does (measured: a background tab, a second context and a minimised
 >   window all report visible), so no real away or blur can be produced in CI. An init script makes
