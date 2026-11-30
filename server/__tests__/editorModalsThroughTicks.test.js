@@ -12,7 +12,13 @@ import vm from 'vm';
 const file = join(dirname(fileURLToPath(import.meta.url)), '../public/js/segment-editor.js');
 const src = readFileSync(file, 'utf8');
 const HELPERS = ['askConfirm', 'askPrompt', 'showAlert'];
-const NATIVE = /(?<![\w.])(?:window\.)?(?:confirm|prompt|alert)\(/;
+/**
+ * A native dialog call: bare, or through a global (window, globalThis, self, top, parent) in dot or bracket form,
+ * called directly or by .call/.apply. Any other object's property (UI.confirm.x) and any longer name (askConfirm,
+ * confirmed) is not one: nothing word-like or a dot may precede the match.
+ */
+const NATIVE =
+  /(?<![\w.$])(?:(?:window|globalThis|self|top|parent)\s*(?:\.\s*(?:confirm|prompt|alert)|\[\s*(['"`])(?:confirm|prompt|alert)\1\s*\])|(?:confirm|prompt|alert))\s*(?:\(|\.\s*(?:call|apply)\s*\()/;
 
 /** Code lines (1-based numbers) with comments blanked. */
 function codeLines(text) {
@@ -80,6 +86,28 @@ describe('segment-editor.js native dialogs', () => {
 
   it('pin control: the pin sees a raw call', () => {
     expect(strayNativeSites('function f() {\n  if (confirm("x")) alert("y");\n}')).toEqual([2]);
+  });
+
+  it.each([
+    'globalThis.confirm("x")',
+    'self.alert("y")',
+    'top.prompt("t")',
+    'parent.alert("p")',
+    'window.confirm.call(window, "z")',
+    'alert.apply(null, ["a"])',
+    'window[\'prompt\']("w")',
+    'window["confirm"]("v")',
+  ])('pin control: the pin sees a native call written as %s', (form) => {
+    expect(strayNativeSites(`function f() {\n  ${form};\n}`)).toEqual([2]);
+  });
+
+  it.each([
+    'if (!askConfirm("other", UI.confirm.discardChanges)) return;',
+    'showToast(UI.alert.doneUnsaved);',
+    'const ok = askConfirm("other", m);',
+    'const confirmed = isConfirmed(x);',
+  ])('pin control: the pin does not fire on %s', (line) => {
+    expect(strayNativeSites(`function f() {\n  ${line}\n}`)).toEqual([]);
   });
 });
 
