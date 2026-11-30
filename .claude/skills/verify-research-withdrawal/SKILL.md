@@ -61,7 +61,7 @@ With the restore left out (`SessionsRestoreOn = FALSE`), every rule holds; `chec
 ## Does your change touch the verified code?
 
 ```sh
-git diff --stat e4d7deccc -- server/services/researchConsent.js server/services/researchDeletion.js \
+git diff --stat a32ff553c -- server/services/researchConsent.js server/services/researchDeletion.js \
   server/services/researchLog.js server/services/researchTicks.js server/scripts/research-withdrawal.js server/scripts/research-restore.js \
   server/scripts/research-backup.js server/scripts/lib/researchPurge.js scripts/research-backup.sh \
   scripts/backup-db.sh server/routes/research.js docs/technical/backup-and-restore.md
@@ -127,7 +127,7 @@ restore path needs its own action and a rule that it keeps the promise.
 
 ## Coverage record
 
-**Sync commit: `e4d7deccc`.** The model was last confirmed to describe the code below at this commit (B1 PR 2, 2026-11-29, re-checked at the end of the build: the session and tick routes, the shared failure message and the event session id change no action the model names; first confirmed at `49341c884`: the tick writers join `Capture`, and every path that deletes a key's events deletes its ticks, session ends and sessions in the same transaction, so `events` stands for every per-key data row; `c90b20bed` before it, §C258, 2026-11-28: `research-backup.sh` refuses a non-crypt remote before any action the model names; G1.20 before it: `backup-db.sh` copies `sessions.db` only, the runbook restores the newest copy).
+**Sync commit: `a32ff553c`.** The model was last confirmed to describe the code below at this commit (§C271, 2026-11-30: comment-only changes in `researchTicks.js` and the deletion code, and `runRetention` added to the model's comment; `check.sh` passes, the action table still names the code). Before it: `e4d7deccc` (B1 PR 2, 2026-11-29).
 
 | Model part | Code (open it to check) |
 |---|---|
