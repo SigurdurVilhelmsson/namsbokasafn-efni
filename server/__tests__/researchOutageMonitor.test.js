@@ -122,14 +122,19 @@ describe('outage monitor (spec §7.5)', () => {
     expect(() => s.monitor.tickOnce()).not.toThrow();
     expect(s.reopen).toHaveBeenCalledTimes(2);
     expect(s.logger.warn).toHaveBeenCalledTimes(1);
+    expect(s.logger.info.mock.calls).toEqual([['Research file available']]); // start()'s, and no "available again"
   });
 
+  // Started first, as production always does: a monitor never started logs its first observation as a change
+  // ("available again"), a line production never writes for a file that was up all along. start() never calls reopen.
   it('reopen is called on every tick', () => {
     const s = setup();
+    s.monitor.start();
     s.monitor.tickOnce();
     s.monitor.tickOnce();
     s.monitor.tickOnce();
     expect(s.reopen).toHaveBeenCalledTimes(3);
+    expect(s.logger.info.mock.calls).toEqual([['Research file available']]); // no "available again"
   });
 });
 
