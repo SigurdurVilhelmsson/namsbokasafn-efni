@@ -1,19 +1,30 @@
 // The calibration entry refuses to start except on a throwaway database (B1 design §8.4).
-// Only the refusal paths run here; no case starts a listening server.
-import { describe, it, expect } from 'vitest';
+// Only the refusal paths run here. Every child is preloaded with a fixture that makes loading
+// server/index.js throw at once, so a guard regression cannot migrate a database or listen.
+import { describe, it, expect, afterEach } from 'vitest';
 import { spawnSync } from 'child_process';
+import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
 const SERVER_DIR = path.join(__dirname, '..');
 const ENTRY = path.join(SERVER_DIR, 'e2e', 'calibration-server.js');
+const FIXTURE = path.join(__dirname, 'fixtures', 'refuse-server-index.cjs');
+const PRELOAD = `--require ${FIXTURE}`;
 
-function run(dbPath) {
-  const env = { ...process.env };
+const made = [];
+afterEach(() => {
+  while (made.length) fs.rmSync(made.pop(), { recursive: true, force: true });
+});
+
+function spawnNode(args, dbPath) {
+  const env = { ...process.env, NODE_OPTIONS: PRELOAD };
   delete env.SESSIONS_DB_PATH;
   if (dbPath !== undefined) env.SESSIONS_DB_PATH = dbPath;
-  return spawnSync(process.execPath, [ENTRY], { env, encoding: 'utf8', timeout: 20000 });
+  return spawnSync(process.execPath, args, { env, encoding: 'utf8', timeout: 20000 });
 }
+
+const run = (dbPath) => spawnNode([ENTRY], dbPath);
 
 const cases = {
   unset: undefined,
@@ -24,12 +35,46 @@ const cases = {
 describe('calibration-server refuses a database outside the temporary directory', () => {
   for (const [name, dbPath] of Object.entries(cases)) {
     describe(name, () => {
-      const r = run(dbPath);
-      it('exits with status 2', () => expect(r.status).toBe(2));
-      it('names the problem on stderr', () =>
-        expect(r.stderr).toMatch(/calibration-server: refusing/));
-      it('prints no listening line', () =>
-        expect(`${r.stdout}${r.stderr}`).not.toMatch(/listening|Server started/i));
+      it('exits 2, names the problem and never listens', () => {
+        const r = run(dbPath);
+        expect(r.status).toBe(2);
+        expect(r.stderr).toMatch(/calibration-server: refusing/);
+        expect(`${r.stdout}${r.stderr}`).not.toMatch(
+          /listening|Server started|refuse-server-index/i
+        );
+      });
     });
   }
+});
+
+describe('calibration-server checks the research database too', () => {
+  it('research_symlink_is_refused', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'b1cal-res-'));
+    made.push(dir);
+    const research = path.join(dir, 'research.db');
+    fs.symlinkSync(path.join(path.parse(dir).root, 'b1-no-such-dir', 'research.db'), research);
+    const r = run(path.join(dir, 'sessions.db'));
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain(research);
+    expect(r.stderr).not.toMatch(/refuse-server-index/);
+  });
+
+  it('sidecar_symlink_is_refused', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'b1cal-wal-'));
+    made.push(dir);
+    const wal = path.join(dir, 'sessions.db-wal');
+    fs.symlinkSync(path.join(path.parse(dir).root, 'b1-no-such-dir', 'x-wal'), wal);
+    const r = run(path.join(dir, 'sessions.db'));
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain(wal);
+  });
+});
+
+describe('the preload fixture', () => {
+  it('blocks a child that requires server/index.js, which never listens', () => {
+    const r = spawnNode(['-e', `require(${JSON.stringify(path.join(SERVER_DIR, 'index.js'))})`]);
+    expect(r.status).not.toBe(0);
+    expect(r.stderr).toContain('refuse-server-index: loading server/index.js is forbidden');
+    expect(`${r.stdout}${r.stderr}`).not.toMatch(/listening|Server started/i);
+  });
 });

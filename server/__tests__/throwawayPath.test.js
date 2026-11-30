@@ -47,6 +47,42 @@ describe('throwawayPathProblem', () => {
     expect(throwawayPathProblem(path.join(link, 'x.db'))).toEqual(expect.any(String));
   });
 
+  it('dangling_symlink_is_refused', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'b1cal-dangle-'));
+    made.push(dir);
+    const link = path.join(dir, 'sessions.db');
+    fs.symlinkSync(path.join(path.parse(dir).root, 'b1-no-such-dir', 'prod.db'), link);
+    expect(throwawayPathProblem(link)).toEqual(expect.any(String));
+  });
+
+  it('final_symlink_is_refused', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'b1cal-final-'));
+    made.push(dir);
+    fs.writeFileSync(path.join(dir, 'real.db'), '');
+    const link = path.join(dir, 'sessions.db');
+    fs.symlinkSync(path.join(dir, 'real.db'), link);
+    expect(throwawayPathProblem(link)).toEqual(expect.any(String));
+  });
+
+  it('relative_path_is_refused', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'b1cal-rel-'));
+    made.push(dir);
+    const cwd = process.cwd();
+    process.chdir(dir);
+    try {
+      expect(throwawayPathProblem('sessions.db')).toEqual(expect.any(String));
+    } finally {
+      process.chdir(cwd);
+    }
+  });
+
+  it('dotdot_segment_is_refused_even_inside_tmp', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'b1cal-dots-'));
+    made.push(dir);
+    fs.mkdirSync(path.join(dir, 'a'));
+    expect(throwawayPathProblem(`${dir}/a/../b.db`)).toEqual(expect.any(String));
+  });
+
   it('inside_tmpdir_is_accepted', () => {
     const dir = path.join(os.tmpdir(), 'b1cal-test');
     fs.mkdirSync(dir, { recursive: true });
