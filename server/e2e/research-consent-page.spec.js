@@ -356,6 +356,51 @@ test.describe('The consent page (/research)', () => {
     await expect(page.locator('#research-withdraw')).toBeHidden();
   });
 
+  // The double failure: the withdrawal answered 2xx with an unreadable body, and the re-read fails too. The page
+  // cannot say what the state now is, so it says the read failed, with no button and no open confirmation: nothing
+  // can send the withdrawal a second time.
+  test('a 2xx withdrawal with an unreadable body whose re-read fails shows the read-failed line, and no way to resend', async ({
+    page,
+  }) => {
+    const reads = [];
+    await page.route(CONSENT, (route) => {
+      reads.push(route.request().method());
+      return reads.length === 1
+        ? route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              state: 'consented',
+              decidedTextVersion: VERSION,
+              currentTextVersion: VERSION,
+            }),
+          })
+        : route.fulfill({
+            status: 500,
+            contentType: 'application/json',
+            body: JSON.stringify({ error: SENTINEL }),
+          });
+    });
+    const posts = [];
+    await page.route(WITHDRAW, (route) => {
+      posts.push(route.request().method());
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '{"state":' });
+    });
+    await openPage(page);
+    const consentedLine = await page.evaluate((v) => UI.research.consentPage.consented(v), VERSION);
+    await expect(stateLine(page, 'consented')).toHaveText(consentedLine);
+
+    await page.locator('#research-withdraw').click();
+    await page.locator('#research-confirm-yes').click();
+    await expect(stateLine(page, 'read-failed')).toHaveText(SENTINEL);
+    expect(reads).toEqual(['GET', 'GET']);
+    expect(posts).toEqual(['POST']);
+    await expect(page.locator('#research-withdraw')).toBeHidden();
+    await expect(page.locator('#research-confirm')).toBeHidden();
+    await expect(page.locator('#research-error')).toBeHidden();
+    await expect(page.locator('#research-notice')).toBeHidden();
+  });
+
   test("a failed withdrawal shows the server's message and claims no deletion", async ({
     page,
   }) => {
