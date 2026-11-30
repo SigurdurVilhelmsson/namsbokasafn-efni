@@ -2135,6 +2135,8 @@
             <span id="save-status-text">Engar breytingar</span>
             <span class="save-status-time" id="save-status-time"></span>
           </div>
+          <!-- B1 spec §7.8: the consent line, filled and shown by activity-ticks.js only while a tick session captures. -->
+          <span id="research-capture-line" class="research-capture-line" hidden></span>
           <div class="stats-bar" id="stats-bar"></div>
 
           <!-- Progress bar -->
@@ -2274,6 +2276,7 @@
     <script src="/js/saveRetry.js"></script>
     <script src="/js/tabGuard.js"></script>
     <script src="/js/ui-strings.js"></script>
+    <script src="/js/activity-ticks.js"></script>
     <script src="/js/marker-types.js"></script>
     <script src="/js/marker-integrity.js"></script>
     <script src="/js/segment-validation.js"></script>

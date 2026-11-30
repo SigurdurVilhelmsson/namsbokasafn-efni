@@ -807,3 +807,130 @@ describe("T17 (PR3): record's failure log holds no content and no key (spec §5.
     }
   });
 });
+
+// ── B1 PR 2 (Task 6): what the session and tick routes answer (spec §7.2, §7.5; plan call 3). Exact key sets, so
+// a field added later (a reason, a key, a count) fails here by name. The capture answer carries the constants the
+// browser needs (§7.2) and the `prevSessions` ids whose end the server holds; never a key, a time or a reason.
+const B1_SESSION_REFUSED_KEYS = Object.freeze(['capture', 'retryMs']);
+const B1_SESSION_CAPTURE_KEYS = Object.freeze([
+  'ack',
+  'beaconMaxBytes',
+  'capture',
+  'idleCapMs',
+  'prevSessionsMax',
+  'queueMax',
+  'retryMs',
+  'sessionId',
+  'tickMs',
+]);
+const B1_TICKS_REFUSED_KEYS = Object.freeze(['capture']);
+
+/** { unexpected, missing }: an answer's top-level keys against its exact allowed set. */
+function answerDrift(answer, allowed) {
+  const have = answer !== null && typeof answer === 'object' ? Object.keys(answer) : [];
+  return {
+    unexpected: have.filter((k) => !allowed.includes(k)).sort(),
+    missing: allowed.filter((k) => !have.includes(k)).sort(),
+  };
+}
+
+describe('B1 PR2: what the session and tick routes send a browser', () => {
+  const B1_BOOK = 'efnafraedi-2e';
+  const NO_DRIFT = { unexpected: [], missing: [] };
+  let researchDbB1;
+  let researchConsentTextB1;
+  let app;
+  let consenting;
+  let notConsenting;
+
+  beforeAll(async () => {
+    researchDbB1 = require('../services/researchDb');
+    researchConsentTextB1 = require('../lib/researchConsentText');
+    const { APPROVED, makeUser, consent } = require('./helpers/researchFixture.cjs');
+    const { startResearchApp } = require('./helpers/researchApp.cjs');
+    migrateAll();
+    researchConsentTextB1._setTestApprovedTexts(APPROVED);
+    // The file exists from the PR3 describe above; reopen it, as a restart would.
+    expect(researchDbB1.openAtBoot()).toEqual({ ok: true });
+    consent(makeUser('p-b1-yes'));
+    makeUser('p-b1-no'); // a member who never decided
+    app = await startResearchApp();
+    consenting = app.cookieFor({ providerId: 'p-b1-yes' });
+    notConsenting = app.cookieFor({ providerId: 'p-b1-no' });
+  });
+
+  afterAll(async () => {
+    if (app) await app.close();
+    researchDbB1._reset();
+    researchConsentTextB1._setTestApprovedTexts(null);
+  });
+
+  async function post(route, cookie, body) {
+    const res = await fetch(`${app.url}/api/research${route}`, {
+      method: 'POST',
+      headers: { cookie, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const text = await res.text();
+    return { status: res.status, text, body: text ? JSON.parse(text) : null };
+  }
+  const openSession = (cookie) =>
+    post('/session', cookie, { page: 'segment-editor', book: B1_BOOK });
+
+  it('the refused session answer carries exactly capture and retryMs', async () => {
+    const r = await openSession(notConsenting);
+    expect(r.status).toBe(200);
+    expect(r.body.capture).toBe(false); // the refusal arm, not a capture answer
+    expect(answerDrift(r.body, B1_SESSION_REFUSED_KEYS)).toEqual(NO_DRIFT);
+  });
+
+  it('the capture answer carries exactly its nine keys', async () => {
+    const r = await openSession(consenting);
+    expect(r.status).toBe(200);
+    expect(r.body.capture).toBe(true);
+    expect(answerDrift(r.body, B1_SESSION_CAPTURE_KEYS)).toEqual(NO_DRIFT);
+  });
+
+  it('a ticks answer is empty (204) or exactly capture: both arms, each measured', async () => {
+    const { body: session } = await openSession(consenting);
+    expect(session.capture).toBe(true);
+    const tick = {
+      seq: 1,
+      kind: 'tick',
+      durMs: 5000,
+      idleMs: 0,
+      acts: 1,
+      chapter: 1,
+      moduleId: 'm98001',
+      segmentId: 'm98001:para:a',
+      occurrence: 0,
+      wallMs: 1_764_417_600_000,
+    };
+    const stored = await post('/ticks', consenting, {
+      sessionId: session.sessionId,
+      ticks: [tick],
+    });
+    expect(stored).toEqual({ status: 204, text: '', body: null });
+    const refused = await post('/ticks', consenting, { sessionId: 'f'.repeat(32), ticks: [tick] });
+    expect(refused.status).toBe(200);
+    expect(refused.body.capture).toBe(false);
+    expect(answerDrift(refused.body, B1_TICKS_REFUSED_KEYS)).toEqual(NO_DRIFT);
+  });
+
+  it('control: a key added to a copy of an answer is reported by name', async () => {
+    const capture = (await openSession(consenting)).body;
+    const refusal = (await openSession(notConsenting)).body;
+    expect(answerDrift({ ...capture, editorKey: 'x' }, B1_SESSION_CAPTURE_KEYS)).toEqual({
+      unexpected: ['editorKey'],
+      missing: [],
+    });
+    expect(answerDrift({ ...refusal, reason: 'declined' }, B1_SESSION_REFUSED_KEYS)).toEqual({
+      unexpected: ['reason'],
+      missing: [],
+    });
+    expect(answerDrift({ capture: false, issuedMs: 1 }, B1_TICKS_REFUSED_KEYS)).toEqual({
+      unexpected: ['issuedMs'],
+      missing: [],
+    });
+  });
+});

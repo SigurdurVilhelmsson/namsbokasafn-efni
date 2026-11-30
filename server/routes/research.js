@@ -1,17 +1,25 @@
 /**
- * Research consent routes (spec §5.14; the data side only, decision 25).
+ * Research routes: consent (spec §5.14; the data side only, decision 25) and the B1 tick session and
+ * ingest (B1 spec §7.2, §7.5).
  *
- * A member records or withdraws their own decision. There is no page and no read route to
+ * A member records or withdraws their own decision. The page is /research (B1 spec §7.15): it reads
+ * the caller's own decision state and withdraws, and records no decision. There is no read route to
  * research data. A visitor has no account row and gets none (as notifications.js does). No
  * activity_log row and no log line carries a decision. This file reaches research data only
- * through researchLog's write functions and researchDeletion's immediate deletion (PR4); Task 31's
- * route scan forbids naming the research handle module or the key table in any file under
- * server/routes/.
+ * through researchLog's write functions, researchDeletion's immediate deletion (PR4) and
+ * researchTicks (B1 PR 2); Task 31's route scan forbids naming the research handle module or the
+ * key table in any file under server/routes/.
+ *
+ * A failure logs one shared message and an error code (lib/researchLogRules.js, B1 spec §7.14):
+ * a message naming the act would put a time on it. The tick session and ingest log nothing at all
+ * (§7.5).
  *
  * Endpoints:
  *   GET  /api/research/consent            The caller's decision state
  *   POST /api/research/consent            Record a decision { decision, textVersion }
  *   POST /api/research/consent/withdraw   End the caller's live interval
+ *   POST /api/research/session            Open a tick session { page, book, prevSessions? }
+ *   POST /api/research/ticks              Send tick records { sessionId, ticks, finalSeq? }
  */
 const express = require('express');
 const router = express.Router();
@@ -22,7 +30,10 @@ const userService = require('../services/userService');
 const researchConsent = require('../services/researchConsent');
 const researchLog = require('../services/researchLog');
 const researchDeletion = require('../services/researchDeletion');
+const researchTicks = require('../services/researchTicks');
 const { currentConsentText } = require('../lib/researchConsentText');
+const { B1_PARAMS } = require('../lib/b1Params');
+const { logResearchFailure } = require('../lib/researchLogRules');
 
 const CONSENT_MESSAGES = Object.freeze({
   visitor:
@@ -55,8 +66,9 @@ const view = (userId) => {
   };
 };
 
-const fail = (res, err, what, message = CONSENT_MESSAGES.failed) => {
-  log.error({ errorCode: err.code || err.name }, what);
+// The client still gets its own Icelandic message; the log gets only the shared one (§7.14).
+const fail = (res, err, message = CONSENT_MESSAGES.failed) => {
+  logResearchFailure(log, err);
   return res.status(500).json({ error: message });
 };
 
@@ -66,7 +78,7 @@ router.get('/consent', requireAuth, (req, res) => {
   try {
     return res.json(view(user.id));
   } catch (err) {
-    return fail(res, err, 'Consent state not read (spec §5.14)', CONSENT_MESSAGES.readFailed);
+    return fail(res, err, CONSENT_MESSAGES.readFailed);
   }
 });
 
@@ -104,7 +116,7 @@ router.post('/consent', requireAuth, (req, res) => {
     if (result.outcome === 'withdrew') researchDeletion.deleteIntervalRowsNow(result.intervalId);
     return res.json(view(user.id));
   } catch (err) {
-    return fail(res, err, 'Consent decision not recorded (spec §5.14)');
+    return fail(res, err);
   }
 });
 
@@ -116,8 +128,51 @@ router.post('/consent/withdraw', requireAuth, (req, res) => {
     if (withdrawal.withdrawn) researchDeletion.deleteIntervalRowsNow(withdrawal.intervalId); // after the commit (spec §5.15)
     return res.json(view(user.id));
   } catch (err) {
-    return fail(res, err, 'Consent withdrawal not recorded (spec §5.14)');
+    return fail(res, err);
   }
+});
+
+// The tick session (B1 spec §7.2; plan call 3). Every refusal is the same answer, a visitor's included (no 403
+// here), so a decliner's page and an outage look alike to the browser; a throw is that refusal too. Never logs.
+router.post('/session', requireAuth, (req, res) => {
+  try {
+    const { page, book, prevSessions } = req.body || {};
+    return res.json(
+      researchTicks.openSession({
+        providerId: req.user.id,
+        page,
+        book,
+        prevSessions,
+        nowMs: Date.now(),
+      })
+    );
+  } catch {
+    return res.json({ capture: false, retryMs: B1_PARAMS.SESSION_RETRY_MS });
+  }
+});
+
+// The tick ingest (B1 spec §7.5). `{ capture: false }` tells the page to stop: the ingest answers it when it cannot
+// confirm the caller's consent (not consenting, the consent read failed, or the ingest failed unexpectedly: when
+// consent cannot be confirmed, nothing is recorded), when the session is not the caller's, and when the input is
+// malformed. Every other outcome is 204: an unavailable research file or a failed write never stops a consenting
+// page, and its lost sequence numbers are the loss record. ingestTicks never throws; were it to, the answer would
+// be 204. Never logs.
+router.post('/ticks', requireAuth, (req, res) => {
+  let answer = null;
+  try {
+    const { sessionId, ticks, finalSeq } = req.body || {};
+    answer = researchTicks.ingestTicks({
+      providerId: req.user.id,
+      sessionId,
+      ticks,
+      finalSeq,
+      nowMs: Date.now(),
+    });
+  } catch {
+    answer = null;
+  }
+  if (answer && answer.capture === false) return res.json({ capture: false });
+  return res.status(204).end();
 });
 
 module.exports = router;

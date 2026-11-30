@@ -178,6 +178,49 @@
     };
   }
 
+  // ── The tick session (B1 spec §7.3, §7.4, §7.7) ─────────────────
+
+  /**
+   * `body` with the tick session id, for the acts of B1 §7.7 (save, MT acceptance, review, unit approval,
+   * propagation). The key is present only when `ticks` (the page's window.ActivityTicks) names a session; a page
+   * with no tick client (the Pass 2 editor shares saveRetry.js) or a session that is not capturing sends the body as
+   * it was. Added where the body is built, so a queued replay keeps the session the act was made in. Never throws
+   * and never changes the caller's object.
+   * @param {object} body
+   * @param {{sessionId: () => (string|null)} | undefined} ticks
+   * @returns {object}
+   */
+  function withSessionId(body, ticks) {
+    let id = null;
+    try {
+      id = ticks && typeof ticks.sessionId === 'function' ? ticks.sessionId() : null;
+    } catch {
+      id = null;
+    }
+    if (typeof id !== 'string' || id === '') return body;
+    return Object.assign({}, body, { sessionId: id });
+  }
+
+  /**
+   * The segment editor's tick context (B1 §7.3, §7.4): the open unit's chapter and module, and the active segment's
+   * id and occurrence from its row (`row` as readRowValues reads it, or null). The server drops a WHOLE record whose
+   * field has the wrong type (researchTicks.validateRecord), so chapter and occurrence are integers or null and
+   * moduleId and segmentId non-empty strings or null. Every field is null while no unit is open.
+   * @param {{unitOpen: boolean, chapter: unknown, moduleId: unknown, row: ({segmentId: unknown, occurrence: unknown} | null)}} i
+   * @returns {{chapter: number|null, moduleId: string|null, segmentId: string|null, occurrence: number|null}}
+   */
+  function tickContext(i) {
+    const open = !!(i && i.unitOpen);
+    const row = open && i.row ? i.row : null;
+    const text = (v) => (typeof v === 'string' && v !== '' ? v : null);
+    return {
+      chapter: open && Number.isInteger(i.chapter) ? i.chapter : null,
+      moduleId: open ? text(i.moduleId) : null,
+      segmentId: row ? text(row.segmentId) : null,
+      occurrence: row && Number.isInteger(row.occurrence) ? row.occurrence : null,
+    };
+  }
+
   // ── Assists (§5.10) ─────────────────────────────────────────────
 
   function assistItem(itemType, source, clientTimeMs, detail) {
@@ -494,6 +537,8 @@
     readRowValues: readRowValues,
     buildSaveBody: buildSaveBody,
     buildAcceptBody: buildAcceptBody,
+    withSessionId: withSessionId,
+    tickContext: tickContext,
     assistItem: assistItem,
     suggestionItems: suggestionItems,
     acceptedFromAssists: acceptedFromAssists,

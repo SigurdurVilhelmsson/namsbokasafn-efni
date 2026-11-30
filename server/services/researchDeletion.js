@@ -4,17 +4,22 @@
  *
  * The withdraw route, and a declined consent during a live interval (§5.14: declining while
  * consented is a withdrawal), call deleteIntervalRowsNow after their own commit. It deletes the
- * interval's events and their items by its key, and its loss rows. The key row stays:
+ * interval's events and their items by its key, its ticks, session ends and sessions (B1 spec
+ * §7.10), all in one transaction, and its loss rows. The key row stays:
  * research-withdrawal.js completes the deletion (compaction, byte scan, the key row last) and
  * records it, and until it does the interval stays due.
  *
  * Write-only to routes (§5.16): it reads the key only to delete by it, and returns statuses, never
- * a key or a count. Routes reach research data only through this module and researchLog.
+ * a key or a count. Routes reach research data only through this module, researchLog and
+ * researchTicks.
  *
- * Never throws, and logs only an error code: a failure here never changes a route's response.
- * Call it bare: a test bans a try-wrapped call (activityLogCallsiteGuard.test.js).
+ * Never throws, and logs only an error code, with the research routes' one shared message (B1 spec
+ * §7.14; plan call 6): a line saying what failed would say that someone withdrew then. A failure
+ * here never changes a route's response. Call it bare: a test bans a try-wrapped call
+ * (activityLogCallsiteGuard.test.js).
  */
 const log = require('../lib/logger');
+const { logResearchFailure } = require('../lib/researchLogRules');
 const researchDb = require('./researchDb');
 const researchConsent = require('./researchConsent');
 
@@ -37,15 +42,17 @@ function deleteIntervalRowsNow(intervalId) {
           'DELETE FROM research_event_items WHERE event_id IN (SELECT id FROM research_events WHERE editor_key = ?)'
         ).run(row.editor_key);
         db.prepare('DELETE FROM research_events WHERE editor_key = ?').run(row.editor_key);
+        // B1 spec §7.10: the key's ticks, session ends and sessions, children before parents, in this same
+        // transaction, so the withdrawal never leaves one kind of row behind while deleting another.
+        db.prepare('DELETE FROM research_ticks WHERE editor_key = ?').run(row.editor_key);
+        db.prepare('DELETE FROM research_session_ends WHERE editor_key = ?').run(row.editor_key);
+        db.prepare('DELETE FROM research_sessions WHERE editor_key = ?').run(row.editor_key);
         return 'deleted';
       })
       .immediate();
   } catch (err) {
     // research-withdrawal.js completes the deletion; the interval stays due until it does (spec §5.15).
-    log.error(
-      { errorCode: err.code || err.name },
-      'research rows not deleted at withdrawal (spec §5.15)'
-    );
+    logResearchFailure(log, err);
     researchDb.noteFailure(err);
   }
   try {
@@ -55,10 +62,7 @@ function deleteIntervalRowsNow(intervalId) {
       .run(intervalId);
     result.losses = 'deleted';
   } catch (err) {
-    log.error(
-      { errorCode: err.code || err.name },
-      'loss rows not deleted at withdrawal (spec §5.15)'
-    );
+    logResearchFailure(log, err); // the loss rows: research-withdrawal.js deletes them too (spec §5.15)
   }
   return result;
 }

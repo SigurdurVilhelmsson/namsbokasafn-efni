@@ -802,6 +802,15 @@ function chapterHolders(db, bookSlug, chapter) {
 }
 
 /**
+ * The ids of the users who hold a chapter (B1 spec §7.6: the tick ingest sets a record's mode from them). Throws
+ * when the read fails, so a caller can tell a failed lookup from a chapter no one holds.
+ * @returns {number[]}
+ */
+function chapterHolderIds(bookSlug, chapter) {
+  return chapterHolders(getDb(), bookSlug, chapter).map((h) => h.id);
+}
+
+/**
  * Make `userId` the one assignee of a chapter ([USER] 2026-11-14: one assignee per chapter, and choosing a new
  * person replaces the old one; docs/decisions/2026-11-14-interface-audit-answers.md, answer 9).
  *
@@ -998,6 +1007,7 @@ module.exports = {
   assignChapter,
   assignmentRefusalFor,
   isAssignableUser,
+  chapterHolderIds,
   setChapterAssignee,
   clearChapterAssignees,
   removeChapterAssignment,

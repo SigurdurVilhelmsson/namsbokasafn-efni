@@ -16,6 +16,8 @@
  *   file deleted, moved or replaced under it would otherwise keep taking writes into
  *   an inode nobody can read again. Such a handle is closed and the path decided as
  *   at open, so a deleted file is the missing-file case above.
+ * - The tick paths (researchTicks) take the handle through peekHandle, which never attempts an open (plan call 2):
+ *   an open attempt logs at the time of the request that caused it, which would date a consenting editor's activity.
  * - Routes never require this module (T17); they go through researchEmission.
  */
 const Database = require('better-sqlite3');
@@ -157,6 +159,24 @@ function getHandle() {
   return state.handle;
 }
 
+/**
+ * The handle the tick paths may use, or null (plan call 2; spec §7.2, §7.5). The test DB when one is set; otherwise
+ * the open handle, only while it is still at its path and no busy cool-off is running. Unlike getHandle it never
+ * attempts an open, never closes the handle, never logs, never throws and changes no state: reopening is left to
+ * getHandle's callers and the outage monitor's timer.
+ * @returns {import('better-sqlite3').Database | null}
+ */
+function peekHandle() {
+  try {
+    if (testDb) return testDb;
+    if (!state.handle) return null;
+    if (state.busyUntilMs !== null && Date.now() < state.busyUntilMs) return null;
+    return stillAtPath() ? state.handle : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Always attempts once; never throws.
  * @returns {{ok: true} | {ok: false, reason: string}} */
 function openAtBoot() {
@@ -236,6 +256,7 @@ module.exports = {
   BUSY_TIMEOUT_MS,
   RETRY_INTERVAL_MS,
   getHandle,
+  peekHandle,
   openAtBoot,
   status,
   noteFailure,

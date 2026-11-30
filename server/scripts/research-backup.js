@@ -56,7 +56,15 @@ const { isDue } = require('./research-retention');
 
 const USAGE =
   'usage: research-backup.js prune-local | expired-names | copy | heartbeat | where | verify <file>';
-const RESEARCH_TABLES = ['editor_keys', 'research_events', 'research_event_items'];
+// Every table verifyCopy requires in a copy at RESEARCH_SCHEMA_VERSION (B1 spec §7.10 adds the tick tables).
+const RESEARCH_TABLES = [
+  'editor_keys',
+  'research_events',
+  'research_event_items',
+  'research_sessions',
+  'research_session_ends',
+  'research_ticks',
+];
 
 /**
  * @param {{ files: ReturnType<typeof researchFilesFor>, nowMs: number }} opts

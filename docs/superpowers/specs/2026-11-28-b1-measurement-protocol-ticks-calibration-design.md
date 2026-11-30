@@ -15,6 +15,59 @@
   ([2026-11-24](../../decisions/2026-11-24-editors-start-from-fable-text.md)) and that each unit has one sign-off by a
   head editor who is not its owner ([2026-11-28](../../decisions/2026-11-28-one-sign-off-per-unit-head-editors-own-terms.md)).
 
+> **✏️ AMENDED 2026-11-29: PR 2's plan departs from §7 in fifteen places and adds one thing.** The plan is
+> [`docs/superpowers/plans/2026-11-29-b1-pr2-ticks.md`](../plans/2026-11-29-b1-pr2-ticks.md); its "Calls beyond the
+> spec" give the reasons. [USER] approved the first two on 2026-11-29 and let the rest of the plan's calls stand; the
+> last eleven are the build's.
+> - **§7.9, §7.2, §7.5:** a session's end is a row in `research_session_ends (session_id, editor_key, final_seq,
+>   recorded_ms)`, inserted once after a duplicate check, not a `research_sessions.final_seq` column set later. Setting
+>   a column is an `UPDATE`, which the append-only guard forbids. Wherever this design says a body "sets
+>   `final_seq`", read "inserts that row"; §8 reads the value through a join.
+> - **§7.2, §7.5:** the session and tick paths never attempt to open the research file (`researchDb.peekHandle()`),
+>   because an open attempt logs at the time of the request that caused it. The outage monitor's timer drives
+>   reopening.
+> - **§7.2:** both answers carry `retryMs`; a capture answer also carries `queueMax`, `beaconMaxBytes`, `prevSessionsMax` and `ack` (the
+>   `prevSessions` ids whose end the server holds).
+> - **§7.11:** the tick-health floor counts editor keys with sessions in the window, not keys with ticks, so a total
+>   write failure stays visible.
+> - **§7.14:** for a research path the error handler logs no error object and no message, only its type, code, status
+>   and method: a JSON parse failure carries the raw request body, and Node's parse message quotes part of it.
+> - **§7.15:** the confirmation text also names the second deletion step, in the consent text's own words ([USER]'s
+>   instruction; they approved the wording on 2026-11-29).
+> - **§7.2, §7.3 (the build's, from Task 3's review):** the browser sends as `prevSessions` only the entries their own
+>   page marked ended (at `pagehide` or a book switch), keeps at most `prevSessionsMax` of them, and a page restored
+>   from the back-forward cache asks for a new session. An unmarked entry may belong to a page still open in another
+>   tab, and recording its end early, and write-once, would hide a later tail loss. So a tab killed without
+>   `pagehide` gets no known end: it counts as *end unknown* (§7.5), which the loss record reports.
+> - **§7.2:** "Ticks naming another book are dropped" cannot arise: a record carries no book (§7.4), the stored book is
+>   the session's, and a book switch starts a new session.
+> - **§7.14, the residual:** "the session route shares that message" does not hold, because the session and tick
+>   routes never log (§7.5). The shared message now comes from the consent routes (the page's read among them, which
+>   any member visiting `/research` makes), `researchDeletion` and `researchLog.ensureKey`. It names no act, but a
+>   line's time still dates a failed consent-page request.
+> - **An addition (the build's):** research paths get their own rate-limit bucket. The general limiter is keyed by
+>   IP, a ticking tab posts every 5 seconds, and editors behind one school NAT share an IP, so ticks could otherwise
+>   use up the budget their saves need. *(Narrowed by the final review: the bucket covers only the session and tick
+>   routes, so ticks can never refuse a withdrawal.)*
+> - **§7.5 (the build's, from the final review):** the outage monitor records whether capture can happen, not
+>   `/api/health`'s verdict: a closed or sticky research handle is an outage, and `backup-stale` is not.
+>   `/api/health` itself is unchanged. P8 reads its outage windows from these lines.
+> - **§7.11 (the build's, from the final review):** the share of modal time is modal time over recorded time
+>   (`TOTAL(dur_ms)`, which cannot overflow on an unbounded modal length), not a share of records.
+> - **§7.3 (the build's, from Task 11's review):** a partial tick is also pushed at an away and at a modal's start,
+>   not only at `pagehide`, so the present time just before them is recorded; `awayMs` rides on the first record
+>   after each return. Without it, about half a tick per away or dialog was lost.
+> - **§7.3 (the build's, at [USER]'s request before merge):** only a `204` acknowledges a ticks POST, so an
+>   unreadable answer keeps the records; and a failed first session request is retried at the 1st, 2nd, 4th, 8th…
+>   activity and at each return to visible, before any `retryMs` is known.
+> - **§7.2, §7.3 (the build's, from Task 13's review):** `ActivityTicks` also exposes `stop()`, which ends the session
+>   as a book switch does. The segment editor calls it when the editor leaves a unit or changes book, so it captures
+>   only while a unit is open, which is when the consent line shows (§7.8). A segment-editor session is therefore one
+>   unit visit, not one page load.
+> - **§7.7 (the build's):** the unit-approval route admits a top-level `sessionId` beside `items`; it refused every
+>   other key before (G1.21's ruling P14). Its 400 message names both keys, in the Icelandic [USER] approved on
+>   2026-11-30.
+
 ---
 
 ## 1. Intent

@@ -1840,6 +1840,8 @@ function sendApprovalRefusal(req, res, err, reviewedEditSha256) {
 // 1,485 segments).
 const MAX_UNIT_APPROVAL_ITEMS = 2000;
 const UNIT_APPROVAL_FAILED_MESSAGE = 'Samþykkt mistókst. Engin breyting var samþykkt.';
+// The top-level keys a unit approval's body may carry (readUnitApprovalBody; `sessionId` is B1 spec §7.7).
+const UNIT_APPROVAL_BODY_KEYS = Object.freeze(['items', 'sessionId']);
 
 /**
  * The unit approval's body, validated at the boundary before the service is called (spec §8):
@@ -1847,7 +1849,10 @@ const UNIT_APPROVAL_FAILED_MESSAGE = 'Samþykkt mistókst. Engin breyting var sa
  * none twice, each hash a string or null (a null hash is decided, and refused, per item).
  *
  * Nothing else may sit at the top level: the review emitters read `note` from the body, and the unit
- * approval writes none, so a stray note would be recorded on every event while no row held it.
+ * approval writes none, so a stray note would be recorded on every event while no row held it. The one
+ * exception is `sessionId`, the tick session the page sends with every act (B1 spec §7.7): the emitters
+ * read it from the body on purpose, so each approval's event names the session it was made in, and it is
+ * never a reason to refuse (readSessionId treats any malformed value as none).
  *
  * @param {unknown} body req.body
  * @returns {{ items: Array<{ editId: number, reviewedEditSha256: string|null }> } | { error: string }}
@@ -1856,8 +1861,11 @@ function readUnitApprovalBody(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     return { error: 'Beiðnin þarf að vera hlutur með lista af breytingum (items).' };
   }
-  if (Object.keys(body).some((key) => key !== 'items')) {
-    return { error: 'Beiðnin má aðeins innihalda lista af breytingum (items).' };
+  if (Object.keys(body).some((key) => !UNIT_APPROVAL_BODY_KEYS.includes(key))) {
+    return {
+      error:
+        'Beiðnin má aðeins innihalda lista af breytingum (items) og auðkenni lotu (sessionId).',
+    };
   }
   const { items } = body;
   if (!Array.isArray(items) || items.length < 1 || items.length > MAX_UNIT_APPROVAL_ITEMS) {

@@ -755,6 +755,33 @@ describe('the request is validated at the boundary (spec §8)', () => {
     await expectNothingRecorded(mark);
   });
 
+  // The refusal names both top-level keys the body may carry: items, and the tick session id (B1 spec §7.7).
+  it('an extra top-level key is refused with a message naming items and sessionId', async () => {
+    const e = approvable(EDITOR_A);
+    const r = await approveUnit(OTHER_HE, { items: [e.item], note: 'x' });
+    expect([r.status, r.body.error]).toEqual([
+      400,
+      'Beiðnin má aðeins innihalda lista af breytingum (items) og auðkenni lotu (sessionId).',
+    ]);
+  });
+
+  // B1 spec §7.7: the unit approval's body carries the tick session id while a session captures. headFor reads it;
+  // no act is ever refused over it, so a malformed one is no refusal either (researchLog keeps only the actor's own).
+  it.each([
+    ['a tick session id', '0123456789abcdef0123456789abcdef'],
+    ['a malformed session id', 'not-a-session'],
+    ['a session id that is not a string', 42],
+  ])(
+    '200 and the edit approved for a body that also carries %s (B1 spec §7.7)',
+    async (_, sessionId) => {
+      const e = approvable(EDITOR_A);
+      const r = await approveUnit(OTHER_HE, { items: [e.item], sessionId });
+      expect(r.status).toBe(200);
+      expect(r.body.approved).toEqual([e.editId]);
+      expect(statusOf(e.editId)).toBe('approved');
+    }
+  );
+
   it('control: 2000 items is within the limit', async () => {
     const e = approvable(EDITOR_A);
     const items = [

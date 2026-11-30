@@ -28,6 +28,7 @@ const {
 } = require('../lib/retentionDates');
 const Database = require('better-sqlite3');
 const { isDue: isResearchDue } = require('../scripts/research-retention');
+const { ensureResearchSchema } = require('../lib/researchSchema');
 const { planStep, applyStep } = require('../lib/editorialRetention');
 const {
   addExclusion,
@@ -879,13 +880,12 @@ describe('editorialRetention: step 3, consent', () => {
     expect([countOf('research_consent'), countOf('research_capture_losses')]).toEqual([0, 0]);
     expect([countOf('research_deletions'), countOf('research_derived_datasets')]).toEqual([2, 1]);
 
-    // research-retention.js's isDue on an emptied research file (only the three tables its first arm reads): the
-    // retention row kept here is what keeps it from becoming due again and writing a fresh row.
+    // research-retention.js's isDue on an emptied research file, built by the real schema so its first arm finds
+    // every table it reads (B1 spec §7.10 added the tick tables): the retention row kept here is what keeps it from
+    // becoming due again and writing a fresh row.
     const research = new Database(':memory:');
     try {
-      research.exec(
-        'CREATE TABLE editor_keys (x); CREATE TABLE research_events (x); CREATE TABLE research_event_items (x);'
-      );
+      expect(ensureResearchSchema(research).ok).toBe(true);
       const due = (sessionsDb) =>
         isResearchDue({
           research,

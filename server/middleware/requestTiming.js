@@ -23,12 +23,15 @@
  * would not save us.
  */
 
+const { isResearchPath } = require('../lib/researchLogRules');
+
 /**
  * Two orders of magnitude above normal. Measured on prod during the C23
  * incident: /api/health answers in 2.7 ms and every ch3 module loads in 5 ms,
  * so anything past a second is pathological rather than merely large. This is
  * only the *alarm* threshold — every request's duration is logged at info
- * regardless, which is what makes p95 computable at all.
+ * regardless (except on a research path, which is never timed, §7.14), which
+ * is what makes p95 computable at all.
  */
 const DEFAULT_SLOW_REQUEST_MS = 1000;
 
@@ -58,6 +61,10 @@ function createRequestTimer({
     // reading it late would name no endpoint in exactly the aborted-request
     // case this exists to diagnose.
     const { method, path } = req;
+
+    // Research traffic leaves no line at all: not at entry, at close or from the watchdog (§7.14). A consenting
+    // editor's page sends a tick every few seconds, and any line would date their work in the journal.
+    if (isResearchPath(path)) return next();
 
     // ⚠️ The client can already be gone before we are reached. express.static
     // is mounted above this and does an async fs.stat before calling next(),

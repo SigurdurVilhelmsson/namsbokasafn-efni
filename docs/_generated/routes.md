@@ -206,6 +206,8 @@
 | GET | `/consent` |
 | POST | `/consent` |
 | POST | `/consent/withdraw` |
+| POST | `/session` |
+| POST | `/ticks` |
 
 ## /sections
 
@@ -359,6 +361,7 @@
 | GET | `/admin` |
 | GET | `/assignments` |
 | GET | `/profile` |
+| GET | `/research` |
 | GET | `/feedback` |
 | GET | `/my-work` |
 | GET | `/segment-editor` |

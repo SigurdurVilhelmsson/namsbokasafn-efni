@@ -94,7 +94,7 @@ beforeAll(() => {
   fs.copyFileSync(researchPath, goldenPath);
   const g = new Database(goldenPath, { readonly: true });
   g.defaultSafeIntegers(true);
-  expect(g.pragma('user_version', { simple: true })).toBe(2n);
+  expect(g.pragma('user_version', { simple: true })).toBe(3n);
   g.close();
 });
 

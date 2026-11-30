@@ -185,7 +185,7 @@ describe('Hafna rejects a group in place (Task 4)', () => {
     expect(reject()).toContain(
       "err.status === 404 && err.data && err.data.error === 'SUGGESTION_UNKNOWN'"
     );
-    expect(reject()).toContain('alert(UI.suggestions.rejectFailed)');
+    expect(reject()).toContain('showAlert(UI.suggestions.rejectFailed)');
   });
 
   it('removes the group from moduleData and never deletes seg.suggestions', () => {

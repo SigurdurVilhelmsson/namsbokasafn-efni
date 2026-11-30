@@ -154,6 +154,9 @@
         gap: var(--spacing-sm);
         margin-top: var(--spacing-md);
       }
+      .bg-footer {
+        margin-top: var(--spacing-lg);
+      }
     </style>
   </head>
   <body>
@@ -223,10 +226,16 @@
           ></button>
         </div>
       </dialog>
+
+      <!-- B1 spec §7.8: the consent line, filled and shown by activity-ticks.js only while a tick session captures. -->
+      <footer class="bg-footer">
+        <span id="research-capture-line" class="research-capture-line" hidden></span>
+      </footer>
     </main>
 
     <script src="/js/htmlUtils.js"></script>
     <script src="/js/ui-strings.js"></script>
+    <script src="/js/activity-ticks.js"></script>
     <script src="/js/theme.js"></script>
     <script src="/js/layout.js"></script>
     <script src="/js/bookSelector.js"></script>

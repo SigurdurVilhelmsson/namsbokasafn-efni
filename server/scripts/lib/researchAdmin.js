@@ -47,12 +47,22 @@ const allKeys = (db) =>
     .all()
     .map((r) => ({ intervalId: r.interval_id, editorKey: r.editor_key }));
 
-/** @returns {boolean} whether any event, item or key row exists */
+/** Every table that holds research rows (B1 spec §7.10 adds the tick tables). */
+const RESEARCH_ROW_TABLES = Object.freeze([
+  'editor_keys',
+  'research_events',
+  'research_event_items',
+  'research_sessions',
+  'research_session_ends',
+  'research_ticks',
+]);
+
+/** @returns {boolean} whether any row exists in any research table */
 const anyResearchRow = (db) =>
   Boolean(
     db
       .prepare(
-        'SELECT 1 FROM editor_keys UNION ALL SELECT 1 FROM research_events UNION ALL SELECT 1 FROM research_event_items LIMIT 1'
+        `${RESEARCH_ROW_TABLES.map((t) => `SELECT 1 FROM ${t}`).join(' UNION ALL ')} LIMIT 1`
       )
       .get()
   );

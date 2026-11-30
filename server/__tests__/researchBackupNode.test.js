@@ -33,6 +33,11 @@ const {
   consent,
   saveEvent,
   readResearch,
+  wipeResearchRows,
+  plantTicks,
+  tickRows,
+  countsOf,
+  PLANTED_COUNTS,
 } = require('./helpers/researchFixture.cjs');
 
 const SCRIPT_PATH = path.join(
@@ -103,9 +108,7 @@ beforeEach(() => {
     );
   const w = new Database(researchPath, { timeout: 1000 });
   try {
-    w.exec(
-      'DELETE FROM research_event_items; DELETE FROM research_events; DELETE FROM editor_keys;'
-    );
+    wipeResearchRows(w);
     w.exec('VACUUM');
     w.pragma('wal_checkpoint(TRUNCATE)');
   } finally {
@@ -244,6 +247,50 @@ describe('copy', () => {
     expect(holdsIn([after.path], 'SENTINEL-WD')).toBe(false);
     expect(holdsIn([after.path], keyA)).toBe(false);
     expect(holdsIn([after.path], 'SENTINEL-KEEP-1')).toBe(true);
+  });
+
+  it('the backup copy carries the tick tables, and verify requires each of them (§7.10)', async () => {
+    const keys = [keyOf(A), keyOf(K)];
+    keys.forEach((k, i) => plantTicks(k, `BK${i + 1}`));
+    for (const k of keys) expect(countsOf(tickRows(k))).toEqual(PLANTED_COUNTS); // the control
+    const live = keys.map(tickRows);
+
+    const r = await copyNow();
+    expect(r.ok).toBe(true);
+    const ro = new Database(r.path, { readonly: true, fileMustExist: true });
+    ro.defaultSafeIntegers(true); // as tickRows reads the live file
+    try {
+      const inCopy = keys.map((k) => ({
+        sessions: ro
+          .prepare('SELECT * FROM research_sessions WHERE editor_key = ? ORDER BY session_id')
+          .all(k),
+        ends: ro
+          .prepare('SELECT * FROM research_session_ends WHERE editor_key = ? ORDER BY session_id')
+          .all(k),
+        ticks: ro
+          .prepare('SELECT * FROM research_ticks WHERE editor_key = ? ORDER BY session_id, seq')
+          .all(k),
+      }));
+      expect(inCopy).toEqual(live);
+    } finally {
+      ro.close();
+    }
+    expect(verifyCopy(r.path)).toEqual({ ok: true });
+
+    // verify requires each tick table: a copy at this schema version that lacks one is refused.
+    for (const table of ['research_ticks', 'research_session_ends', 'research_sessions']) {
+      const scratch = path.join(tmpRoot, `without-${table}.db`);
+      fs.rmSync(scratch, { force: true });
+      fs.copyFileSync(r.path, scratch);
+      const w = new Database(scratch);
+      try {
+        w.pragma('foreign_keys = OFF'); // the other tick tables reference it
+        w.exec(`DROP TABLE ${table}`);
+      } finally {
+        w.close();
+      }
+      expect(verifyCopy(scratch), table).toEqual({ ok: false, reason: 'tables' });
+    }
   });
 
   it('never copies deleted bytes: it compacts before every copy (decision 25)', async () => {

@@ -20,7 +20,7 @@
 // the REFERENCES below are enforced. They are inside this file only: served_version_id and
 // editing_id are sessions.db ids, plain integers with no cross-file key.
 
-const RESEARCH_SCHEMA_VERSION = 2;
+const RESEARCH_SCHEMA_VERSION = 3;
 const HEX64 = (c) => `${c} IS NULL OR (length(${c}) = 64 AND ${c} NOT GLOB '*[^0-9a-f]*')`;
 
 const STEPS = Object.freeze([
@@ -97,6 +97,51 @@ const STEPS = Object.freeze([
         CREATE INDEX IF NOT EXISTS idx_research_events_propagation_target
           ON research_events (book, chapter, module_id, segment_id, editing_content_sha256)
           WHERE event_type = 'propagation';
+      `);
+    },
+  },
+  {
+    // B1 PR 2 (spec §7.9): active-time ticks. A session row is written once when a session id is issued;
+    // its end is a row of its own in research_session_ends, not a final_seq column set later, because
+    // setting a column afterwards is an UPDATE and research rows are append-only (plan call 1). The
+    // editor_key is repeated on every tick and end so deletion by key is one statement per table.
+    version: 3,
+    apply(db) {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS research_sessions (
+          session_id TEXT PRIMARY KEY
+            CHECK (length(session_id) = 32 AND session_id NOT GLOB '*[^0-9a-f]*'),
+          editor_key TEXT NOT NULL REFERENCES editor_keys (editor_key),
+          page TEXT NOT NULL CHECK (page IN ('segment-editor', 'book-glossary')),
+          book TEXT NOT NULL,
+          issued_ms INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS research_session_ends (
+          session_id TEXT PRIMARY KEY REFERENCES research_sessions (session_id),
+          editor_key TEXT NOT NULL REFERENCES editor_keys (editor_key),
+          final_seq INTEGER NOT NULL CHECK (final_seq >= 0),
+          recorded_ms INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS research_ticks (
+          session_id TEXT NOT NULL REFERENCES research_sessions (session_id),
+          seq INTEGER NOT NULL CHECK (seq >= 1),
+          editor_key TEXT NOT NULL REFERENCES editor_keys (editor_key),
+          kind TEXT NOT NULL CHECK (kind IN ('tick', 'modal')),
+          mode TEXT NOT NULL
+            CHECK (mode IN ('editing', 'review', 'term-decision', 'propagation', 'unassigned')),
+          book TEXT NOT NULL,
+          chapter INTEGER, module_id TEXT, segment_id TEXT, occurrence INTEGER,
+          dur_ms INTEGER NOT NULL CHECK (dur_ms >= 0),
+          idle_ms INTEGER, acts INTEGER, away_ms INTEGER,
+          same_segment INTEGER CHECK (same_segment IS NULL OR same_segment IN (0, 1)),
+          modal TEXT CHECK (modal IS NULL OR modal IN ('propagation', 'review-note', 'other')),
+          wall_ms INTEGER NOT NULL,
+          server_time_ms INTEGER NOT NULL,
+          PRIMARY KEY (session_id, seq)
+        );
+        CREATE INDEX IF NOT EXISTS idx_research_ticks_key ON research_ticks (editor_key);
+        CREATE INDEX IF NOT EXISTS idx_research_sessions_key ON research_sessions (editor_key);
+        CREATE INDEX IF NOT EXISTS idx_research_session_ends_key ON research_session_ends (editor_key);
       `);
     },
   },

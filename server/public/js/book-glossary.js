@@ -441,6 +441,11 @@
     layerPanel.hidden = true;
     lookupPanel.hidden = true;
     statusLine.textContent = '';
+    // B1 spec §7.2, §7.3: a tick session is bound to its book, so a switch ends it and asks for one for the new book.
+    // This page's ticks carry no place: the server reads them as term decisions (§7.6).
+    if (window.ActivityTicks && book) {
+      window.ActivityTicks.start({ page: 'book-glossary', book, getContext: () => ({}) });
+    }
     // An entry can be pending when a book is opened (a write just before, on this page or
     // another), so its layer is watched like a write's (§C244 N2).
     return loadLayer().then(function (shown) {

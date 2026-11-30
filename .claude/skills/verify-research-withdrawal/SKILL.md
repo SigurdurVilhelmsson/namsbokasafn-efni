@@ -1,6 +1,6 @@
 ---
 name: verify-research-withdrawal
-description: Model-check the research-withdrawal lifecycle with TLC (server/verification/research-withdrawal/). Use when a change touches research consent or withdrawal, researchLog's capture path, research-withdrawal.js, research-backup.sh, research-restore.js, the sessions.db backup or restore runbook, or how research rows or loss rows are written or deleted — before you trust the change.
+description: Model-check the research-withdrawal lifecycle with TLC (server/verification/research-withdrawal/). Use when a change touches research consent or withdrawal, researchLog's capture path, researchTicks.js's session and tick writes, research-withdrawal.js, research-backup.sh, research-restore.js, the sessions.db backup or restore runbook, or how research rows or loss rows are written or deleted — before you trust the change.
 ---
 
 # Verify the research-withdrawal lifecycle
@@ -23,7 +23,7 @@ intervals (withdraw, then re-consent), at most one copy of each file:
 |---|---|
 | `Consent(i)` | `researchConsent.recordDecision` 'consented' (+ `researchLog.ensureKey`) |
 | `WithdrawCommit(i)`, `RouteDelete(i)` | the withdraw route: `researchConsent.withdraw`, then `researchDeletion.deleteIntervalRowsNow`; a crash can land between them |
-| `Capture`, `Lose` | `researchLog.record`: `captureStateFor` (step 3) then `writeEvent`, or `lose` → `researchConsent.recordLoss` |
+| `Capture`, `Lose` | `researchLog.record`: `captureStateFor` (step 3) then `writeEvent`, or `lose` → `researchConsent.recordLoss`; also `researchTicks.openSession` and `ingestTicks`, gated by the same `captureStateFor` (a failed tick write records no loss row: its sequence gap is the loss) |
 | `ScriptStart` … `ScriptRecord`, `ScriptCrash` | `research-withdrawal.js` `runWithdrawal`: `dueIntervals`, loss rows, research rows + key, record; a crash after any commit |
 | `ScriptNothingDue`, `ResearchCopyTake`, `ResearchCopyKeep`/`Discard` | `research-backup.sh` runs the withdrawal script, then `research-backup.js` `takeCopy`: the online backup (the server may act before, during and after), then `dueIntervals` re-read AFTER the copy; kept only when nothing is due |
 | `SessionsCopy` | `backup-db.sh`, on its own schedule |
@@ -61,8 +61,8 @@ With the restore left out (`SessionsRestoreOn = FALSE`), every rule holds; `chec
 ## Does your change touch the verified code?
 
 ```sh
-git diff --stat c90b20bed -- server/services/researchConsent.js server/services/researchDeletion.js \
-  server/services/researchLog.js server/scripts/research-withdrawal.js server/scripts/research-restore.js \
+git diff --stat e4d7deccc -- server/services/researchConsent.js server/services/researchDeletion.js \
+  server/services/researchLog.js server/services/researchTicks.js server/scripts/research-withdrawal.js server/scripts/research-restore.js \
   server/scripts/research-backup.js server/scripts/lib/researchPurge.js scripts/research-backup.sh \
   scripts/backup-db.sh server/routes/research.js docs/technical/backup-and-restore.md
 ```
@@ -127,13 +127,13 @@ restore path needs its own action and a rule that it keeps the promise.
 
 ## Coverage record
 
-**Sync commit: `c90b20bed`.** The model was last confirmed to describe the code below at this commit (§C258, 2026-11-28: `research-backup.sh` refuses a non-crypt remote before any action the model names; G1.20 before it: `backup-db.sh` copies `sessions.db` only, the runbook restores the newest copy).
+**Sync commit: `e4d7deccc`.** The model was last confirmed to describe the code below at this commit (B1 PR 2, 2026-11-29, re-checked at the end of the build: the session and tick routes, the shared failure message and the event session id change no action the model names; first confirmed at `49341c884`: the tick writers join `Capture`, and every path that deletes a key's events deletes its ticks, session ends and sessions in the same transaction, so `events` stands for every per-key data row; `c90b20bed` before it, §C258, 2026-11-28: `research-backup.sh` refuses a non-crypt remote before any action the model names; G1.20 before it: `backup-db.sh` copies `sessions.db` only, the runbook restores the newest copy).
 
 | Model part | Code (open it to check) |
 |---|---|
 | `Consent`, `WithdrawCommit`, `Capture`'s gate | `server/services/researchConsent.js` `recordDecision`, `withdraw`, `captureStateFor` (`latestAndLive`) |
 | `RouteDelete` | `server/routes/research.js` withdraw handlers; `server/services/researchDeletion.js` `deleteIntervalRowsNow` |
-| `Capture`, `Lose` | `server/services/researchLog.js` `recordInner`, `writeEvent`, `lose`; `researchConsent.recordLoss` |
+| `Capture`, `Lose` | `server/services/researchLog.js` `recordInner`, `writeEvent`, `lose`; `researchConsent.recordLoss`; `server/services/researchTicks.js` `openSession`, `ingestTicks` |
 | `Script*`, `DueFor` | `server/scripts/research-withdrawal.js` `dueIntervals`, `runWithdrawal` |
 | `ScriptNothingDue`, `ResearchCopyTake`/`Keep`/`Discard` | `scripts/research-backup.sh` (order: prune, withdrawal + retention, copy); `server/scripts/research-backup.js` `takeCopy` (copy, then `dueIntervals` re-read) |
 | `SessionsCopy`, `SessionsRestore` | `scripts/backup-db.sh`; `docs/technical/backup-and-restore.md` "Restore runbook" |

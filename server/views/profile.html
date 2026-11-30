@@ -72,6 +72,10 @@
       color: var(--text-muted);
       margin-top: 2px;
     }
+
+    .profile-research {
+      margin-top: var(--spacing-lg);
+    }
   </style>
 </head>
 <body>
@@ -124,17 +128,23 @@
             <div class="profile-meta" id="profile-meta"></div>
           </div>
         </div>
+
+        <!-- The consent page (B1 spec §7.15); its label is UI.research.consentPage.title, set below. -->
+        <p class="profile-research"><a href="/research" id="profile-research-link"></a></p>
       </div>
     </div>
 
     <div class="toast" id="toast"></div>
   </main>
 
+  <script src="/js/ui-strings.js"></script>
   <script src="/js/layout.js"></script>
   <script src="/js/theme.js"></script>
   <script>
     (function () {
       'use strict';
+
+      document.getElementById('profile-research-link').textContent = UI.research.consentPage.title;
 
       const ROLE_LABELS = {
         admin: 'Stjórnandi',

@@ -67,6 +67,8 @@ router.get('/assignments', requirePageAuth(ROLES.HEAD_EDITOR), (req, res) =>
   sendView(res, 'assignments.html')
 );
 router.get('/profile', requirePageAuth(), (req, res) => sendView(res, 'profile.html'));
+// The consent page (B1 spec §7.15): any signed-in user; a visitor is told so by the API's answer.
+router.get('/research', requirePageAuth(), (req, res) => sendView(res, 'research.html'));
 // '/feedback' is a deliberately public form (anonymous error/suggestion reports)
 // rate-limited at the API — no page auth gate.
 router.get('/feedback', (req, res) => sendView(res, 'feedback.html'));

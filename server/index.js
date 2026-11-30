@@ -47,14 +47,36 @@ failLoudOnMigrationErrors(migrationResult, {
 // The research file (G1.2, spec §5.1): its schema runs after the editorial migrations. A failure marks research
 // unavailable (record() then counts losses) and is logged; it NEVER stops this server starting.
 try {
-  const research = require('./services/researchDb').openAtBoot();
-  if (!research.ok)
-    log.warn({ reason: research.reason }, 'Research file unavailable at boot (spec §5.1)');
+  require('./services/researchDb').openAtBoot();
 } catch (err) {
   log.error(
     { errorCode: err.code || err.name },
     'Research boot step failed; the server starts anyway (spec §5.1)'
   );
+}
+
+// The outage monitor logs the boot state once and then every change, and its timer drives reopening (spec §7.5).
+// It records whether capture can happen (the open handle, then the health verdict less a stale backup), not
+// /api/health's verdict: see services/researchOutageMonitor.js.
+try {
+  const researchDb = require('./services/researchDb');
+  const { createOutageMonitor, createCaptureCheck } = require('./services/researchOutageMonitor');
+  const { researchHealthNow } = require('./services/researchHealthNow');
+  const { B1_PARAMS } = require('./lib/b1Params');
+  createOutageMonitor({
+    check: createCaptureCheck({ status: researchDb.status, health: researchHealthNow }),
+    reopen: () => {
+      try {
+        researchDb.getHandle();
+      } catch {
+        /* the failure is the monitor's to observe */
+      }
+    },
+    logger: log,
+    intervalMs: B1_PARAMS.OUTAGE_CHECK_MS,
+  }).start();
+} catch (err) {
+  log.error({ errorCode: err.code || err.name }, 'Research outage monitor failed to start');
 }
 
 // The running code's commit, read once (spec §5.12); research events stamp it.
@@ -78,6 +100,7 @@ const rateLimit = require('express-rate-limit');
 const { createRequestTimer, DEFAULT_SLOW_REQUEST_MS } = require('./middleware/requestTiming');
 const { refuseCompressedBodies } = require('./middleware/refuseCompressedBodies');
 const { errorHandler } = require('./middleware/errorHandler');
+const { createGeneralLimiter, createResearchLimiter } = require('./middleware/rateLimits');
 
 // Every /api/* router, in mount order (routes/apiMounts.js). The route census reads the same list
 // (G1.13 spec §6.1), so mount a new API router there, not here.
@@ -119,25 +142,11 @@ app.use(
   })
 );
 
-// Rate limiting - general limiter for all routes
-// Authenticated users get a higher limit but are still rate-limited
-const generalLimiter = rateLimit({
-  windowMs: config.rateLimit.windowMs,
-  max: (req) => {
-    // Authenticated users get 5x the limit, but are still rate-limited
-    if (req.cookies && req.cookies.auth_token) {
-      return config.rateLimit.maxRequests * 5;
-    }
-    return config.rateLimit.maxRequests;
-  },
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    error: 'Too many requests',
-    message: 'Please try again later',
-    retryAfter: Math.ceil(config.rateLimit.windowMs / 1000),
-  },
-});
+// Rate limiting - the general limiter covers every request but the session and tick POSTs, which have their
+// own bucket so a ticking tab never spends the budget an editor's saves use, and a flood of ticks never
+// refuses a consent route (middleware/rateLimits.js).
+const generalLimiter = createGeneralLimiter(config);
+const researchLimiter = createResearchLimiter(config);
 
 // Stricter rate limiting for auth endpoints to prevent brute force
 const authLimiter = rateLimit({
@@ -181,6 +190,8 @@ app.use(express.static(publicPath));
 // is strictly higher than before, by exactly the requests that used to be
 // rejected upstream of the old logger (429s, CORS rejections, failed body
 // parses). That is the point: those are the ones that vanished silently.
+// A research path is the exception: its failure is logged without the path, the error object or the
+// message (see middleware/errorHandler.js), because a parse error quotes the request body.
 app.use(
   createRequestTimer({
     logger: log,
@@ -195,6 +206,7 @@ app.use(cookieParser());
 
 // Apply general rate limiting to all routes (static assets already served above)
 app.use(generalLimiter);
+app.use('/api/research', researchLimiter);
 
 // CORS: the reader's origins may call the API, never with credentials (Skerfur plan G1.19).
 // The reasoning, and the origin rules, live in lib/corsOptions.js.
@@ -378,17 +390,7 @@ app.get('/api/health', (req, res) => {
 
   // The research file (G1.2, spec §5.20): { ok, reason } and nothing else — this endpoint is public, and a count of
   // anything research-related would tell the world that someone consented or withdrew.
-  try {
-    const { readResearchDbHealth } = require('./lib/researchDbHealth');
-    const { resolveResearchDbPath } = require('./lib/researchDbPath');
-    const { consentLookupFailing } = require('./services/researchLog');
-    checks.research_db = readResearchDbHealth({
-      ...resolveResearchDbPath(),
-      consentLookupFailing: consentLookupFailing(),
-    });
-  } catch {
-    checks.research_db = { ok: false, reason: 'unavailable' }; // never an error message: the endpoint is public
-  }
+  checks.research_db = require('./services/researchHealthNow').researchHealthNow();
 
   const allOk = Object.values(checks).every((c) => c.ok);
 

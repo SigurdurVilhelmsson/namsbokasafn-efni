@@ -11,7 +11,14 @@ import { fileURLToPath } from 'url';
 
 const SERVER_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-const TABLES = ['research_events', 'research_event_items', 'editor_keys'];
+const TABLES = [
+  'research_events',
+  'research_event_items',
+  'editor_keys',
+  'research_sessions',
+  'research_session_ends',
+  'research_ticks',
+];
 const MUTATION = new RegExp(
   String.raw`\b(?:UPDATE\s+(?:OR\s+\w+\s+)?|REPLACE\s+INTO\s+|INSERT\s+OR\s+REPLACE\s+INTO\s+|DELETE\s+FROM\s+)(${TABLES.join('|')})\b`,
   'gi'
@@ -28,20 +35,22 @@ const UPSERT = new RegExp(
 // DELETE from an unlisted table in an allowed file is still a finding. Keys are paths relative to server/; each entry
 // is { tables: string[], reason: string }. Empty in PR3; PR4 adds research-withdrawal.js, research-retention.js and the
 // withdraw route's deletion service, each with its tables and its reason, and changes nothing else here.
+// B1 spec §7.10: every path that deletes a key's events deletes its ticks, session ends and sessions too.
+const TICK_TABLES = ['research_ticks', 'research_session_ends', 'research_sessions'];
 const DELETE_ALLOWED = Object.freeze({
   'scripts/research-withdrawal.js': {
-    tables: ['research_event_items', 'research_events', 'editor_keys'],
-    reason: "a withdrawn interval's rows, its key last (spec §5.15, §5.16)",
+    tables: [...TICK_TABLES, 'research_event_items', 'research_events', 'editor_keys'],
+    reason: "a withdrawn interval's rows, its key last (spec §5.15, §5.16; B1 spec §7.10)",
   },
   'scripts/research-retention.js': {
-    tables: ['research_event_items', 'research_events', 'editor_keys'],
+    tables: [...TICK_TABLES, 'research_event_items', 'research_events', 'editor_keys'],
     reason:
-      'every research row, the key map included, once the retention date has passed (spec §5.15)',
+      'every research row, the key map included, once the retention date has passed (spec §5.15; B1 spec §7.10)',
   },
   'services/researchDeletion.js': {
-    tables: ['research_event_items', 'research_events'],
+    tables: [...TICK_TABLES, 'research_event_items', 'research_events'],
     reason:
-      "the withdraw route's immediate deletion; the key row stays for research-withdrawal.js (spec §5.15)",
+      "the withdraw route's immediate deletion; the key row stays for research-withdrawal.js (spec §5.15; B1 spec §7.10)",
   },
 });
 const isAllowed = (f, allowed) =>
@@ -177,6 +186,21 @@ describe('append-only research rows (spec §5.9; decision 41)', () => {
       'DELETE FROM editor_keys',
       'DELETE FROM research_events',
       'UPDATE research_events',
+    ]);
+  });
+
+  it('control: a planted change to a session, session-end or tick row is named (plan call 1)', () => {
+    const root = plant({
+      'services/y.js': [
+        "db.prepare('UPDATE research_sessions SET final_seq = ? WHERE session_id = ?');",
+        "db.prepare('UPDATE research_session_ends SET final_seq = ?');",
+        '"DELETE FROM research_ticks";',
+      ].join('\n'),
+    });
+    expect(statements(mutations(root))).toEqual([
+      'DELETE FROM research_ticks',
+      'UPDATE research_session_ends',
+      'UPDATE research_sessions',
     ]);
   });
 

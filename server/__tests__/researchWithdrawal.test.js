@@ -34,6 +34,12 @@ const {
   saveEvent,
   readResearch,
   losses,
+  wipeResearchRows,
+  plantTicks,
+  tickRows,
+  countsOf,
+  PLANTED_COUNTS,
+  NO_TICK_ROWS,
 } = require('./helpers/researchFixture.cjs');
 
 const SCRIPT_PATH = path.join(
@@ -166,9 +172,7 @@ beforeEach(() => {
     'DELETE FROM research_consent; DELETE FROM research_capture_losses; DELETE FROM research_deletions;'
   );
   withResearchWrite((db) => {
-    db.exec(
-      'DELETE FROM research_event_items; DELETE FROM research_events; DELETE FROM editor_keys;'
-    );
+    wipeResearchRows(db);
     db.exec('VACUUM');
     db.pragma('wal_checkpoint(TRUNCATE)');
   });
@@ -288,6 +292,96 @@ describe('research-withdrawal.js', () => {
     // Positive controls: the other editor and the re-consented interval are untouched, by value.
     expect(kept()).toEqual(keptBefore);
     expect(holds('SENTINEL-NEW')).toBe(true);
+  });
+
+  it('research-withdrawal.js completes a deletion with ticks present (§7.10)', () => {
+    const [keyA, keyK, keyR, keyB] = [A, K, R, B].map(keyOf);
+    // R and B are one editor's two intervals: R is withdrawn, B re-consented. R's rows go, B's stay.
+    const planted = {
+      A: plantTicks(keyA, 'WD'),
+      K: plantTicks(keyK, 'KEEP'),
+      R: plantTicks(keyR, 'OLD'),
+      B: plantTicks(keyB, 'NEW'),
+    };
+    withdrawUser('p-wd');
+    for (const key of [keyA, keyK, keyR, keyB]) {
+      expect(countsOf(tickRows(key))).toEqual(PLANTED_COUNTS); // the control: present before the run
+    }
+    const gone = [...planted.A.sessionIds, ...planted.A.sentinels];
+    gone.push(...planted.R.sessionIds, ...planted.R.sentinels);
+    for (const s of gone) expect(holds(s), s).toBe(true);
+    const keptBefore = { K: tickRows(keyK), B: tickRows(keyB) };
+
+    expect(run(true)).toEqual({
+      script: 'research-withdrawal',
+      write: true,
+      due: [A, R].sort(byId),
+      compact: 'ok',
+      scan: 'clean',
+      exports: 'emptied',
+      verified: [A, R].sort(byId),
+      ok: true,
+    });
+    expect(tickRows(keyA)).toEqual(NO_TICK_ROWS);
+    expect(tickRows(keyR)).toEqual(NO_TICK_ROWS);
+    expect(keyRowOf(A)).toBeUndefined();
+    expect(keyRowOf(R)).toBeUndefined();
+    // Aimed at tick-table bytes, not at the key: the session ids and the segment sentinels are gone from the file.
+    for (const s of gone) expect(holds(s), s).toBe(false);
+    // The other editor and the re-consented interval are untouched, by value and in the file.
+    expect({ K: tickRows(keyK), B: tickRows(keyB) }).toEqual(keptBefore);
+    for (const s of [...planted.K.sentinels, ...planted.B.sentinels])
+      expect(holds(s), s).toBe(true);
+  });
+
+  it("the tick-side deletes share the script's research transaction: one that fails deletes nothing (§7.10)", () => {
+    const keyA = keyOf(A);
+    plantTicks(keyA, 'WD');
+    withdrawUser('p-wd');
+    const before = { events: eventsOf(keyA), items: itemsOf(keyA), ticks: tickRows(keyA) };
+    expect(before.events).toHaveLength(3);
+    expect(countsOf(before.ticks)).toEqual(PLANTED_COUNTS);
+    // Hide the session-end table: its delete fails after the same key's items, events and ticks were deleted.
+    withResearchWrite((db) => db.exec('ALTER TABLE research_session_ends RENAME TO rse_hidden'));
+    try {
+      expect(() => run(true)).toThrow(/no such table/);
+    } finally {
+      withResearchWrite((db) => db.exec('ALTER TABLE rse_hidden RENAME TO research_session_ends'));
+    }
+    expect({ events: eventsOf(keyA), items: itemsOf(keyA), ticks: tickRows(keyA) }).toEqual(before);
+    expect(keyRowOf(A)).toBeDefined();
+    expect(deletions()).toEqual([]);
+    // Control: with the table back, the same run deletes them all and records the deletion.
+    expect(run(true).ok).toBe(true);
+    expect(tickRows(keyA)).toEqual(NO_TICK_ROWS);
+    expect(keyRowOf(A)).toBeUndefined();
+  });
+
+  it('the key scan finds no key after a withdrawal with ticks (§7.10)', () => {
+    const keyA = keyOf(A);
+    plantTicks(keyA, 'WD');
+    plantTicks(keyOf(K), 'KEEP');
+    withdrawUser('p-wd');
+    const report = run(true);
+    expect(report.ok).toBe(true);
+    expect(report.scan).toBe('clean');
+    expect(holds(keyA)).toBe(false);
+
+    // The control: the scan sees the key when only the tick tables hold it. Planted with the foreign keys off (no key
+    // row); the scan runs on the file as the script's does.
+    withResearchWrite((db) => {
+      db.pragma('foreign_keys = OFF');
+      db.prepare(
+        `INSERT INTO research_sessions (session_id, editor_key, page, book, issued_ms)
+         VALUES (?, ?, 'segment-editor', 'efnafraedi-2e', 1)`
+      ).run('f'.repeat(32), keyA);
+      db.prepare(
+        `INSERT INTO research_ticks (session_id, seq, editor_key, kind, mode, book, dur_ms, wall_ms, server_time_ms)
+         VALUES (?, 1, ?, 'tick', 'editing', 'efnafraedi-2e', 1, 1, 1)`
+      ).run('f'.repeat(32), keyA);
+    });
+    expect(keyRowOf(A)).toBeUndefined();
+    expect(researchPurge.scanForKeys([files.researchPath, files.walPath], [keyA])).toEqual([keyA]);
   });
 
   it('a second run has nothing due', () => {
