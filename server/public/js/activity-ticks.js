@@ -599,9 +599,12 @@
 
   /**
    * A blur around a native dialog (design §7.3, AMENDED 2026-11-30): unmeasured in Firefox/Safari (Chromium 159
-   * fires no blur around a native dialog). If they do, the dialog's time also appears as the next tick's awayMs;
-   * durations are not double-counted. Sign in the data: a modal record followed by a tick whose awayMs ≈ that
-   * modal's durMs.
+   * fires no blur around a native dialog). If they do fire one, durations are not double-counted, and the sign in
+   * the data depends on when the blur is delivered, since recordModal runs synchronously as the dialog returns:
+   * - delivered before the dialog blocks the page: the dialog's time also appears as the next tick's awayMs, so a
+   *   modal record is followed by a tick whose awayMs ≈ that modal's durMs;
+   * - queued and delivered only after the dialog closes: the away starts after the modal record, so a modal record
+   *   is followed by a tick with a small, non-null awayMs.
    */
   const onBlur = guarded(() => {
     if (capturing()) noteAway(now());
