@@ -148,3 +148,67 @@ describe('segment-editor.js dialog helpers', () => {
     expect(api.askPrompt('other', 'x')).toBeNull();
   });
 });
+
+/**
+ * The purposes the page passes (§7.6): the server reads a modal record's purpose to set its mode, and
+ * `propagation` is the only purpose with a mode of its own, so a propagation confirm sent as `other` would leave
+ * that mode silently empty. Pinned per call site, by the function that holds it, and as the whole set of
+ * purposes the file uses.
+ */
+describe('segment-editor.js dialog purposes', () => {
+  /** The text from `function name(` to the next top-level `function next(` (as editorSessionIdBodies.test.js). */
+  const fnBody = (text, name, next) => {
+    const start = text.search(new RegExp(`(?:async )?function ${name}\\(`));
+    const end = text.search(new RegExp(`(?:async )?function ${next}\\(`));
+    return start >= 0 && end > start ? text.slice(start, end) : '';
+  };
+  const CALL = /\b(askConfirm|askPrompt)\(\s*/g;
+
+  /** Every askConfirm/askPrompt call's first argument: the literal purpose, or null when it is not a literal. */
+  function purposes(text) {
+    const code = codeLines(text).join('\n');
+    const out = [];
+    for (const m of code.matchAll(CALL)) {
+      const rest = code.slice(m.index + m[0].length);
+      if (/^purpose\b/.test(rest)) continue; // the helper's own definition: function askConfirm(purpose, …)
+      const lit = /^'([^']*)'/.exec(rest);
+      out.push(lit ? lit[1] : null);
+    }
+    return out;
+  }
+
+  /** The problems with the purposes in `text`; [] when the propagation and review-note sites are right. */
+  function purposeProblems(text) {
+    const problems = [];
+    const propagate = fnBody(text, 'propagateSegment', 'reviewEdit');
+    if (!/askConfirm\(\s*'propagation',\s*UI\.segmentEditor\.propagateConfirm\(/.test(propagate)) {
+      problems.push('propagateSegment confirm');
+    }
+    const review = fnBody(text, 'reviewEdit', 'findEditById');
+    if (!/askPrompt\(\s*'review-note',/.test(review)) problems.push('reviewEdit prompt');
+    const set = [...new Set(purposes(text))].sort();
+    if (JSON.stringify(set) !== JSON.stringify(['other', 'propagation', 'review-note'])) {
+      problems.push(`purpose set ${JSON.stringify(set)}`);
+    }
+    return problems;
+  }
+
+  it('the propagation confirm passes propagation, the review prompt review-note, and no other purpose is used', () => {
+    expect(purposeProblems(src)).toEqual([]);
+    expect(purposes(src).length).toBeGreaterThan(10); // control: the census reads the call sites
+  });
+
+  it('control: a propagation confirm sent as other is named, and so is a non-literal purpose', () => {
+    const site = "askConfirm('propagation', UI.segmentEditor.propagateConfirm(";
+    expect(src.split(site)).toHaveLength(2); // the anchor exists once
+    expect(
+      purposeProblems(src.replace(site, "askConfirm('other', UI.segmentEditor.propagateConfirm("))
+    ).toEqual(['propagateSegment confirm', 'purpose set ["other","review-note"]']);
+    const prompt = "askPrompt('review-note',";
+    expect(src.split(prompt)).toHaveLength(2);
+    expect(purposeProblems(src.replace(prompt, 'askPrompt(kind,'))).toEqual([
+      'reviewEdit prompt',
+      'purpose set [null,"other","propagation"]',
+    ]);
+  });
+});
