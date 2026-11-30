@@ -4,7 +4,7 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
-### ⏭ 2026-11-30 (the nginx change on production: the editor site's research routes reach neither nginx log; freeze step 3's first half passes; on the way, plain HTTP served the editor for 5½ minutes) — UNBLOCKS THE DEPLOY OF #852 WITH #854–#858; FREEZE STEP 3'S SECOND HALF FOLLOWS THAT DEPLOY; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+### ⏭ 2026-11-30 (the nginx change on production, then the deploy of #852 with #854–#858: B1 PR 2 is live, and research traffic reaches neither nginx log nor the journal; freeze step 3 passes; on the way, plain HTTP served the editor for 5½ minutes) — RECORDS A DEPLOY AND COMPLETES FREEZE STEP 3 (§6.5); NOTHING IS CAPTURED UNTIL A CONSENT TEXT IS LISTED; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
 - **What [USER] changed on production** (design §7.14, in the form PR #852's description gives):
   `/etc/nginx/snippets/ritstjori-proxy.conf` holds the editor site's proxy lines, moved unchanged (byte for byte
@@ -36,9 +36,27 @@
   - ▶ **After any nginx change on this server, check the redirect too:** `curl -s -o /dev/null -w '%{http_code}'
     http://ritstjorn.namsbokasafn.is/api/health` must give `301`. The walkthrough's checks had no such line; it would
     have caught the misplaced edit at once.
-- ▶ **NEXT: the deploy of #852 with #854–#858** ([USER]). After it, freeze step 3's second half: an unauthenticated
-  `POST /api/research/ticks` gets `401`; journal lines since the deploy matching `/api/research` count 0, while those
-  matching `/api/health` count more than 0 (counts only; the journal needs [USER]).
+- **The deploy ([USER], 2026-11-30).** Production pulled `8ec9133e1` (#858's merge) at 16:31:12Z, after the
+  pre-deploy backup `sessions.2026-11-30-163109.db`. The service started at 16:31:19Z and had not restarted since. The
+  deploy carries #852 (B1 PR 2), #854 (§C268), #855 (the E2E `localhost` guard, test code), #856 (§C269), #857
+  (§C270, test code) and #858 (§C271). Read afterwards from the dev box:
+  - `/api/health` is `ok`, with all 11 checks passing (`research_db` included; 61 migrations);
+  - the served `activity-ticks.js` and `research-consent.js` are byte for byte the files at `8ec9133e1`;
+  - unauthenticated, `POST /api/research/session` gets `401`, and `/research` redirects to the login page.
+- **Freeze step 3, second half: passed** (design §7.14):
+  - an unauthenticated `POST /api/research/ticks` gets `401` (from the dev box, after the restart);
+  - journal lines since 16:31:19Z matching `/api/research` (any case): **0**; matching `/api/health`: **3** (run by
+    [USER], counts only). The dev box's research POSTs landed after the restart, so the 0 is not an idle journal.
+  - ✅ **With the first half, freeze step 3 passes:** neither nginx log nor the service journal records research
+    traffic.
+- **Observed, not explained: an earlier pull of #852.** Production's reflog shows `713d92dcb` (#852's merge) pulled
+  at 05:31:48Z on 2026-11-30, four seconds after a backup outside the backup schedule
+  (`sessions.2026-11-30-053144.db`), the pattern `deploy.sh` leaves. Whether the service restarted then was not read,
+  and who ran it is not recorded here. If it did restart, #852 ran from 05:31Z without the nginx change. No tick could
+  be sent either way, because no consent text is listed.
+- **This entry reaches production by a docs-only deploy** run right after its merge, so the content backup's next push
+  is not stranded (CLAUDE.md § Content delivery).
+- ▶ **B1's NEXT is unchanged: the PR 3 plan** (design §8).
 
 ### ⏭ 2026-11-30 (§C271 closed by [PR #858](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/858), which carries this entry: B1 PR 2's 45 deferred review minors, 28 fixed, 13 left with their reasons next to the code, 4 moot; four §7.3 changes and one consent-page change ruled by [USER]) — CLOSES §C271; NOT DEPLOYED: IT RIDES WITH THE NEXT DEPLOY, AFTER [USER]'S NGINX CHANGE; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
@@ -155,6 +173,7 @@
   records the loss.
 - **The build's 45 deferred review minors are §C271** (eleven others were fixed before the PR).
 - **Not deployed.** The deploy that carries PR 2 waits for [USER]'s nginx change.
+  ✅ *Deployed 2026-11-30 at 16:31Z with #854–#858, after the nginx change (the 2026-11-30 nginx entry above).*
 - ▶ **B1's NEXT: the PR 3 plan** (the distance library, active-time computation, the calibration spec and report
   script, the stopwatch runbook; design §8). **[USER], in parallel:** the nginx change, then the deploy, before the
   first unit opens (design §9 step 3), and §7.14's check after the reload.
