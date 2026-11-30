@@ -44,20 +44,25 @@ function fileTooLargeMessage(limitBytes) {
 
 // Error handler (next is required by Express error handler signature)
 function errorHandler(err, req, res, _next) {
-  // A research path logs no path, no error object and no message (§7.14): a body-parser failure carries the raw
-  // request body in `err.body`, and Node's JSON parse message quotes part of the input. The full URL is read, as
-  // a router may have stripped its mount prefix from req.path by now.
+  // No line holds a request body or a parse message, on any path (§C268). A body parser's failure carries `type`
+  // (entity.parse.failed, entity.too.large, ...) and, for a parse failure, the raw request body in `err.body`; the
+  // logger's error serializer writes an error's own properties, and Node's JSON parse message quotes part of the
+  // input. So such an error, and any error carrying a `body`, is logged by its kind and status alone. A route's own
+  // error keeps its error object, for debugging. A research path also logs no path and no error object (§7.14);
+  // the full URL is read, as a router may have stripped its mount prefix from req.path by now.
+  const kind = {
+    method: req.method,
+    errType: err.type || err.name,
+    errorCode: err.code,
+    status: err.status,
+  };
   const fullPath = typeof req.originalUrl === 'string' ? req.originalUrl.split('?')[0] : req.path;
+  const carriesBody =
+    typeof err.type === 'string' || Object.prototype.hasOwnProperty.call(err, 'body');
   if (isResearchPath(fullPath) || isResearchPath(req.path)) {
-    log.error(
-      {
-        method: req.method,
-        errType: err.type || err.name,
-        errorCode: err.code,
-        status: err.status,
-      },
-      'Unhandled request error'
-    );
+    log.error(kind, 'Unhandled request error');
+  } else if (carriesBody) {
+    log.error({ ...kind, path: req.path }, 'Unhandled request error');
   } else {
     log.error({ err, method: req.method, path: req.path }, 'Unhandled request error');
   }
