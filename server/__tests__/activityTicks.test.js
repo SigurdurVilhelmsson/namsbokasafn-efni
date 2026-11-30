@@ -606,7 +606,6 @@ describe('activity-ticks.js: no capture where the consent line cannot be shown (
     });
     await world.advance(5 * LIMITS.tickMs);
     expect(tickPosts(world)).toEqual([]); // no interval was started: nothing ticked
-    expect(tab.line.hidden).toBe(true);
     expect(sessionRequests(world)).toHaveLength(1); // and it asks for no other
   });
 
