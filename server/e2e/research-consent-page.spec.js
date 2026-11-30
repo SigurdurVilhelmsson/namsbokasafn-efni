@@ -312,6 +312,39 @@ test.describe('The consent page (/research)', () => {
     await expect(page.locator('#research-withdraw')).toBeVisible();
   });
 
+  // A 2xx withdrew, but an unreadable answer cannot say what the state now is: the page reads it again and shows
+  // the truth, with no error and no claim of deletion.
+  test('a 2xx withdrawal whose body cannot be read re-reads the state: withdrawn, with no error', async ({
+    page,
+  }) => {
+    const reads = [];
+    await page.route(CONSENT, (route) => {
+      reads.push(route.request().method());
+      const state = reads.length === 1 ? 'consented' : 'withdrawn';
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ state, decidedTextVersion: VERSION, currentTextVersion: VERSION }),
+      });
+    });
+    await page.route(WITHDRAW, (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: '{"state":' })
+    );
+    await openPage(page);
+    const s = await strings(page);
+    const consentedLine = await page.evaluate((v) => UI.research.consentPage.consented(v), VERSION);
+    await expect(stateLine(page, 'consented')).toHaveText(consentedLine);
+
+    await page.locator('#research-withdraw').click();
+    await page.locator('#research-confirm-yes').click();
+    await expect(stateLine(page, 'withdrawn')).toHaveText(s.withdrawn);
+    expect(reads).toEqual(['GET', 'GET']);
+    await expect(page.locator('#research-error')).toBeHidden();
+    await expect(page.locator('#research-notice')).toBeHidden();
+    await expect(page.locator('#research-confirm')).toBeHidden();
+    await expect(page.locator('#research-withdraw')).toBeHidden();
+  });
+
   test("a failed withdrawal shows the server's message and claims no deletion", async ({
     page,
   }) => {

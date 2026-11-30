@@ -165,6 +165,13 @@
     els.confirmNo.disabled = false;
     // Any 2xx withdrew, whether or not its body is readable.
     if (res && res.ok) clearTickEntries();
+    if (res && res.ok && !body) {
+      // It withdrew, but the answer cannot say what the state now is: read it again, so the page shows the truth
+      // (withdrawn, or still consented with the button), with no error and no claim of deletion.
+      els.confirm.hidden = true;
+      load();
+      return;
+    }
     if (res && res.ok && body) {
       els.notice.textContent = T.afterWithdrawal;
       els.notice.hidden = false;
