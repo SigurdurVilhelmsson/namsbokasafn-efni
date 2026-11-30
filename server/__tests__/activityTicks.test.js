@@ -961,6 +961,34 @@ describe('activity-ticks.js: ticking (§7.3, §7.4)', () => {
     }
   );
 
+  it.each(STARTS_AWAY)(
+    'a page that %s and returns with no event: the return the tick timer notices carries no awayMs either',
+    async (_label, setUp) => {
+      const world = makeWorld();
+      world.answerSession = () => world.capture({ idleCapMs: 600000 });
+      const tab = world.tab();
+      setUp(tab);
+      tab.start();
+      await flush();
+      await world.advance(30000); // in the background before first use
+      tab.document.visibilityState = 'visible'; // back, with no visibilitychange and no focus event
+      tab.document.focused = true;
+      await world.advance(2 * LIMITS.tickMs);
+      // The interval notices the return and ticks from it (a 0 ms tick at that moment), then a full tick.
+      expect(sentRecords(world)).toEqual([
+        expect.objectContaining({ seq: 1, durMs: 0, awayMs: null, sameSegment: null }),
+        expect.objectContaining({ seq: 2, durMs: LIMITS.tickMs, awayMs: null, sameSegment: null }),
+      ]);
+
+      // Control: a later away and return, both unannounced, carry their awayMs.
+      tab.document.focused = false;
+      await world.advance(2 * LIMITS.tickMs);
+      tab.document.focused = true;
+      await world.advance(LIMITS.tickMs);
+      expect(sentRecords(world).at(-1)).toMatchObject({ awayMs: 10000, sameSegment: true });
+    }
+  );
+
   it('each trusted keydown, mousedown, wheel, scroll, input and touchstart counts, heard in the capture phase', async () => {
     const world = makeWorld();
     const tab = world.tab();

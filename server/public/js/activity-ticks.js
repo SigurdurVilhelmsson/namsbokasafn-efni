@@ -389,7 +389,8 @@
     writeEntry(session, false);
     tidyEntries(session.id, Array.isArray(answer.ack) ? answer.ack : [], limits.prevSessionsMax);
     // A page that starts hidden or unfocused is away from the start; `initial` marks that its return is no
-    // interruption (noteReturn).
+    // interruption (noteReturn). It is per session, so a session begun mid-use while the page is unfocused (a retry
+    // after { capture: false }, a book switch, a start() after stop()) also drops its first awayMs; that is accepted.
     if (!isPresent()) session.away = { at: t, segment: currentSegment(), initial: true };
     showLine();
     tickTimer = setInterval(onInterval, limits.tickMs);
