@@ -4,6 +4,45 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-11-30 (§C271 closed by [PR #858](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/858), which carries this entry: B1 PR 2's 45 deferred review minors, 28 fixed, 13 left with their reasons next to the code, 4 moot; four §7.3 changes and one consent-page change ruled by [USER]) — CLOSES §C271; NOT DEPLOYED: IT RIDES WITH THE NEXT DEPLOY, AFTER [USER]'S NGINX CHANGE; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+
+- **Triage first:** each of the 45 items was checked against the code as merged (after #854 and #856), not against
+  the register's wording. Four were already moot; five needed [USER], who also approved item 9's change.
+- **[USER]'s rulings, 2026-11-30:** items 1 (a native dialog's close counts as activity), 6 (the tick timer notices an
+  away no event announced), 7 (a page that starts hidden records no `awayMs` on its first return), 9 (every
+  `pagehide` beacon blob carries `finalSeq`) and 4 (the consent page clears the browser's `research-ticks:` entries)
+  yes; 11 (a blur around a native dialog in Firefox/Safari) left, with its data signatures written next to the code.
+  The design's ✏️ AMENDED 2026-11-30 block records each, with its cost if wrong.
+- **A fresh review (Fable) of the client changes** found no Critical and two Important findings, both fixed red-first:
+  - item 6 counted time away as active time: an away only the timer notices now pushes no partial tick, and the acts
+    in its span go with it (up to one `tickMs` of present time before it goes unrecorded, the safe direction);
+  - item 4's leftover entry could stay forever: the consent page also clears the entries on any non-consenting read.
+  Also ruled: the tick timer enforces "no consent line, no capture" (§7.8), and a session it ends for that reason
+  records no final partial tick.
+- **Outcomes:**
+  - **fixed, or closed by measurement (28; item 37 is a mutation run with no code change):** 1, 2, 4, 5, 6, 7, 9, 12, 13, 14, 16, 21, 22, 24, 26, 28, 29, 30, 31, 33, 37, 38, 39, 40, 41, 42,
+    43, 44;
+  - **left, with the reason written next to the code (13):** 3, 10, 11, 15, 17, 18, 19, 20, 23, 27, 32, 36, 45;
+  - **moot (4):** 8 (the partial tick is already pushed at the hide, so its `wallMs` is the hide time, and a test
+    pins it), 25 (the ingest case exists), 34 (§C269 settled the CORS line), 35 (every act is already driven through
+    its real handler).
+- **Measured on the way:**
+  - item 9: browsers cap the keepalive bodies in flight from one document at 64 KiB in total, so with
+    `BEACON_MAX_BYTES` at 60,000 a second `pagehide` blob is refused, and the last one, which alone carried
+    `finalSeq`, was the one most likely lost;
+  - item 37 (a mutation run on `researchLog.js`'s `ownedSessionId`): two mutants killed; one equivalent (only a
+    string or null reaches the guard); one guards a state production cannot reach, so no test was added;
+  - item 33: the request timer's close line lands before `fetch` resolves, so the row's mutant (no wait) changes
+    nothing; the new control fails exactly where the "no line" assertions would go blind, a line delayed past close.
+- **Review minors left, with reasons:** item 9's capped-beacon fake adds no client coverage beyond the plain test
+  (the client ignores `sendBeacon`'s return); item 2 is a source pin (the glossary page has no driving harness);
+  item 4's source pin could be satisfied by a comment (the consent page's E2E tests drive the clearing end to end,
+  and a second assertion pins `activity-ticks.js`'s exact declaration).
+- **Model check:** `verify-research-withdrawal` passes; the watched files changed only in comments, and its sync
+  commit moved to `a32ff553c`.
+- **Not deployed.** It reaches production with the next deploy, the one that carries B1 PR 2 (#852) after [USER]'s
+  nginx change.
+
 ### ⏭ 2026-11-30 (§C270 fixed by [PR #857](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/857), which carries this entry: no E2E login id computed from the clock can land on a seeded user) — CLOSES §C270; TEST CODE ONLY, NOTHING TO DEPLOY; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
 - **Measured first:** `unit-done.spec.js`'s eight admin logins (89100–89800 plus `Date.now() % 1000`) spanned the
@@ -126,6 +165,7 @@
 - **Owner:** code. **Trigger:** the next change to either file, or the first flake traced to it.
 
 #### §C271 (NEW, 2026-11-30) — B1 PR 2's deferred review minors (all can-wait; fix before the freeze)
+**✅ CLOSED 2026-11-30 by [PR #858](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/858): 28 fixed, 13 left with their reasons written next to the code, 4 moot** (the newest entry above lists each).
 - **What:** the minors the task reviews and the final review of B1 PR 2 deferred; none blocks the deploy. Eleven
   others were fixed before the PR (the minors [USER] named, and the final review's fix pass).
 - **The tick client (`server/public/js/activity-ticks.js`):**
