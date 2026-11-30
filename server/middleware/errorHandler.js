@@ -48,8 +48,10 @@ function errorHandler(err, req, res, _next) {
   // (entity.parse.failed, entity.too.large, ...) and, for a parse failure, the raw request body in `err.body`; the
   // logger's error serializer writes an error's own properties, and Node's JSON parse message quotes part of the
   // input. So such an error, and any error carrying a `body`, is logged by its kind and status alone. A route's own
-  // error keeps its error object, for debugging. A research path also logs no path and no error object (§7.14);
-  // the full URL is read, as a router may have stripped its mount prefix from req.path by now.
+  // error keeps its error object, for debugging. A research path also logs no path and no error object (§7.14).
+  // At the app-level mount req.path is already the full path (Express restores a router's mount prefix before the
+  // error leaves it); originalUrl also covers a handler mounted inside a router or a rewritten req.url, so both are
+  // checked. On a privacy guard an extra check is the safe direction.
   const kind = {
     method: req.method,
     errType: err.type || err.name,
