@@ -755,6 +755,9 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
     const LAST_KEY_BEFORE = KEYS_BEFORE[KEYS_BEFORE.length - 1];
     const TRUTH_ACTIVE_MS = HIDE_AT + (END_MS - RETURN_AT);
     const TRUTH_AWAY_MS = RETURN_AT - HIDE_AT;
+    // The partial tick the client writes as the tab is hidden: from the last tick boundary to the hide. A dropped
+    // partial is 2 s short, inside the one-tick bound, and leaves no seq gap, so it is pinned by value here.
+    const TRUTH_PARTIAL_MS = HIDE_AT % TICK_MS;
     const context = await newContext(browser);
     try {
       const tl = await openPage(
@@ -790,16 +793,24 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
       const hideWall = tl.startMs + HIDE_AT;
       const returnWall = tl.startMs + RETURN_AT;
       const firstBack = records.find((r) => r.wallMs > returnWall);
+      const atAway = records.filter((r) => r.wallMs <= hideWall).pop();
       note('hidden_tab_counts_no_time_and_records_away', {
         truthActiveMs: TRUTH_ACTIVE_MS,
         truthAwayMs: TRUTH_AWAY_MS,
+        truthPartialMs: TRUTH_PARTIAL_MS,
         activeMs: session.totals.activeMs,
+        atAway: atAway ? { seq: atAway.seq, wallMs: atAway.wallMs, durMs: atAway.durMs } : null,
+        lossShare: session.loss.share,
         awayMs: firstBack ? firstBack.awayMs : null,
         clockAnomalies: session.flags.clockAnomalies,
         firstBack: firstBack ? { acts: firstBack.acts, idleMs: firstBack.idleMs } : null,
       });
       expectNoOverlap(session);
       expectWithinOneTick(session.totals.activeMs, TRUTH_ACTIVE_MS, 'active time');
+      expect(atAway, 'a record ends at or before the hide').toBeTruthy();
+      expect(atAway.wallMs, 'the last record before the away ends at the hide').toBe(hideWall);
+      expect(atAway.durMs, 'the partial tick at the hide').toBe(TRUTH_PARTIAL_MS);
+      expect(session.loss.share, 'every record the session issued arrived').toBe(0);
       const inHidden = records.filter(
         (r) => r.wallMs - r.durMs < returnWall && r.wallMs > hideWall
       );
@@ -840,6 +851,7 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
     const KEYS_AFTER = [41000, 43000, 45000, 47000, 49000];
     const TRUTH_LOOKUP_MS = RETURN_AT - BLUR_AT;
     const TRUTH_ACTIVE_MS = BLUR_AT + (END_MS - RETURN_AT);
+    const TRUTH_PARTIAL_MS = BLUR_AT % TICK_MS; // the partial tick at the blur (see the hidden case)
     const context = await newContext(browser);
     try {
       const tl = await openPage(
@@ -861,11 +873,16 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
       await flushPage(tl, END_MS);
       const { session, records } = await analyse(tl.sessionId, tl.answer.idleCapMs);
       const firstBack = records.find((r) => r.wallMs > tl.startMs + RETURN_AT);
+      const blurWall = tl.startMs + BLUR_AT;
+      const atAway = records.filter((r) => r.wallMs <= blurWall).pop();
       note('blur_back_to_same_segment_is_lookup', {
         truthLookupMs: TRUTH_LOOKUP_MS,
         truthActiveMs: TRUTH_ACTIVE_MS,
+        truthPartialMs: TRUTH_PARTIAL_MS,
         lookupMs: session.totals.lookupMs,
         activeMs: session.totals.activeMs,
+        atAway: atAway ? { seq: atAway.seq, wallMs: atAway.wallMs, durMs: atAway.durMs } : null,
+        lossShare: session.loss.share,
         sameSegment: firstBack ? firstBack.sameSegment : null,
         clockAnomalies: session.flags.clockAnomalies,
       });
@@ -878,6 +895,10 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
         TRUTH_ACTIVE_MS,
         'active time (the blur excluded)'
       );
+      expect(atAway, 'a record ends at or before the blur').toBeTruthy();
+      expect(atAway.wallMs, 'the last record before the away ends at the blur').toBe(blurWall);
+      expect(atAway.durMs, 'the partial tick at the blur').toBe(TRUTH_PARTIAL_MS);
+      expect(session.loss.share, 'every record the session issued arrived').toBe(0);
       expect(session.flags.clockAnomalies).toBe(0);
     } finally {
       await context.close();
@@ -893,6 +914,8 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
     const editor = CALIBRATION_EDITORS.secondTab;
     const url = unitUrl(HELD_CHAPTER, HELD_MODULE);
     const SWITCH_AT = 17000;
+    // The first page's partial tick as it loses focus, on its own boundaries (its begin is the timeline's 0).
+    const TRUTH_PARTIAL_MS = SWITCH_AT % TICK_MS;
     const context = await newContext(browser);
     try {
       const secondView = await begun(
@@ -917,10 +940,16 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
       const other = all.get(second.sessionId);
       const firstRecords = recordsOf(tl.sessionId);
       const secondRecords = recordsOf(second.sessionId);
+      const atSwitch = firstRecords.filter((r) => r.wallMs <= switchWall).pop();
       note('unfocused_second_tab_sends_no_ticks', {
         truthTotalMs: TRUTH_TOTAL_MS,
+        truthPartialMs: TRUTH_PARTIAL_MS,
         firstActiveMs: first.totals.activeMs,
         secondActiveMs: other.totals.activeMs,
+        atSwitch: atSwitch
+          ? { seq: atSwitch.seq, wallMs: atSwitch.wallMs, durMs: atSwitch.durMs }
+          : null,
+        lossShare: [first.loss.share, other.loss.share],
         secondRecords: secondRecords.length,
         overlapMs: [first.flags.overlapMs, other.flags.overlapMs],
       });
@@ -945,6 +974,13 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
         TRUTH_TOTAL_MS,
         'the two pages together (one page of time)'
       );
+      expect(atSwitch, 'a first-page record ends at or before the switch').toBeTruthy();
+      expect(atSwitch.wallMs, "the first page's last record ends at the switch").toBe(switchWall);
+      expect(atSwitch.durMs, "the first page's partial tick at the switch").toBe(TRUTH_PARTIAL_MS);
+      expect(
+        [first.loss.share, other.loss.share],
+        'every record either page issued arrived'
+      ).toEqual([0, 0]);
       expect([first.flags.clockAnomalies, other.flags.clockAnomalies]).toEqual([0, 0]);
     } finally {
       await context.close();
