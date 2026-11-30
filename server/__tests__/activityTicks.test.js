@@ -562,6 +562,69 @@ describe('activity-ticks.js: no capture where the consent line cannot be shown (
     expect(sessionRequests(world)).toHaveLength(1);
     expect(tickPosts(world)).toEqual([]);
   });
+
+  // The line is checked wherever a session is asked for or begun, not only in start(): a retry, a back-forward-cache
+  // restore and an answer that arrives late all reach requestSession() or begin() without passing start() again.
+  it('a retry after the line went asks for nothing, and nothing ticks', async () => {
+    const world = makeWorld();
+    world.answerSession = () => REFUSAL; // retryMs 30000
+    const a = world.tab('A');
+    const b = world.tab('B'); // the control: its line stays, so its retry asks and it captures
+    a.start();
+    b.start();
+    await flush();
+    a.removeLine();
+    world.answerSession = () => world.capture();
+    await world.advance(LIMITS.retryMs + LIMITS.tickMs);
+    expect(sessionRequests(world, 'A')).toHaveLength(1);
+    expect(tickPosts(world, 'A')).toEqual([]);
+    expect(a.api.sessionId()).toBe(null);
+    expect(sessionRequests(world, 'B')).toHaveLength(2); // control
+    expect(b.api.sessionId()).not.toBe(null);
+    expect(tickPosts(world, 'B').length).toBeGreaterThan(0);
+  });
+
+  it('a capture answer that arrives after the line went is ended at once and never used', async () => {
+    const world = makeWorld();
+    let release;
+    world.answerSession = () => new Promise((resolve) => (release = resolve));
+    const tab = world.tab('A');
+    tab.start();
+    await flush();
+    tab.removeLine();
+    const late = world.capture();
+    release(late);
+    await flush();
+    expect(tab.api.sessionId()).toBe(null);
+    expect(entry(world, late.body.sessionId)).toEqual({
+      seq: 0,
+      startMs: expect.any(Number),
+      ended: true,
+    });
+    await world.advance(5 * LIMITS.tickMs);
+    expect(tickPosts(world)).toEqual([]); // no interval was started: nothing ticked
+    expect(tab.line.hidden).toBe(true);
+    expect(sessionRequests(world)).toHaveLength(1); // and it asks for no other
+  });
+
+  it('a back-forward-cache restore after the line went asks for nothing', async () => {
+    const world = makeWorld();
+    const a = world.tab('A');
+    const b = world.tab('B'); // the control: its restore asks again
+    a.start();
+    b.start();
+    await flush();
+    await world.advance(LIMITS.tickMs);
+    a.pagehide(true);
+    b.pagehide(true);
+    a.removeLine();
+    a.pageshow(true);
+    b.pageshow(true);
+    await world.advance(LIMITS.tickMs);
+    expect(sessionRequests(world, 'A')).toHaveLength(1);
+    expect(a.api.sessionId()).toBe(null);
+    expect(sessionRequests(world, 'B')).toHaveLength(2); // control
+  });
 });
 
 describe('activity-ticks.js: ticking (§7.3, §7.4)', () => {

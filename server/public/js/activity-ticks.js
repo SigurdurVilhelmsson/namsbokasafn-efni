@@ -8,7 +8,8 @@
  *                                      (beacon with finalSeq) and asks for a new one. Only where the consent line
  *                                      can be shown (§7.8, B-6): with no #research-capture-line on the page, or no
  *                                      non-empty UI.research.captureLine, it asks for no session, ends one running
- *                                      as stop() does, and ticks nothing.
+ *                                      as stop() does, and ticks nothing. The same check guards every later session
+ *                                      request (a retry, a back-forward-cache restore) and every capture answer.
  *   modal(purpose, fn)                 Run a native dialog (`fn`) and return its value; while capturing, push a
  *                                      partial tick for the present time before it, then one `modal` record with its
  *                                      duration. `purpose` is `propagation`, `review-note` or `other` (anything else
@@ -239,7 +240,16 @@
     );
   }
 
+  /**
+   * Ask for a session. Only where the consent line can be shown (§7.8, B-6), checked here and not only in start():
+   * a retry and a back-forward-cache restore ask without passing start() again. Where it cannot, ask for nothing and
+   * go idle as stop() does, until the next start().
+   */
   function requestSession() {
+    if (!canShowLine()) {
+      stop();
+      return;
+    }
     clearRetry();
     state = 'requesting';
     token += 1;
@@ -327,7 +337,17 @@
     );
   }
 
+  /**
+   * Begin capturing with a capture answer: the one place a session starts, whether the answer came for start(), a
+   * retry or a back-forward-cache restore. The line may have gone while the request was in flight, and with no line
+   * nothing is captured (§7.8, B-6): the answer is then ended unused and the client goes idle as stop() does.
+   */
   function begin(answer) {
+    if (!canShowLine()) {
+      endUnused(answer);
+      stop();
+      return;
+    }
     limits = {};
     for (const k of LIMIT_KEYS) limits[k] = answer[k];
     const t = now();
