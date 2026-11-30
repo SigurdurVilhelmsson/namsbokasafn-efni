@@ -112,6 +112,22 @@ test.describe('The consent page (/research)', () => {
     await expect(page.locator('#research-form-later')).toBeHidden();
   });
 
+  // An OK answer whose state the page does not know is drawn as a failed read (research-consent.js render()).
+  test('an OK answer with an unknown state shows the read-failed line, and no withdraw button', async ({
+    page,
+  }) => {
+    await stubConsent(page, 200, {
+      state: 'bogus',
+      decidedTextVersion: null,
+      currentTextVersion: VERSION,
+    });
+    await openPage(page);
+    const error = await page.evaluate(() => UI.common.error);
+    await expect(stateLine(page, 'read-failed')).toHaveText(error);
+    await expect(page.locator('#research-withdraw')).toBeHidden();
+    await expect(page.locator('#research-form-later')).toBeHidden();
+  });
+
   test('consented: the version and the button; cancel sends nothing, confirm withdraws and shows the new state', async ({
     page,
   }) => {
