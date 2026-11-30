@@ -936,7 +936,7 @@ describe('activity-ticks.js: transport (§7.3)', () => {
     expect(seqs(lastPost(world).body.ticks)).toEqual([6]);
   });
 
-  it('pagehide sends the queue by sendBeacon in blobs under beaconMaxBytes, the last carrying finalSeq', async () => {
+  it('pagehide sends the queue by sendBeacon in blobs under beaconMaxBytes, each carrying finalSeq', async () => {
     const world = makeWorld();
     const MAX = 1500;
     world.answerSession = () => world.capture({ beaconMaxBytes: MAX });
@@ -962,8 +962,8 @@ describe('activity-ticks.js: transport (§7.3)', () => {
     }
     expect(seqs(blobs.flatMap((b) => b.body.ticks))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     expect(blobs.at(-1).body.ticks.at(-1)).toMatchObject({ seq: 11, kind: 'tick', durMs: 2501 });
-    expect(blobs.slice(0, -1).every((b) => !('finalSeq' in b.body))).toBe(true);
-    expect(blobs.at(-1).body.finalSeq).toBe(11);
+    // Every blob carries finalSeq (design §7.3, AMENDED 2026-11-30): any one that arrives records the end.
+    expect(blobs.map((b) => b.body.finalSeq)).toEqual(blobs.map(() => 11));
     expect(entry(world, id)).toEqual({ seq: 11, startMs: startWall, ended: true });
 
     expect(tab.api.sessionId()).toBe(null);
@@ -972,6 +972,54 @@ describe('activity-ticks.js: transport (§7.3)', () => {
     await world.advance(30000);
     expect(tickPosts(world)).toHaveLength(posts); // torn down: nothing more goes
     expect(tab.beacons).toHaveLength(blobs.length);
+  });
+
+  it('every beacon blob carries finalSeq, so the end survives a blob the 64 KiB in-flight keepalive cap refuses', async () => {
+    // The Fetch standard caps the keepalive bodies in flight from one document at 64 KiB in total. With blobs of
+    // up to beaconMaxBytes (60,000), the second is refused while the first is still sending; this sendBeacon does
+    // what a browser does there, and returns false.
+    const IN_FLIGHT_CAP = 65536;
+    const sent = [];
+    let inFlight = 0;
+    const sendBeacon = (url, blob) => {
+      const accepted = inFlight + blob.size <= IN_FLIGHT_CAP;
+      if (accepted) inFlight += blob.size;
+      sent.push({ url, blob, accepted });
+      return accepted;
+    };
+    const world = makeWorld();
+    world.answerSession = () =>
+      world.capture({
+        beaconMaxBytes: B1_PARAMS.BEACON_MAX_BYTES,
+        queueMax: 1000,
+        idleCapMs: 3600000,
+      });
+    world.answerTicks = () => ({ status: 500 }); // every POST fails, so the queue grows
+    const tab = world.tab('A', { sendBeacon });
+    // About 2 KB a record: 35 records need two blobs, the second well over the 5.5 KB the cap leaves.
+    tab.start({ getContext: () => ({ ...CONTEXT, segmentId: 'þ'.repeat(1000) }) });
+    await flush();
+    const id = tab.api.sessionId();
+    await world.advance(LIMITS.tickMs * 35);
+    tab.pagehide();
+
+    const blobs = await Promise.all(
+      sent.map(async ({ blob, accepted }) => ({
+        accepted,
+        size: blob.size,
+        body: JSON.parse(await blob.text()),
+      }))
+    );
+    const finalSeq = Math.max(...blobs.flatMap((b) => b.body.ticks.map((r) => r.seq)));
+    expect(finalSeq).toBe(35);
+    // Control: the queue needed two blobs, the first was accepted and the second refused by the cap.
+    expect(blobs.map((b) => b.accepted)).toEqual([true, false]);
+    expect(blobs.every((b) => b.size <= B1_PARAMS.BEACON_MAX_BYTES)).toBe(true);
+    expect(blobs.every((b) => b.body.sessionId === id)).toBe(true);
+    // The blob that arrived carries the end; so does every other.
+    expect(blobs[0].body.finalSeq).toBe(finalSeq);
+    expect(blobs.map((b) => b.body.finalSeq)).toEqual([finalSeq, finalSeq]);
+    expect(entry(world, id)).toMatchObject({ seq: finalSeq, ended: true });
   });
 
   it('a page closed while hidden ends with a partial tick measured up to the moment it was hidden', async () => {

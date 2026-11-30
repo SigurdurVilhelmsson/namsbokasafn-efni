@@ -651,8 +651,11 @@
   }
 
   /**
-   * The beacon bodies for a queue, each at most `maxBytes` once serialised; only the last carries finalSeq, and
-   * there is always a last, even for an empty queue. A record too large for any body is left out (a loss).
+   * The beacon bodies for a queue, each at most `maxBytes` once serialised; there is always at least one, even for
+   * an empty queue. A record too large for any body is left out (a loss). Every body carries finalSeq (design §7.3,
+   * AMENDED 2026-11-30): browsers cap the keepalive bodies in flight from one document at 64 KiB in total, so with
+   * bodies near beaconMaxBytes the second is refused while the first is sending, and a finalSeq on the last body
+   * alone was the one most likely lost. The server records the end once.
    */
   function beaconBodies(id, records, finalSeq, maxBytes) {
     const overhead = utf8Bytes(JSON.stringify({ sessionId: id, ticks: [], finalSeq }));
@@ -671,9 +674,7 @@
       size += bytes;
     }
     chunks.push(chunk);
-    return chunks.map((ticks, i) =>
-      i === chunks.length - 1 ? { sessionId: id, ticks, finalSeq } : { sessionId: id, ticks }
-    );
+    return chunks.map((ticks) => ({ sessionId: id, ticks, finalSeq }));
   }
 
   /**
