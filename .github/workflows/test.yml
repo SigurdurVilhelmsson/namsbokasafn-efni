@@ -65,6 +65,16 @@ jobs:
       - name: Run E2E tests
         run: cd server && npm run test:e2e -- --reporter=list
 
+      # The B1 calibration server writes its output to a file in the temporary directory (calibration-paths.js),
+      # which the uploaded test results do not include. Print it when the run fails; a missing file is not an error.
+      - name: Print the B1 calibration server's log
+        if: failure()
+        run: |
+          cd server
+          log=$(node -e "console.log(require('./e2e/calibration-paths').logFile)")
+          echo "B1 calibration server log: $log"
+          cat "$log" || echo "(no calibration server log at $log)"
+
       - name: Upload E2E test results
         uses: actions/upload-artifact@v6
         if: failure()

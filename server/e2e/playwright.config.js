@@ -84,12 +84,16 @@ module.exports = defineConfig({
       testMatch: 'assignments.spec.js',
       dependencies: ['chromium'],
     },
-    // The B1 calibration (design §8.4), against the second server above. It depends on no other project: its server,
-    // its database and its users are its own.
+    // The B1 calibration (design §8.4), against the second server above. Its server, its database and its users are
+    // its own, so it needs nothing from another project; it depends on `chromium` only to run after it, on a quieter
+    // machine, because each case pauses the page clock within a real-time margin of its session's begin and cannot be
+    // retried on the same server. Its server still starts with the run and waits. As with the project above, a
+    // failure in `chromium` means this one does not run. On CI a failed run prints this server's log (test.yml).
     {
       name: 'b1-calibration',
       use: { browserName: 'chromium', baseURL: `http://localhost:${CALIBRATION.port}` },
       testMatch: 'b1-calibration.spec.js',
+      dependencies: ['chromium'],
     },
   ],
 });
