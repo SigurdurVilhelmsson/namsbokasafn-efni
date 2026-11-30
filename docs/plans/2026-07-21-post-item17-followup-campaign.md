@@ -4,6 +4,33 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-11-30 (§C269 decided and fixed by [PR #856](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/856), which carries this entry: express-rate-limit's lines go to the shared logger as an error code alone, researchDb's failed opens are silent while serving, the CORS line is left) — CLOSES §C269; NOTHING CHANGES ON PRODUCTION UNTIL THE NEXT DEPLOY; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+
+- **Measured first** (an in-process probe on the real modules, 2026-11-30):
+  - **express-rate-limit**, with no `logger` option, printed an invalid `request.ip` verbatim to `console.error`. A
+    `Forwarded` header printed a warning too, but only when `request.ip` is the socket's address. Behind nginx, which
+    always sets `X-Forwarded-For`, neither fires, and ordinary requests print nothing.
+  - **CORS:** Ritstjóri's own origin (`https://ritstjorn.namsbokasafn.is`) matches the reader-subdomain rule and is
+    allowed, so an editor's own request never reaches the blocked-origin line. What reaches it (a foreign page, a
+    sandboxed frame's `null`, a browser extension) is logged as the origin alone, with no path, IP or person.
+  - **researchDb:** a failed open logged at boot, then at the first caller after each retry minute. The callers of
+    `getHandle()` include a consenting editor's capture and a withdrawal, so the line's time dated a request. The
+    outage monitor's comment said those lines came only from its timer; the measurement disproved it.
+- **Decided:**
+  - **express-rate-limit: moved to the shared logger, as an error code alone.** All four limiters now live in
+    `server/middleware/rateLimits.js` (the auth and public-submission limiters moved out of `index.js` unchanged) and
+    get a logger that writes the library's code and name, never its message. A census test keeps every limiter in
+    that file.
+  - **researchDb: silent while serving.** Only the boot attempt logs, with its reason and error code; after boot the
+    outage monitor's timer reports each change of state with its reason. The cost: a reopen failure's error code after
+    boot is no longer logged.
+  - **CORS: left,** with the reason written next to it in `index.js`. A test pins the own-origin premise, with a
+    foreign origin as the control.
+- **Tested, red first.** Three mutants (no logger option; `fail()` logging again; the boot attempt writing no line)
+  are each caught.
+- **Not deployed.** It reaches production with the next deploy, the one that carries B1 PR 2 (#852) after [USER]'s
+  nginx change.
+
 ### ⏭ 2026-11-30 (§C268 fixed by [PR #854](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/854), which carries this entry: no error line holds a request body or a parse message, on any route) — CLOSES §C268; NOTHING CHANGES ON PRODUCTION UNTIL THE NEXT DEPLOY; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
 - **What changed** (`server/middleware/errorHandler.js`): a body parser's error (it carries `type`), or any error
@@ -61,6 +88,7 @@
 - **Owner:** code. **Trigger:** after B1 PR 2 merges, whose research-path half and test it extends.
 
 #### §C269 (NEW, 2026-11-29) — log lines B1 PR 2's census found outside the research routes
+**✅ FIXED 2026-11-30 by [PR #856](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/856), each line decided after measuring it** (the newest entry above says how).
 - **What:** B1 PR 2 brought every act-naming log line reachable from a research route under one shared message
   (plan call 6). Its census also found lines it did not change, because other callers reach them:
   - `express-rate-limit` writes its validation warnings through `console`, not the server's logger, and a warning

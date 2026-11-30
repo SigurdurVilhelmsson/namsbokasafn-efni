@@ -51,12 +51,14 @@ let state = { ...INITIAL };
 let testDb = null;
 let testPaths = null;
 
+// A failed open writes no line (§C269): getHandle() makes its attempts inside callers, a consenting editor's capture or
+// a withdrawal among them, so a line would date the request that made it. Only the boot attempt logs (openAtBoot,
+// whose time dates nothing); after boot the outage monitor's timer reports each change of state with its reason.
 function fail(reason, errorCode) {
   state.handle = null;
   state.reason = reason;
   state.sticky = STICKY.has(reason);
-  log.warn({ reason, errorCode: errorCode || null }, 'research file unavailable (spec §5.1)');
-  return { ok: false, reason };
+  return { ok: false, reason, errorCode: errorCode || null };
 }
 
 function attemptOpen() {
@@ -177,14 +179,22 @@ function peekHandle() {
   }
 }
 
-/** Always attempts once; never throws.
+/** Always attempts once; never throws. A failure is logged once, with its reason and error code (§C269: the boot is
+ * the one attempt whose time dates no request).
  * @returns {{ok: true} | {ok: false, reason: string}} */
 function openAtBoot() {
+  let r;
   try {
-    return attemptOpen();
+    r = attemptOpen();
   } catch {
-    return { ok: false, reason: 'unavailable' };
+    r = { ok: false, reason: 'unavailable', errorCode: null };
   }
+  if (r.ok) return r;
+  log.warn(
+    { reason: r.reason, errorCode: r.errorCode || null },
+    'research file unavailable (spec §5.1)'
+  );
+  return { ok: false, reason: r.reason };
 }
 
 /** @returns {{state: 'unopened'|'open'|'unavailable', reason: string|null, lastAttemptAtMs: number|null, sticky: boolean}} */
