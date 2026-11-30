@@ -40,6 +40,8 @@ const {
   tickRows,
   countsOf,
   PLANTED_COUNTS,
+  researchTables,
+  researchTableCounts,
 } = require('./helpers/researchFixture.cjs');
 
 const SCRIPT_PATH = path.join(
@@ -335,6 +337,21 @@ describe('research-retention.js', () => {
       expect(anyResearchRow(db)).toBe(false);
     });
     for (const s of [...tickBytes, ...keys]) expect(holds(s), s).toBe(false);
+  });
+
+  // The script deletes from a hand-written list of tables. This test reads them from the schema itself: every table
+  // must hold a row before the run (so a table added later, and never planted, fails here), and none after it.
+  it('every research table in the schema is empty after a retention purge', () => {
+    researchRows().keys.forEach((k, i) => plantTicks(k.editor_key, `TBL-RET${i + 1}`));
+    const tables = researchTables();
+    expect(tables.length).toBeGreaterThan(0);
+    const before = researchTableCounts();
+    for (const t of tables) expect(before[t], `${t} before`).toBeGreaterThan(0); // the control
+
+    expect(
+      run({ write: true, retentionDate: PAST, noDerivedDataset: true, nowMs: NOW })
+    ).toMatchObject({ due: true, ok: true });
+    expect(researchTableCounts()).toEqual(Object.fromEntries(tables.map((t) => [t, 0])));
   });
 
   it('a session, a session end or a tick alone is a research row, so retention stays due (§7.10)', () => {

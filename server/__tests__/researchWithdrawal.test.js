@@ -40,6 +40,9 @@ const {
   countsOf,
   PLANTED_COUNTS,
   NO_TICK_ROWS,
+  researchTables,
+  rowsOfKey,
+  researchTableCounts,
 } = require('./helpers/researchFixture.cjs');
 
 const SCRIPT_PATH = path.join(
@@ -332,6 +335,40 @@ describe('research-withdrawal.js', () => {
     expect({ K: tickRows(keyK), B: tickRows(keyB) }).toEqual(keptBefore);
     for (const s of [...planted.K.sentinels, ...planted.B.sentinels])
       expect(holds(s), s).toBe(true);
+  });
+
+  // The script deletes from a hand-written list of tables. This test reads the tables from the schema itself: every
+  // table must hold rows of both a withdrawn key and a kept one before the run (so a table added later, and never
+  // planted, fails here), and after it every table holds none of the withdrawn key's rows and all of the kept one's.
+  it('every research table in the schema loses the withdrawn key’s rows and keeps the other key’s, table by table', () => {
+    const [keyA, keyK, keyR, keyB] = [A, K, R, B].map(keyOf);
+    for (const [key, tag] of [
+      [keyA, 'TBL-WD'],
+      [keyK, 'TBL-KEEP'],
+      [keyR, 'TBL-OLD'],
+      [keyB, 'TBL-NEW'],
+    ]) {
+      plantTicks(key, tag);
+    }
+    withdrawUser('p-wd');
+    const tables = researchTables();
+    expect(tables.length).toBeGreaterThan(0);
+    const before = Object.fromEntries([keyA, keyK, keyR, keyB].map((k) => [k, rowsOfKey(k)]));
+    // The control: every table in the schema holds rows of every key before the run.
+    for (const key of [keyA, keyK, keyR, keyB]) {
+      for (const t of tables) expect(before[key][t].length, `${t} before`).toBeGreaterThan(0);
+    }
+
+    expect(run(true)).toMatchObject({ due: [A, R].sort(byId), ok: true });
+    for (const key of [keyA, keyR]) {
+      for (const t of tables) expect(rowsOfKey(key)[t], `${t}, withdrawn`).toEqual([]);
+    }
+    for (const key of [keyK, keyB]) expect(rowsOfKey(key)).toEqual(before[key]);
+    // Nothing else is left: each table holds exactly the kept keys' rows.
+    const counts = researchTableCounts();
+    for (const t of tables) {
+      expect(counts[t], t).toBe(before[keyK][t].length + before[keyB][t].length);
+    }
   });
 
   it("the tick-side deletes share the script's research transaction: one that fails deletes nothing (§7.10)", () => {

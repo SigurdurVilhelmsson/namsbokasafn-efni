@@ -227,6 +227,77 @@ const countsOf = (rows) => ({
 });
 const NO_TICK_ROWS = Object.freeze({ sessions: [], ends: [], ticks: [] });
 
+/**
+ * Every table the research file holds, read from sqlite_master (not a hand-written list), so a table a later schema
+ * step adds is in it. The deletion code keeps its own hand-written lists; a test built on this one is what checks
+ * them against the schema.
+ * @returns {string[]} table names, sorted
+ */
+function researchTables() {
+  const db = readResearch();
+  try {
+    return db
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+      )
+      .pluck()
+      .all();
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * The rows of every research table that belong to `key`: by the table's own editor_key column, or, for
+ * research_event_items, which has none, by its event's. A table with neither throws, so a table added later must be
+ * given an owner here before a deletion test can pass.
+ * @returns {Record<string, object[]>} table name to its rows for the key, ordered by rowid
+ */
+function rowsOfKey(key) {
+  const db = readResearch();
+  try {
+    const out = {};
+    for (const table of researchTables()) {
+      const cols = db
+        .prepare(`PRAGMA table_info(${table})`)
+        .all()
+        .map((c) => c.name);
+      if (cols.includes('editor_key')) {
+        out[table] = db
+          .prepare(`SELECT * FROM ${table} WHERE editor_key = ? ORDER BY rowid`)
+          .all(key);
+      } else if (table === 'research_event_items') {
+        out[table] = db
+          .prepare(
+            `SELECT * FROM research_event_items WHERE event_id IN
+               (SELECT id FROM research_events WHERE editor_key = ?) ORDER BY rowid`
+          )
+          .all(key);
+      } else {
+        throw new Error(`rowsOfKey: no owner known for research table ${table}`);
+      }
+    }
+    return out;
+  } finally {
+    db.close();
+  }
+}
+
+/** @returns {Record<string, number>} every research table's total row count */
+function researchTableCounts() {
+  const db = readResearch();
+  try {
+    return Object.fromEntries(
+      researchTables().map((t) => [
+        t,
+        Number(db.prepare(`SELECT COUNT(*) FROM ${t}`).pluck().get()),
+      ])
+    );
+  } finally {
+    db.close();
+  }
+}
+
 module.exports = {
   APPROVED,
   makeUser,
@@ -243,4 +314,7 @@ module.exports = {
   countsOf,
   PLANTED_COUNTS,
   NO_TICK_ROWS,
+  researchTables,
+  rowsOfKey,
+  researchTableCounts,
 };
