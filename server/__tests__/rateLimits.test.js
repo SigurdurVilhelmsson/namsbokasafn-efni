@@ -34,8 +34,11 @@ afterEach(async () => {
 const post = async (p) => (await fetch(base + p, { method: 'POST' })).status;
 const get = async (p) => (await fetch(base + p)).status;
 
+/** POST `n` times; resolves to the statuses, in order. */
 async function exhaust(p, n) {
-  for (let i = 0; i < n; i++) await post(p);
+  const statuses = [];
+  for (let i = 0; i < n; i++) statuses.push(await post(p));
+  return statuses;
 }
 
 describe('rate-limit buckets', () => {
@@ -44,8 +47,8 @@ describe('rate-limit buckets', () => {
     expect(await get('/api/other')).toBe(200);
   });
 
-  it('research requests are capped by their own bucket', async () => {
-    await exhaust('/api/research/ticks', CAP);
+  it('research requests are capped by their own bucket: CAP answer 200, the next 429', async () => {
+    expect(await exhaust('/api/research/ticks', CAP)).toEqual(Array(CAP).fill(200));
     expect(await post('/api/research/ticks')).toBe(429);
   });
 
