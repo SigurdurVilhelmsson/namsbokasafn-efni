@@ -28,7 +28,9 @@ const API = `/api/segment-editor`;
 // Unique per run to avoid UNIQUE constraint collisions with stale data
 const RUN_ID = Date.now();
 const EDITOR_ID = 70000 + (RUN_ID % 10000);
-const REVIEWER_ID = 80000 + (RUN_ID % 10000);
+// 40000–49999: no seeded user and no other spec's computed ids (§C270; e2eLoginIdsAvoidSeededUsers.test.js). It was
+// 80000–89999, over the seeded editors 88001 and 88010.
+const REVIEWER_ID = 40000 + (RUN_ID % 10000);
 const EDIT_MARKER = `[e2e-${RUN_ID}]`;
 
 test.describe.serial('§0.reg Pass 1 review cycle', () => {

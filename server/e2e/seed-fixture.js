@@ -250,7 +250,8 @@ try {
   // The member of server/e2e/research-consent-page.spec.js (B1 spec §7.15): a users row with no consent decision and
   // no assignment, so the consent page's one unstubbed state is "no consent text listed" and not a visitor's. It
   // reads only /research and /profile, so it opens no module. The provider id must match MEMBER_ID in that spec, and
-  // no other spec may use it. It lies above the ids the RUN-based specs compute (unit-done.spec.js reaches 90799).
+  // no other spec may use it. No spec's clock-computed login ids may reach a seeded id: §C270,
+  // server/__tests__/e2eLoginIdsAvoidSeededUsers.test.js.
   addAssignEditor.run('91401', 'e2e-research-consent', 'E2E Research Consent Editor');
 } finally {
   db.close();
