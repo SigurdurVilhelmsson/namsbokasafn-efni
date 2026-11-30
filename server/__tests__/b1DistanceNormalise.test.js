@@ -75,4 +75,15 @@ describe('normaliseForDistance', () => {
   it('lb_and_rb_are_the_brackets_they_escape', () => {
     expect(norm('[[lb:]]x[[rb:]]').chars).toEqual(['[', 'x', ']']);
   });
+
+  it('attribute_cut_is_at_the_last_top_level_bar', () => {
+    expect(norm('[[term:a [[xref:b|c]] d|t]]').chars).toEqual(norm('a b d').chars);
+    expect(norm('[[em:a|b|c]]').chars).toEqual(norm('a|b').chars);
+  });
+
+  it('stray_closer_is_literal_and_counted', () => {
+    const r = norm('x ]] y');
+    expect(r.chars.join('')).toBe('x ]] y');
+    expect(r.malformed).toBe(1);
+  });
 });
