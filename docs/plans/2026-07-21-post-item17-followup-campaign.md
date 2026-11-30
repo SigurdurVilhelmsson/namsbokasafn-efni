@@ -4,6 +4,20 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-11-30 (§C270 fixed by [PR #857](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/857), which carries this entry: no E2E login id computed from the clock can land on a seeded user) — CLOSES §C270; TEST CODE ONLY, NOTHING TO DEPLOY; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+
+- **Measured first:** `unit-done.spec.js`'s eight admin logins (89100–89800 plus `Date.now() % 1000`) spanned the
+  seeded editors 90123, 90201, 90202 and 90301; in **19 of every 1,000 runs (1.9%)** an admin was signed in as one of
+  them, more often than the "rare flake" §C270 called it. A census of every clock-computed login id in `server/e2e`
+  found a second instance of the same class: `review-cycle.spec.js`'s reviewer (80000 plus `Date.now() % 10000`)
+  covered the seeded 88001 and 88010 (2 runs in 10,000). The fix covers both, since the test covers every spec.
+- **Fixed:** `unit-done`'s admins moved to 50100–51799 and the reviewer to 40000–49999, blocks no seeded user, no fixed
+  login id and no other spec's computed range uses. The seeded ids did not move (several specs sign in as them).
+- **Tested, red first:** `server/__tests__/e2eLoginIdsAvoidSeededUsers.test.js` reads each spec's own source. Every id
+  built from a clock value gives a range, and no range may contain a provider id `seed-fixture.js` inserts; an id from
+  a clock value with no modulus fails as unbounded. A control asserts the seeded ids and the known ranges are found.
+  Before the fix it named both specs; the two specs pass on E2E with the new ids.
+
 ### ⏭ 2026-11-30 (§C269 decided and fixed by [PR #856](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/856), which carries this entry: express-rate-limit's lines go to the shared logger as an error code alone, researchDb's failed opens are silent while serving, the CORS line is left) — CLOSES §C269; NOTHING CHANGES ON PRODUCTION UNTIL THE NEXT DEPLOY; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
 - **Measured first** (an in-process probe on the real modules, 2026-11-30):
@@ -102,6 +116,7 @@
   checks the logs.
 
 #### §C270 (NEW, 2026-11-29) — seeded E2E users share an id range with `unit-done.spec.js`'s admin logins
+**✅ FIXED 2026-11-30 by [PR #857](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/857), with `review-cycle.spec.js`'s reviewer, the same class** (the newest entry above says how).
 - **What:** `server/e2e/unit-done.spec.js` computes its admin login ids from `Date.now() % 1000` in the range
   89100–90799. The seeded editor rows 90123, 90201, 90202 and 90301 (`server/e2e/seed-fixture.js`) fall inside it,
   so a run that hits one signs that spec's admin in as a seeded editor: a rare flake, not a defect in either
