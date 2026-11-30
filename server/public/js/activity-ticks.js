@@ -556,8 +556,12 @@
     // sameSegment; stamped up to tickMs late, its awayMs is short by at most that (design §7.3, AMENDED 2026-11-30).
     // No partial tick: when in the span since the last tick the page left is unknown, and time away never becomes a
     // duration. That span is never pushed later either (noteReturn moves the baseline), so up to tickMs of present
-    // time before such an away goes unrecorded, the safe direction.
-    if (!s.away && !isPresent()) s.away = { at: t, segment: currentSegment() };
+    // time before such an away goes unrecorded, the safe direction. Its acts go with it, so a tick's acts counts only
+    // events inside its own interval (design §7.3, AMENDED 2026-11-30).
+    if (!s.away && !isPresent()) {
+      s.away = { at: t, segment: currentSegment() };
+      s.acts = 0;
+    }
     if (!s.away && isPresent() && t - s.lastActivityAt <= limits.idleCapMs) pushTick(t);
     send();
   });

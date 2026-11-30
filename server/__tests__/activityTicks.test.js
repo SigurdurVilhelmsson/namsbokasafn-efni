@@ -912,6 +912,42 @@ describe('activity-ticks.js: ticking (§7.3, §7.4)', () => {
     expect(back.awayMs).toBeGreaterThan(0);
   });
 
+  // Design §7.3, AMENDED 2026-11-30: with the span the timer drops go the acts counted in it, so a tick's acts counts
+  // only events inside its own interval.
+  it.each([
+    ['a key in the dropped span is not counted', [5500], 0],
+    ['control: a key after the return is counted', [5500, 22000], 1],
+  ])(
+    'an away the tick timer notices drops the acts of the span it drops (%s)',
+    async (_label, keysAt, expectedActs) => {
+      const world = makeWorld();
+      const tab = world.tab();
+      tab.start();
+      await flush();
+      const t0 = world.clock.perf;
+      const elapsed = () => world.clock.perf - t0;
+      /** Run to `ms` after the start, pressing a key at each of keysAt on the way. */
+      const runTo = async (ms) => {
+        for (const at of keysAt.filter((k) => k > elapsed() && k <= ms)) {
+          await world.advance(at - elapsed());
+          tab.act('keydown');
+        }
+        await world.advance(ms - elapsed());
+      };
+      await runTo(6000); // tick 1 at 5 s
+      tab.document.focused = false; // at 6 s, with no blur
+      await runTo(21000);
+      tab.document.focused = true; // at 21 s, announced
+      tab.window.dispatch('focus');
+      await runTo(30000);
+
+      const records = sentRecords(world);
+      expect(records.map((r) => r.durMs)).toEqual([5000, 4000, 5000]); // as above
+      expect(records[1]).toMatchObject({ seq: 2, acts: expectedActs });
+      expect(records[1].awayMs).toBeGreaterThan(0);
+    }
+  );
+
   // Design §7.3, AMENDED 2026-11-30: time before first use is not an interruption, for example a glossary page
   // opened in a background tab. Active time is unaffected: durMs is asserted beside the two nulls.
   const STARTS_AWAY = [
