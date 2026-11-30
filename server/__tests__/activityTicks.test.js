@@ -628,6 +628,54 @@ describe('activity-ticks.js: no capture where the consent line cannot be shown (
     expect(a.api.sessionId()).toBe(null);
     expect(sessionRequests(world, 'B')).toHaveLength(2); // control
   });
+
+  // The tick timer enforces it too, while capturing: the client hides the line only in teardown, so a line that is
+  // gone, hidden or detached during capture was taken away by something else, and nothing more may be captured.
+  it.each([
+    ['removed from the page', (tab) => tab.removeLine()],
+    ['hidden', (tab) => (tab.line.hidden = true)],
+    ['no longer connected', (tab) => (tab.line.isConnected = false)],
+  ])(
+    'the line %s while capturing: the next interval ends the session as stop() does, and nothing more is sent',
+    async (_label, takeAway) => {
+      const world = makeWorld();
+      const tab = world.tab('A');
+      tab.start();
+      await flush();
+      const id = tab.api.sessionId();
+      await world.advance(LIMITS.tickMs);
+      expect(seqs(sentRecords(world))).toEqual([1]); // control: it was capturing
+      takeAway(tab);
+      await world.advance(LIMITS.tickMs);
+      expect(tickPosts(world)).toHaveLength(1); // no tick POST after the line went
+      expect(tab.api.sessionId()).toBe(null);
+      const bodies = await beaconBodies(tab);
+      expect(bodies).toHaveLength(1);
+      // stop() ends it with its partial tick for the span since the last tick, by beacon, carrying finalSeq.
+      expect(bodies[0].body).toEqual({
+        sessionId: id,
+        ticks: [expect.objectContaining({ seq: 2, kind: 'tick', durMs: LIMITS.tickMs })],
+        finalSeq: 2,
+      });
+      expect(entry(world, id)).toMatchObject({ seq: 2, ended: true });
+      await world.advance(5 * LIMITS.retryMs);
+      expect(tickPosts(world)).toHaveLength(1);
+      expect(tab.beacons).toHaveLength(1);
+      expect(sessionRequests(world)).toHaveLength(1); // idle, as after stop(): it asks for nothing
+    }
+  );
+
+  it('control: with the line left in place, ticking goes on', async () => {
+    const world = makeWorld();
+    const tab = world.tab('A');
+    tab.start();
+    await flush();
+    await world.advance(3 * LIMITS.tickMs);
+    expect(seqs(sentRecords(world))).toEqual([1, 2, 3]);
+    expect(tab.api.sessionId()).not.toBe(null);
+    expect(tab.line.hidden).toBe(false);
+    expect(tab.beacons).toEqual([]);
+  });
 });
 
 describe('activity-ticks.js: ticking (§7.3, §7.4)', () => {

@@ -9,7 +9,9 @@
  *                                      can be shown (§7.8, B-6): with no #research-capture-line on the page, or no
  *                                      non-empty UI.research.captureLine, it asks for no session, ends one running
  *                                      as stop() does, and ticks nothing. The same check guards every later session
- *                                      request (a retry, a back-forward-cache restore) and every capture answer.
+ *                                      request (a retry, a back-forward-cache restore) and every capture answer, and
+ *                                      every tick: a line gone, detached or hidden while capturing ends the session
+ *                                      as stop() does.
  *   modal(purpose, fn)                 Run a native dialog (`fn`) and return its value; while capturing, push a
  *                                      partial tick for the present time before it, then one `modal` record with its
  *                                      duration. `purpose` is `propagation`, `review-note` or `other` (anything else
@@ -176,6 +178,16 @@
   /** Whether the page can show the line: its element exists and its text is not empty. No line, no capture (B-6). */
   function canShowLine() {
     return Boolean(document.getElementById(LINE_ID)) && lineText().trim() !== '';
+  }
+
+  /**
+   * While capturing: whether the line is still on the page, connected and not hidden. The client hides it only in
+   * teardown, so a line that fails this was taken away by something else. getElementById finds only an element in
+   * the document; isConnected is checked as well, in case a reference outlives its element.
+   */
+  function lineStillShown() {
+    const line = document.getElementById(LINE_ID);
+    return canShowLine() && line.isConnected !== false && line.hidden !== true;
   }
 
   function showLine() {
@@ -528,6 +540,12 @@
 
   const onInterval = guarded(() => {
     if (!capturing()) return;
+    // No consent line, no capture (§7.8, B-6), enforced here too: a line gone, detached or hidden while capturing
+    // ends the session as stop() does, and nothing more is captured until the next start().
+    if (!lineStillShown()) {
+      stop();
+      return;
+    }
     const s = session;
     const t = now();
     if (s.away && isPresent()) noteReturn(t); // a return the browser announced with no event
