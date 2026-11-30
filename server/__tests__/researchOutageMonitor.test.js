@@ -104,8 +104,9 @@ describe('outage monitor (spec §7.5)', () => {
     );
   });
 
-  it('tickOnce survives a throwing reopen and a throwing logger', () => {
+  it('tickOnce survives a throwing reopen and a throwing logger, and still reopens, logs once and moves on', () => {
     const s = setup();
+    s.monitor.start(); // as production: start() logs the first observation, and never calls reopen
     s.reopen.mockImplementation(() => {
       throw new Error('x');
     });
@@ -114,6 +115,13 @@ describe('outage monitor (spec §7.5)', () => {
     });
     s.set({ ok: false, reason: 'missing' });
     expect(() => s.monitor.tickOnce()).not.toThrow();
+    // Each threw, once: the tick still called reopen and still tried to log the change.
+    expect(s.reopen).toHaveBeenCalledTimes(1);
+    expect(s.logger.warn).toHaveBeenCalledTimes(1);
+    // The state was recorded although the log line threw: the same state on the next tick logs nothing more.
+    expect(() => s.monitor.tickOnce()).not.toThrow();
+    expect(s.reopen).toHaveBeenCalledTimes(2);
+    expect(s.logger.warn).toHaveBeenCalledTimes(1);
   });
 
   it('reopen is called on every tick', () => {
