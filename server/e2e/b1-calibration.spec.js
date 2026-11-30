@@ -110,6 +110,8 @@ const subOf = (editor) => String(editor.providerId);
 
 const unitUrl = (chapter, moduleId) =>
   `/editor?book=${CALIBRATION_BOOK}&chapter=${chapter}&module=${moduleId}`;
+// A second unit of HELD_CHAPTER, opened only by the withdrawal case (see that case).
+const WITHDRAWAL_MODULE = 'm68667';
 const GLOSSARY_URL = `/book-glossary?book=${CALIBRATION_BOOK}`;
 
 /** |computed − truth| < one tick (see the header). */
@@ -1058,6 +1060,7 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
       await tl.page.clock.resume();
       await row.locator('.btn-propagate').click();
       await dismissed;
+      const dismissedAt = (await tl.page.evaluate(() => Date.now())) - tl.startMs;
       const response = await modalPosted;
       expect(response.status(), 'only a 204 acknowledges a ticks POST').toBe(204);
       // Pause again, short of the next tick. A jump that crosses a due timer fires it once, at the jump's end, and
@@ -1083,6 +1086,10 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
         clockAnomalies: session.flags.clockAnomalies,
       });
       expect(dialogType, 'harness: the button raised a confirm').toBe('confirm');
+      expect(
+        dismissedAt,
+        'harness: the dialog closed within one tick of the second boundary, so the lower bound on recordedMs is tight'
+      ).toBeLessThan(3 * TICK_MS);
       expectNoOverlap(session);
       expect(modals.length, 'one modal record').toBe(1);
       const [modal] = modals;
@@ -1095,9 +1102,17 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
       expect(session.byMode.propagation.modalActiveMs, 'counted up to the threshold').toBe(
         THRESHOLD_MS
       );
-      expect(session.totals.recordedMs, "recorded: every record's whole duration").toBe(
-        records.reduce((t, r) => t + r.durMs, 0)
+      // The records tile from the begin to the tick that posted the modal, which is not before the second boundary
+      // (a dialog held past it, as a loaded full run does, fires the due tick on its return); the page time read
+      // after the post is the ceiling. Both are observed or scheduled, not read back from the rows.
+      expect(
+        session.totals.recordedMs,
+        'recorded: from the begin to the modal tick'
+      ).toBeGreaterThanOrEqual(2 * TICK_MS);
+      expect(session.totals.recordedMs, 'recorded: no more than the page time').toBeLessThanOrEqual(
+        now
       );
+      expect(session.loss.share, 'no tick is missing').toBe(0);
       expect(session.flags.clockAnomalies).toBe(0);
     } finally {
       await context.close();
@@ -1431,10 +1446,16 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
     // the editor key row itself still does: the withdrawal is two-step (G1.1+G1.2 spec §5.15, PR4 decision 14); the
     // consent page deletes the interval's rows at once and keeps the key, and research-withdrawal.js, which [USER]
     // runs, completes it with the key row last.
+    // The case opens WITHDRAWAL_MODULE, a unit of HELD_CHAPTER that no other case opens. A unit opens once, at its
+    // first serve to anyone, and the module-opened event is keyed on whoever opened it, so this load is that unit's
+    // first serve in any case order and the control reads exactly one event under this editor's key. That makes every
+    // clause able to fail on a deletion: ticks ([1, 2]), sessions ([id]) and events ([module-opened]) go from rows to
+    // none. The ends clause pins only that nothing is written after the withdrawal (no end row exists before it, the
+    // tab being alive), so it is not deletion evidence.
     const editor = CALIBRATION_EDITORS.withdrawal;
     const context = await newContext(browser);
     try {
-      const tl = await openPage(context, editor, unitUrl(HELD_CHAPTER, HELD_MODULE), T0);
+      const tl = await openPage(context, editor, unitUrl(HELD_CHAPTER, WITHDRAWAL_MODULE), T0);
       await keysAt(tl, everyFrom(tl.elapsed, 2 * TICK_MS - 1000, KEY_EVERY_MS), 'Shift');
       await flushAt(tl, 2 * TICK_MS);
       // Read before the withdrawal, while the session's row still names the editor's key; never printed.
@@ -1447,9 +1468,10 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
           'SELECT session_id AS id FROM research_sessions WHERE editor_key = ?',
           editorKey
         ).map((r) => r.id),
-        events: researchQuery('SELECT id FROM research_events WHERE editor_key = ?', editorKey).map(
-          (r) => r.id
-        ),
+        events: researchQuery(
+          'SELECT event_type AS t FROM research_events WHERE editor_key = ? ORDER BY id',
+          editorKey
+        ).map((r) => r.t),
         ticks: researchQuery(
           'SELECT seq FROM research_ticks WHERE editor_key = ? ORDER BY seq',
           editorKey
@@ -1465,7 +1487,7 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
       });
       expect(rowsOf(), "control: the editor's rows exist before the withdrawal").toEqual({
         sessions: [tl.sessionId],
-        events: [],
+        events: ['module-opened'],
         ticks: [1, 2],
         ends: [],
         keyIntervals: [liveIntervalOf(editor)],
@@ -1513,7 +1535,9 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
       expect(after.events, 'no research_events row remains').toEqual([]);
       expect(after.ticks, 'no research_ticks row remains').toEqual([]);
       expect(after.sessions, 'no research_sessions row remains').toEqual([]);
-      expect(after.ends, 'no research_session_ends row remains').toEqual([]);
+      expect(after.ends, 'no research_session_ends row was written after the withdrawal').toEqual(
+        []
+      );
       expect(after.keyIntervals, 'the editor key row stays until research-withdrawal.js').toEqual([
         liveIntervalOf(editor),
       ]);
