@@ -23,6 +23,9 @@ const BOOK = '__e2e-fixture__';
 const CHAPTER = '1';
 const MODULE = 'm68664';
 const MODULE_URL = `/api/segment-editor/${BOOK}/${CHAPTER}/${MODULE}`;
+// The admin logins below are 50100–50800 plus RUN, so 50100–51799: a block no seeded user and no other spec's
+// computed ids use (§C270; __tests__/e2eLoginIdsAvoidSeededUsers.test.js checks it). They were 89100–90799, over four
+// seeded editors, and one run in fifty signed an admin in as one of them.
 const RUN = Date.now() % 1000;
 const TOOLTIP =
   'Skráir að þú hafir lokið við þennan hluta. Breytingar fara til yfirlestrar um leið og þær eru vistaðar.';
@@ -120,7 +123,7 @@ function donePosts(page) {
 
 test.describe('Merkja sem lokið (§C222)', () => {
   test('the button says "Merkja sem lokið" and the old one is gone', async ({ page }) => {
-    await loginAs(page, 'admin', 89100 + RUN);
+    await loginAs(page, 'admin', 50100 + RUN);
     await openModule(page);
     await expect(page.locator('#btn-done')).toHaveText('Merkja sem lokið');
     await expect(page.locator('#btn-done')).toHaveAttribute('title', TOOLTIP);
@@ -131,7 +134,7 @@ test.describe('Merkja sem lokið (§C222)', () => {
   test('a press with no edits asks, records, and shows the trace; a second press records again', async ({
     page,
   }) => {
-    await loginAs(page, 'admin', 89200 + RUN);
+    await loginAs(page, 'admin', 50200 + RUN);
     await openModule(page);
     const asked = answerDialogs(page, true);
     const posts = donePosts(page);
@@ -153,7 +156,7 @@ test.describe('Merkja sem lokið (§C222)', () => {
   });
 
   test('declining the confirm records nothing', async ({ page }) => {
-    await loginAs(page, 'admin', 89300 + RUN);
+    await loginAs(page, 'admin', 50300 + RUN);
     await openModule(page);
     const asked = answerDialogs(page, false);
     const posts = donePosts(page);
@@ -165,7 +168,7 @@ test.describe('Merkja sem lokið (§C222)', () => {
   });
 
   test('unsaved text refuses the press before asking, and sends nothing', async ({ page }) => {
-    await loginAs(page, 'admin', 89400 + RUN);
+    await loginAs(page, 'admin', 50400 + RUN);
     await openModule(page);
     const row = page
       .locator('#segments-body tr')
@@ -187,7 +190,7 @@ test.describe('Merkja sem lokið (§C222)', () => {
   test('a save still in flight refuses the press, even with its pane typed back', async ({
     page,
   }) => {
-    await loginAs(page, 'admin', 89600 + RUN);
+    await loginAs(page, 'admin', 50600 + RUN);
     const target = plainRow(await loadModuleJson(page), 0);
     await openModule(page);
     const row = rowOf(page, target.segmentId);
@@ -207,7 +210,7 @@ test.describe('Merkja sem lokið (§C222)', () => {
   });
 
   test("a refused save's text waiting for its pane refuses the press", async ({ page }) => {
-    await loginAs(page, 'admin', 89700 + RUN);
+    await loginAs(page, 'admin', 50700 + RUN);
     const target = plainRow(await loadModuleJson(page), 1);
     await openModule(page);
     const row = rowOf(page, target.segmentId);
@@ -243,7 +246,7 @@ test.describe('Merkja sem lokið (§C222)', () => {
   test("a refused save's kept text, typed back after the re-render, still refuses the press", async ({
     page,
   }) => {
-    await loginAs(page, 'admin', 89800 + RUN);
+    await loginAs(page, 'admin', 50800 + RUN);
     const target = plainRow(await loadModuleJson(page), 2);
     await openModule(page);
     const row = rowOf(page, target.segmentId);
@@ -278,7 +281,7 @@ test.describe('Merkja sem lokið (§C222)', () => {
   });
 
   test('a refused press says it was not recorded', async ({ page }) => {
-    await loginAs(page, 'admin', 89500 + RUN);
+    await loginAs(page, 'admin', 50500 + RUN);
     await openModule(page);
     await page.route(`**${MODULE_URL}/done`, (r) =>
       r.fulfill({ status: 500, json: { error: 'Not recorded', code: 'DONE_NOT_RECORDED' } })
