@@ -354,6 +354,40 @@ describe('research-retention.js', () => {
     expect(researchTableCounts()).toEqual(Object.fromEntries(tables.map((t) => [t, 0])));
   });
 
+  // Every delete runs in one immediate transaction, so a failure part-way deletes nothing. The trigger fails the
+  // sessions' delete, after the items, events, ticks and session ends were deleted in the same transaction.
+  it('the purge is one transaction: a delete that fails part-way deletes nothing and records nothing', () => {
+    researchRows().keys.forEach((k, i) => plantTicks(k.editor_key, `TX-RET${i + 1}`));
+    const tables = researchTables();
+    const before = researchTableCounts();
+    for (const t of tables) expect(before[t], `${t} before`).toBeGreaterThan(0); // the control
+    const exec = (sql) => {
+      const w = new Database(researchPath, { timeout: 1000 });
+      try {
+        w.exec(sql);
+      } finally {
+        w.close();
+      }
+    };
+    exec(`CREATE TRIGGER t30_sessions_planted BEFORE DELETE ON research_sessions
+            BEGIN SELECT RAISE(ABORT, 'planted'); END`);
+    try {
+      expect(() =>
+        run({ write: true, retentionDate: PAST, noDerivedDataset: true, nowMs: NOW })
+      ).toThrow(/planted/);
+    } finally {
+      exec('DROP TRIGGER t30_sessions_planted');
+    }
+    expect(researchTableCounts()).toEqual(before);
+    expect(deletions()).toEqual([]);
+    // Control: with the trigger gone, the same run deletes everything and records it.
+    expect(
+      run({ write: true, retentionDate: PAST, noDerivedDataset: true, nowMs: NOW })
+    ).toMatchObject({ due: true, ok: true });
+    expect(researchTableCounts()).toEqual(Object.fromEntries(tables.map((t) => [t, 0])));
+    expect(deletions()).toHaveLength(1);
+  });
+
   it('a session, a session end or a tick alone is a research row, so retention stays due (§7.10)', () => {
     const at = effectiveMs(RESEARCH_RAW_ROWS);
     // A retention deletion recorded after the date: the "never recorded" arm is off, so only a row makes it due.
