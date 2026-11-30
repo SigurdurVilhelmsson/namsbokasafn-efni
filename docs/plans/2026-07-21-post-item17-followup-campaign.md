@@ -4,6 +4,20 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-11-30 (§C268 fixed by [PR #854](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/854), which carries this entry: no error line holds a request body or a parse message, on any route) — CLOSES §C268; NOTHING CHANGES ON PRODUCTION UNTIL THE NEXT DEPLOY; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+
+- **What changed** (`server/middleware/errorHandler.js`): a body parser's error (it carries `type`), or any error
+  carrying a `body`, is logged by method, path, kind and status alone, on every route. A route's own error keeps its
+  error object, for debugging. A research path still logs no path (design §7.14, B1 PR 2).
+- **Tested, red first:** B1 PR 2's sentinel test now covers every route `index.js` mounts (`API_MOUNTS` and `views`,
+  268 routes). Each gets one malformed body holding a long token where only `err.body` can carry it and a short one
+  exactly where the parse fails. No log line may hold either, each request must reach the error handler exactly once
+  with its path and kind, and a probe app shows the error the handler receives does carry both tokens. Before the
+  fix, 263 lines held the token, one per non-research route. Two mutants of the guard (no guard; the parser type
+  alone) are each caught.
+- **Not deployed.** It reaches production with the next deploy, the one that carries B1 PR 2 (#852) after [USER]'s
+  nginx change.
+
 ### ⏭ 2026-11-29 (B1 PR 2 built and reviewed; it is [PR #852](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/852), which carries this entry: ticks, the consent line and page, the log exemption, the outage monitor; four new items, §C268–§C271) — ADVANCES G1.3; NOT DEPLOYED, AND [USER] CHANGES NGINX BEFORE THE DEPLOY; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
 - **B1 PR 2** (design §7) was built from [the plan](../superpowers/plans/2026-11-29-b1-pr2-ticks.md), task by task with a
@@ -29,6 +43,7 @@
   first unit opens (design §9 step 3), and §7.14's check after the reload.
 
 #### §C268 (NEW, 2026-11-29) — the error handler writes a malformed request body to the journal
+**✅ FIXED 2026-11-30 by [PR #854](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/854), test-first** (the newest entry above says how).
 - **Where:** `server/middleware/errorHandler.js` logs `{ err, method, path }` for every error that reaches it. When
   `express.json()` cannot parse a body, the error (`type: 'entity.parse.failed'`) carries the raw request text as
   `err.body`, and the logger's error serializer writes an error's own properties.
