@@ -27,11 +27,7 @@ const segmentParser = require('./segmentParser');
 const servedVersions = require('./servedVersions');
 const resolveDbPath = require('../lib/dbPath');
 const { isNotMintedBook } = require('../lib/servedText');
-const {
-  normalizeWraps,
-  unescapeMtMarkers,
-  normalizeTermMarkers,
-} = require('../../tools/lib/mt-normalize.cjs');
+const { editorViewOf } = require('../../tools/lib/mt-normalize.cjs');
 
 const DB_PATH = resolveDbPath();
 
@@ -52,19 +48,6 @@ function codedError(code, message) {
   const err = new Error(message);
   err.code = code;
   return err;
-}
-
-/**
- * Reconstruct the editor-visible view of a stored segment text.
- *
- * Mirrors loadModuleForEditing exactly — parseSegments applies normalizeWraps,
- * then the IS lookup unescapes MT markers, then term markers are normalized
- * against the EN source. Used to compare stored `edited_content` with the
- * live baseline like-for-like.
- */
-function editorViewOf(enContent, storedText) {
-  if (typeof storedText !== 'string') return null;
-  return normalizeTermMarkers(enContent, unescapeMtMarkers(normalizeWraps(storedText)));
 }
 
 /**
