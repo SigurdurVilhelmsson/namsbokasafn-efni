@@ -1862,7 +1862,10 @@ function readUnitApprovalBody(body) {
     return { error: 'Beiðnin þarf að vera hlutur með lista af breytingum (items).' };
   }
   if (Object.keys(body).some((key) => !UNIT_APPROVAL_BODY_KEYS.includes(key))) {
-    return { error: 'Beiðnin má aðeins innihalda lista af breytingum (items).' };
+    return {
+      error:
+        'Beiðnin má aðeins innihalda lista af breytingum (items) og auðkenni lotu (sessionId).',
+    };
   }
   const { items } = body;
   if (!Array.isArray(items) || items.length < 1 || items.length > MAX_UNIT_APPROVAL_ITEMS) {

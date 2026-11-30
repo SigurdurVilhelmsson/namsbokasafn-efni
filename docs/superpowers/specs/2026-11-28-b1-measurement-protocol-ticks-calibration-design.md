@@ -65,7 +65,8 @@
 >   only while a unit is open, which is when the consent line shows (§7.8). A segment-editor session is therefore one
 >   unit visit, not one page load.
 > - **§7.7 (the build's):** the unit-approval route admits a top-level `sessionId` beside `items`; it refused every
->   other key before (G1.21's ruling P14). Its 400 message still names only `items`; new wording waits for [USER].
+>   other key before (G1.21's ruling P14). Its 400 message names both keys, in the Icelandic [USER] approved on
+>   2026-11-30.
 
 ---
 

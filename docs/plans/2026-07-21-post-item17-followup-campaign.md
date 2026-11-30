@@ -16,11 +16,12 @@
   locations, and the checks become freeze step 3.
 - **[USER] adds a clause about the `/research` withdraw button to the consent text's §16 before listing it.** The
   draft's §16 names only withdrawal by telling [USER]; PR 2's page deletes at once from a button.
-- **The unit-approval route's 400 message still says the body may hold only `items`** (it now admits `sessionId`
-  too). New wording waits for [USER]'s approval of the Icelandic.
-- **Open decision for [USER]:** design §7.5 step 6 answers 204 for a batch that was not written (the research file
-  down, the busy cool-off, a throwing write), so the browser drops it. The final review suggests an empty 503
-  instead, so the browser keeps the batch and resends it, with no log line. PR 2 keeps the design's 204.
+- **The unit-approval route's 400 message names both keys it admits**, in the Icelandic [USER] approved on
+  2026-11-30: *Beiðnin má aðeins innihalda lista af breytingum (items) og auðkenni lotu (sessionId).*
+- **[USER]'s ruling, 2026-11-30: a tick batch that was not written keeps the design's 204** (§7.5 step 6: the research
+  file down, the busy cool-off, a throwing write). The final review had suggested an empty 503, so the browser would
+  keep the batch and resend it; the cost of the 204 is that a short outage loses those ticks, and the sequence gap
+  records the loss.
 - **The build's 45 deferred review minors are §C271** (eleven others were fixed before the PR).
 - **Not deployed.** The deploy that carries PR 2 waits for [USER]'s nginx change.
 - ▶ **B1's NEXT: the PR 3 plan** (the distance library, active-time computation, the calibration spec and report
