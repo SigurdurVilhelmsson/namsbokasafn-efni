@@ -12,6 +12,7 @@
  */
 
 const { editorViewOf } = require('../../tools/lib/mt-normalize.cjs');
+const { withOccurrences } = require('../../tools/lib/seg-markers.cjs');
 
 /**
  * How each marker type of tools/lib/marker-types.json enters a distance.
@@ -191,4 +192,179 @@ function normaliseForDistance(storedText, enContent) {
   return { chars, words, malformed };
 }
 
-module.exports = { MARKER_CLASSES, normaliseForDistance };
+/**
+ * Levenshtein distance by the plain two-row recurrence. The reference implementation (§8.2).
+ * @param {number[]} xs
+ * @param {number[]} ys
+ * @returns {number}
+ */
+function wagnerFischer(xs, ys) {
+  const m = xs.length;
+  const n = ys.length;
+  let prev = new Array(n + 1);
+  let cur = new Array(n + 1);
+  for (let j = 0; j <= n; j++) prev[j] = j;
+  for (let i = 1; i <= m; i++) {
+    cur[0] = i;
+    const xi = xs[i - 1];
+    for (let j = 1; j <= n; j++) {
+      const sub = prev[j - 1] + (xi === ys[j - 1] ? 0 : 1);
+      const del = prev[j] + 1;
+      const ins = cur[j - 1] + 1;
+      cur[j] = sub < del ? (sub < ins ? sub : ins) : del < ins ? del : ins;
+    }
+    [prev, cur] = [cur, prev];
+  }
+  return prev[n];
+}
+
+/**
+ * Levenshtein distance by Hyyro's blocked bit-vector form (Myers 1999 section 4): `a` is cut into
+ * 32-row blocks and each symbol of `b` advances every block one column, carrying the horizontal
+ * delta down. Independent of `wagnerFischer`; `compareImplementations` checks the two agree.
+ * @param {number[]} a
+ * @param {number[]} b
+ * @returns {number}
+ */
+function bitParallel(a, b) {
+  const m = a.length;
+  const n = b.length;
+  if (m === 0) return n;
+  if (n === 0) return m;
+  const W = 32;
+  const blocks = Math.ceil(m / W);
+  const peq = Array.from({ length: blocks }, () => new Map()); // id -> this block's match mask
+  for (let i = 0; i < m; i++) {
+    const blk = peq[(i / W) | 0];
+    blk.set(a[i], blk.get(a[i]) | 0 | (1 << (i % W)));
+  }
+  const pv = new Int32Array(blocks).fill(-1); // every vertical delta +1 (D[i][0] = i)
+  const mv = new Int32Array(blocks);
+  const lastRow = 1 << ((m - 1) % W); // row m inside the last block; rows below it are padding
+  let score = m;
+  for (let j = 0; j < n; j++) {
+    let hin = 1; // row 0 is D[0][j] = j, so the top block's incoming delta is +1
+    for (let k = 0; k < blocks; k++) {
+      let eq = peq[k].get(b[j]) | 0;
+      const Pv = pv[k];
+      const Mv = mv[k];
+      const xv = eq | Mv;
+      if (hin < 0) eq |= 1;
+      const xh = (((eq & Pv) + Pv) ^ Pv) | eq; // `^` wraps the sum to 32 bits
+      let ph = Mv | ~(xh | Pv);
+      let mh = Pv & xh;
+      const bottom = k === blocks - 1 ? lastRow : 1 << 31;
+      const hout = (ph & bottom) !== 0 ? 1 : (mh & bottom) !== 0 ? -1 : 0;
+      ph <<= 1;
+      mh <<= 1;
+      if (hin < 0) mh |= 1;
+      else if (hin > 0) ph |= 1;
+      pv[k] = mh | ~(xv | ph);
+      mv[k] = ph & xv;
+      hin = hout;
+    }
+    score += hin; // the last block's delta at row m
+  }
+  return score;
+}
+
+/** Thrown when the two implementations return different distances (design §8.2). */
+class B1DistanceDisagreement extends Error {
+  constructor({ level, first, second, lengthX, lengthY }) {
+    super(
+      `b1Distance: implementations disagree at ${level ?? 'unknown'} level: ` +
+        `${first} vs ${second} (lengths ${lengthX}, ${lengthY})`
+    );
+    this.name = 'B1DistanceDisagreement';
+    this.level = level;
+    this.first = first;
+    this.second = second;
+    this.lengthX = lengthX;
+    this.lengthY = lengthY;
+  }
+}
+
+/**
+ * Run two implementations and return the first's value, or throw if they differ.
+ * @param {number[]} xs
+ * @param {number[]} ys
+ * @param {(xs: number[], ys: number[]) => number} first
+ * @param {(xs: number[], ys: number[]) => number} second
+ * @param {string} [level] - carried on the error
+ * @returns {number}
+ * @throws {B1DistanceDisagreement}
+ */
+function compareImplementations(xs, ys, first, second, level) {
+  const a = first(xs, ys);
+  const b = second(xs, ys);
+  if (a !== b) {
+    throw new B1DistanceDisagreement({
+      level,
+      first: a,
+      second: b,
+      lengthX: xs.length,
+      lengthY: ys.length,
+    });
+  }
+  return a;
+}
+
+/**
+ * Edit distance between two normalised texts at one level (design §8.2).
+ * @param {{chars: string[], words: string[]}} a - a `normaliseForDistance` result
+ * @param {{chars: string[], words: string[]}} b
+ * @param {{level: 'char'|'word'}} opts
+ * @returns {number}
+ */
+function distance(a, b, { level }) {
+  if (level !== 'char' && level !== 'word') {
+    throw new TypeError(`b1Distance: level must be 'char' or 'word', got ${level}`);
+  }
+  const xs = level === 'char' ? a.chars : a.words;
+  const ys = level === 'char' ? b.chars : b.words;
+  const ids = new Map();
+  const toId = (t) => {
+    let id = ids.get(t);
+    if (id === undefined) {
+      id = ids.size;
+      ids.set(t, id);
+    }
+    return id;
+  };
+  const xi = xs.map(toId);
+  const yi = ys.map(toId);
+  return compareImplementations(xi, yi, wagnerFischer, bitParallel, level);
+}
+
+/**
+ * Pair each final occurrence with the base layer's text for the same id. G1.12 serves every
+ * occurrence of a repeated id the first copy, so `base` is the base layer's first copy, or null
+ * when the base lacks the id.
+ * @param {Array<{segmentId: string, content: string}>} baseRecords
+ * @param {Array<{segmentId: string, content: string}>} finalRecords
+ * @returns {Array<{key: string, segmentId: string, occurrence: number, base: string|null, final: string}>}
+ */
+function pairForDistance(baseRecords, finalRecords) {
+  const firstCopy = new Map();
+  for (const r of baseRecords) {
+    if (!firstCopy.has(r.segmentId)) firstCopy.set(r.segmentId, r.content);
+  }
+  return withOccurrences(finalRecords).map((r) => ({
+    key: r.key,
+    segmentId: r.segmentId,
+    occurrence: r.occurrence,
+    base: firstCopy.has(r.segmentId) ? firstCopy.get(r.segmentId) : null,
+    final: r.content,
+  }));
+}
+
+module.exports = {
+  MARKER_CLASSES,
+  normaliseForDistance,
+  wagnerFischer,
+  bitParallel,
+  B1DistanceDisagreement,
+  compareImplementations,
+  distance,
+  pairForDistance,
+};
