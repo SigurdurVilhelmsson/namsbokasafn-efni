@@ -394,6 +394,33 @@ describe('research-withdrawal.js', () => {
     expect(keyRowOf(A)).toBeUndefined();
   });
 
+  // The mirror of the test above: there the failure comes after the events' deletes, here before them. A build that
+  // committed the tick-side deletes in a transaction of their own, ahead of the events', passes the test above and
+  // fails this one, leaving the key's events with its ticks gone.
+  it("the events' deletes share the script's research transaction: one that fails first deletes no tick, end or session (§7.10)", () => {
+    const keyA = keyOf(A);
+    plantTicks(keyA, 'WD');
+    withdrawUser('p-wd');
+    const before = { events: eventsOf(keyA), items: itemsOf(keyA), ticks: tickRows(keyA) };
+    expect(before.items.length).toBeGreaterThan(0);
+    expect(countsOf(before.ticks)).toEqual(PLANTED_COUNTS);
+    withResearchWrite((db) =>
+      db.exec(`CREATE TRIGGER t29_items_planted BEFORE DELETE ON research_event_items
+                 BEGIN SELECT RAISE(ABORT, 'planted'); END`)
+    );
+    try {
+      expect(() => run(true)).toThrow(/planted/);
+    } finally {
+      withResearchWrite((db) => db.exec('DROP TRIGGER t29_items_planted'));
+    }
+    expect({ events: eventsOf(keyA), items: itemsOf(keyA), ticks: tickRows(keyA) }).toEqual(before);
+    expect(keyRowOf(A)).toBeDefined();
+    expect(deletions()).toEqual([]);
+    // Control: with the trigger gone, the same run deletes them all and records the deletion.
+    expect(run(true).ok).toBe(true);
+    expect(tickRows(keyA)).toEqual(NO_TICK_ROWS);
+  });
+
   it('the key scan finds no key after a withdrawal with ticks (§7.10)', () => {
     const keyA = keyOf(A);
     plantTicks(keyA, 'WD');
