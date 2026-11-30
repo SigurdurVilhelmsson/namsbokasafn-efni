@@ -4,7 +4,7 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
-### ⏭ 2026-11-30 (the nginx change on production, then the deploy of #852 with #854–#858: B1 PR 2 is live, and research traffic reaches neither nginx log nor the journal; freeze step 3 passes; on the way, plain HTTP served the editor for 5½ minutes) — RECORDS A DEPLOY AND COMPLETES FREEZE STEP 3 (§6.5); NOTHING IS CAPTURED UNTIL A CONSENT TEXT IS LISTED; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+### ⏭ 2026-11-30 (the nginx change on production, then the deploy of #852 with #854–#858: B1 PR 2 is live, and research traffic reaches neither nginx log nor the journal; freeze step 3 passes; #852 had first gone out at 05:31Z, by mistake before the nginx change, with nothing captured; on the way, plain HTTP served the editor for 5½ minutes) — RECORDS A DEPLOY AND COMPLETES FREEZE STEP 3 (§6.5); NOTHING IS CAPTURED UNTIL A CONSENT TEXT IS LISTED; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
 - **What [USER] changed on production** (design §7.14, in the form PR #852's description gives):
   `/etc/nginx/snippets/ritstjori-proxy.conf` holds the editor site's proxy lines, moved unchanged (byte for byte
@@ -49,11 +49,15 @@
     [USER], counts only). The dev box's research POSTs landed after the restart, so the 0 is not an idle journal.
   - ✅ **With the first half, freeze step 3 passes:** neither nginx log nor the service journal records research
     traffic.
-- **Observed, not explained: an earlier pull of #852.** Production's reflog shows `713d92dcb` (#852's merge) pulled
-  at 05:31:48Z on 2026-11-30, four seconds after a backup outside the backup schedule
-  (`sessions.2026-11-30-053144.db`), the pattern `deploy.sh` leaves. Whether the service restarted then was not read,
-  and who ran it is not recorded here. If it did restart, #852 ran from 05:31Z without the nginx change. No tick could
-  be sent either way, because no consent text is listed.
+- **#852 first went out at 05:31Z, by mistake, before the nginx change** ([USER], 2026-11-30: `deploy.sh` was run
+  in error that morning). Production's reflog shows `713d92dcb` (#852's merge) pulled at 05:31:48Z, after the
+  pre-deploy backup `sessions.2026-11-30-053144.db`. So from 05:31Z until the nginx change took effect at 16:23:07Z,
+  #852 ran without the research location, and design §7.14's order (nginx first) was not kept. What that cost:
+  - no tick could be sent, because no consent text is listed and capture needs consent;
+  - requests to the consent routes went to nginx's access log, as they had before #852;
+  - the journal already left research paths out, since that exemption is #852's own code.
+  The order matters only once capture is possible, and the exemption has been in place since 16:23:07Z, so this
+  cannot happen again.
 - **This entry reaches production by a docs-only deploy** run right after its merge, so the content backup's next push
   is not stranded (CLAUDE.md § Content delivery).
 - ▶ **B1's NEXT is unchanged: the PR 3 plan** (design §8).
@@ -173,7 +177,8 @@
   records the loss.
 - **The build's 45 deferred review minors are §C271** (eleven others were fixed before the PR).
 - **Not deployed.** The deploy that carries PR 2 waits for [USER]'s nginx change.
-  ✅ *Deployed 2026-11-30 at 16:31Z with #854–#858, after the nginx change (the 2026-11-30 nginx entry above).*
+  ✅ *Deployed 2026-11-30: first at 05:31Z, by mistake before the nginx change; again at 16:31Z with #854–#858, after
+  it (the 2026-11-30 nginx entry above).*
 - ▶ **B1's NEXT: the PR 3 plan** (the distance library, active-time computation, the calibration spec and report
   script, the stopwatch runbook; design §8). **[USER], in parallel:** the nginx change, then the deploy, before the
   first unit opens (design §9 step 3), and §7.14's check after the reload.
