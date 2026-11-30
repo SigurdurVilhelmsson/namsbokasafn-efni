@@ -232,6 +232,12 @@
 
   // ─── The session (§7.2) ───────────────────────────────────────────────────────────────────
 
+  /**
+   * A capture answer the client can use. One with `capture: true` and a malformed limit is treated as a refusal, and
+   * that is left so: the answer's limits are B1_PARAMS constants, pinned by value in researchTicksSession.test.js and
+   * by b1Params' protocol gate. A malformed limit needs a server defect those tests catch, and tick-health's
+   * endUnknownShare would show the sessions it leaves open.
+   */
   function isCaptureAnswer(answer) {
     return (
       answer !== null &&
