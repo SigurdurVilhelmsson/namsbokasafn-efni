@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
 import { createRequire } from 'module';
 import fs from 'fs';
+import http from 'http';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -343,7 +344,7 @@ describe('one failure message for every research route (spec §7.14; plan call 6
   });
 });
 
-describe('research traffic leaves no request or error log line (spec §7.14; Task 7)', () => {
+describe('no route logs a request body or a parse message (§C268; research paths leave no line, spec §7.14)', () => {
   const TOKEN = 'SENTINEL-7f3a9c1e-not-in-any-log';
   // A body no JSON parser accepts, with the token inside it. Node's parse message quotes part of the input.
   const BAD = `{"seq": ${TOKEN}`;
@@ -371,7 +372,7 @@ describe('research traffic leaves no request or error log line (spec §7.14; Tas
     expect(all.filter((l) => l.includes(TOKEN) || l.includes('/api/research'))).toEqual([]);
   });
 
-  it('a short token placed where the parse fails stays out of every research-side log argument, and reaches the control message', async () => {
+  it('a short token placed where the parse fails stays out of every log argument, on a research path and on another', async () => {
     // V8's parse message quotes only ~10 characters past the error position, so the long token above never
     // appears in one. This one (<= 10 characters) sits exactly at the failure, inside the quoted window.
     const SHORT = 'QZXWVUTSR1';
@@ -386,10 +387,10 @@ describe('research traffic leaves no request or error log line (spec §7.14; Tas
     expect((await post('/api/research/ticks')).status).toBe(400);
     await new Promise((r) => setTimeout(r, 50));
     expect(lines(research).filter((l) => l.includes(SHORT))).toEqual([]);
-    const control = spyLogs();
+    const other = spyLogs();
     expect((await post('/api/probe-not-research')).status).toBe(400);
     await new Promise((r) => setTimeout(r, 50));
-    expect(lines(control).some((l) => l.includes(SHORT))).toBe(true);
+    expect(lines(other).filter((l) => l.includes(SHORT))).toEqual([]);
   });
 
   it('the same malformed body to a mixed-case /API/RESEARCH/ticks leaves no timer line and no line with the token or path', async () => {
@@ -401,13 +402,113 @@ describe('research traffic leaves no request or error log line (spec §7.14; Tas
     expect(all.filter((l) => l.includes(TOKEN) || /\/api\/research/i.test(l))).toEqual([]);
   });
 
-  it('control: the same body to a non-research mounted path is logged with its path and the token', async () => {
+  it('the same body to a non-research path is logged with its path and parse kind, and without the token (§C268)', async () => {
     const spies = spyLogs();
     const res = await send('/api/probe-not-research');
     expect(res.status).toBe(400);
     await new Promise((r) => setTimeout(r, 50));
     const all = lines(spies);
     expect(all.some((l) => l.includes('/api/probe-not-research'))).toBe(true);
-    expect(all.some((l) => l.includes(TOKEN))).toBe(true);
+    expect(all.filter((l) => l.includes(TOKEN))).toEqual([]);
+  });
+
+  // Both tokens in one body: the long one where only err.body can carry it, the short one exactly where the parse
+  // fails, inside the window V8's message quotes.
+  const SHORT = 'QZXWVUTSR1';
+  const BOTH = `{"note": "${TOKEN}", "seq": ${SHORT}`;
+
+  it('control: the error the handler receives carries both tokens (the body in err.body, the short one in its message)', async () => {
+    const express = require('express');
+    let seen;
+    const probe = express();
+    probe.use(express.json({ limit: '1mb', inflate: false }));
+    probe.use((err, req, res, _next) => {
+      seen = err;
+      res.status(400).end();
+    });
+    const server = await new Promise((resolve) => {
+      const srv = probe.listen(0, '127.0.0.1', () => resolve(srv));
+    });
+    try {
+      const { port } = server.address();
+      await fetch(`http://127.0.0.1:${port}/api/anything`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: BOTH,
+      });
+    } finally {
+      await new Promise((r) => server.close(r));
+    }
+    expect(seen.type).toBe('entity.parse.failed');
+    expect(seen.body).toContain(TOKEN);
+    expect(seen.message).toContain(SHORT);
+  });
+
+  it('every route index.js mounts: a malformed body leaves neither token in any log line, and each request reaches the error handler once (§C268)', async () => {
+    // The same router objects index.js mounts: routes/apiMounts.js, then views.js at '/' (the route census walks
+    // them too, and fails on a nested router or a non-string path, so this list is every route). The body parsers
+    // run before any router, so no route handler runs: each request ends in the error handler with its own path.
+    const { API_MOUNTS } = require('../routes/apiMounts');
+    const views = require('../routes/views');
+    const { isResearchPath } = require('../lib/researchLogRules');
+    const routes = [];
+    for (const { prefix, router } of [...API_MOUNTS, { prefix: '', router: views }]) {
+      for (const layer of router.stack) {
+        if (!layer.route || typeof layer.route.path !== 'string') continue;
+        const full = prefix + (layer.route.path === '/' ? '' : layer.route.path) || '/';
+        const concrete = full.replace(/:[A-Za-z_$][\w$]*/g, 'p1');
+        for (const method of Object.keys(layer.route.methods)) {
+          if (method !== '_all') routes.push({ method: method.toUpperCase(), path: concrete });
+        }
+      }
+    }
+    expect(routes.length).toBeGreaterThan(200);
+    expect(routes.some((r) => isResearchPath(r.path))).toBe(true);
+
+    const { port } = new URL(app.url);
+    const sendRaw = (method, urlPath) =>
+      new Promise((resolve, reject) => {
+        const req = http.request(
+          {
+            host: '127.0.0.1',
+            port,
+            method,
+            path: urlPath,
+            headers: {
+              'content-type': 'application/json',
+              'content-length': Buffer.byteLength(BOTH),
+            },
+          },
+          (res) => {
+            res.resume();
+            res.on('end', () => resolve(res.statusCode));
+          }
+        );
+        req.on('error', reject);
+        req.end(BOTH);
+      });
+
+    const spies = spyLogs();
+    const notParseError = [];
+    for (const r of routes) {
+      const status = await sendRaw(r.method, r.path);
+      if (status !== 400) notParseError.push(`${r.method} ${r.path} -> ${status}`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(notParseError).toEqual([]);
+    expect(lines(spies).filter((l) => l.includes(TOKEN) || l.includes(SHORT))).toEqual([]);
+    const errorLines = spies.error.mock.calls.filter(
+      (args) => args[1] === 'Unhandled request error'
+    );
+    expect(errorLines.map((args) => args[0])).toEqual(
+      routes.map((r) => ({
+        method: r.method,
+        ...(isResearchPath(r.path) ? {} : { path: r.path }),
+        errType: 'entity.parse.failed',
+        errorCode: undefined,
+        status: 400,
+      }))
+    );
   });
 });

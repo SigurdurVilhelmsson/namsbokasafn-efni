@@ -190,8 +190,8 @@ app.use(express.static(publicPath));
 // is strictly higher than before, by exactly the requests that used to be
 // rejected upstream of the old logger (429s, CORS rejections, failed body
 // parses). That is the point: those are the ones that vanished silently.
-// A research path is the exception: its failure is logged without the path, the error object or the
-// message (see middleware/errorHandler.js), because a parse error quotes the request body.
+// No error line holds a request body or a parse message, on any path; a research path's failure is also
+// logged without its path (see middleware/errorHandler.js), because a parse error quotes the request body.
 app.use(
   createRequestTimer({
     logger: log,

@@ -108,7 +108,7 @@ describe('errorHandler', () => {
   });
 });
 
-describe('errorHandler logging of research paths (spec §7.14)', () => {
+describe('errorHandler logs no request body and no parse message (§C268; research paths, spec §7.14)', () => {
   afterEach(() => vi.restoreAllMocks());
 
   const run = (path, err) => {
@@ -134,8 +134,34 @@ describe('errorHandler logging of research paths (spec §7.14)', () => {
     ]);
   });
 
-  it('control: another path is logged with its path and error', () => {
-    const err = parseError();
+  it('a parse error on any other path is logged with its path and kind, without the error object (§C268)', () => {
+    expect(run('/api/probe', parseError())).toEqual([
+      [
+        {
+          method: 'POST',
+          path: '/api/probe',
+          errType: 'entity.parse.failed',
+          errorCode: undefined,
+          status: 400,
+        },
+        'Unhandled request error',
+      ],
+    ]);
+  });
+
+  it('an error carrying a request body is logged without it, whatever its type (§C268)', () => {
+    const err = Object.assign(new Error('carries a body'), { status: 400, body: 'abc-RAW-BODY' });
+    const calls = run('/api/probe', err);
+    expect(calls).toEqual([
+      [
+        { method: 'POST', path: '/api/probe', errType: 'Error', errorCode: undefined, status: 400 },
+        'Unhandled request error',
+      ],
+    ]);
+  });
+
+  it("control: a route's own error (no parser type, no body) keeps its error object and path", () => {
+    const err = Object.assign(new Error('route failed'), { status: 500 });
     expect(run('/api/probe', err)).toEqual([
       [{ err, method: 'POST', path: '/api/probe' }, 'Unhandled request error'],
     ]);
