@@ -81,6 +81,30 @@ describe('normaliseForDistance', () => {
     expect(norm('[[em:a|b|c]]').chars).toEqual(norm('a|b').chars);
   });
 
+  it('bare_keep_marker_is_literal_and_counted', () => {
+    // A keep-type marker with no body has no text to keep; like an unclosed opener it stays literal and is counted.
+    const r = norm('a [[i]] b');
+    expect(r.chars.join('')).toBe('a [[i]] b');
+    expect(r.malformed).toBe(1);
+    expect(norm('[[xref]] x').chars.join('')).toBe('[[xref]] x');
+    expect(norm('[[xref]] x').malformed).toBe(1);
+    // Controls: a well-formed keep marker is not malformed, and a bare unknown type still throws.
+    expect(norm('[[i:b]]').malformed).toBe(0);
+    expect(() => norm('[[zz]]')).toThrow(/zz/);
+  });
+
+  it('literal_marker_with_a_body_is_literal_and_counted', () => {
+    // `[[lb:]]` and `[[rb:]]` are empty-body escapes; a body is not the escape, so the marker stays literal.
+    const r = norm('x[[lb:xyz]]y');
+    expect(r.chars.join('')).toBe('x[[lb:xyz]]y');
+    expect(r.malformed).toBe(1);
+    expect(norm('[[rb:q]]').chars.join('')).toBe('[[rb:q]]');
+    expect(norm('[[rb:q]]').malformed).toBe(1);
+    // Control: the empty-body escape is the bracket, and not malformed.
+    expect(norm('[[lb:]]').chars).toEqual(['[']);
+    expect(norm('[[lb:]]').malformed).toBe(0);
+  });
+
   it('stray_closer_is_literal_and_counted', () => {
     const r = norm('x ]] y');
     expect(r.chars.join('')).toBe('x ]] y');

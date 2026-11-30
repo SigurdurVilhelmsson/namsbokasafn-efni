@@ -45,6 +45,22 @@ function validateParams(params) {
   }
 }
 
+/**
+ * A record's durations must be numbers >= 0: a missing or negative `durMs` would otherwise give a NaN total or
+ * negative time. `idleMs` and `awayMs` may be null (or absent), as the ingest admits. Rows come from a validated
+ * ingest, so this is defence.
+ */
+function validateRecord(r) {
+  const count = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+  const where = `record seq ${r && r.seq} of session ${r && r.sessionId}`;
+  if (!count(r.durMs)) throw new RangeError(`durMs must be a number >= 0 (${where})`);
+  for (const k of ['idleMs', 'awayMs']) {
+    if (r[k] !== null && r[k] !== undefined && !count(r[k])) {
+      throw new RangeError(`${k} must be null or a number >= 0 (${where})`);
+    }
+  }
+}
+
 const cmpNum = (a, b) => (a ?? 0) - (b ?? 0);
 
 /**
@@ -184,7 +200,8 @@ function loadSession(s, ordered, params, earlier) {
  * Each record's overlap with the editor's earlier sessions is subtracted from its own mode, so for every
  * session the sum over modes of activeMs + modalActiveMs equals `totals.activeMs`, and per-session totals
  * sum to the union (call 5). `flags.overlapMs` is the session's total overlap. A record of a session not in
- * `sessions` is ignored.
+ * `sessions` is ignored. A record whose durMs is not a number >= 0, or whose idleMs or awayMs is neither null nor
+ * one, throws.
  * @param {Array<{sessionId: string, editorKey: string, page: string, book: string, issuedMs: number,
  *   finalSeq: number|null}>} sessions
  * @param {Array<object>} records tick and modal rows in any order
@@ -194,6 +211,7 @@ function loadSession(s, ordered, params, earlier) {
  */
 function computeActiveTime(sessions, records, params) {
   validateParams(params);
+  records.forEach(validateRecord);
   const bySession = new Map();
   for (const r of records) {
     if (!bySession.has(r.sessionId)) bySession.set(r.sessionId, []);

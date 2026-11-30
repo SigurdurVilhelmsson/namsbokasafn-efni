@@ -8,7 +8,8 @@
  * trim, then one pass over the bracket markers. A marker is one token, or its inner text, or the
  * literal character it stands for, by `MARKER_CLASSES`. A well-formed marker of a type the table
  * lacks throws, so a new marker type stops the analysis instead of being counted wrongly. An
- * unclosed `[[` stays literal text and is counted in `malformed`.
+ * unclosed `[[`, a stray `]]`, a keep-type marker with no body (`[[i]]`) and a literal-type marker
+ * with a body (`[[lb:xyz]]`) stay literal text and are counted in `malformed`.
  */
 
 const { editorViewOf } = require('../../tools/lib/mt-normalize.cjs');
@@ -98,11 +99,13 @@ function classOf(name) {
 }
 
 /**
- * Render text[lo, hi) into parts: {text} or {token}.
+ * Render text[lo, hi) into parts: {text} or {token}. A marker kept literal for its shape adds one
+ * to `counts.malformed`.
+ * @param {{malformed: number}} counts
  * @returns {{parts: Array<{text?: string, token?: string}>, cut: number|null}} `cut` is the part
  *   count at the last top-level `|`.
  */
-function renderRange(text, markers, lo, hi) {
+function renderRange(text, markers, lo, hi, counts) {
   const parts = [];
   let buf = '';
   let cut = null;
@@ -120,9 +123,20 @@ function renderRange(text, markers, lo, hi) {
         flush();
         parts.push({ token: raw });
       } else if (cls === 'literal') {
-        buf += LITERAL_CHARS[mk.name];
-      } else if (mk.bodyStart !== null) {
-        const inner = renderRange(text, markers, mk.bodyStart, mk.bodyEnd);
+        if (mk.bodyStart !== null && mk.bodyEnd > mk.bodyStart) {
+          // Not the empty-body escape: its characters stay literal and it is counted, as an unclosed
+          // opener is, so no text vanishes uncounted.
+          counts.malformed += 1;
+          buf += raw;
+        } else {
+          buf += LITERAL_CHARS[mk.name];
+        }
+      } else if (mk.bodyStart === null) {
+        // A keep-type marker with no body has no text to keep: literal and counted, as above.
+        counts.malformed += 1;
+        buf += raw;
+      } else {
+        const inner = renderRange(text, markers, mk.bodyStart, mk.bodyEnd, counts);
         if (inner.cut === null && (mk.name === 'xref' || mk.name === 'docref')) {
           flush();
           parts.push({ token: raw });
@@ -159,7 +173,8 @@ function renderRange(text, markers, lo, hi) {
  * @param {string} enContent - the English segment, which the editor view reads for term markers
  * @returns {{chars: string[], words: string[], malformed: number}} `chars` are code points with
  *   each token one element; `words` are word runs with each token a word of its own;
- *   `malformed` counts unclosed `[[` openers and stray `]]`.
+ *   `malformed` counts unclosed `[[` openers, stray `]]`, keep-type markers with no body and
+ *   literal-type markers with a body, each kept as literal text.
  * @throws {Error} a well-formed marker whose type is not in MARKER_CLASSES
  */
 function normaliseForDistance(storedText, enContent) {
@@ -167,9 +182,11 @@ function normaliseForDistance(storedText, enContent) {
     throw new TypeError('b1Distance: storedText must be a string');
   }
   const view = editorViewOf(enContent, storedText).normalize('NFC').trim();
-  const { markers, malformed } = matchMarkers(view);
+  const matched = matchMarkers(view);
+  const counts = { malformed: matched.malformed };
   // Top level: a `|` is ordinary text, so the cut is ignored.
-  const { parts } = renderRange(view, markers, 0, view.length);
+  const { parts } = renderRange(view, matched.markers, 0, view.length, counts);
+  const { malformed } = counts;
 
   const merged = [];
   for (const p of parts) {

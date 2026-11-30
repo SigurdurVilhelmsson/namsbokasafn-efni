@@ -222,6 +222,28 @@ describe('b1ActiveTime', () => {
     expect(() => computeActiveTime([], [], { ...params, lossLimitShare: null })).not.toThrow();
   });
 
+  it('records_are_validated', () => {
+    // A bad duration would otherwise give a NaN total or negative time; rows come from a validated ingest, so this is
+    // defence. A null idleMs or awayMs (or an absent one) stays accepted.
+    const one = (o) => () => run([sess('s1')], [rec(1, o)]);
+    for (const durMs of [undefined, null, NaN, Infinity, -1, '5000']) {
+      expect(one({ durMs }), `durMs ${String(durMs)}`).toThrow(/durMs/);
+    }
+    for (const idleMs of [NaN, Infinity, -1, '0']) {
+      expect(one({ idleMs }), `idleMs ${String(idleMs)}`).toThrow(/idleMs/);
+    }
+    for (const awayMs of [NaN, -Infinity, -1, '20000']) {
+      expect(one({ awayMs }), `awayMs ${String(awayMs)}`).toThrow(/awayMs/);
+    }
+    // Controls: the shapes the ingest admits still compute.
+    expect(one({ durMs: 0 })).not.toThrow();
+    expect(one({ idleMs: null })).not.toThrow();
+    expect(one({ idleMs: undefined })).not.toThrow();
+    expect(one({ awayMs: null, sameSegment: null })).not.toThrow();
+    expect(one({ awayMs: 0, sameSegment: 1 })).not.toThrow();
+    expect(() => run([sess('s1')], [modal(1, 4000, 'propagation')])).not.toThrow();
+  });
+
   it('per_editor_nothing_is_printed', () => {
     const src = fs.readFileSync(path.join(__dirname, '../lib/b1ActiveTime.js'), 'utf8');
     expect(src).not.toMatch(/console\./);
