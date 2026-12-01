@@ -15,7 +15,9 @@
 //   (checked 2026-11-30), and this database is the calibration server's alone.
 // - UNHELD_CHAPTER is a chapter no row holds here: seed-fixture.js holds efnafraedi-2e chapters 2, 4, 5, 6 and 9 in
 //   this database too, and this file adds rows for HELD_CHAPTER only.
-// - The cases only read units and type into a pane without saving, so nothing is written to the real books/ tree.
+// - The cases only read units and type into a pane without saving, and nothing reaches the real books/ tree: measured
+//   on 2026-12-01 over the whole project, no file or directory under books/ was newer than a stamp taken before the
+//   run, a unit's first serve included (it records the opening in the throwaway sessions.db; register §C272).
 const Database = require('better-sqlite3');
 const { throwawayPathProblem } = require('../lib/throwawayPath');
 

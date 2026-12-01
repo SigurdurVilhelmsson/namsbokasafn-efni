@@ -255,6 +255,16 @@
 > checkout. *Cost if wrong:* a checkout under the temporary directory cannot run the calibration until TMPDIR is
 > moved, as the message says; relaxing the rule is [USER]'s call.
 
+> **✏️ AMENDED 2026-12-01, fifth (register §C272): the stopwatch starts at the consent line, so the lead-in is measured,
+> not estimated.** The ruled §8.6 reading above (+T on every stretch but the last, +L where the session's start counts)
+> stands as written. Only the runbook's procedure changed, as Claude's fix of a §C272 item, not as a new ruling: the
+> stopwatch now starts when the consent line appears rather than at the first act. The client starts the session,
+> counts the page's start as activity and shows the line in one step, so the first stretch starts at the line
+> (measured: within 0.2 s), and the lead-in falls inside the first stretch's measured length instead of being an eye
+> estimate added to it. The same day, the runbook's steps 2 to 5 and the calibration project were measured to change
+> nothing under the real `books/` tree, a unit's first serve included. *Cost if wrong:* a reaction delay at the line
+> counts against the per-boundary allowance, as at any other mark.
+
 ---
 
 ## 1. Intent

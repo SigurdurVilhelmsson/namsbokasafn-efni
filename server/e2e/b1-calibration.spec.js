@@ -46,7 +46,9 @@ const { monitorTickWait } = require('./helpers/monitor-window');
  *   instant its tick interval is anchored on) in its local-storage entry. From there `runFor` moves time only as the
  *   case says, and `runFor` (not fastForward, which coalesces) fires the 5 s interval once per tick.
  * - **Activity** is trusted: page.keyboard typing into an open pane's textarea in the segment editor (keydown and input),
- *   a Shift key on the book glossary page. Nothing is saved, so nothing is written to the real books/ tree; no case
+ *   a Shift key on the book glossary page. Nothing is saved, and no case writes to the real books/ tree: measured on
+ *   2026-12-01 over the whole project, no file or directory under books/ was newer than a stamp taken before the run,
+ *   while the cases' first serves recorded their openings in the throwaway sessions.db (register §C272). No case
  *   navigates away from a pane with unsaved text, which would raise the editor's beforeunload prompt.
  * - **Flushing.** The client POSTs its queue from the tick timer, one POST at a time. A case flushes at a tick boundary:
  *   it waits until no ticks POST is in flight, then crosses the boundary and waits for that POST's 204. The batch must
