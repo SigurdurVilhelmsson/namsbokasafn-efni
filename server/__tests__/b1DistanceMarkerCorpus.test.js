@@ -54,9 +54,9 @@ describe('the marker table against the taxonomy and the corpus', () => {
   });
 
   it('every_segment_in_the_study_books_normalises', () => {
+    // A throw (an unclassified marker type) fails the test. The malformed total is not pinned: a
+    // later MT purchase or Fable run would move it without anything being wrong.
     let segments = 0;
-    let malformed = 0;
-    const started = Date.now();
     for (const book of STUDY_BOOKS) {
       // English segments by id, for the editor view's term-marker repair (matching English where
       // present, else an empty string).
@@ -70,7 +70,7 @@ describe('the marker table against the taxonomy and the corpus', () => {
         for (const file of walk(path.join(BOOKS, book, layer))) {
           if (!file.endsWith('-segments.is.md')) continue;
           for (const s of parseSegments(fs.readFileSync(file, 'utf8'))) {
-            malformed += normaliseForDistance(s.content, en.get(s.segmentId) ?? '').malformed;
+            normaliseForDistance(s.content, en.get(s.segmentId) ?? '');
             segments += 1;
           }
         }
@@ -78,9 +78,6 @@ describe('the marker table against the taxonomy and the corpus', () => {
     }
     // Control: the walk must have reached segments.
     expect(segments).toBeGreaterThan(1000);
-    console.log(
-      `b1Distance corpus walk: ${segments} segments, malformed total ${malformed}, ${Date.now() - started} ms`
-    );
   });
 
   // P4's table is the protocol draft's copy of MARKER_CLASSES (P15 item 10). It sits in a fenced

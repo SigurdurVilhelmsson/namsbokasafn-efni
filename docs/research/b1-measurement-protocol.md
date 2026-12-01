@@ -154,7 +154,7 @@ an editor. Analysis code is written and tested on synthetic data, and [USER] run
 - `literal`: the character the marker stands for, `[[lb:]]` for `[` and `[[rb:]]` for `]`.
 
 No type is dropped outright. An unclosed `[[`, a stray `]]`, a `keep` marker with no body (`[[i]]`) and a `literal`
-marker with a body (`[[lb:xyz]]`) stay literal text and are counted as malformed.
+marker in any form but the empty-body escape (`[[lb]]`, `[[lb:xyz]]`) stay literal text and are counted as malformed.
 
 ```b1-marker-classes
 {
@@ -184,7 +184,8 @@ marker with a body (`[[lb:xyz]]`) stay literal text and are counted as malformed
 **Edit distance** (the design, §8.2) is the Levenshtein distance over those tokens, at character level and at word
 level. It is computed by two independent implementations, Wagner–Fischer dynamic programming and Hyyrö's block-based
 bit-parallel algorithm, and a value is reported only when the two agree. Segments are paired by segment id and
-occurrence.
+occurrence. A base segment that the final text lacks, by id and occurrence, is listed rather than dropped, so a lost
+segment shows.
 
 **Outputs** (the development plan, §4.1, "Two distance outputs"):
 1. **The contract figure:** the distance from pure to final over every segment of any origin, computed for each of

@@ -4,6 +4,42 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-01 (§C272's distance-library minors fixed by [PR #869](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/869), which carries this entry: lost segments listed, a bare `[[lb]]` counted, five test items) — CLOSES §C272'S DISTANCE-LIBRARY LIST; NOT DEPLOYED, AND NOTHING NEEDS IT TO RUN
+
+- **Two behaviour changes in `server/lib/b1Distance.js`, both tested red first:**
+  - **`pairForDistance` lists the base segments the final text lacks.** It returns `{ pairs, unpairedBase }`, where
+    `unpairedBase` holds each base occurrence that no final occurrence has, keyed by id and occurrence as the pairs
+    are. It used to drop such a segment without a trace. A complete duplicate-id unit lists nothing, though the base's
+    later copies are never compared. The library only reports; what a lost segment does to a figure is the
+    analysis's call. The three real modules the layers test reads list nothing (measured), and the test asserts it.
+  - **A bare `[[lb]]` or `[[rb]]` is malformed.** Only the empty-body `[[lb:]]` is the escape:
+    `tools/lib/exercise-html.js` emits it, and its own parser refuses a bare one as a stray `[[`. The bare form used
+    to become `[` without a count; it now stays literal text and is counted, like `[[i]]`. The old and new library
+    over the study book's 68,343 English, MT and Fable segments, through the editor view: 0 results differ, and the
+    malformed total is 2 before and after.
+- **The `cut` doc note:** `renderRange`'s docstring now says who reads `cut` and why the segment's top level ignores
+  it. No code change.
+- **Five test items, none of them a behaviour fix:**
+  - the block-boundary test collects disagreements and asserts how many cases it compared, where it ended in
+    `expect(true)`. The old test threw on a disagreement, so this changes its shape and catches nothing new;
+  - a level other than `char` or `word` is tested. The guard already existed, so the test passed at once; a mutant
+    without the guard fails it;
+  - `metric_properties` runs on both implementations (coverage only);
+  - the word-swap comment says why the character distance is 12: no position holds the same character, and keeping
+    the shared word costs as much;
+  - the corpus walk no longer logs to the console. It pins no malformed total, which a later MT purchase would move.
+- **P4 and the design say both behaviour changes** (the design's third dated amendment of 1 Dec). P15's count does
+  not move: the malformed shapes sit under item 10's table, as before.
+- **Checked, locally, on `98f1d0f74`:** `npm test`, lint, format and the docs check all passed. The calibration
+  project was not run: it exercises active time, and nothing in E2E reads the distance library.
+- **§C272:** the distance-library list is struck. The throwaway guard and calibration harness, and the runbook items
+  stay open.
+- **Not deployed, and nothing needs it to run.** Merging puts prod behind `main`.
+- **Dashboard, when this merges:** o20 drops "the distance library" from the areas it lists as left, and its note
+  names the distance-library items as fixed.
+- ▶ **B1's NEXT is unchanged:** [USER]'s stopwatch check with the runbook, then [USER] rules P15's 22 values at freeze
+  step 4, then the freeze PR.
+
 ### ⏭ 2026-12-01 (the rest of §C272's active-time minors fixed by [PR #868](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/868), stacked on #867, which carries this entry: `lossLimitShare` required, missing numbers sort last, stretch ends) — CLOSES §C272'S ACTIVE-TIME LIST; NOT DEPLOYED, AND NOTHING NEEDS IT TO RUN
 
 - **Three fixes in `server/lib/b1ActiveTime.js`:**
@@ -200,14 +236,16 @@
     number: settle it with a flag or a count instead of failing open (`server/lib/b1ActiveTime.js`);~~
   - ~~the `refuses_unruled_*` tests (`server/__tests__/b1CalibrationReport.test.js`) assert the four null `B1_PARAMS`
     values, so they go red when P15 rules them: update them in the freeze PR.~~ *They asserted two, not four.*
-- **The distance library (`server/lib/b1Distance.js`):**
-  - `pairForDistance` drops base segments the final text lacks without saying so: return or count the unpaired ids,
-    so the analysis can tell whether a segment was lost;
-  - a bare `[[lb]]` becomes `[` and is not counted, and P4 does not say so;
-  - the top-level `cut` value is returned and ignored (a doc note);
-  - tests: the 32-bit boundary test ends in `expect(true)`; the invalid-level error is untested;
+- **The distance library (`server/lib/b1Distance.js`):** ✅ *all fixed by #869.*
+  - ~~`pairForDistance` drops base segments the final text lacks without saying so: return or count the unpaired ids,
+    so the analysis can tell whether a segment was lost;~~ *#869: it returns them as `unpairedBase`, keyed by id and
+    occurrence.*
+  - ~~a bare `[[lb]]` becomes `[` and is not counted, and P4 does not say so;~~ *#869: it is malformed, like `[[i]]`,
+    and P4 says so.*
+  - ~~the top-level `cut` value is returned and ignored (a doc note);~~ *#869: `renderRange`'s docstring.*
+  - ~~tests: the 32-bit boundary test ends in `expect(true)`; the invalid-level error is untested;
     `metric_properties` covers one implementation only; the word-swap comment is loose; the marker corpus test logs
-    to the console.
+    to the console.~~ *#869: each fixed; its entry says how.*
 - **Active time (`server/lib/b1ActiveTime.js`):** ✅ *all fixed: three by #867, the rest by #868.*
   - ~~untested branches: a sequence gap not compared, a modal as the earlier record, an issue-time tie broken by
     session id, a step of exactly `tickMs`, a partly active boundary;~~ *each now has a test that kills a mutant of

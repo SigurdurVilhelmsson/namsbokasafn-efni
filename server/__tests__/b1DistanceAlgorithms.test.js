@@ -45,8 +45,9 @@ describe('hand cases', () => {
     // Words: [rauður, bolti] -> [bolti, rauður]: both differ in place, 2 substitutions
     // (no cheaper path: delete+insert is also 2).
     expect(dw('rauður bolti', 'bolti rauður')).toBe(2);
-    // Chars: 'rauður bolti' (12) vs 'bolti rauður' (12). A plain Levenshtein gives 12:
-    // the best alignment keeps at most one common character in place.
+    // Chars: 'rauður bolti' vs 'bolti rauður', 12 each, and no position holds the same
+    // character in both, so twelve substitutions. Keeping the shared 'rauður' instead costs six
+    // insertions before it and six deletions after it, also 12; nothing is cheaper.
     expect(dc('rauður bolti', 'bolti rauður')).toBe(12);
   });
 
@@ -77,32 +78,61 @@ describe('hand cases', () => {
     expect(dc('', '')).toBe(0);
     expect(dw('', '')).toBe(0);
   });
+
+  it('a_level_other_than_char_or_word_throws', () => {
+    expect(() => distance(n('a'), n('b'), { level: 'line' })).toThrow(TypeError);
+    expect(() => distance(n('a'), n('b'), { level: 'line' })).toThrow(/'char' or 'word', got line/);
+    expect(() => distance(n('a'), n('b'), {})).toThrow(/got undefined/);
+  });
 });
 
 describe('pairForDistance', () => {
   const rec = (segmentId, content) => ({ segmentId, content });
 
   it('duplicate_id_unit_pairs_first_copy', () => {
-    const out = pairForDistance(
+    const { pairs, unpairedBase } = pairForDistance(
       [rec('X', 'A1'), rec('X', 'A2')],
       [rec('X', 'A1b'), rec('X', 'A1c')]
     );
-    expect(out.map((p) => p.key)).toEqual(['X', 'X#1']);
-    expect(out.map((p) => p.base)).toEqual(['A1', 'A1']);
-    expect(out.map((p) => p.final)).toEqual(['A1b', 'A1c']);
-    expect(out.map((p) => p.occurrence)).toEqual([0, 1]);
+    expect(pairs.map((p) => p.key)).toEqual(['X', 'X#1']);
+    expect(pairs.map((p) => p.base)).toEqual(['A1', 'A1']);
+    expect(pairs.map((p) => p.final)).toEqual(['A1b', 'A1c']);
+    expect(pairs.map((p) => p.occurrence)).toEqual([0, 1]);
+    // Control for the list below: a complete duplicate-id unit loses nothing, though the base's second copy is
+    // never compared.
+    expect(unpairedBase).toEqual([]);
   });
 
   it('absent_base_is_null', () => {
-    const out = pairForDistance([], [rec('Y', 'z')]);
-    expect(out).toEqual([{ key: 'Y', segmentId: 'Y', occurrence: 0, base: null, final: 'z' }]);
+    const { pairs } = pairForDistance([], [rec('Y', 'z')]);
+    expect(pairs).toEqual([{ key: 'Y', segmentId: 'Y', occurrence: 0, base: null, final: 'z' }]);
+  });
+
+  it('a_base_segment_the_final_lacks_is_listed', () => {
+    const { pairs, unpairedBase } = pairForDistance(
+      [rec('A', 'a'), rec('B', 'b')],
+      [rec('A', 'a2')]
+    );
+    expect(pairs.map((p) => p.key)).toEqual(['A']);
+    expect(unpairedBase).toEqual([{ key: 'B', segmentId: 'B', occurrence: 0 }]);
+  });
+
+  it('a_lost_occurrence_of_a_repeated_id_is_listed', () => {
+    const { pairs, unpairedBase } = pairForDistance(
+      [rec('X', 'A1'), rec('X', 'A2')],
+      [rec('X', 'A1b')]
+    );
+    expect(pairs.map((p) => p.key)).toEqual(['X']);
+    expect(unpairedBase).toEqual([{ key: 'X#1', segmentId: 'X', occurrence: 1 }]);
   });
 
   it('re_served_base_is_used', () => {
     // The base layer's own text differs from the pure text; the distance is to the base.
     const pure = 'hestur';
     const base = 'hesturinn';
-    const [p] = pairForDistance([rec('Z', base)], [rec('Z', 'hesturinn')]);
+    const {
+      pairs: [p],
+    } = pairForDistance([rec('Z', base)], [rec('Z', 'hesturinn')]);
     expect(dc(p.base, p.final)).toBe(0);
     expect(dc(pure, p.final)).toBe(3);
   });
@@ -112,21 +142,28 @@ describe('agreement', () => {
   it('bit_parallel_agrees_across_block_boundaries', () => {
     const rnd = mulberry32(20261130);
     const lens = [0, 1, 31, 32, 33, 63, 64, 65, 96, 130];
+    const alphabets = [2, 5, 1000];
+    const perCell = 20;
+    let compared = 0;
+    const disagreements = [];
     for (const lx of lens) {
       for (const ly of lens) {
-        for (const alphabet of [2, 5, 1000]) {
-          for (let k = 0; k < 20; k++) {
+        for (const alphabet of alphabets) {
+          for (let k = 0; k < perCell; k++) {
             const x = randSeq(rnd, lx, alphabet);
             const y = randSeq(rnd, ly, alphabet);
             const bp = bitParallel(x, y);
-            if (bp !== wagnerFischer(x, y)) {
-              throw new Error(`disagree lx=${lx} ly=${ly} alphabet=${alphabet}`);
-            }
+            const wf = wagnerFischer(x, y);
+            compared += 1;
+            if (bp !== wf)
+              disagreements.push(`lx=${lx} ly=${ly} alphabet=${alphabet}: ${bp} vs ${wf}`);
           }
         }
       }
     }
-    expect(true).toBe(true);
+    // Control: every cell of the grid was compared, so an empty list is not an empty loop.
+    expect(compared).toBe(lens.length * lens.length * alphabets.length * perCell);
+    expect(disagreements).toEqual([]);
   });
 
   it('random_pairs_agree', () => {
@@ -142,20 +179,27 @@ describe('agreement', () => {
   });
 
   it('metric_properties', () => {
-    const rnd = mulberry32(99);
-    let violations = 0;
-    for (let k = 0; k < 200; k++) {
-      const x = randSeq(rnd, Math.floor(rnd() * 120), 4);
-      const y = randSeq(rnd, Math.floor(rnd() * 120), 4);
-      const dxy = bitParallel(x, y);
-      const ok =
-        bitParallel(x, x) === 0 &&
-        dxy === bitParallel(y, x) &&
-        dxy >= Math.abs(x.length - y.length) &&
-        dxy <= Math.max(x.length, y.length);
-      if (!ok) violations += 1;
+    // Each implementation on its own, so a property one of them breaks is not hidden by the other.
+    const violations = {};
+    for (const [name, d] of [
+      ['bitParallel', bitParallel],
+      ['wagnerFischer', wagnerFischer],
+    ]) {
+      const rnd = mulberry32(99);
+      violations[name] = 0;
+      for (let k = 0; k < 200; k++) {
+        const x = randSeq(rnd, Math.floor(rnd() * 120), 4);
+        const y = randSeq(rnd, Math.floor(rnd() * 120), 4);
+        const dxy = d(x, y);
+        const ok =
+          d(x, x) === 0 &&
+          dxy === d(y, x) &&
+          dxy >= Math.abs(x.length - y.length) &&
+          dxy <= Math.max(x.length, y.length);
+        if (!ok) violations[name] += 1;
+      }
     }
-    expect(violations).toBe(0);
+    expect(violations).toEqual({ bitParallel: 0, wagnerFischer: 0 });
   });
 
   it('disagreement_throws', () => {

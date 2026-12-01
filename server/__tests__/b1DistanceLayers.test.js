@@ -22,6 +22,7 @@ describe('real layers', () => {
     const totals = { char: 0, word: 0 };
     let pairs = 0;
     let selfNonZero = 0;
+    const unpaired = [];
     for (const m of MODULES) {
       const base = parseSegmentRecords(read(`02-mt-output/ch05/${m}-segments.is.md`));
       const fable = parseSegmentRecords(read(`02-mt-fable/ch05/${m}-segments.is.md`));
@@ -31,7 +32,9 @@ describe('real layers', () => {
           r.content,
         ])
       );
-      for (const p of pairForDistance(base, fable)) {
+      const paired = pairForDistance(base, fable);
+      unpaired.push(...paired.unpairedBase.map((u) => `${m}:${u.key}`));
+      for (const p of paired.pairs) {
         expect(p.base).not.toBeNull();
         const enc = en.get(p.segmentId) ?? '';
         const a = normaliseForDistance(p.base, enc);
@@ -48,5 +51,6 @@ describe('real layers', () => {
     expect(totals.char).toBeGreaterThan(0); // control: the Fable layer changed some text
     expect(totals.word).toBeGreaterThan(0);
     expect(selfNonZero).toBe(0);
+    expect(unpaired).toEqual([]); // the Fable layer kept every segment of the base (measured 2026-12-01)
   });
 });
