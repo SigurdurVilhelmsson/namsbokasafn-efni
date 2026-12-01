@@ -76,14 +76,14 @@ const run = (args, env = process.env) =>
  * The script's main in this process, with `defaults` in place of B1_PARAMS, so a test can hold the analysis values
  * unruled or ruled whatever P15 rules (§C272). main writes the process's exit code and streams: both are restored.
  */
-function runMain(args, defaults) {
+function runMain(args, defaults, open) {
   const out = [];
   const err = [];
   const saved = process.exitCode;
   const so = vi.spyOn(process.stdout, 'write').mockImplementation((c) => out.push(String(c)) > 0);
   const se = vi.spyOn(process.stderr, 'write').mockImplementation((c) => err.push(String(c)) > 0);
   try {
-    main(args, defaults);
+    main(args, defaults, open);
     return { status: process.exitCode, stdout: out.join(''), stderr: err.join('') };
   } finally {
     so.mockRestore();
@@ -136,10 +136,58 @@ describe('b1-calibration-report', () => {
     expect(r.stderr).not.toMatch(/cannot open/);
   });
 
-  it('refuses_without_research_flag', () => {
+  // A usage error exits 1, as research-tick-health.js does; 2 is kept for a refusal (§C272).
+  it('a_missing_research_flag_is_a_usage_error', () => {
     const r = run(['--idle-threshold-ms', IDLE, '--lookup-limit-ms', LOOKUP]);
-    expect(r.status).toBe(2);
+    expect(r.status).toBe(1);
     expect(r.stderr).toMatch(/--research/);
+  });
+
+  it('an_unknown_flag_is_a_usage_error', () => {
+    const r = run(['--research', file, '--bogus']);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toMatch(/usage:/);
+  });
+
+  it('a_malformed_number_is_a_usage_error', () => {
+    const r = runMain(
+      ['--research', file, '--idle-threshold-ms', 'soon', '--lookup-limit-ms', LOOKUP],
+      RULED
+    );
+    expect(r.status).toBe(1);
+    expect(r.stderr).toMatch(/--idle-threshold-ms must be a number/);
+  });
+
+  it('a_refusal_never_opens_the_file_and_a_report_opens_the_checked_path', () => {
+    fixture();
+    const opened = [];
+    const open = (p) => {
+      opened.push(p);
+      return new Database(p, { readonly: true, fileMustExist: true });
+    };
+    const refusals = [
+      ['--research', 'pipeline-output/research.db'],
+      ['--research', path.join(path.parse(dir).root, 'b1-no-such-dir', 'research.db')],
+      ['--research', file, '--lookup-limit-ms', LOOKUP],
+      ['--idle-threshold-ms', IDLE],
+    ];
+    for (const args of refusals) {
+      const r = runMain(args, UNRULED, open);
+      expect(r.status, `harness: ${args.join(' ')} is not a report`).not.toBe(0);
+    }
+    expect(opened, 'no refusal or usage error opens anything').toEqual([]);
+    // Control: a report opens once, and opens the path the guard checked, not the one given. Here they differ:
+    // the given path runs through a symlinked directory.
+    const link = path.join(os.tmpdir(), `b1-cal-report-link-${process.pid}`);
+    fs.rmSync(link, { force: true });
+    fs.symlinkSync(dir, link, 'dir');
+    try {
+      const r = runMain(['--research', path.join(link, 'research.db'), '--json'], RULED, open);
+      expect(r.status).toBe(0);
+      expect(opened).toEqual([path.join(fs.realpathSync(dir), 'research.db')]);
+    } finally {
+      fs.rmSync(link, { force: true });
+    }
   });
 
   // The refusals hold the two values unruled themselves, so they stay true after P15 rules them (§C272).
