@@ -17,6 +17,10 @@ const B1_PARAMS = Object.freeze({
   PREV_SESSIONS_MAX: 20,
   OUTAGE_CHECK_MS: 300000,
   CELL_FLOOR: 3,
+  IDLE_THRESHOLD_MS: null,
+  IDLE_SENSITIVITY_RANGE_MS: null,
+  LOOKUP_LIMIT_MS: null,
+  LOSS_LIMIT_SHARE: null,
 });
 
 /**

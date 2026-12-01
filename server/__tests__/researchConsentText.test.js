@@ -27,6 +27,8 @@ const sha256Text = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const SEAM = '_setTestApprovedTexts';
 const SERVER_DIR = path.join(__dirname, '..');
 const MODULE_REL = 'lib/researchConsentText.js';
+// The one test-only entry allowed to name the seam (B1 design §8.4); the e2e directory is not exempt.
+const CALIBRATION_ENTRY_REL = 'e2e/calibration-server.js';
 
 /** Relative paths of the .js files under root that name the seam, skipping dependencies and tests. */
 function filesNamingSeam(root) {
@@ -95,7 +97,7 @@ describe('researchConsentText', () => {
     afterEach(() => tmp && fs.rmSync(tmp, { recursive: true, force: true }));
 
     it('no file outside the tests names the approved-texts seam', () => {
-      expect(filesNamingSeam(SERVER_DIR)).toEqual([MODULE_REL]);
+      expect(filesNamingSeam(SERVER_DIR)).toEqual([MODULE_REL, CALIBRATION_ENTRY_REL].sort());
     });
 
     it('control: the same walk finds a route that calls it', () => {
@@ -108,6 +110,15 @@ describe('researchConsentText', () => {
         `require('../lib/researchConsentText').${SEAM}([]);\n`
       );
       expect(filesNamingSeam(tmp)).toEqual([MODULE_REL, 'routes/x.js']);
+    });
+
+    it('a_second_e2e_file_naming_the_seam_fails', () => {
+      tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'consent-seam-'));
+      fs.mkdirSync(path.join(tmp, 'e2e'));
+      fs.writeFileSync(path.join(tmp, 'e2e/other.js'), `// ${SEAM}\n`);
+      const found = filesNamingSeam(tmp);
+      expect(found).toEqual(['e2e/other.js']);
+      expect(found).not.toEqual([CALIBRATION_ENTRY_REL]);
     });
   });
 });

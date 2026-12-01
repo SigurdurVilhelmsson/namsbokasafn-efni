@@ -82,4 +82,17 @@ function normalizeTermMarkers(enContent, isContent) {
   });
 }
 
-module.exports = { normalizeWraps, unescapeMtMarkers, normalizeTermMarkers };
+/**
+ * Reconstruct the editor-visible view of a stored segment text.
+ *
+ * Mirrors loadModuleForEditing exactly — parseSegments applies normalizeWraps,
+ * then the IS lookup unescapes MT markers, then term markers are normalized
+ * against the EN source. Used to compare stored `edited_content` with the
+ * live baseline like-for-like.
+ */
+function editorViewOf(enContent, storedText) {
+  if (typeof storedText !== 'string') return null;
+  return normalizeTermMarkers(enContent, unescapeMtMarkers(normalizeWraps(storedText)));
+}
+
+module.exports = { normalizeWraps, unescapeMtMarkers, normalizeTermMarkers, editorViewOf };

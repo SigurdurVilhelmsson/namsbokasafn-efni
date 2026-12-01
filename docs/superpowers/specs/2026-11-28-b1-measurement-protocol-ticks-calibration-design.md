@@ -113,6 +113,108 @@
 > location in the order they appear, so a regex location matching these paths added above it would take them; the
 > editor site has no other regex location today.
 
+> **✏️ AMENDED 2026-11-30: B1 PR 3 departs from §8 in eighteen places and adds two readings, one bullet each.** The
+> killed-tab case has two bullets because it departs twice: once where the 2026-11-29 amendment superseded the table's
+> row, and once in how the build kills the tab. The plan is
+> [`docs/superpowers/plans/2026-11-30-b1-pr3-distance-active-time-calibration.md`](../plans/2026-11-30-b1-pr3-distance-active-time-calibration.md);
+> its "Calls beyond the spec" give the reasons. The five marked *(the build's)* were made during the build and give
+> their own reasons; two of them extend a plan call and follow its bullet. They were marked, and the §8.6 reading
+> added, on 2026-12-01.
+> - **§8.1:** the editor view moves into `tools/lib/mt-normalize.cjs`. `acceptanceService.editorViewOf` is not
+>   exported, and requiring the service would pull the editorial database module into a pure library. The function
+>   moves verbatim next to the three steps it composes, and the service imports it from there, so MT acceptance runs
+>   the same code. *Cost if wrong:* none in behaviour; a reader looking for the function in the service finds an import.
+> - **§8.1, §8.2:** a one-token marker is one element of a token array, its own canonical text (for example
+>   `[[MATH:3]]`), not a private-use code point. Levenshtein needs only equality, so the distance is the same, and a
+>   bare `[[xref:id]]` or `[[docref:target]]` cannot be given a code point without a collision-prone hash. *Cost if
+>   wrong:* none in value; P4 now says so.
+> - **§8.1:** the marker table is classified by shape, as the protocol draft's `b1-marker-classes` block, and `lb`
+>   and `rb` are the literal characters `[` and `]` (from `tools/lib/exercise-html.js`). No type is dropped outright.
+>   A well-formed marker of a type the table lacks throws, so a new type stops the analysis instead of counting
+>   wrongly. An unclosed `[[` stays literal text and is counted as malformed. *Cost if wrong:* a type the extractor
+>   adds later stops the analysis until it is classified, which is the intended failure.
+> - **§8.1, malformed markers (the build's):** three more shapes stay literal text and are counted as malformed, where
+>   the plan named only an unclosed `[[`. A stray `]]` was counted from the build's first commit. A `keep` marker with
+>   no body (`[[i]]`) and a `literal` marker with a body (`[[lb:xyz]]`) were added by the final review's fix wave:
+>   before it the first was dropped and the second lost its body, neither counted, so text could leave the distance
+>   without a trace. The study books' MT and Fable layers hold neither of those two (their malformed total is the same
+>   before and after the fix). *Cost if wrong:* none in value on that corpus; in an editor's text such a shape counts
+>   as characters instead of vanishing.
+> - **§8.1, trim:** whitespace is removed at both ends of the text and kept everywhere else, a step between NFC and
+>   the markers that §8.1 does not list. Whitespace at the ends is not part of the text a reader sees, while a changed
+>   space inside it is a changed character; the editor view already joins hard wraps. *Cost if wrong:* an edit that
+>   only adds or removes whitespace at an end counts as no edit. P4 now states the step, so the protocol can rule
+>   otherwise.
+> - **§8.3:** overlap between sessions is placed on the wall clock: a record's active span is
+>   `[wallMs - durMs, wallMs - durMs + activePart)`, and the intersecting span is subtracted from the later-issued
+>   session, so per-session totals sum to the union. It is the one place the analysis reads the wall clock, so a
+>   session with a clock anomaly can be misplaced. *Cost if wrong:* P15 item 7 can rule otherwise before the freeze.
+> - **§8.3:** a clock anomaly is P15 item 8's one-tick rule over consecutive records of a session, skipping a pair
+>   after a tick whose idle time reached the capture cap (ticking stopped there and resumed).
+>   `research-tick-health.js` keeps its own 60-second instrument-health rule; the two answer different questions.
+>   *Cost if wrong:* a resumed session after a long idle could be flagged; the skip is there to prevent it.
+> - **§8.3, a lost record (the build's):** the clock-anomaly rule also skips a pair whose seqs are not consecutive,
+>   which the plan's call does not. A lost record's time sits in that step, so the step measures the loss rather than
+>   the clock, and loss already reports the lost record. *Cost if wrong:* a clock anomaly next to a lost record goes
+>   uncounted.
+> - **§8.3, loss:** a session's loss share is counted against `max(final_seq, highest received seq)` rather than
+>   `final_seq` alone, and against the highest received seq where the end is unknown (flagged as such, §7.5). An end
+>   row naming a lower number than one received would otherwise read as negative loss. *Cost if wrong:* such a
+>   session reads as no loss instead of showing the fault in its end row, and no figure reports that fault on its own.
+> - **§8.3, §6.5, the analysis parameters:** `server/lib/b1Params.js` gains the four analysis keys as `null`
+>   (`IDLE_THRESHOLD_MS`, `IDLE_SENSITIVITY_RANGE_MS`, `LOOKUP_LIMIT_MS` and `LOSS_LIMIT_SHARE`), matching the
+>   protocol's `b1-params` block, where they are open (P15 items 2, 3 and 6). The report script reads them as defaults
+>   and refuses a run while the threshold or the lookup limit is null; the libraries never read them and take every
+>   analysis parameter as an argument. The freeze PR fills the block and the constants together (§6.5 step 5).
+>   *Cost if wrong:* none in value; a value still null at the freeze makes the script refuse instead of measuring with
+>   an invented one.
+> - **§8.4:** presence is emulated in the calibration and everything else is real. Every page reads visible and
+>   focused in headless Chromium whatever the test does (measured: a background tab, a second context and a minimised
+>   window all report visible), so no real away or blur can be produced in CI. An init script makes
+>   `document.visibilityState` and `document.hasFocus()` controllable per page and dispatches `blur`,
+>   `visibilitychange` and `focus` in a browser's order; the client's handlers, timer, transport, the server, the
+>   research file and the analysis run unchanged. *Cost if wrong:* a defect in how a real browser orders those events
+>   would not show; the handlers read the live properties, so the emulation exercises the same code path.
+> - **§8.4, killed tab:** the table says the killed session's `final_seq` arrives with the next session request, but
+>   the 2026-11-29 amendment sends only entries a page marked ended at `pagehide`. The case asserts the amended
+>   behaviour: the killed session counts as end unknown and the other session is unaffected. *Cost if wrong:* none;
+>   the table's row was superseded by the amendment.
+> - **§8.4, outage:** the research file is made unavailable by renaming it away and back. The session and tick paths
+>   read the handle only while it is still at its path (`peekHandle` with `stillAtPath`), so a rename reads as
+>   unavailable and renaming back restores it. No switch is added to the server. *Cost if wrong:* an outage that
+>   closes the handle differently (a corrupt file) is not exercised.
+> - **§8.4, seed and consent:** the seed adds editors and assignments only. Each case's editor consents or declines
+>   through `POST /api/research/consent` with `{decision, textVersion: 'b1-calibration'}`, which also mints the key
+>   the real way, instead of the seed inserting a consent row. One consenting editor serves one case, so cases cannot
+>   overlap each other and the withdrawal case deletes only its own rows. *Cost if wrong:* none; this is closer to
+>   production than a seeded row.
+> - **§8.4, modal case:** it runs on the free-running page clock. A native dialog blocks the page, and a clock cannot
+>   be advanced while one is open (measured: `fastForward` does not return), so the clock resumes while the dialog is
+>   held and the truth is its real length. *Cost if wrong:* the recorded length carries scheduling noise, so the case
+>   checks it against a range that the harness's own timings bound, not an exact value.
+> - **§8.4, pass bound (the build's):** "within one tick" is read strictly, under 5000 ms. The computed values match
+>   the truths exactly, and an inclusive bound could never fail a mutant off by exactly one tick. *Cost if wrong:* a
+>   value off by exactly one tick fails, which §8.4 calls a failure anyway.
+> - **§8.4, page clock (the build's):** the page clock runs while the segment editor loads and is paused about 2 s
+>   after the session begins, and each truth is measured from the client's own start. Pausing before load stops the
+>   editor's own `setTimeout` polling, so no unit opens. *Cost if wrong:* none, provided no truth is computed from
+>   the rows it checks; each is a constant of the case's schedule.
+> - **§8.4, killed tab (the build's):** the case uses a browser crash (CDP `Page.crash`), because Playwright's
+>   `page.close()` fires `pagehide`, which marks the entry ended and sends an end row. *Cost if wrong:* none.
+> - **§8.4, withdrawal (a reading, not a departure):** the table's "no rows remain" means the immediate deletion of
+>   the interval's data rows: events, ticks, session ends, sessions and loss rows. The key row is removed later by
+>   `research-withdrawal.js`, which [USER] runs (the G1.1+G1.2 spec's §5.15 and PR 4's decision 14). The case asserts
+>   the first step, and that the key row still exists, which pins the designed two-step deletion.
+> - **§8.6, the expected values (a reading, not a departure; [USER] ruled it on 2026-12-01):** §8.6 compares each
+>   stretch with the stopwatch's but does not say what a computed stretch should equal. The runbook,
+>   [`docs/research/b1-stopwatch-check.md`](../../research/b1-stopwatch-check.md), fixes that before the run in its
+>   Pass section: the stopwatch length plus `T`, the idle tail the instrument counts after a stretch's last act, on
+>   every stretch except the last, which ends at the close; and plus `L`, the lead-in, where the session's start
+>   counts. [USER] ruled that this +T/+L mapping fills in §8.6 rather
+>   than departing from it. The runbook's rule that a run breaking its idle and pause limits is reported and not
+>   compared is the condition under which those values hold, so this bullet counts it as part of the same reading
+>   (Claude's call; the ruling named the mapping).
+
 ---
 
 ## 1. Intent

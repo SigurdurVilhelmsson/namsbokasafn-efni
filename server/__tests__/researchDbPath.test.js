@@ -65,7 +65,9 @@ describe('E2E clears the research file it creates (spec §5.1, Tests and E2E)', 
     const cfg = require('../e2e/playwright.config.js');
     const e2eDb = path.join(SERVER, '..', 'pipeline-output', 'e2e-sessions.db');
     const r = deriveResearchPath(e2eDb);
-    const rm = cfg.webServer.command.split(';')[0];
+    // webServer is a list since the B1 calibration added its own server (design §8.4); this is the main one.
+    const main = [].concat(cfg.webServer).find((w) => w.port === 3456);
+    const rm = main.command.split(';')[0];
     const named = [e2eDb, `${e2eDb}-wal`, `${e2eDb}-shm`, r, `${r}-wal`, `${r}-shm`];
     expect(named.filter((p) => !rm.includes(`"${p}"`))).toEqual([]);
     // control: the research file is not the editorial one, so the check can fail
