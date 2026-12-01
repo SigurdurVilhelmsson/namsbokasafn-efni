@@ -208,8 +208,9 @@
 > - **§8.6, the expected values (a reading, not a departure; [USER] ruled it on 2026-12-01):** §8.6 compares each
 >   stretch with the stopwatch's but does not say what a computed stretch should equal. The runbook,
 >   [`docs/research/b1-stopwatch-check.md`](../../research/b1-stopwatch-check.md), fixes that before the run in its
->   Pass section: the stopwatch length plus `T`, the idle tail the instrument counts after a stretch's last act, and
->   plus `L`, the lead-in, where the session's start counts. [USER] ruled that this +T/+L mapping fills in §8.6 rather
+>   Pass section: the stopwatch length plus `T`, the idle tail the instrument counts after a stretch's last act, on
+>   every stretch except the last, which ends at the close; and plus `L`, the lead-in, where the session's start
+>   counts. [USER] ruled that this +T/+L mapping fills in §8.6 rather
 >   than departing from it. The runbook's rule that a run breaking its idle and pause limits is reported and not
 >   compared is the condition under which those values hold, so this bullet counts it as part of the same reading
 >   (Claude's call; the ruling named the mapping).
