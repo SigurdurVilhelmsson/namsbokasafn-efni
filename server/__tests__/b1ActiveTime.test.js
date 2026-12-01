@@ -7,7 +7,12 @@ import { createRequire } from 'module';
 import fs from 'fs';
 import path from 'path';
 const require = createRequire(import.meta.url);
-const { tickActivePart, computeActiveTime, activeStretches } = require('../lib/b1ActiveTime');
+const {
+  tickActivePart,
+  computeActiveTime,
+  activeStretches,
+  compareSessions,
+} = require('../lib/b1ActiveTime');
 
 const params = {
   idleThresholdMs: 30000,
@@ -265,6 +270,93 @@ describe('b1ActiveTime', () => {
     expect(one({ awayMs: null, sameSegment: null })).not.toThrow();
     expect(one({ awayMs: 0, sameSegment: 1 })).not.toThrow();
     expect(() => run([sess('s1')], [modal(1, 4000, 'propagation')])).not.toThrow();
+  });
+
+  // §C272: the branches its review found untested; each test kills a mutant of its branch.
+  it('clock_anomaly_skips_a_pair_with_a_sequence_gap', () => {
+    const anomalies = (records) => run([sess('s1')], records)[0].flags.clockAnomalies;
+    // A 12 s step against a 5 s tick: flagged between consecutive seqs, not across a lost record's gap.
+    expect(anomalies([rec(1), rec(3, { wallMs: T0 + 5000 + 12000 })])).toBe(0);
+    expect(anomalies([rec(1), rec(2, { wallMs: T0 + 5000 + 12000 })])).toBe(1);
+  });
+
+  it('clock_anomaly_checks_a_pair_after_a_modal', () => {
+    // A modal carries no idleMs, so the idle-cap skip never applies after one: its pair is checked.
+    const [s] = run(
+      [sess('s1')],
+      [modal(1, 4000, 'propagation'), rec(2, { wallMs: T0 + 5000 + 20000 })]
+    );
+    expect(s.flags.clockAnomalies).toBe(1);
+  });
+
+  it('clock_anomaly_a_step_of_exactly_one_tick_is_not_flagged', () => {
+    const anomalies = (records) => run([sess('s1')], records)[0].flags.clockAnomalies;
+    expect(anomalies([rec(1), rec(2, { wallMs: T0 + 5000 + 5000 + 5000 })])).toBe(0);
+    expect(anomalies([rec(1), rec(2, { wallMs: T0 + 5000 + 5000 + 5001 })])).toBe(1);
+  });
+
+  it('an_issue_time_tie_is_broken_by_session_id', () => {
+    // Same editor, same issue time, the same wall span: the overlap is netted from the later session id, whatever
+    // the input order.
+    const both = [sess('b', { issuedMs: T0 }), sess('a', { issuedMs: T0 })];
+    const recs = [rec(1, { sessionId: 'b' }), rec(1, { sessionId: 'a' })];
+    for (const order of [both, both.slice().reverse()]) {
+      const byId = Object.fromEntries(run(order, recs).map((x) => [x.sessionId, x]));
+      expect([byId.a.totals.activeMs, byId.a.flags.overlapMs]).toEqual([5000, 0]);
+      expect([byId.b.totals.activeMs, byId.b.flags.overlapMs]).toEqual([0, 5000]);
+    }
+  });
+
+  it('a_partly_active_record_continues_its_stretch', () => {
+    // idleMs 33000 against a 30 s threshold leaves 2000 ms of the 5000 ms tick active: the stretch goes on through it.
+    const rows = [rec(1), rec(2, { idleMs: 33000 }), rec(3, { idleMs: 40000 }), rec(4)];
+    const out = activeStretches(rows, params);
+    expect(out.map((t) => [t.startWallMs, t.activeMs])).toEqual([
+      [T0, 7000],
+      [T0 + 15000, 5000],
+    ]);
+  });
+
+  it('compareSessions_orders_by_issue_time_then_id_and_is_a_comparator', () => {
+    const a = sess('a', { issuedMs: T0 });
+    const b = sess('b', { issuedMs: T0 });
+    const c = sess('c', { issuedMs: T0 - 1 });
+    expect(compareSessions(a, a)).toBe(0); // §C272: it used to answer 1 for a session against itself
+    expect(Math.sign(compareSessions(a, b))).toBe(-1);
+    expect(Math.sign(compareSessions(b, a))).toBe(1);
+    expect(Math.sign(compareSessions(c, a))).toBe(-1);
+  });
+
+  it('overlap_with_earlier_sessions_counts_each_wall_instant_once', () => {
+    // §C272, P15 item 7: two records of the later session overlap each other on the wall clock (a backward jump)
+    // and both overlap the earlier session, which covers T0 .. T0+20000. The intersecting span is
+    // T0+5000 .. T0+12000, 7000 ms, counted once; it used to be netted from both records (10000).
+    const earlier = [1, 2, 3, 4].map((seq) => rec(seq, { sessionId: 's0' }));
+    const later = [
+      rec(1, { sessionId: 's1', mode: 'edit', wallMs: T0 + 10000 }),
+      rec(2, { sessionId: 's1', mode: 'review', wallMs: T0 + 12000 }),
+    ];
+    const sessions = [sess('s0', { issuedMs: T0 }), sess('s1', { issuedMs: T0 + 1 })];
+    for (const records of [[...earlier, ...later], [...later, ...earlier].reverse()]) {
+      const s1 = run(sessions, records).find((x) => x.sessionId === 's1');
+      expect(s1.flags.overlapMs).toBe(7000);
+      expect(s1.totals.activeMs).toBe(3000);
+      // The instant both records claim is netted from the earlier seq's mode.
+      expect([s1.byMode.edit.activeMs, s1.byMode.review.activeMs]).toEqual([0, 3000]);
+      const modeSum = Object.values(s1.byMode).reduce(
+        (t, m) => t + m.activeMs + m.modalActiveMs,
+        0
+      );
+      expect(modeSum).toBe(s1.totals.activeMs);
+    }
+  });
+
+  it('overlap_inside_one_session_is_not_netted', () => {
+    // P15 items 7 and 8: within one session a wall-clock overlap is a clock matter (a jump, or a millisecond of
+    // rounding between the two clocks the client reads); the durations come from the page's own clock, so nothing
+    // is netted.
+    const [s] = run([sess('s1')], [rec(1, { wallMs: T0 + 10000 }), rec(2, { wallMs: T0 + 12000 })]);
+    expect([s.totals.activeMs, s.flags.overlapMs]).toEqual([10000, 0]);
   });
 
   it('per_editor_nothing_is_printed', () => {
