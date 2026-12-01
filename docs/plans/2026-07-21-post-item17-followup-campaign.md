@@ -4,6 +4,35 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-01 (three of §C272's active-time minors fixed by [PR #867](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/867), which carries this entry: overlap counted once, a comparator that returns 0, five untested branches) — ADVANCES §C272; P15 ITEM 7 GAINS A READING FOR [USER] AT FREEZE STEP 4; NOT DEPLOYED, AND NOTHING NEEDS IT TO RUN
+
+- **Overlap is counted once per instant** (`server/lib/b1ActiveTime.js`). When two records of one session overlapped
+  each other on the wall clock and both overlapped an earlier session, each netted its own overlap, so the same
+  instant came off twice and `flags.overlapMs` counted it twice. Each instant of an earlier session now comes off a
+  session once, as P15 item 7's "counted once" says. The test failed at 10000 where 7000 is right.
+- **Within-session overlap stays un-netted, for [USER] at freeze step 4.** §C272 listed "not netted" as a defect.
+  But two records of one session overlap each other after a backward clock jump or by a millisecond of rounding
+  between the two clocks the client reads (the calibration's synthetic data holds one 1 ms pair in 133 records), so
+  §C272's "only a wall-clock jump" was slightly off. The durations come from the page's own clock, and P15 item 8
+  flags a jump and never excludes for it. P15 item 7 now says both rules as its proposal; the design gains a dated
+  line; the code no longer claims that per-session totals always sum to the union. Netting within a session is the
+  alternative.
+- **The comparator** ordering sessions now returns 0 for a session against itself (`compareSessions`, exported). No
+  behaviour depends on it without duplicate session ids, so its test checks the contract directly.
+- **Five untested branches now have tests:** a sequence-gap pair, a pair after a modal, a step of exactly one tick,
+  an issue-time tie, a partly active record inside a stretch. Each candidate branch was mutated first; every mutant
+  survived the old suite, and each is killed by its new test.
+- **Checked, locally, on `dc67bdc91`:** `npm test`, lint, format, the docs check and the calibration project (16
+  passed) all passed. The old and new library over the calibration's rows at three thresholds: 0 of 63 session
+  results differ, the one overlapping session included.
+- **§C272:** three active-time items struck; an undefined `lossLimitShare` and a missing number comparing as 0 stay
+  open; one item added (a partly active last record makes a stretch's `endWallMs` read late).
+- **Not deployed, and nothing needs it to run.** Merging puts prod behind `main`.
+- **Dashboard, when this merges:** o20 notes three active-time items fixed by #867; "active time" stays in its list,
+  since two items there are open and one was added.
+- ▶ **B1's NEXT is unchanged:** [USER]'s stopwatch check with the runbook, then [USER] rules P15's 22 values at freeze
+  step 4, then the freeze PR.
+
 ### ⏭ 2026-12-01 (deploy: #861, #862, #864 and #865 live; B1 PR 3's analysis code, §C273's one reading of `sub` and §C272's before-freeze fixes in production) — RECORDS A DEPLOY; NOTHING IN IT CHANGES WHAT EDITORS SEE; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
 - **[USER] deployed `fa11ab6b0` (#865's merge) on 2026-12-01. Checked read-only over ssh at 10:55Z:**
@@ -157,12 +186,19 @@
   - tests: the 32-bit boundary test ends in `expect(true)`; the invalid-level error is untested;
     `metric_properties` covers one implementation only; the word-swap comment is loose; the marker corpus test logs
     to the console.
-- **Active time (`server/lib/b1ActiveTime.js`):**
-  - untested branches: a sequence gap not compared, a modal as the earlier record, an issue-time tie broken by
-    session id, a step of exactly `tickMs`, a partly active boundary;
-  - overlap inside one session is not netted (only a wall-clock jump could cause it), and `flags.overlapMs` would
-    count it twice;
-  - an undefined `lossLimitShare` is treated as null; the comparator never returns 0; a missing number compares as 0.
+- **Active time (`server/lib/b1ActiveTime.js`):** ✅ *three fixed by #867; two still open, and one added.*
+  - ~~untested branches: a sequence gap not compared, a modal as the earlier record, an issue-time tie broken by
+    session id, a step of exactly `tickMs`, a partly active boundary;~~ *each now has a test that kills a mutant of
+    its branch (#867).*
+  - ~~overlap inside one session is not netted (only a wall-clock jump could cause it), and `flags.overlapMs` would
+    count it twice;~~ *#867: an earlier session's instant now comes off a session once. The records' overlap with
+    each other stays un-netted, as P15 items 7 and 8 read it, for [USER] to rule at the freeze; rounding causes it
+    too, not only a jump (one 1 ms pair in the calibration's data).*
+  - an undefined `lossLimitShare` is treated as null; ~~the comparator never returns 0~~ *(#867:
+    `compareSessions`)*; a missing number compares as 0.
+  - **Added 2026-12-01:** `activeStretches` sets a stretch's `endWallMs` to its last record's wall end, even when
+    that record is only partly active, so the end reads late by up to one tick less its active part. The stretch's
+    `activeMs` is right, and the stopwatch runbook compares that.
 - **The throwaway guard and the calibration harness:**
   - a checkout under the temp directory turns `npm test` and E2E red, because the guard refuses every path there.
     No checkout sits there today (worktrees are under `.worktrees/`, CI under `/home/runner/work`), and the failure
