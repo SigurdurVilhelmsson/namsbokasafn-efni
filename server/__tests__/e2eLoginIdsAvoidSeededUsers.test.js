@@ -61,7 +61,7 @@ describe('E2E login ids computed from the clock never land on a seeded user (§C
       expect.arrayContaining([88001, 88010, 90123, 90201, 90202, 90301, 91401])
     );
     const byFile = Object.fromEntries(found.map((f) => [f.name, f.ranges.length]));
-    expect(byFile['unit-done.spec.js']).toBe(8);
+    expect(byFile['unit-done.spec.js']).toBe(10);
     expect(byFile['review-cycle.spec.js']).toBe(2);
     expect(found.reduce((n, f) => n + f.ranges.length, 0)).toBeGreaterThanOrEqual(16);
   });
