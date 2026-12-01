@@ -4,7 +4,7 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
-### ⏭ 2026-12-01 (B1 PR 3 built and reviewed; it is [PR #861](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/861), which carries this entry: the distance library, active-time computation, the calibration spec and report script, the stopwatch runbook; two new items, §C272–§C273) — ADVANCES G1.3, G1.5 AND G1.6; NOT DEPLOYED, AND NOTHING NEEDS IT TO RUN; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+### ⏭ 2026-12-01 (B1 PR 3 built and reviewed; it is [PR #861](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/861), which carries this entry: the distance library, active-time computation, the calibration spec and report script, the stopwatch runbook; two new items, §C272–§C273; it also records [#862](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/862), a dependency fix merged to `main` and not deployed, which puts prod behind `main`) — ADVANCES G1.3, G1.5 AND G1.6; NOT DEPLOYED, AND NOTHING NEEDS IT TO RUN; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
 - **B1 PR 3** (design §8) was built from [the plan](../superpowers/plans/2026-11-30-b1-pr3-distance-active-time-calibration.md),
   task by task with a review of each, then a review of the whole branch and one fix wave, which a second review
@@ -55,6 +55,15 @@
 - **The build's deferred review minors are §C272.** **§C273 is a finding outside this PR's scope.**
 - **Not deployed, and nothing needs it to run.** But merging it puts prod behind `main`: the next content backup with
   anything to push is rejected until the next deploy.
+- **[#862](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/862) is merged, as `c599b43ce`, separately
+  from this PR.** It bumps `cross-spawn` from 7.0.6 to 7.1.2 in the root lockfile, which clears a critical advisory
+  (GHSA-ghv9-86vm-4v8m: command injection on Windows when spawning batch files). The Security Audit job first failed
+  on it in #861's run of 2026-12-01, and `main`'s lockfile held the same version. `cross-spawn` is a dev-only dependency, reached through `eslint`, whose declared range
+  already admitted the fix, so the change is three lockfile lines and no manifest. This branch has `main` merged in
+  since, so its own Security Audit runs on the fixed lockfile. The root keeps one moderate `glob` advisory, below the
+  job's level. **#862 is not deployed, and nothing on prod needs it** (prod installs only the server tree). **But it
+  is a push to `main`, so prod is behind `main` now:** the next content backup with anything to push is rejected until
+  the next deploy.
 - ▶ **B1's NEXT: [USER]'s stopwatch check with the runbook**, then [USER] rules P15's values at freeze step 4, then
   the freeze PR (it pins the protocol's sha256, and settles §C272's two items marked for the freeze).
 
