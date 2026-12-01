@@ -222,6 +222,17 @@
 > calibration asserts the count is 0 for the real client. *Cost if wrong:* a tick sent without its idle time loses up to
 > one tick of real activity, and the count shows how many such ticks there were.
 
+> **✏️ AMENDED 2026-12-01, later (register §C272): overlap between sessions is counted once per instant; overlap
+> inside one session is not netted.** The 2026-11-30 bullet on overlap said per-session totals sum to the union. Two
+> records of one session can overlap each other on the wall clock, after a backward clock jump or by a millisecond of
+> rounding between the two clocks the client reads (the calibration's data holds one such pair, of 1 ms). Before
+> this, each such record netted its own overlap with the earlier sessions, so the same instant could be netted twice
+> and `flags.overlapMs` counted it twice. Now each instant of an earlier session comes off a session once. The two
+> records' overlap with each other is not netted: their durations come from the page's own clock, and P15 item 8
+> flags a jump and never excludes for it. So per-session totals sum to the union except for such within-session
+> overlap. P15 item 7 now says so, so [USER] rules it at freeze step 4. *Cost if wrong:* netting would be the other
+> reading; it removes up to a clock jump's length of real time, and rounding's milliseconds.
+
 ---
 
 ## 1. Intent

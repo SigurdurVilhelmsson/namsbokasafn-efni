@@ -103,6 +103,21 @@ function mergeSpans(spans) {
   return out;
 }
 
+/** The intersection of two merged span lists, as a merged span list. */
+function intersectSpans(xs, ys) {
+  let i = 0;
+  let j = 0;
+  const out = [];
+  while (i < xs.length && j < ys.length) {
+    const lo = Math.max(xs[i][0], ys[j][0]);
+    const hi = Math.min(xs[i][1], ys[j][1]);
+    if (hi > lo) out.push([lo, hi]);
+    if (xs[i][1] < ys[j][1]) i += 1;
+    else j += 1;
+  }
+  return out;
+}
+
 /** Total length of the intersection of two merged span lists. */
 function intersectionMs(xs, ys) {
   let i = 0;
@@ -152,13 +167,24 @@ function loadSession(s, ordered, params, earlier) {
   };
   let recordedMs = 0;
   let overlapMs = 0;
+  // The earlier sessions' instants this session has already netted. P15 item 7 counts the intersecting span once,
+  // so two of this session's records that overlap each other on the wall clock (a backward jump) cannot both net
+  // the same instant (§C272). Their overlap with each other is not netted: within one session it is a clock matter,
+  // which item 8 flags and never excludes, and the durations come from the page's own clock.
+  let netted = [];
   for (const r of ordered) {
     const m = slot(r.mode);
     recordedMs += r.durMs;
-    // The record's own overlap with the editor's earlier sessions is netted from its own mode.
+    // The record's overlap with the editor's earlier sessions, less what an earlier record of this session already
+    // netted, comes off its own mode.
     const part = recordActivePart(r, params);
     const start = r.wallMs - r.durMs;
-    const own = part > 0 ? intersectionMs([[start, start + part]], earlier) : 0;
+    let own = 0;
+    if (part > 0) {
+      const hit = intersectSpans([[start, start + part]], earlier);
+      own = hit.reduce((t, [a, b]) => t + b - a, 0) - intersectionMs(hit, netted);
+      netted = mergeSpans([...netted, ...hit]);
+    }
     overlapMs += own;
     if (r.kind === 'modal') m.modalActiveMs += part - own;
     else m.activeMs += part - own;
@@ -203,9 +229,12 @@ function loadSession(s, ordered, params, earlier) {
 
 /**
  * Active, modal-active and lookup time per session, with loss, clock anomalies and overlap.
- * Each record's overlap with the editor's earlier sessions is subtracted from its own mode, so for every
- * session the sum over modes of activeMs + modalActiveMs equals `totals.activeMs`, and per-session totals
- * sum to the union (call 5). `flags.overlapMs` is the session's total overlap. A record of a session not in
+ * Each record's overlap with the editor's earlier sessions is subtracted from its own mode, each wall-clock
+ * instant once per session, so for every session the sum over modes of activeMs + modalActiveMs equals
+ * `totals.activeMs`, and the overlap between sessions is counted once (call 5, P15 item 7). Per-session totals sum
+ * to the union of the editor's wall-clock spans except where one session's own records overlap each other, which
+ * only a clock jump or a millisecond of rounding causes and which is not netted (§C272). `flags.overlapMs` is the
+ * time netted from the session. A record of a session not in
  * `sessions` is ignored. A record whose durMs is not a number >= 0, or whose idleMs or awayMs is neither null nor
  * one, throws.
  * @param {Array<{sessionId: string, editorKey: string, page: string, book: string, issuedMs: number,
@@ -215,6 +244,16 @@ function loadSession(s, ordered, params, earlier) {
  *   lossLimitShare: number|null}} params
  * @returns {{sessions: object[]}}
  */
+/**
+ * Sessions in issue order, an issue-time tie broken by session id: the order in which overlap is netted (call 5).
+ * A comparator, so a session against itself compares 0 (§C272).
+ */
+function compareSessions(a, b) {
+  if (a.issuedMs !== b.issuedMs) return a.issuedMs - b.issuedMs;
+  if (a.sessionId < b.sessionId) return -1;
+  return a.sessionId > b.sessionId ? 1 : 0;
+}
+
 function computeActiveTime(sessions, records, params) {
   validateParams(params);
   records.forEach(validateRecord);
@@ -223,9 +262,7 @@ function computeActiveTime(sessions, records, params) {
     if (!bySession.has(r.sessionId)) bySession.set(r.sessionId, []);
     bySession.get(r.sessionId).push(r);
   }
-  const ordered = sessions
-    .slice()
-    .sort((a, b) => a.issuedMs - b.issuedMs || (a.sessionId < b.sessionId ? -1 : 1));
+  const ordered = sessions.slice().sort(compareSessions);
   const earlierByEditor = new Map();
   const results = ordered.map((s) => {
     const recs = orderedRecords(bySession.get(s.sessionId) || []);
@@ -268,4 +305,4 @@ function activeStretches(sessionRecords, params) {
   return out;
 }
 
-module.exports = { tickActivePart, computeActiveTime, activeStretches };
+module.exports = { tickActivePart, computeActiveTime, activeStretches, compareSessions };
