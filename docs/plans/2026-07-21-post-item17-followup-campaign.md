@@ -4,6 +4,42 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-01 (§C212's ten research-backup minors fixed by [PR #873](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/873), which carries this entry: a failed listing named, an undecryptable name reported, the paper-consent exit code, the restore's retention guard, the runbook) — CLOSES §C212; NOT DEPLOYED: THE TWO SHELL SCRIPTS AND THE ADMIN SCRIPTS CHANGE ON PRODUCTION AT THE NEXT DEPLOY; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+
+- **Eight fixed in code or docs, two settled by measurement** (each item in §C212 below says which):
+  - `verify-research-backup.sh`: a failed listing says "could not list the remote"; the download is `0600` (`umask 077`).
+  - `research-backup.sh`: a strict listing after the prune's deletions (`rclone lsf --crypt-strict-names`) fails the
+    prune on a name the crypt remote cannot decrypt, as decision 23 does for any name the job did not make. The
+    readable copies still age out first. **The flag is not in this box's rclone (1.60); production's 1.75 has it**
+    (checked read-only with `rclone help flags`). Its behaviour on a real undecryptable name was not run on 1.75:
+    the fake rclone follows rclone's own help text. Measured on 1.60: a plain listing skips such a name and says
+    nothing at all.
+  - `research-paper-consent.js`: the run fails only when a deletion is left due (skipped while the file is absent,
+    or failed), listed as the safe outcomes; the automated security review of the first version found it listed
+    the one bad outcome, so a failed immediate deletion still exited 0 (as before §C212). The report's `state` is
+    now `stateBefore`, with `stateAfter` on a write.
+  - `research-retention.js` on a restore counts the live file among the files the run deletes (`liveResearchPath`).
+  - The research restore runbook: as the service user, from the repository root, the job's crontab line paused,
+    the fetch under `umask 077`.
+  - Migration `056`'s warning says what really fails, each claim pinned by a test on the real scripts.
+  - The re-read after the online backup is pinned by a test that records the withdrawal during `backup()`;
+    mutation-checked (with the re-read moved before the copy, the new test fails and the old one passes).
+  - **Settled, no behaviour change:** the restore's purge-before-swap window is narrower than logged (a failed rename
+    leaves no live file, since it is deleted first), and the one real path, a failed delete of the live file, is
+    covered by `dueIntervals`' key-row clause; a test pins it, mutation-checked. The withdraw route's `try`: an AST
+    scan found `activityLog.log` inside a handler's own `try` 56 times, so "called bare" means "no try of its own",
+    which the guard enforces; reworded in `researchDeletion.js` and the guard, PR4's plan left as written.
+- **The research-withdrawal model:** `check.sh` passes (rules hold, the finding pinned, every mutant caught). The
+  change touches no action's code path: the prune and retention are outside the model, the restore's purge order is
+  unchanged, `researchDeletion.js` changed in a comment only.
+- **Checked, locally:** on `79e0fe19d`, `npm test` 752 files passed, 1 skipped (15,669 tests passed, 1 expected fail, 11 skipped); lint, docs:check and both E2E steps exit 0 (step 1: 425 passed, 1 skipped; step 2, the calibration: 16 passed); format:check flagged one test file, fixed in `144416a81` and re-checked clean.
+- **Not deployed.** Merging puts prod further behind `main`; nothing here is needed before the stopwatch check.
+- **Dashboard, when this merges:** o09 drops §C212 and keeps §C222's trace.
+- ▶ **§C222's three left items stay open** (the `openEditIds` failure, the 403 message, the missing `aria-live`):
+  the message is Icelandic wording for [USER], and `aria-live` needs a screen-reader check. Its fourth, a 410 stub
+  "for one release", is moot: the release it covered shipped on 2026-11-18.
+- ▶ **B1's NEXT is unchanged:** [USER]'s stopwatch check, then P15 at freeze step 4, then the freeze PR.
+
 ### ⏭ 2026-12-01 (§C272's two runbook items fixed by [PR #872](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/872), stacked on #871, which carries this entry: the stopwatch starts at the consent line, and the `books/` claim measured) — CLOSES §C272; THE STOPWATCH RUNBOOK'S PROCEDURE CHANGED BEFORE [USER]'S CHECK; NOT DEPLOYED, AND NOTHING NEEDS IT TO RUN
 
 - **The stopwatch starts at the consent line** (`docs/research/b1-stopwatch-check.md`). The lead-in `L` was an eye
@@ -2419,17 +2455,17 @@ Lines are as of the end of the final review's fix wave (the register commit that
     5. G1.15 implements the retention dates (31 December 2028 for named editing records; 2029 for records without names; 2030 for consent, deletion and loss records), and the research retention script's date is set to 31 December 2029.
 - **Deferred minors** → §C212 below.
 
-#### §C212 (NEW, 2026-11-08) — PR4's review findings deferred as minors, logged, not built
-- `verify-research-backup.sh` reports a failed `rclone lsf` as "no off-box copy found" (still a FAIL; the wrong reason points at the bucket, not the remote).
-- `research-paper-consent.js`: `ok: !missing` makes a dry run, or a decline with nothing live, exit 1 while the research file is absent, though nothing was skipped; its `state` is the state before the decision.
-- The research restore runbook (`docs/technical/backup-and-restore.md`): `--from` is resolved against the working directory (say "from the repository root"); run as the service user (a root run leaves a root-owned `research.db`); avoid the job's minute, or pause its cron, while restoring.
-- `research-retention.js` run on a restore's staged file does not count the live `research.db` among the paths a derived-dataset row may not name.
-- `research-restore.js` records the withdrawal purge before the staged file is known to go live.
-- The withdraw route's deletion call sits inside the handler's `try` (never-throw, as PR3's `researchLog.record`); reword PR4's Global Constraint or hoist the call.
-- The test for "a withdrawal recorded between the deletion step and the copy" records it before `takeCopy`, so the re-read's position after `backup()` is not pinned.
-- Migration `056`'s warning overstates what fails while its tables are missing.
-- The monthly test's `.verify` download and a runbook-fetched copy keep rclone's default mode (the directory is `0700`).
-- A remote name the crypt remote cannot decrypt is skipped by `rclone lsf` with a notice on stderr only, so the job neither deletes nor reports it.
+#### §C212 (NEW, 2026-11-08) — PR4's review findings deferred as minors — ✅ CLOSED 2026-12-01 by [PR #873](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/873) (the newest entry above says how)
+- ~~`verify-research-backup.sh` reports a failed `rclone lsf` as "no off-box copy found" (still a FAIL; the wrong reason points at the bucket, not the remote).~~ *#873: "could not list the remote".*
+- ~~`research-paper-consent.js`: `ok: !missing` makes a dry run, or a decline with nothing live, exit 1 while the research file is absent, though nothing was skipped; its `state` is the state before the decision.~~ *#873: fails only on a deletion left due, as a safe-outcome list; `stateBefore`/`stateAfter`.*
+- ~~The research restore runbook (`docs/technical/backup-and-restore.md`): `--from` is resolved against the working directory (say "from the repository root"); run as the service user (a root run leaves a root-owned `research.db`); avoid the job's minute, or pause its cron, while restoring.~~ *#873: all three in the runbook.*
+- ~~`research-retention.js` run on a restore's staged file does not count the live `research.db` among the paths a derived-dataset row may not name.~~ *#873: `liveResearchPath`.*
+- ~~`research-restore.js` records the withdrawal purge before the staged file is known to go live.~~ *#873: measured narrower; the one path is covered by the key-row clause, pinned by a test.*
+- ~~The withdraw route's deletion call sits inside the handler's `try` (never-throw, as PR3's `researchLog.record`); reword PR4's Global Constraint or hoist the call.~~ *#873: reworded ("no try of its own"); 56 `activityLog.log` calls share the shape.*
+- ~~The test for "a withdrawal recorded between the deletion step and the copy" records it before `takeCopy`, so the re-read's position after `backup()` is not pinned.~~ *#873: a test records it during `backup()`; mutation-checked.*
+- ~~Migration `056`'s warning overstates what fails while its tables are missing.~~ *#873: rewritten, each claim pinned.*
+- ~~The monthly test's `.verify` download and a runbook-fetched copy keep rclone's default mode (the directory is `0700`).~~ *#873: `umask 077` in the script and the runbook.*
+- ~~A remote name the crypt remote cannot decrypt is skipped by `rclone lsf` with a notice on stderr only, so the job neither deletes nor reports it.~~ *#873: a strict listing fails the prune.*
 
 ### ⏭ 2026-11-12 (G1.12 built; merged and deployed 2026-11-13) — SUPERSEDES THE NEXT OF THE ENTRY DIRECTLY BELOW; IT DOES NOT CHANGE THE OTHER ENTRIES OR THEIR NEXT: **✅ G1.12 IS BUILT on branch `fix/g112-duplicate-ids`, cut from `69cc289c9` (the design branch's tip): all 5 tasks of [the plan](../superpowers/plans/2026-11-12-g112-duplicate-segment-ids.md), subagent-driven with one review per task, plus a Task 3b the build added for the re-MT battery, then a whole-branch review and one fix round. Pushed on [USER]'s word on 2026-11-13 as draft [PR #674](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/674), a draft so that it cannot be merged before the landing conditions hold. ✅ EVERY LANDING CONDITION HELD, and #674 MERGED as a merge commit (`f5b78ce3b`, 10:04:13Z on 2026-11-13); [USER] DEPLOYED `f5b78ce3b` (pulled 10:05:56Z), verified read-only from 10:06Z (the "Merge and deploy" bullet below). **The layer-2 anchor is `5de321ca2`**, the merge's first parent. Evidence: `test-results/g112-duplicate-ids-2026-11-12/`, where [`VERIFICATION.md`](../../test-results/g112-duplicate-ids-2026-11-12/VERIFICATION.md) answers the spec's §7 item by item and holds its §6 research record. ▶ NEXT: none on this track; the other entries' NEXT stand. Not blocking, for [USER]: §C217's four pre-existing findings. Done on 2026-11-13: the read-only production check (the morning run, again before the merge and again after the restart; each found only the two legacy rows [USER] accepted as harmless), the spec amendment ([USER] approved it with a sixth item), landing condition 2 (no further chemistry term pass is planned; below), the merge and the deploy.**
 - **What it is.** Mechanism (a), as designed ([the spec](../superpowers/specs/2026-11-12-g112-duplicate-segment-ids-design.md)):
