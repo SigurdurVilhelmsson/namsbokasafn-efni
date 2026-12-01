@@ -28,7 +28,9 @@ const DEFAULT_USER_IDS = {
 /**
  * Create a JWT token for a test user with the given role.
  * @param {'admin'|'head-editor'|'editor'|'viewer'} role
- * @param {number} [userId] - Override the default user ID for this role
+ * @param {number|string} [userId] - Override the default user ID for this role. Production signs the Microsoft
+ *   account id, a string; the default ids here are numbers. The research routes read either as the same caller
+ *   (lib/researchProviderId.js, §C273).
  * @param {{username?: string, name?: string}} [identity] - Override the names the token carries. The
  *   segment editor tells one person's edit from another's by `username`, which defaults to one per role,
  *   so two users of the same role need this to be told apart.
@@ -55,7 +57,7 @@ function getTestToken(role = 'admin', userId, identity = {}) {
  * navigations are authenticated.
  * @param {import('@playwright/test').Page} page
  * @param {'admin'|'head-editor'|'editor'|'viewer'} role
- * @param {number} [userId] - Override the default user ID for this role
+ * @param {number|string} [userId] - As getTestToken's
  * @param {{username?: string, name?: string}} [identity] - As getTestToken's
  */
 async function loginAs(page, role = 'admin', userId, identity) {
