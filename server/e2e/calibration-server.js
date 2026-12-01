@@ -31,6 +31,9 @@ function firstProblem() {
       if (problem) return { problem };
     }
   }
+  // The boot stamps are written beside the sessions database, so that write must not follow a link either.
+  const bootProblem = symlinkProblem(bootFileFor(sessions.real));
+  if (bootProblem) return { problem: bootProblem };
   return { real: sessions.real };
 }
 

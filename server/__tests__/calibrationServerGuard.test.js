@@ -68,6 +68,19 @@ describe('calibration-server checks the research database too', () => {
     expect(r.status).toBe(2);
     expect(r.stderr).toContain(wal);
   });
+
+  it('boot_stamp_symlink_is_refused', () => {
+    // The entry writes its boot stamps beside the sessions database after loading index.js; a symlink there would
+    // have that write follow it out of the temporary directory.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'b1cal-boot-'));
+    made.push(dir);
+    const boot = path.join(dir, 'boot.json');
+    fs.symlinkSync(path.join(path.parse(dir).root, 'b1-no-such-dir', 'boot.json'), boot);
+    const r = run(path.join(dir, 'sessions.db'));
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain(boot);
+    expect(r.stderr).not.toMatch(/refuse-server-index/);
+  });
 });
 
 describe('the preload fixture', () => {
