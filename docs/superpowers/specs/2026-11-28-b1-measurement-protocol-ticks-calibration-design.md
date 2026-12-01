@@ -215,6 +215,13 @@
 >   compared is the condition under which those values hold, so this bullet counts it as part of the same reading
 >   (Claude's call; the ruling named the mapping).
 
+> **✏️ AMENDED 2026-12-01 (register §C272): a tick without `idleMs` has no active part.** §8.3's formula needs an idle
+> time. The ingest admits a tick without one, though the real client always sends it, and PR 3 counted such a tick as
+> fully active. Now none of its time counts, and each session's `flags.idleUnknownTicks` (printed by the report script)
+> says how many it had. The protocol proposes this as P15 item 22, so [USER] rules it at freeze step 4, and the
+> calibration asserts the count is 0 for the real client. *Cost if wrong:* a tick sent without its idle time loses up to
+> one tick of real activity, and the count shows how many such ticks there were.
+
 ---
 
 ## 1. Intent

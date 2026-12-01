@@ -1,21 +1,26 @@
 /**
  * b1ActiveTime — active time, lookup time, loss, clock anomalies and overlap from research tick rows
- * (design §8.3, §7.4; protocol P5, P8, P15 items 6-9). Pure: it takes rows and parameters and returns numbers.
+ * (design §8.3, §7.4; protocol P5, P8, P15 items 6-9 and 22). Pure: it takes rows and parameters and returns numbers.
  *
  * The analysis parameters are arguments and have no defaults here (P15 items 2, 3 and 6 are not ruled), so a
  * caller that forgets one fails loudly instead of measuring with an invented value.
  */
 
+/** A tick the ingest admitted without `idleMs`: the real client always sends one, so its idle time is unknown. */
+const idleUnknown = (r) => r.kind !== 'modal' && (r.idleMs === null || r.idleMs === undefined);
+
 /**
  * A tick's active part: the present time left once the idle run is judged against the threshold (design §8.3).
- * `idleMs` is the idle run at the END of the tick, so the run's start inside this tick is `idleMs - durMs`.
+ * `idleMs` is the idle run at the END of the tick, so the run's start inside this tick is `idleMs - durMs`. A tick
+ * without `idleMs` has no active part (P15 item 22, §C272): counting it as active would fail open, and each session
+ * reports how many it had (`flags.idleUnknownTicks`).
  * @param {{durMs: number, idleMs: number|null}} tick
  * @param {number} idleThresholdMs
  * @returns {number}
  */
 function tickActivePart({ durMs, idleMs }, idleThresholdMs) {
-  const idle = idleMs === null || idleMs === undefined ? 0 : idleMs;
-  return Math.min(Math.max(idleThresholdMs - (idle - durMs), 0), durMs);
+  if (idleMs === null || idleMs === undefined) return 0;
+  return Math.min(Math.max(idleThresholdMs - (idleMs - durMs), 0), durMs);
 }
 
 /** A modal's active part: its whole length, up to the idle threshold (design §8.3). */
@@ -191,6 +196,7 @@ function loadSession(s, ordered, params, earlier) {
         share > params.lossLimitShare,
       clockAnomalies: countClockAnomalies(ordered, params),
       overlapMs,
+      idleUnknownTicks: ordered.filter(idleUnknown).length,
     },
   };
 }

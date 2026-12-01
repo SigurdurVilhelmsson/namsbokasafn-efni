@@ -97,7 +97,7 @@ function humanReport(sessions, params) {
     lines.push(
       `  total: active ${sec(s.totals.activeMs)}, lookup ${sec(s.totals.lookupMs)}, recorded ${sec(s.totals.recordedMs)}`,
       `  loss: ${s.loss.received} of ${s.loss.claimed} received (share ${s.loss.share}), end ${s.loss.endKnown ? 'known' : 'unknown'}`,
-      `  flags: endUnknown=${s.flags.endUnknown} overLossLimit=${s.flags.overLossLimit} clockAnomalies=${s.flags.clockAnomalies} overlap=${sec(s.flags.overlapMs)}`
+      `  flags: endUnknown=${s.flags.endUnknown} overLossLimit=${s.flags.overLossLimit} clockAnomalies=${s.flags.clockAnomalies} overlap=${sec(s.flags.overlapMs)} idleUnknownTicks=${s.flags.idleUnknownTicks}`
     );
     for (const t of s.stretches) {
       lines.push(
@@ -119,7 +119,13 @@ function parseMs(raw, flag) {
   return n;
 }
 
-function main(argv) {
+/**
+ * The command. `defaults` is B1_PARAMS; a test passes its own so the refusal of an unruled value stays testable
+ * after P15 rules it (§C272).
+ * @param {string[]} argv
+ * @param {typeof B1_PARAMS} [defaults]
+ */
+function main(argv, defaults = B1_PARAMS) {
   process.exitCode = 1; // failure default: only a verdict sets 0 or 2
   let values;
   try {
@@ -155,8 +161,8 @@ function main(argv) {
     process.exitCode = 2;
     return;
   }
-  const idleThresholdMs = idleFlag ?? B1_PARAMS.IDLE_THRESHOLD_MS;
-  const lookupLimitMs = lookupFlag ?? B1_PARAMS.LOOKUP_LIMIT_MS;
+  const idleThresholdMs = idleFlag ?? defaults.IDLE_THRESHOLD_MS;
+  const lookupLimitMs = lookupFlag ?? defaults.LOOKUP_LIMIT_MS;
   if (idleThresholdMs === null || idleThresholdMs === undefined) {
     process.stderr.write('refused: --idle-threshold-ms is not ruled yet; pass it\n');
     process.exitCode = 2;
@@ -170,9 +176,9 @@ function main(argv) {
   const params = {
     idleThresholdMs,
     lookupLimitMs,
-    tickMs: B1_PARAMS.TICK_MS,
-    idleCapMs: B1_PARAMS.TICK_IDLE_CAP_MS,
-    lossLimitShare: B1_PARAMS.LOSS_LIMIT_SHARE,
+    tickMs: defaults.TICK_MS,
+    idleCapMs: defaults.TICK_IDLE_CAP_MS,
+    lossLimitShare: defaults.LOSS_LIMIT_SHARE,
   };
   const { real } = resolveThrowawayPath(values.research);
   let db;
@@ -211,4 +217,4 @@ function main(argv) {
 
 if (require.main === module) main(process.argv.slice(2));
 
-module.exports = { readCalibrationRows };
+module.exports = { readCalibrationRows, main };
