@@ -273,6 +273,32 @@ describe('research-paper-consent.js', () => {
     expect(consentRows(uid['p-pc3'])[0].interval_id).toBe(live);
   });
 
+  // §C212, from the security review of the change above: ok must list the safe outcomes, not the one bad one. An
+  // immediate deletion that failed with the file present leaves the interval due, as a skipped one does, so it fails
+  // the run too; research-withdrawal.js still completes it.
+  it('only a deletion that ran clean counts as ok: a failed research or loss delete fails the run (§C212)', () => {
+    const outcomes = [
+      [{ research: 'deleted', losses: 'deleted' }, true],
+      [{ research: 'no-key', losses: 'deleted' }, true],
+      [{ research: 'failed', losses: 'deleted' }, false],
+      [{ research: 'deleted', losses: 'failed' }, false],
+    ];
+    for (const [result, ok] of outcomes) {
+      consent(uid['p-pc6']);
+      const spy = vi.spyOn(researchDeletion, 'deleteIntervalRowsNow').mockReturnValue(result);
+      const r = recordPaperDecision({
+        userId: uid['p-pc6'],
+        withdraw: true,
+        write: true,
+        researchPath,
+      });
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(r.deletion, JSON.stringify(result)).toEqual(result);
+      expect(r.ok, JSON.stringify(result)).toBe(ok);
+      vi.restoreAllMocks();
+    }
+  });
+
   it('a dry run reports and writes nothing', () => {
     const before = {
       consent: consentRows(uid['p-pc']),

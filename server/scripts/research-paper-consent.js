@@ -34,7 +34,8 @@
  * user's id and display name so the administrator can confirm whom the paper names, the decision
  * state before the run (stateBefore) and, under --write, the state it left (stateAfter).
  *
- * Exit codes: 0 done or a clean dry run; 1 refused, or the research file absent; 2 usage.
+ * Exit codes: 0 done or a clean dry run; 1 refused, or a deletion left due (the research file
+ * absent, or the immediate deletion failed; §C212); 2 usage.
  * process.exitCode only, never process.exit().
  */
 const fs = require('fs');
@@ -89,8 +90,8 @@ function parseArgs(argv) {
 /**
  * @param {{ userId: number, decision?: string, withdraw?: boolean, textVersion?: string, write: boolean,
  *   nowMs?: number, researchPath: string }} opts
- * @returns {object} the report; ok is false when a refusal stops it, or when the research file is
- *   absent and a deletion is left due (decision 21; §C212)
+ * @returns {object} the report; ok is false when a refusal stops it, or when a deletion is left due:
+ *   skipped while the research file is absent (decision 21), or failed (§C212)
  */
 function recordPaperDecision({
   userId,
@@ -131,10 +132,17 @@ function recordPaperDecision({
       : missing
         ? 'research-file-missing'
         : researchDeletion.deleteIntervalRowsNow(intervalId);
-  // §C212: the absent file fails the run only where it left a deletion due.
+  // §C212: the run is ok only when no deletion was owed (null) or the immediate deletion ran clean. Any other outcome
+  // (skipped while the file is absent, or a research or loss delete that failed) leaves the interval due for
+  // research-withdrawal.js, and fails the run. The safe outcomes are listed, so an outcome nobody foresaw fails too.
+  const deletionClean = (d) =>
+    d === null ||
+    (typeof d === 'object' &&
+      (d.research === 'deleted' || d.research === 'no-key') &&
+      d.losses === 'deleted');
   const finish = (fields) => ({
     ...report,
-    ok: fields.deletion !== 'research-file-missing',
+    ok: deletionClean(fields.deletion),
     stateAfter: researchConsent.decisionStateFor(user.id).state,
     ...fields,
   });
