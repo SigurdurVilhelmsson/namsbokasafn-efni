@@ -269,7 +269,11 @@ describe('research-paper-consent.js', () => {
       nowMs: NOW + 1,
       researchPath: ABSENT,
     });
-    expect(skipped).toMatchObject({ ok: false, outcome: 'withdrew', deletion: 'research-file-missing' });
+    expect(skipped).toMatchObject({
+      ok: false,
+      outcome: 'withdrew',
+      deletion: 'research-file-missing',
+    });
     expect(consentRows(uid['p-pc3'])[0].interval_id).toBe(live);
   });
 
