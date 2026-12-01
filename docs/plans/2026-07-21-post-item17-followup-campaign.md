@@ -4,6 +4,42 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-01 (the last two §C272 harness minors fixed by [PR #871](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/871), stacked on #870, which carries this entry: the calibration runs whatever `chromium` found, and the calibration spec's small test text) — CLOSES §C272'S HARNESS LIST; NOT DEPLOYED, AND NOTHING NEEDS IT TO RUN
+
+- **The calibration's verdict no longer waits on `chromium`** (`.github/workflows/test.yml`, `server/package.json`,
+  `server/e2e/playwright.config.js`):
+  - CI runs the calibration as its own step after the other projects' step, whatever that step found, through a new
+    `npm run test:e2e:calibration` (`--no-deps`), which is also how to run it alone locally. The config keeps the
+    dependency, which orders a local full run so the calibration's real-time margins see a quieter machine.
+  - The script writes beneath `test-results/` (`--output`). A Playwright run empties its output directory first
+    (measured), so without it the calibration step would have deleted a failed step's artifacts before the upload.
+  - `server/__tests__/e2eProjectsInCi.test.js` checks that every project runs in exactly one step of the e2e job, and
+    that the calibration's step runs it alone, with `--no-deps`, its own output directory and a condition that admits
+    a failed step before it. Red first on the old workflow. It reads the workflow's text; what GitHub does with the
+    condition is GitHub's.
+  - Shown locally with a planted failing spec: the old shape left the calibration unrun (`1 did not run`); the new
+    pair failed step 1, passed step 2, and step 1's artifacts were still there afterwards. **This PR's CI exercises
+    only the success path.**
+- **The calibration spec's small test text (`server/e2e/b1-calibration.spec.js`):**
+  - the hidden case pins its first record back at the 40 s boundary, as a harness line, and expects `idleMs` from that
+    constant rather than from the row's `wallMs` (measured: the record ends at 40,000 ms, `idleMs` 24,000);
+  - the killed-tab case no longer compares each page's entry seq with the stored rows before the kill: that repeated
+    `flushPage` and `settled`, and the rows after the kill still pin the seq. **This is a reading**, since the
+    review's own text went with the PR 3 workspace. A client mutant putting the entry seq off by one still fails the
+    case (at `flushPage`);
+  - a bare "(Step 4's red)" plan reference now says what it means;
+  - `subOf` returns a string, and the auth helper's id parameter is typed `number|string` (the research routes read
+    either, §C273).
+- **Checked, locally, on `c3011244f`:** `npm test` (752 files passed, 1 skipped), lint, format and the docs check passed, and the e2e job's two steps as CI now runs them: the other projects (425 passed, 1 skipped), then the calibration (16 passed).
+- **Merge #870 first:** this branch starts from #870's head.
+- **§C272:** the harness list is all struck. Only the runbook's two items stay open.
+- **Not deployed, and nothing needs it to run.** Merging puts prod behind `main`; CI's e2e job takes the new shape from
+  the next run on.
+- **Dashboard, when this merges:** o20 drops "the throwaway guard and calibration harness" from the areas it lists as
+  left; the runbook is the only one left.
+- ▶ **B1's NEXT is unchanged:** [USER]'s stopwatch check with the runbook, then [USER] rules P15's 22 values at freeze
+  step 4, then the freeze PR.
+
 ### ⏭ 2026-12-01 (§C272's throwaway-guard and calibration-harness minors fixed by [PR #870](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/870), which carries this entry: the main checkout guarded from a worktree, the temporary-directory refusal naming its remedy, the report script's exit codes, the guard tests, the two-devices and outage cases) — ADVANCES §C272; NOT DEPLOYED, AND NOTHING NEEDS IT TO RUN
 
 - **The guard (`server/lib/throwawayPath.js`):**
@@ -306,8 +342,7 @@
     that record is only partly active, so the end reads late by up to one tick less its active part. The stretch's
     `activeMs` is right, and the stopwatch runbook compares that.~~ *#868: a stretch ends at its last record's
     `start + part`.*
-- **The throwaway guard and the calibration harness:** ✅ *six of eight fixed by #870; the small test text and
-  `--project` deps stay open.*
+- **The throwaway guard and the calibration harness:** ✅ *all fixed: six by #870, the last two by #871.*
   - ~~a checkout under the temp directory turns `npm test` and E2E red, because the guard refuses every path there.
     No checkout sits there today (worktrees are under `.worktrees/`, CI under `/home/runner/work`), and the failure
     names its rule;~~ *#870: the refusal stands (a path cannot tell it from a TMPDIR set to an ancestor; relaxing it
@@ -321,11 +356,12 @@
     device's mode and editing time, and the hint.*
   - ~~the outage case's log check has no positive control (the logger writes through a worker thread, so a line can
     arrive late); since the wait it is a backstop;~~ *#870: a `/api/health` line must arrive first.*
-  - small test text in the calibration spec: the hidden case's expected `idleMs` reads the row's `wallMs` where a
+  - ~~small test text in the calibration spec: the hidden case's expected `idleMs` reads the row's `wallMs` where a
     constant is known; the killed-tab check repeats `flushPage`; a bare "(Step 4's red)" plan reference; `subOf`'s
-    `@returns {any}` hides the auth helper's number-typed id;
-  - `--project b1-calibration` runs the whole `chromium` project first unless `--no-deps`, so a `chromium` failure
-    skips the calibration;
+    `@returns {any}` hides the auth helper's number-typed id;~~ *#871: each fixed; its entry says how.*
+  - ~~`--project b1-calibration` runs the whole `chromium` project first unless `--no-deps`, so a `chromium` failure
+    skips the calibration;~~ *#871: CI runs it as its own step whatever `chromium` found;
+    `npm run test:e2e:calibration` runs it alone.*
   - ~~the report script exits 2 on a usage error where `tick-health` exits 1; its "not opened" on a refusal is proven
     indirectly; `resolveThrowawayPath` sits outside a `try`.~~ *#870: a usage error exits 1; an injected opener
     proves it; one resolve, and the guard no longer looks twice.*
