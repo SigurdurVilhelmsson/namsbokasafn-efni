@@ -9,7 +9,8 @@
  * literal character it stands for, by `MARKER_CLASSES`. A well-formed marker of a type the table
  * lacks throws, so a new marker type stops the analysis instead of being counted wrongly. An
  * unclosed `[[`, a stray `]]`, a keep-type marker with no body (`[[i]]`) and a literal-type marker
- * with a body (`[[lb:xyz]]`) stay literal text and are counted in `malformed`.
+ * in any form but the empty-body escape (`[[lb]]`, `[[lb:xyz]]`) stay literal text and are counted
+ * in `malformed`.
  */
 
 const { editorViewOf } = require('../../tools/lib/mt-normalize.cjs');
@@ -22,7 +23,8 @@ const { withOccurrences } = require('../../tools/lib/seg-markers.cjs');
  *   become one token keyed on the whole marker, so a changed target is one substitution.
  * - 'token': the whole marker is one element, its own text.
  * - 'literal': the character the marker stands for. `[[lb:]]` and `[[rb:]]` are the empty-body
- *   escapes for `[` and `]` (tools/lib/exercise-html.js escapeLiteralBrackets).
+ *   escapes for `[` and `]` (tools/lib/exercise-html.js escapeLiteralBrackets), and only that
+ *   form is: a bare `[[lb]]` or one with a body is malformed.
  * @type {Readonly<Record<string, 'keep'|'token'|'literal'>>}
  */
 const MARKER_CLASSES = Object.freeze({
@@ -103,7 +105,10 @@ function classOf(name) {
  * to `counts.malformed`.
  * @param {{malformed: number}} counts
  * @returns {{parts: Array<{text?: string, token?: string}>, cut: number|null}} `cut` is the part
- *   count at the last top-level `|`.
+ *   count at the last `|` that sits directly in text[lo, hi), not inside a nested marker; null if
+ *   there is none. Only a caller rendering a marker body uses it, to keep the parts before the bar
+ *   and drop the attribute after it. `normaliseForDistance` renders the whole segment and ignores
+ *   it, because a `|` in the segment's own text is ordinary text.
  */
 function renderRange(text, markers, lo, hi, counts) {
   const parts = [];
@@ -123,9 +128,10 @@ function renderRange(text, markers, lo, hi, counts) {
         flush();
         parts.push({ token: raw });
       } else if (cls === 'literal') {
-        if (mk.bodyStart !== null && mk.bodyEnd > mk.bodyStart) {
-          // Not the empty-body escape: its characters stay literal and it is counted, as an unclosed
-          // opener is, so no text vanishes uncounted.
+        if (mk.bodyStart === null || mk.bodyEnd > mk.bodyStart) {
+          // Not the empty-body escape (a bare `[[lb]]`, which exercise-html.js refuses as a stray `[[`,
+          // or one with a body): its characters stay literal and it is counted, as an unclosed opener
+          // is, so no text vanishes uncounted.
           counts.malformed += 1;
           buf += raw;
         } else {
@@ -174,7 +180,7 @@ function renderRange(text, markers, lo, hi, counts) {
  * @returns {{chars: string[], words: string[], malformed: number}} `chars` are code points with
  *   each token one element; `words` are word runs with each token a word of its own;
  *   `malformed` counts unclosed `[[` openers, stray `]]`, keep-type markers with no body and
- *   literal-type markers with a body, each kept as literal text.
+ *   literal-type markers that are not the empty-body escape, each kept as literal text.
  * @throws {Error} a well-formed marker whose type is not in MARKER_CLASSES
  */
 function normaliseForDistance(storedText, enContent) {
@@ -354,25 +360,39 @@ function distance(a, b, { level }) {
 }
 
 /**
- * Pair each final occurrence with the base layer's text for the same id. G1.12 serves every
- * occurrence of a repeated id the first copy, so `base` is the base layer's first copy, or null
- * when the base lacks the id.
+ * Pair each final occurrence with the base layer's text for the same id, and list the base
+ * occurrences the final text lacks. G1.12 serves every occurrence of a repeated id the first copy,
+ * so a pair's `base` is the base layer's first copy, or null when the base lacks the id.
+ *
+ * `unpairedBase` holds each base occurrence whose key (id and occurrence, as the pairs are keyed)
+ * no final occurrence has, so the analysis can tell a lost segment from a kept one. A later base
+ * copy of a repeated id is paired by its key even though its own text is never compared, so a
+ * complete duplicate-id unit lists nothing. What a lost segment does to a figure is the analysis's
+ * call; this only reports it.
  * @param {Array<{segmentId: string, content: string}>} baseRecords
  * @param {Array<{segmentId: string, content: string}>} finalRecords
- * @returns {Array<{key: string, segmentId: string, occurrence: number, base: string|null, final: string}>}
+ * @returns {{
+ *   pairs: Array<{key: string, segmentId: string, occurrence: number, base: string|null, final: string}>,
+ *   unpairedBase: Array<{key: string, segmentId: string, occurrence: number}>
+ * }}
  */
 function pairForDistance(baseRecords, finalRecords) {
   const firstCopy = new Map();
   for (const r of baseRecords) {
     if (!firstCopy.has(r.segmentId)) firstCopy.set(r.segmentId, r.content);
   }
-  return withOccurrences(finalRecords).map((r) => ({
+  const pairs = withOccurrences(finalRecords).map((r) => ({
     key: r.key,
     segmentId: r.segmentId,
     occurrence: r.occurrence,
     base: firstCopy.has(r.segmentId) ? firstCopy.get(r.segmentId) : null,
     final: r.content,
   }));
+  const finalKeys = new Set(pairs.map((p) => p.key));
+  const unpairedBase = withOccurrences(baseRecords)
+    .filter((r) => !finalKeys.has(r.key))
+    .map((r) => ({ key: r.key, segmentId: r.segmentId, occurrence: r.occurrence }));
+  return { pairs, unpairedBase };
 }
 
 module.exports = {

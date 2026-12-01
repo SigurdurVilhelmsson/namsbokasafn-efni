@@ -105,6 +105,19 @@ describe('normaliseForDistance', () => {
     expect(norm('[[lb:]]').malformed).toBe(0);
   });
 
+  it('bare_literal_marker_is_literal_and_counted', () => {
+    // Only the empty-body escape is the bracket. tools/lib/exercise-html.js emits `[[lb:]]` and refuses a bare
+    // `[[lb]]` as a stray `[[`, so here a bare one stays literal and is counted, like `[[i]]`.
+    const r = norm('x[[lb]]y');
+    expect(r.chars.join('')).toBe('x[[lb]]y');
+    expect(r.malformed).toBe(1);
+    expect(norm('[[rb]]').chars.join('')).toBe('[[rb]]');
+    expect(norm('[[rb]]').malformed).toBe(1);
+    // Control: the empty-body escape is still the bracket, and not malformed.
+    expect(norm('[[rb:]]').chars).toEqual([']']);
+    expect(norm('[[rb:]]').malformed).toBe(0);
+  });
+
   it('stray_closer_is_literal_and_counted', () => {
     const r = norm('x ]] y');
     expect(r.chars.join('')).toBe('x ]] y');

@@ -233,6 +233,17 @@
 > overlap. P15 item 7 now says so, so [USER] rules it at freeze step 4. *Cost if wrong:* netting would be the other
 > reading; it removes up to a clock jump's length of real time, and rounding's milliseconds.
 
+> **✏️ AMENDED 2026-12-01, third (register §C272): a bare `[[lb]]` or `[[rb]]` is malformed, and pairing lists the
+> base segments the final text lacks.** The PR 3 bullet on malformed markers counts a `literal` marker with a body; a
+> bare one (`[[lb]]`, no colon) became `[` without a count. Only the empty-body form is the escape: that is what
+> `tools/lib/exercise-html.js` emits, and its own parser refuses a bare `[[lb]]` as a stray `[[`. So the bare form now
+> stays literal text and is counted, like `[[i]]`. Over the study book's 68,343 English, MT and Fable segments no
+> normalisation result changes (the malformed total stays 2). Pairing keyed every final occurrence and dropped a base
+> occurrence the final text lacked without a trace; `pairForDistance` now returns the pairs with that list beside
+> them, keyed by id and occurrence, so a complete duplicate-id unit lists nothing. What a lost segment does to a
+> figure stays the analysis's call. P4 says both. *Cost if wrong:* none in value on that corpus; in an editor's text a
+> bare `[[lb]]` counts as six characters instead of one.
+
 ---
 
 ## 1. Intent
