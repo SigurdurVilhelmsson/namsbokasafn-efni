@@ -4,6 +4,33 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-01 (deploy: #861, #862, #864 and #865 live; B1 PR 3's analysis code, §C273's one reading of `sub` and §C272's before-freeze fixes in production) — RECORDS A DEPLOY; NOTHING IN IT CHANGES WHAT EDITORS SEE; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+
+- **[USER] deployed `fa11ab6b0` (#865's merge) on 2026-12-01. Checked read-only over ssh at 10:55Z:**
+  - production's `HEAD` is `fa11ab6b0`, and `pipeline-output/.deployed-commit` names it as both upstream and head;
+  - the reflog shows `rebase (start)` and `rebase (finish)` at 10:28:29Z; `ritstjorn` is active since 10:53:49Z, after
+    the pull, with no restarts since. The 25 minutes between them mean the restart was a step of its own, or a second
+    run of `deploy.sh` that found nothing new to pull; either way the service started after the code arrived;
+  - `/api/health` reads `status: ok` with all eleven checks ok (migrations 61);
+  - 0 ahead and 0 behind `origin/main`, clean tree, no new stash (the newest is from April).
+- **The changes are the code on disk:** six files these PRs changed (`server/lib/researchProviderId.js`,
+  `server/routes/research.js`, `server/services/researchTicks.js`, `server/lib/b1ActiveTime.js`,
+  `server/lib/b1Distance.js`, `server/scripts/b1-calibration-report.js`) have the same sha256 on production as in
+  `fa11ab6b0`, and the service started after the pull, so it runs them.
+- **What it shipped** (every merge since the previous deploy, `8ec9133e1`): #859 `46488cf76` (docs: the 2026-11-30
+  register entry), #862 `c599b43ce` (`cross-spawn` 7.1.2, a dev dependency of the root tree, which production does not
+  install), #861 `e778ba89a` (B1 PR 3: the distance library, active-time computation, the calibration and the
+  stopwatch runbook), #864 `7befc67e8` (§C273) and #865 `fa11ab6b0` (§C272's two before-freeze items). No migration.
+- **What changes for editors: nothing.** The analysis code runs offline, never in the service. §C273's change is
+  inert while production signs string ids, and no consent text is listed, so nothing is captured yet.
+- **Not checked on production:** a request with a numeric `sub`, or an analysis run. Production has nothing for
+  either to act on; CI covered both on their PRs.
+- **The content backup:** with production level with `main`, the stranding from these merges ends. Merging this
+  entry is a push to `main` again, so the next content backup with anything to push is rejected until the next deploy.
+- **Dashboard:** s09, G1.3 and G1.6 → deployed.
+- ▶ **B1's NEXT is unchanged:** [USER]'s stopwatch check with the runbook, then [USER] rules P15's 22 values at freeze
+  step 4, then the freeze PR.
+
 ### ⏭ 2026-12-01 (§C272's two before-freeze items fixed by [PR #865](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/865), which carries this entry: a tick without `idleMs`, and the unruled-value tests) — ADVANCES G1.3 AND G1.5; ADDS P15 ITEM 22 FOR [USER] AT FREEZE STEP 4; NOT DEPLOYED, AND NOTHING NEEDS IT TO RUN
 
 - **A tick without `idleMs` no longer counts as active** (`server/lib/b1ActiveTime.js`). The ingest admits one,
