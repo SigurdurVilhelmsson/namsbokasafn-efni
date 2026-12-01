@@ -4,6 +4,30 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-01 (§C273 fixed by [PR #864](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/864), which carries this entry: every research route reads a numeric `sub` the same way) — CLOSES §C273; NOT DEPLOYED, AND NOTHING NEEDS IT TO RUN; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+
+- **What changed:** `server/lib/researchProviderId.js` (`providerIdOf`) is the one reading of a token's `sub`: a
+  non-empty string as is, a safe integer as its decimal string, anything else no caller. `memberOr403` (the three
+  consent routes) and `consentingCaller` (session and ticks) both use it, so a member whose token carries the id as a
+  number is found, or refused, alike on every route. Before, the consent routes found such a member (through
+  `findByProviderId`'s `String()`) and the session and tick routes refused it.
+- **Accept-both, not refuse-both ([USER] 2026-12-01):** it is what the consent routes already did, it needs no new
+  Icelandic copy, and test helpers sign numeric ids. One narrowing: a `sub` that is neither a string nor a whole number
+  is refused before the lookup, where the consent routes used to look up `String(sub)` and find nobody.
+  `researchLog`'s capture already read a numeric id through `findByProviderId`, and is unchanged.
+- **Tested, red first:** a numeric-id member through all five routes, checked by value (the string token mints the key;
+  the numeric token's session rows carry it, the string token continues that session, and a numeric-token withdrawal
+  deletes the rows). It failed at the session route before the fix. Controls: a number no member has, a fraction, a
+  boolean and an object are visitors on every route.
+- **Text corrected:** the stopwatch runbook's steps 4 and 5 and the calibration spec's `subOf` comment said a numeric
+  id is refused; they now say it was, until this fix.
+- **Checked, locally, on `75b558a16`:** `npm test`, lint, format and the docs check all passed. The
+  `verify-research-withdrawal` check passes; this PR touches only `memberOr403`'s lookup among the files that model
+  covers, which no model action names, so its sync commit stays.
+- **Not deployed, and nothing needs it to run.** Merging puts prod behind `main`: the next content backup with
+  anything to push is rejected until the next deploy.
+- **Dashboard:** row o21 drops when this merges.
+
 ### ⏭ 2026-12-01 (B1 PR 3 built and reviewed; it is [PR #861](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/861), which carries this entry: the distance library, active-time computation, the calibration spec and report script, the stopwatch runbook; two new items, §C272–§C273; it also records [#862](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/862), a dependency fix merged to `main` and not deployed, which puts prod behind `main`) — ADVANCES G1.3, G1.5 AND G1.6; NOT DEPLOYED, AND NOTHING NEEDS IT TO RUN; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
 - **B1 PR 3** (design §8) was built from [the plan](../superpowers/plans/2026-11-30-b1-pr3-distance-active-time-calibration.md),
@@ -115,6 +139,7 @@
   it names.
 
 #### §C273 (NEW, 2026-12-01) — the research tick and session routes refuse a numeric user id that the consent route accepts
+**✅ FIXED 2026-12-01 by [PR #864](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/864), accept-both** (the newest entry above says how).
 - **What:** for a sign-in token whose user id (`sub`) is a number, the consent routes find the member
   (`memberOr403` in `server/routes/research.js` looks the id up as given), while `POST /api/research/session` and
   `/ticks` answer `capture: false` (`consentingCaller` in `server/services/researchTicks.js` takes only a string). So
