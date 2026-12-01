@@ -1540,7 +1540,6 @@ router.post(
       const { book, moduleId } = req.params;
       const userId = String(req.user.id);
       const chapter = String(req.chapterNum);
-      const openEditIds = segmentEditor.openEditIds(book, req.chapterNum, moduleId);
       const row = activityLog.log({
         type: activityLog.MODULE_MARKED_DONE,
         userId,
@@ -1553,7 +1552,11 @@ router.post(
       if (row === null) {
         return res.status(500).json({ error: 'Not recorded', code: 'DONE_NOT_RECORDED' });
       }
-      researchEmission.emitSubmit(req, { openEditIds });
+      // The open edits are the research event's detail only, so they are read inside the never-throw emission: a
+      // failed read is a counted loss for a consenting editor, never a failed press (§C222's final review).
+      researchEmission.emitSubmit(req, {
+        readOpenEditIds: () => segmentEditor.openEditIds(book, req.chapterNum, moduleId),
+      });
       res.json({ success: true, doneAt: lastDoneAt(req.user, book, req.chapterNum, moduleId) });
     } catch (err) {
       log.error({ err }, 'Error marking a unit done');

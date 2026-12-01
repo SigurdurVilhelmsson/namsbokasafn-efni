@@ -239,6 +239,34 @@ describe('POST /done: a press is a recorded moment', () => {
     expect(eventsSince(mark)).toHaveLength(0);
   });
 
+  // §C222's final review: openEditIds ran before the activity write and outside the never-throw emission, so its
+  // failure failed the press for every editor. It is the research event's detail only: it now runs inside the
+  // emission, where a failure is a counted loss for a consenting editor and the press still records.
+  it('a failed open-edit read still records the press; the research event becomes a counted loss', async () => {
+    const losses = () =>
+      count(
+        "SELECT COUNT(*) AS n FROM research_capture_losses WHERE event_type = 'module-submit' AND module_id = ?",
+        'm97312'
+      );
+    const lossesBefore = losses();
+    const before = pressRows('p-a').length;
+    vi.spyOn(segmentEditor, 'openEditIds').mockImplementation(() => {
+      throw new Error('read failed');
+    });
+    const mark = eventMark();
+    const r = await press(A, 'm97312');
+    expect(r.status).toBe(200);
+    expect(r.body.success).toBe(true);
+    expect(pressRows('p-a')).toHaveLength(before + 1);
+    expect(eventsSince(mark)).toHaveLength(0);
+    expect(losses()).toBe(lossesBefore + 1);
+    // Control: the same press with the read working records the event.
+    vi.restoreAllMocks();
+    const mark2 = eventMark();
+    expect((await press(A, 'm97312')).status).toBe(200);
+    expect(eventsSince(mark2)).toHaveLength(1);
+  });
+
   // Final review, Important 1: the read-back runs after the press is recorded, so its failure must not turn a
   // recorded press into "not recorded" (the editor would retry and record it twice).
   it('a failed read-back after a recorded press still answers success, and the press is recorded once', async () => {

@@ -801,20 +801,20 @@ function emitComment(req, { edit, comment }) {
 /**
  * `module-submit`: an editor marked the unit finished ("Merkja sem lokið", register §C222). No segment; the unit's
  * open edit ids at that moment (segmentEditorService.openEditIds) are the detail. Written at every press. Never
- * throws.
+ * throws: the ids are read here, inside the build, so a failed read is a counted loss, not a failed press.
  *
  * @param {object} req
- * @param {{openEditIds: number[]}} act
+ * @param {{readOpenEditIds: () => number[]}} act reads the unit's open edit ids, ascending
  * @returns {void}
  */
-function emitSubmit(req, { openEditIds }) {
+function emitSubmit(req, { readOpenEditIds }) {
   emit(
     () => headFor(req, 'module-submit', placeOf(req)),
     () => ({
       ...NONE,
       content: null,
       before: null,
-      detail: { openEditIds },
+      detail: { openEditIds: readOpenEditIds() },
     })
   );
 }
