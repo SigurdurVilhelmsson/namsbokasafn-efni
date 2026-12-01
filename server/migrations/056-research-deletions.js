@@ -50,9 +50,11 @@ module.exports = {
     } catch (err) {
       console.warn(
         `[056] MIGRATION COULD NOT COMPLETE — ${err.code || err.name}: ${err.message}. NOTHING WAS APPLIED: ` +
-          'both tables are created in one transaction, rolled back on failure. While they are missing, both ' +
-          'deletion scripts exit non-zero, so every withdrawn interval stays due and the research backup ' +
-          'takes no copy, and /api/health reports checks.schema not ok. It re-attempts on every server ' +
+          'both tables are created in one transaction, rolled back on failure. While they are missing, a ' +
+          'withdrawal that falls due has its rows deleted but cannot be recorded: research-withdrawal.js exits ' +
+          'non-zero, the interval stays due, and the research backup takes no copy until the tables exist. ' +
+          'research-retention.js fails the same way once the retention date takes effect; runs with nothing ' +
+          'due are unaffected. /api/health reports checks.schema not ok. It re-attempts on every server ' +
           'start. NOT THROWN ON PURPOSE: throwing here would stop this server starting at all.'
       );
     }
