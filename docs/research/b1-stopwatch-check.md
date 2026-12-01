@@ -80,8 +80,9 @@ the real report script). Display means a step that needs [USER]'s screen and han
    `SESSIONS_DB_PATH`.
 
 4. **Consent to the calibration text,** through the real route, which also mints the editor's key. The id is the
-   string `'93001'`, as production's token carries it: the session route refuses a caller whose id is not a string,
-   and answers `{"capture":false}` with HTTP 200, so a numeric id captures nothing while every status reads as success.
+   string `'93001'`, as production's token carries it. Until §C273 was fixed (2026-12-01) the session route refused a
+   numeric id and answered `{"capture":false}` with HTTP 200, so a numeric id captured nothing while every status read
+   as success. Every research route now reads a whole number as its string, but this runbook keeps production's shape.
 
    ```bash
    TOKEN=$(node -e "console.log(require('./e2e/helpers/auth').getTestToken('editor', '93001'))")
@@ -107,9 +108,9 @@ the real report script). Display means a step that needs [USER]'s screen and han
 
    Verified up to the display, by the answer's body and the research file, not by a status: the same storage state
    in headless Chromium loads the unit signed in, the session answer reads `"capture":true`, the consent line is
-   shown, a ticks POST is answered 204, and the research file then holds tick rows for that session. The control, a
-   token whose id is the number 93001, gets `{"capture":false}` with HTTP 200 on the same server. `playwright open`
-   itself needs [USER]'s screen. Use `localhost`, never `127.0.0.1`: the cookie's domain is `localhost`.
+   shown, a ticks POST is answered 204, and the research file then holds tick rows for that session. On 2026-11-30 a
+   token whose id was the number 93001 got `{"capture":false}` with HTTP 200 on the same server; since §C273's fix it
+   is read as the string and is the same caller. `playwright open` itself needs [USER]'s screen. Use `localhost`, never `127.0.0.1`: the cookie's domain is `localhost`.
 
 6. **Confirm capture, then work 15 to 20 minutes in that one unit, with a stopwatch.** Display.
    - **Before the stopwatch starts:** the consent line, _Virkur tími er skráður vegna rannsóknar._, must be visible

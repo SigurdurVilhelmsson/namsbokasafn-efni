@@ -962,9 +962,19 @@ describe('ingestTicks never throws', () => {
           },
         }),
     ],
+    // A number is read as its string (§C273), and no member is '42': the visitor's refusal.
     [
-      'a numeric provider',
+      'a numeric provider no member has',
       () => researchTicks.ingestTicks({ providerId: 42, sessionId: 'a'.repeat(32), nowMs: NOW }),
+    ],
+    [
+      'an object provider',
+      () =>
+        researchTicks.ingestTicks({
+          providerId: { id: 'p' },
+          sessionId: 'a'.repeat(32),
+          nowMs: NOW,
+        }),
     ],
   ];
   it.each(NEVER_THROWS)('%s: { capture: false }', (_name, call) => {
