@@ -525,3 +525,92 @@ describe('no route logs a request body or a parse message (§C268; research path
     );
   });
 });
+
+describe('§C273: a numeric sub is one caller on every research route', () => {
+  const jwt = require('jsonwebtoken');
+  /** A cookie whose token carries `sub` exactly as given, of any JSON type: cookieFor insists on a string. */
+  const subCookie = (sub) =>
+    `auth_token=${jwt.sign(
+      { sub, username: 'test-editor', name: 'Test Editor', avatar: '', role: 'editor', books: [] },
+      process.env.JWT_SECRET,
+      { issuer: 'namsbokasafn-pipeline', expiresIn: '1h' }
+    )}`;
+  const sessionBody = { page: 'segment-editor', book: STUDY_BOOK };
+
+  it('the number finds the member the string finds: consent, session, ticks and withdrawal, keyed by value', async () => {
+    researchConsentText._setTestApprovedTexts([V1]);
+    makeUser('93101');
+    const asString = cookieFor({ providerId: '93101' });
+    const asNumber = subCookie(93101);
+
+    // GET /consent: both tokens read one decision state.
+    const before = await call('GET', '/consent', { cookie: asNumber });
+    expect(before.status).toBe(200);
+    expect(before.body).toEqual((await call('GET', '/consent', { cookie: asString })).body);
+
+    // POST /consent with the string token mints the key; the numeric token then reads that consent.
+    expect((await consentThroughRoute(asString)).status).toBe(200);
+    const key = keyOf('93101');
+    expect(typeof key).toBe('string');
+    const consented = await call('GET', '/consent', { cookie: asNumber });
+    expect(consented.body.state).toBe('consented');
+    expect(consented.body).toEqual((await call('GET', '/consent', { cookie: asString })).body);
+
+    // POST /session and /ticks with the numeric token: stored under the string token's key, and the string token
+    // continues the same session, so the two tokens are one caller.
+    const s = await post('/session', asNumber, sessionBody);
+    expect(s.body).toMatchObject({ capture: true });
+    expect(
+      (await post('/ticks', asNumber, { sessionId: s.body.sessionId, ticks: [tick(1)] })).status
+    ).toBe(204);
+    expect(
+      (
+        await post('/ticks', asString, {
+          sessionId: s.body.sessionId,
+          ticks: [tick(2)],
+          finalSeq: 2,
+        })
+      ).status
+    ).toBe(204);
+    expect(ticksOf(s.body.sessionId).map((r) => [r.seq, r.editor_key])).toEqual([
+      [1, key],
+      [2, key],
+    ]);
+    expect(countsFor(key)).toEqual({ ticks: 2, ends: 1, sessions: 1 });
+
+    // POST /consent/withdraw with the numeric token ends the string token's interval and deletes its rows.
+    const w = await post('/consent/withdraw', asNumber);
+    expect(w.status).toBe(200);
+    expect(w.body.state).toBe('withdrawn');
+    expect(countsFor(key)).toEqual({ ticks: 0, ends: 0, sessions: 0 });
+
+    // POST /consent with the numeric token records a decision too.
+    const again = await consentThroughRoute(asNumber);
+    expect(again.status).toBe(200);
+    expect(again.body.state).toBe('consented');
+  });
+
+  // Controls: a number that names no member, and subs that are neither a string nor a whole number, are refused alike
+  // on every route: a visitor's 403 on the consent routes and the one refusal on the session and tick routes.
+  it.each([
+    ['a number no member has', 93199],
+    ['a fraction', 93101.5],
+    ['a boolean', true],
+    ['an object', { id: '93101' }],
+  ])('%s is a visitor on every research route', async (_name, sub) => {
+    researchConsentText._setTestApprovedTexts([V1]);
+    if (!userService.findByProviderId('93101')) makeUser('93101');
+    const cookie = subCookie(sub);
+    const visitor = { error: 'Visitor', visitor: true };
+    const get = await call('GET', '/consent', { cookie });
+    expect([get.status, get.body]).toEqual([403, expect.objectContaining(visitor)]);
+    const decide = await consentThroughRoute(cookie);
+    expect([decide.status, decide.body]).toEqual([403, expect.objectContaining(visitor)]);
+    const withdraw = await post('/consent/withdraw', cookie);
+    expect([withdraw.status, withdraw.body]).toEqual([403, expect.objectContaining(visitor)]);
+    const s = await post('/session', cookie, sessionBody);
+    expect(s.body).toEqual({ capture: false, retryMs: B1_PARAMS.SESSION_RETRY_MS });
+    const t = await post('/ticks', cookie, { sessionId: 'a'.repeat(32), ticks: [tick(1)] });
+    expect(t.body).toEqual({ capture: false });
+  });
+});

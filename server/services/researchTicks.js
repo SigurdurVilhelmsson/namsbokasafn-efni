@@ -20,6 +20,7 @@ const researchConsent = require('./researchConsent');
 const userService = require('./userService');
 const { isStudyBook } = require('../lib/researchScope');
 const { B1_PARAMS } = require('../lib/b1Params');
+const { providerIdOf } = require('../lib/researchProviderId');
 
 /** The pages that tick (§7.2), as research_sessions.page's CHECK allows them. */
 const PAGES = Object.freeze(['segment-editor', 'book-glossary']);
@@ -45,10 +46,12 @@ const randomHex = () => crypto.randomBytes(16).toString('hex');
 /**
  * The caller's live consent interval, or null for a visitor or a member who is not consenting. Reads sessions.db
  * only; throws when that read fails (the caller refuses).
+ * @param {unknown} sub the token's `sub`, read as lib/researchProviderId reads it
  * @returns {{ userId: number, intervalId: number } | null}
  */
-function consentingCaller(providerId) {
-  if (typeof providerId !== 'string' || providerId === '') return null;
+function consentingCaller(sub) {
+  const providerId = providerIdOf(sub); // the consent routes read `sub` the same way (§C273)
+  if (providerId === null) return null;
   const user = userService.findByProviderId(providerId);
   if (!user) return null;
   const capture = researchConsent.captureStateFor(user.id);
@@ -155,7 +158,7 @@ function writeSession(db, intervalId, { page, book, entries, nowMs }) {
 
 /**
  * Open a tick session (spec §7.2; plan call 3). Never throws and never logs: any failure is the refusal.
- * @param {{ providerId: string, page: string, book: string, prevSessions?: Array<{sessionId: string, finalSeq: number}>, nowMs: number }} args
+ * @param {{ providerId: unknown, page: string, book: string, prevSessions?: Array<{sessionId: string, finalSeq: number}>, nowMs: number }} args
  * @returns {{ capture: false, retryMs: number }
  *   | { capture: true, sessionId: string, tickMs: number, idleCapMs: number, retryMs: number, queueMax: number,
  *       beaconMaxBytes: number, prevSessionsMax: number, ack: string[] }}
@@ -360,7 +363,7 @@ function writeBatch(db, s, { sessionId, key, book, rows, finalSeq, nowMs }) {
  * another key's, or an earlier interval's), or when the arguments are malformed; nothing is written then. Otherwise
  * `{ capture: true }`, also when the research file is unavailable or the write failed: the lost sequence numbers are
  * the loss record, and a failed write is noted against the handle.
- * @param {{ providerId: string, sessionId: string, ticks: unknown[], finalSeq?: number, nowMs: number }} args
+ * @param {{ providerId: unknown, sessionId: string, ticks: unknown[], finalSeq?: number, nowMs: number }} args
  * @returns {{ capture: false } | { capture: true }}
  */
 function ingestTicks(args) {

@@ -463,7 +463,9 @@ describe('openSession: prevSessions records the caller’s own ends once and ack
 describe('openSession never throws', () => {
   const NEVER_THROWS = [
     ['an undefined provider', () => open({ providerId: undefined })],
-    ['a numeric provider', () => open({ providerId: 42 })],
+    // A number is read as its string (§C273), and no member is '42': the visitor's refusal.
+    ['a numeric provider no member has', () => open({ providerId: 42 })],
+    ['an object provider', () => open({ providerId: { id: 'p-n-book' } })],
     [
       'a numeric book',
       () => {
