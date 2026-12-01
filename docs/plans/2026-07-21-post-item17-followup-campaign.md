@@ -39,9 +39,16 @@
   its server boots; a tick while the case has the research file renamed away would fail that case and, without a
   label, the withdrawal case after it. `calibration-server.js` now stamps the clock either side of loading
   `index.js`, which starts the monitor's timer, and the case waits out any tick its window could reach. The log
-  check stays as a backstop. Measured: the load takes 242 ms, the file is away for 727 ms.
-- **Checked:** the full local gate on the PR's head (CHECKED-LINE). The `verify-research-withdrawal` model check
-  holds, and its sync commit did not need to move.
+  check stays as a backstop, and the entry refuses a symlinked boot-stamp file as it does a symlinked database
+  file. Measured: the load takes 242 ms, the file is away for 727 ms.
+- **Checked, locally:**
+  - on `9a573b8fe`, the full gate: unit tests, lint, format, the docs check, and server E2E in all three projects, all
+    passed (the outage case started 260.5 s after its server booted and did not need to wait);
+  - on `8ef00d07c`, which adds only the boot-stamp check and its test: those tests, lint, format, the calibration
+    project, and the `verify-research-withdrawal` model check (its sync commit did not need to move);
+  - once with the window widened so that the outage case had to wait: it waited 270 s, passed with no monitor line,
+    and the withdrawal case after it passed.
+  The wait and the boot-stamp check came after the build's reviews; neither review saw them.
 - **The build's deferred review minors are §C272.** **§C273 is a finding outside this PR's scope.**
 - **Not deployed, and nothing needs it to run.** But merging it puts prod behind `main`: the next content backup with
   anything to push is rejected until the next deploy.
