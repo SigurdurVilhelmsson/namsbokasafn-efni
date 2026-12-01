@@ -4,6 +4,38 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-01 (§C272's two runbook items fixed by [PR #872](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/872), stacked on #871, which carries this entry: the stopwatch starts at the consent line, and the `books/` claim measured) — CLOSES §C272; THE STOPWATCH RUNBOOK'S PROCEDURE CHANGED BEFORE [USER]'S CHECK; NOT DEPLOYED, AND NOTHING NEEDS IT TO RUN
+
+- **The stopwatch starts at the consent line** (`docs/research/b1-stopwatch-check.md`). The lead-in `L` was an eye
+  estimate added to the first stretch. The client starts the session, counts the page's start as activity and shows
+  the line in one step (`begin()` in `server/public/js/activity-ticks.js`, identical at the deployed `fa11ab6b0` and on
+  `main`), so the instrument's first stretch starts at the line. Measured in a headless run of the runbook's steps 2
+  to 5: each session's first stretch started 76 ms and 153 ms before the run saw the line, which is the run's polling.
+  So the stopwatch now starts when the line appears, the lead-in sits inside the first stretch's measured length, and
+  `L` is gone from the Pass section, step 6, step 8 and what the register records. The lead-in stays bounded as a pause
+  inside the first stretch (under half the threshold). If [USER] misses the moment, step 6 says to reload and start at
+  the line again; measured, the report then prints the ended session with its end known, and step 8 compares the newer
+  one. **The ruled §8.6 mapping stands as written**; a dated design amendment records the procedure change as Claude's
+  fix, not as a ruling. P15 item 11's wording never named `L`, so P15 still holds 22 values.
+- **"Nothing is written to `books/`" is now measured** (the runbook, `server/e2e/calibration-seed.js` and the spec
+  header). It was true for saves and unchecked for a unit's first serve. From a fresh checkout, with a stamp taken
+  before the seeds: neither the runbook's steps 2 to 5 (the seeds, the server, the sign-in and a first serve) nor the
+  whole calibration project left any file or directory under `books/` newer than the stamp, and `git status --
+  books/` stayed clean. Controls: a probe written after the stamp, outside `books/`, was found by the same walk, and the
+  first serves recorded their openings (`module_openings`: 1 and 2 rows) in the throwaway `sessions.db`. The three
+  comments now say what was measured. **Not measured here:** the main E2E suite, which saves by design and sweeps its
+  own lock markers (`server/e2e/global-teardown.js`). No permanent check was added: in a local full run the main
+  server's fire-and-forget writes could land after a stamp taken inside the calibration.
+- **Checked, locally, on `3c2b95848`:** `npm test` (752 files passed, 1 skipped), lint, format and the docs check passed, and the e2e job's two steps: the other projects (425 passed, 1 skipped), then the calibration (16 passed).
+- **Merge #871 first:** this branch starts from #871's head.
+- **§C272: closed.** Every item is struck: the before-freeze pair (#865), active time (#867, #868), the distance
+  library (#869), the guard and harness (#870, #871) and the runbook (#872).
+- **Not deployed, and nothing needs it to run.** Merging puts prod behind `main`. The runbook is read from `main`
+  (step 1 now says so), so the new procedure applies to [USER]'s check without a deploy.
+- **Dashboard, when this merges:** o20 is dropped (§C272 closed).
+- ▶ **B1's NEXT is unchanged:** [USER]'s stopwatch check with the runbook as it now stands, then [USER] rules P15's 22
+  values at freeze step 4, then the freeze PR.
+
 ### ⏭ 2026-12-01 (the last two §C272 harness minors fixed by [PR #871](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/871), stacked on #870, which carries this entry: the calibration runs whatever `chromium` found, and the calibration spec's small test text) — CLOSES §C272'S HARNESS LIST; NOT DEPLOYED, AND NOTHING NEEDS IT TO RUN
 
 - **The calibration's verdict no longer waits on `chromium`** (`.github/workflows/test.yml`, `server/package.json`,
@@ -311,7 +343,7 @@
   the freeze PR (it pins the protocol's sha256, and settles §C272's two items marked for the freeze).
 
 #### §C272 (NEW, 2026-12-01) — B1 PR 3's deferred review minors (all can-wait; two before the freeze)
-**✅ THE TWO BEFORE-FREEZE ITEMS FIXED 2026-12-01 by [PR #865](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/865)** (the newest entry above says how); the rest stay open.
+**✅ CLOSED 2026-12-01:** the two before-freeze items by [PR #865](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/865), the rest by #867–#871 and [PR #872](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/872) (each entry above says how).
 - **Before the freeze:** ✅ *both fixed by #865.*
   - ~~a tick whose `idleMs` is null counts as fully active. The ingest admits it, though the real client always sends a
     number: settle it with a flag or a count instead of failing open (`server/lib/b1ActiveTime.js`);~~
@@ -365,12 +397,13 @@
   - ~~the report script exits 2 on a usage error where `tick-health` exits 1; its "not opened" on a refusal is proven
     indirectly; `resolveThrowawayPath` sits outside a `try`.~~ *#870: a usage error exits 1; an injected opener
     proves it; one resolve, and the guard no longer looks twice.*
-- **The runbook:**
-  - its L (the lag to the consent line) is an eye estimate; starting the stopwatch at the consent line would remove
-    it;
-  - two comments (the seed and the runbook) say nothing is written to the real `books/` tree. That is true for
+- **The runbook:** ✅ *both fixed by #872.*
+  - ~~its L (the lag to the consent line) is an eye estimate; starting the stopwatch at the consent line would remove
+    it;~~ *#872: the stopwatch starts at the line, where the first stretch starts (measured).*
+  - ~~two comments (the seed and the runbook) say nothing is written to the real `books/` tree. That is true for
     saves; whether a unit's first serve writes elsewhere was not checked, and the existing E2E server has the same
-    exposure.
+    exposure.~~ *#872: measured for the runbook's steps and the calibration project, first serves included; the main
+    E2E suite, which saves by design, was not measured.*
 - **Owner:** code. **Trigger:** the two items above with the freeze PR; each other with the next change to the file
   it names.
 
