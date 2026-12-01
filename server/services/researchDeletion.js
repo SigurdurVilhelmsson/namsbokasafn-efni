@@ -15,8 +15,9 @@
  *
  * Never throws, and logs only an error code, with the research routes' one shared message (B1 spec
  * §7.14; plan call 6): a line saying what failed would say that someone withdrew then. A failure
- * here never changes a route's response. Call it bare: a test bans a try-wrapped call
- * (activityLogCallsiteGuard.test.js).
+ * here never changes a route's response. Never give the call a try of its own: a test bans a try
+ * wrapped round it (activityLogCallsiteGuard.test.js). A route handler's own try may hold it, as
+ * route handlers hold activityLog.log: the call never throws, so that catch never sees it (§C212).
  */
 const log = require('../lib/logger');
 const { logResearchFailure } = require('../lib/researchLogRules');
