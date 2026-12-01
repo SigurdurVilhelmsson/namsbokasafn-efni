@@ -6,6 +6,7 @@
 const fs = require('fs');
 const { resolveThrowawayPath } = require('../lib/throwawayPath');
 const { deriveResearchPath } = require('../lib/researchDbPath');
+const { bootFileFor } = require('./calibration-paths');
 
 /** @returns {string|null} why a sidecar or database file may not be used, or null */
 function symlinkProblem(file) {
@@ -50,5 +51,12 @@ if (problem) {
     },
   ]);
   // index.js listens as it loads, so the override above must already be in place.
+  // It also starts the research-file outage monitor's timer as it loads, so the two stamps bracket that timer's
+  // start; the outage case keeps its window clear of the timer's ticks with them (helpers/monitor-window.js, call 11).
+  // The file is written in the turn that loads index.js, before the server can answer a request, so before any
+  // case runs.
+  const bootStartMs = Date.now();
   require('../index.js');
+  const bootEndMs = Date.now();
+  fs.writeFileSync(bootFileFor(real), JSON.stringify({ bootStartMs, bootEndMs }));
 }

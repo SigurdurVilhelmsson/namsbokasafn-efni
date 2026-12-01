@@ -18,6 +18,7 @@ const {
 const { readCalibrationRows } = require('../scripts/b1-calibration-report');
 const { computeActiveTime } = require('../lib/b1ActiveTime');
 const { B1_PARAMS } = require('../lib/b1Params');
+const { monitorTickWait } = require('./helpers/monitor-window');
 
 /**
  * The B1 scripted calibration (design §8.4): the real tick client (public/js/activity-ticks.js) against the real server,
@@ -73,8 +74,10 @@ const { B1_PARAMS } = require('../lib/b1Params');
  *     records the opening and emits the `module-opened` research event (researchLog.record → writeEvent →
  *     getHandle). Over six loads one such event was written; the session route uses peekHandle only. So the outage
  *     case opens a unit in a chapter its editor is not assigned (no opening, no event), which keeps its window free
- *     of getHandle() callers in any case order. The one caller left is the outage monitor's real 5-minute timer,
- *     which the case detects in the server's log.
+ *     of getHandle() callers in any case order. The one caller left is the outage monitor's real 5-minute timer.
+ *     Its start is bracketed by two stamps calibration-server.js writes either side of loading index.js, so the
+ *     case waits out any tick its window could reach (helpers/monitor-window.js); it still detects one in the
+ *     server's log, in case the bracket is ever wrong.
  * - **One consenting editor per case** (call 13; calibration-seed.js), consented through the real route (call 12).
  * - **A case runs once per server.** Its editor's sessions stay in the research file, so a second run of the same case
  *   against the same server (`--retries`, `--repeat-each`) puts a second session of that editor on the same page time,
@@ -93,6 +96,10 @@ const PARAMS = {
   lossLimitShare: null,
 };
 const KEY_EVERY_MS = 2000;
+// The outage case's window, from its decision to start to its last check, is a page load and two clock runs: under a
+// second measured (its note records awayMs and windowMs). Ample room for it, and for a tick having drifted late.
+const OUTAGE_WINDOW_MS = 30000;
+const MONITOR_DRIFT_MS = 5000;
 /** How long after the session's begin the clock is paused: before the first tick, after the page has settled. */
 const PAUSE_AFTER_BEGIN_MS = 2000;
 /** The least real time left before the pause point when the pause is asked for. */
@@ -1424,6 +1431,31 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
     // rename back, runFor(SESSION_RETRY_MS) brings a session request that is granted.
     const editor = CALIBRATION_EDITORS.outage;
     const away = `${CAL.researchDb}.away`;
+    // A tick of the monitor while the file is away closes the handle until its next tick, a period later. The
+    // server's two boot stamps bracket every tick, so the case starts only where its window can hold none.
+    let boot;
+    try {
+      boot = JSON.parse(fs.readFileSync(CAL.bootFile, 'utf8'));
+    } catch (err) {
+      throw new Error(
+        `harness: calibration-server.js's boot stamps cannot be read (${err.code || err.message})`
+      );
+    }
+    const waitedMs = monitorTickWait({
+      ...boot,
+      nowMs: Date.now(),
+      periodMs: B1_PARAMS.OUTAGE_CHECK_MS,
+      windowMs: OUTAGE_WINDOW_MS,
+      driftMs: MONITOR_DRIFT_MS,
+    });
+    if (waitedMs > 0) {
+      test.setTimeout(test.info().timeout + waitedMs);
+      await new Promise((resolve) => {
+        setTimeout(resolve, waitedMs);
+      });
+    }
+    const windowFrom = Date.now();
+    let awayMs = null;
     const logFrom = fs.statSync(CAL.logFile).size;
     // The outage monitor logs each change of state; a line here means its real 5-minute timer ran in the window.
     const monitorLines = () =>
@@ -1446,6 +1478,7 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
       await loaded.page.clock.pauseAt(now + 1000);
       fs.renameSync(away, CAL.researchDb);
       renamed = false;
+      awayMs = Date.now() - windowFrom;
       const first = loaded.answer;
       expect(monitorLines(), MONITOR_MESSAGE).toEqual([]);
       expect(first, 'the first answer, the research file away').toEqual({
@@ -1462,6 +1495,9 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
         first,
         second: { capture: second.capture },
         monitorLines: monitorLines().length,
+        waitedMs,
+        awayMs,
+        windowMs: Date.now() - windowFrom,
       });
       expect(monitorLines(), MONITOR_MESSAGE).toEqual([]);
       expect(second, 'the retried session request is granted').toMatchObject({ capture: true });
