@@ -34,6 +34,7 @@ const researchTicks = require('../services/researchTicks');
 const { currentConsentText } = require('../lib/researchConsentText');
 const { B1_PARAMS } = require('../lib/b1Params');
 const { logResearchFailure } = require('../lib/researchLogRules');
+const { providerIdOf } = require('../lib/researchProviderId');
 
 const CONSENT_MESSAGES = Object.freeze({
   visitor:
@@ -49,8 +50,10 @@ const CONSENT_MESSAGES = Object.freeze({
   readFailed: 'Ekki tókst að sækja ákvörðunina.',
 });
 
+// The tick session and ingest read `sub` the same way, so a member is found, or refused, alike on every route (§C273).
 function memberOr403(req, res) {
-  const user = userService.findByProviderId(req.user.id);
+  const providerId = providerIdOf(req.user.id);
+  const user = providerId === null ? null : userService.findByProviderId(providerId);
   if (!user) {
     res.status(403).json({ error: 'Visitor', message: CONSENT_MESSAGES.visitor, visitor: true });
     return null;

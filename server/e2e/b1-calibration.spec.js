@@ -109,8 +109,9 @@ const LINE = '#research-capture-line';
 
 /**
  * The token's `sub` as production mints it: a string (services/auth.js createToken takes it from the Microsoft account
- * id). researchTicks refuses a caller whose id is not a string, so a test token with a numeric `sub` (auth.js's default
- * shape) is refused a session (measured 2026-11-30: `{capture: false}` for every consenting editor).
+ * id). Every research route reads a whole-number `sub` as its string too (lib/researchProviderId.js, §C273); before that
+ * fix the session route refused one (measured 2026-11-30: `{capture: false}` for every consenting editor), and the cases
+ * keep production's shape.
  * @returns {any}
  */
 const subOf = (editor) => String(editor.providerId);
