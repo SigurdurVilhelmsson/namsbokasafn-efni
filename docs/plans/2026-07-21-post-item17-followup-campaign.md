@@ -4,6 +4,109 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-01 (B1 PR 3 built and reviewed; it is [PR #861](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/861), which carries this entry: the distance library, active-time computation, the calibration spec and report script, the stopwatch runbook; two new items, §C272–§C273) — ADVANCES G1.3, G1.5 AND G1.6; NOT DEPLOYED, AND NOTHING NEEDS IT TO RUN; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+
+- **B1 PR 3** (design §8) was built from [the plan](../superpowers/plans/2026-11-30-b1-pr3-distance-active-time-calibration.md),
+  task by task with a review of each, then a review of the whole branch and one fix wave, which a second review
+  checked. What it adds:
+  - `server/lib/b1Distance.js`: the editor view, NFC, a trim, the marker table (P4's `b1-marker-classes` block, which
+    a test holds equal to the code), and character and word distances, each computed two ways that must agree;
+  - `server/lib/b1ActiveTime.js`: active time per session and per mode from the tick rows (§8.3), with overlap
+    netted on the wall clock, the loss share, and clock-anomaly flags;
+  - the calibration (§8.4): `server/e2e/b1-calibration.spec.js` runs 16 cases through PR 2's real tick chain in
+    Chromium, against a second server on a throwaway database inside the temp directory (it refuses to start
+    anywhere else), and compares each figure with a truth fixed by the case's own actions;
+    `server/scripts/b1-calibration-report.js` computes the same figures from a research file;
+  - [`docs/research/b1-stopwatch-check.md`](../research/b1-stopwatch-check.md), the runbook for [USER]'s stopwatch
+    check (§8.6).
+- **Production code:** no switch is added, and `server/index.js`, both `package.json` files and the lockfiles are
+  unchanged. `editorViewOf` moved from `server/services/acceptanceService.js` (AGPL) to `tools/lib/mt-normalize.cjs`
+  (MIT): three lines composing that file's own functions, so the corpus exporter and the distance library share one
+  definition.
+- **The design's ✏️ AMENDED 2026-11-30 block on §8** lists the sixteen departures and the one added reading. **[USER]
+  checks two in the PR:** the clock-anomaly bullet's skip of a pair with a sequence gap, and the marker bullet's two
+  shapes now counted as malformed (a bare keep-type marker, `[[lb:xyz]]`) are build departures not marked as such.
+- **For [USER] at freeze step 4 (design §6.5):**
+  - P15 item 11 now proposes the stopwatch allowance: 2 s per stretch boundary, so a 9 s pass bound per stretch,
+    `[PROPOSED]`;
+  - the runbook derives each expected value from §8.6 (+T, +L, and an outcome reported but not compared); whether
+    that fills in §8.6 or departs from it is [USER]'s reading.
+- **The withdrawal truth was corrected during the build.** The plan said no editor key remains after a withdrawal.
+  The deletion is two-step by design (G1.1+G1.2 spec §5.15, PR4 decision 14): the consent page deletes the data rows
+  at once and keeps the key row until [USER] runs `research-withdrawal.js`. The calibration case pins exactly that.
+- **The outage case waits out the outage monitor's real ticks** (the final review's one open residual). The
+  calibration runs after the main E2E project, which puts the outage case near the monitor's first tick, 300 s after
+  its server boots; a tick while the case has the research file renamed away would fail that case and, without a
+  label, the withdrawal case after it. `calibration-server.js` now stamps the clock either side of loading
+  `index.js`, which starts the monitor's timer, and the case waits out any tick its window could reach. The log
+  check stays as a backstop. Measured: the load takes 242 ms, the file is away for 727 ms.
+- **Checked:** the full local gate on the PR's head (CHECKED-LINE). The `verify-research-withdrawal` model check
+  holds, and its sync commit did not need to move.
+- **The build's deferred review minors are §C272.** **§C273 is a finding outside this PR's scope.**
+- **Not deployed, and nothing needs it to run.** But merging it puts prod behind `main`: the next content backup with
+  anything to push is rejected until the next deploy.
+- ▶ **B1's NEXT: [USER]'s stopwatch check with the runbook**, then [USER] rules P15's values at freeze step 4, then
+  the freeze PR (it pins the protocol's sha256, and settles §C272's two items marked for the freeze).
+
+#### §C272 (NEW, 2026-12-01) — B1 PR 3's deferred review minors (all can-wait; two before the freeze)
+- **Before the freeze:**
+  - a tick whose `idleMs` is null counts as fully active. The ingest admits it, though the real client always sends a
+    number: settle it with a flag or a count instead of failing open (`server/lib/b1ActiveTime.js`);
+  - the `refuses_unruled_*` tests (`server/__tests__/b1CalibrationReport.test.js`) assert the four null `B1_PARAMS`
+    values, so they go red when P15 rules them: update them in the freeze PR.
+- **The distance library (`server/lib/b1Distance.js`):**
+  - `pairForDistance` drops base segments the final text lacks without saying so: return or count the unpaired ids,
+    so the analysis can tell whether a segment was lost;
+  - a bare `[[lb]]` becomes `[` and is not counted, and P4 does not say so;
+  - the top-level `cut` value is returned and ignored (a doc note);
+  - tests: the 32-bit boundary test ends in `expect(true)`; the invalid-level error is untested;
+    `metric_properties` covers one implementation only; the word-swap comment is loose; the marker corpus test logs
+    to the console.
+- **Active time (`server/lib/b1ActiveTime.js`):**
+  - untested branches: a sequence gap not compared, a modal as the earlier record, an issue-time tie broken by
+    session id, a step of exactly `tickMs`, a partly active boundary;
+  - overlap inside one session is not netted (only a wall-clock jump could cause it), and `flags.overlapMs` would
+    count it twice;
+  - an undefined `lossLimitShare` is treated as null; the comparator never returns 0; a missing number compares as 0.
+- **The throwaway guard and the calibration harness:**
+  - a checkout under the temp directory turns `npm test` and E2E red, because the guard refuses every path there.
+    No checkout sits there today (worktrees are under `.worktrees/`, CI under `/home/runner/work`), and the failure
+    names its rule;
+  - under an odd `TMPDIR` set from a worktree, the guard protects that worktree's checkout, not the main one;
+  - the guard test's `NODE_OPTIONS='--require <path>'` breaks on a checkout path with a space; its sidecar test
+    covers only the sessions file's `-wal`; there is no test for the temp directory itself or a `/tmpfoo` sibling;
+    one `not.toEqual` line in the seam test is trivially true;
+  - the two-devices case asserts totals only, not both modes, and its message lacks the rerun hint;
+  - the outage case's log check has no positive control (the logger writes through a worker thread, so a line can
+    arrive late); since the wait it is a backstop;
+  - small test text in the calibration spec: the hidden case's expected `idleMs` reads the row's `wallMs` where a
+    constant is known; the killed-tab check repeats `flushPage`; a bare "(Step 4's red)" plan reference; `subOf`'s
+    `@returns {any}` hides the auth helper's number-typed id;
+  - `--project b1-calibration` runs the whole `chromium` project first unless `--no-deps`, so a `chromium` failure
+    skips the calibration;
+  - the report script exits 2 on a usage error where `tick-health` exits 1; its "not opened" on a refusal is proven
+    indirectly; `resolveThrowawayPath` sits outside a `try`.
+- **The runbook:**
+  - its L (the lag to the consent line) is an eye estimate; starting the stopwatch at the consent line would remove
+    it;
+  - two comments (the seed and the runbook) say nothing is written to the real `books/` tree. That is true for
+    saves; whether a unit's first serve writes elsewhere was not checked, and the existing E2E server has the same
+    exposure.
+- **Owner:** code. **Trigger:** the two items above with the freeze PR; each other with the next change to the file
+  it names.
+
+#### §C273 (NEW, 2026-12-01) — the research tick and session routes refuse a numeric user id that the consent route accepts
+- **What:** for a sign-in token whose user id (`sub`) is a number, the consent routes find the member
+  (`memberOr403` in `server/routes/research.js` looks the id up as given), while `POST /api/research/session` and
+  `/ticks` answer `capture: false` (`consentingCaller` in `server/services/researchTicks.js` takes only a string). So
+  such a member can consent and is then never captured, with no error anywhere. Found while building the
+  calibration, whose tokens now carry string ids.
+- **Why it is latent:** production signs tokens with string ids only, so no editor meets it. It matters if another
+  token issuer, a test helper or a migration of ids ever produces a number.
+- **Done when:** all research routes treat `sub` the same way (accept both, or refuse both and say so), with a test
+  that sends a numeric `sub` to each.
+- **Owner:** code. **Trigger:** before the freeze, or the next change to the research routes' auth.
+
 ### ⏭ 2026-11-30 (the nginx change on production, then the deploy of #852 with #854–#858: B1 PR 2 is live, and research traffic reaches neither nginx log nor the journal; freeze step 3 passes; #852 had first gone out at 05:31Z, by mistake before the nginx change, with nothing captured; on the way, plain HTTP served the editor for 5½ minutes) — RECORDS A DEPLOY AND COMPLETES FREEZE STEP 3 (§6.5); NOTHING IS CAPTURED UNTIL A CONSENT TEXT IS LISTED; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
 - **What [USER] changed on production** (design §7.14, in the form PR #852's description gives):
@@ -182,6 +285,8 @@
 - ▶ **B1's NEXT: the PR 3 plan** (the distance library, active-time computation, the calibration spec and report
   script, the stopwatch runbook; design §8). **[USER], in parallel:** the nginx change, then the deploy, before the
   first unit opens (design §9 step 3), and §7.14's check after the reload.
+  ✅ *PR 3 built and reviewed 2026-11-30/12-01 (the 2026-12-01 entry above); the nginx change and the deploy are done
+  (the 2026-11-30 nginx entry).*
 
 #### §C268 (NEW, 2026-11-29) — the error handler writes a malformed request body to the journal
 **✅ FIXED 2026-11-30 by [PR #854](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/854), test-first** (the newest entry above says how).
