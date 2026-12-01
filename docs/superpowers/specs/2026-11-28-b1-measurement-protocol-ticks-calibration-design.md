@@ -113,11 +113,13 @@
 > location in the order they appear, so a regex location matching these paths added above it would take them; the
 > editor site has no other regex location today.
 
-> **✏️ AMENDED 2026-11-30: B1 PR 3 departs from §8 in sixteen places and adds one reading, one bullet each.** The
+> **✏️ AMENDED 2026-11-30: B1 PR 3 departs from §8 in eighteen places and adds two readings, one bullet each.** The
 > killed-tab case has two bullets because it departs twice: once where the 2026-11-29 amendment superseded the table's
 > row, and once in how the build kills the tab. The plan is
 > [`docs/superpowers/plans/2026-11-30-b1-pr3-distance-active-time-calibration.md`](../plans/2026-11-30-b1-pr3-distance-active-time-calibration.md);
-> its "Calls beyond the spec" give the reasons. The three marked *(the build's)* were made during the build.
+> its "Calls beyond the spec" give the reasons. The five marked *(the build's)* were made during the build and give
+> their own reasons; two of them extend a plan call and follow its bullet. They were marked, and the §8.6 reading
+> added, on 2026-12-01.
 > - **§8.1:** the editor view moves into `tools/lib/mt-normalize.cjs`. `acceptanceService.editorViewOf` is not
 >   exported, and requiring the service would pull the editorial database module into a pure library. The function
 >   moves verbatim next to the three steps it composes, and the service imports it from there, so MT acceptance runs
@@ -129,9 +131,15 @@
 > - **§8.1:** the marker table is classified by shape, as the protocol draft's `b1-marker-classes` block, and `lb`
 >   and `rb` are the literal characters `[` and `]` (from `tools/lib/exercise-html.js`). No type is dropped outright.
 >   A well-formed marker of a type the table lacks throws, so a new type stops the analysis instead of counting
->   wrongly. An unclosed `[[`, a stray `]]`, a `keep` marker with no body (`[[i]]`) and a `literal` marker with a
->   body (`[[lb:xyz]]`) stay literal text and are counted as malformed. *Cost if wrong:* a type the extractor adds later
->   stops the analysis until it is classified, which is the intended failure.
+>   wrongly. An unclosed `[[` stays literal text and is counted as malformed. *Cost if wrong:* a type the extractor
+>   adds later stops the analysis until it is classified, which is the intended failure.
+> - **§8.1, malformed markers (the build's):** three more shapes stay literal text and are counted as malformed, where
+>   the plan named only an unclosed `[[`. A stray `]]` was counted from the build's first commit. A `keep` marker with
+>   no body (`[[i]]`) and a `literal` marker with a body (`[[lb:xyz]]`) were added by the final review's fix wave:
+>   before it the first was dropped and the second lost its body, neither counted, so text could leave the distance
+>   without a trace. The study books' MT and Fable layers hold neither of those two (their malformed total is the same
+>   before and after the fix). *Cost if wrong:* none in value on that corpus; in an editor's text such a shape counts
+>   as characters instead of vanishing.
 > - **§8.1, trim:** whitespace is removed at both ends of the text and kept everywhere else, a step between NFC and
 >   the markers that §8.1 does not list. Whitespace at the ends is not part of the text a reader sees, while a changed
 >   space inside it is a changed character; the editor view already joins hard wraps. *Cost if wrong:* an edit that
@@ -142,11 +150,13 @@
 >   session, so per-session totals sum to the union. It is the one place the analysis reads the wall clock, so a
 >   session with a clock anomaly can be misplaced. *Cost if wrong:* P15 item 7 can rule otherwise before the freeze.
 > - **§8.3:** a clock anomaly is P15 item 8's one-tick rule over consecutive records of a session, skipping a pair
->   after a tick whose idle time reached the capture cap (ticking stopped there and resumed), and skipping a pair
->   whose seqs are not consecutive: a lost record's time sits in that step, and loss reports the lost record.
+>   after a tick whose idle time reached the capture cap (ticking stopped there and resumed).
 >   `research-tick-health.js` keeps its own 60-second instrument-health rule; the two answer different questions.
->   *Cost if wrong:* a resumed session after a long idle could be flagged; the first skip is there to prevent it. The
->   second leaves a clock anomaly next to a lost record uncounted.
+>   *Cost if wrong:* a resumed session after a long idle could be flagged; the skip is there to prevent it.
+> - **§8.3, a lost record (the build's):** the clock-anomaly rule also skips a pair whose seqs are not consecutive,
+>   which the plan's call does not. A lost record's time sits in that step, so the step measures the loss rather than
+>   the clock, and loss already reports the lost record. *Cost if wrong:* a clock anomaly next to a lost record goes
+>   uncounted.
 > - **§8.3, loss:** a session's loss share is counted against `max(final_seq, highest received seq)` rather than
 >   `final_seq` alone, and against the highest received seq where the end is unknown (flagged as such, §7.5). An end
 >   row naming a lower number than one received would otherwise read as negative loss. *Cost if wrong:* such a
@@ -195,6 +205,14 @@
 >   the interval's data rows: events, ticks, session ends, sessions and loss rows. The key row is removed later by
 >   `research-withdrawal.js`, which [USER] runs (the G1.1+G1.2 spec's §5.15 and PR 4's decision 14). The case asserts
 >   the first step, and that the key row still exists, which pins the designed two-step deletion.
+> - **§8.6, the expected values (a reading, not a departure; [USER] ruled it on 2026-12-01):** §8.6 compares each
+>   stretch with the stopwatch's but does not say what a computed stretch should equal. The runbook,
+>   [`docs/research/b1-stopwatch-check.md`](../../research/b1-stopwatch-check.md), fixes that before the run in its
+>   Pass section: the stopwatch length plus `T`, the idle tail the instrument counts after a stretch's last act, and
+>   plus `L`, the lead-in, where the session's start counts. [USER] ruled that this +T/+L mapping fills in §8.6 rather
+>   than departing from it. The runbook's rule that a run breaking its idle and pause limits is reported and not
+>   compared is the condition under which those values hold, so this bullet counts it as part of the same reading
+>   (Claude's call; the ruling named the mapping).
 
 ---
 

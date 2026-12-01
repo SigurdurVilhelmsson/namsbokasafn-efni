@@ -23,14 +23,16 @@
   unchanged. `editorViewOf` moved from `server/services/acceptanceService.js` (AGPL) to `tools/lib/mt-normalize.cjs`
   (MIT): three lines composing that file's own functions, so the corpus exporter and the distance library share one
   definition.
-- **The design's ✏️ AMENDED 2026-11-30 block on §8** lists the sixteen departures and the one added reading. **[USER]
-  checks two in the PR:** the clock-anomaly bullet's skip of a pair with a sequence gap, and the marker bullet's two
-  shapes now counted as malformed (a bare keep-type marker, `[[lb:xyz]]`) are build departures not marked as such.
-- **For [USER] at freeze step 4 (design §6.5):**
-  - P15 item 11 now proposes the stopwatch allowance: 2 s per stretch boundary, so a 9 s pass bound per stretch,
-    `[PROPOSED]`;
-  - the runbook derives each expected value from §8.6 (+T, +L, and an outcome reported but not compared); whether
-    that fills in §8.6 or departs from it is [USER]'s reading.
+- **The design's ✏️ AMENDED 2026-11-30 block on §8** lists the departures and the added readings, one bullet each.
+  On [USER]'s word (2026-12-01) it now marks as *(the build's)* two build departures that had sat inside plan-call
+  bullets: the clock-anomaly rule's skip of a pair with a sequence gap, and the malformed count's two extra marker
+  shapes (a bare keep-type marker, `[[lb:xyz]]`). A third such shape, a stray `]]`, counted since the build's first
+  commit where the plan named only an unclosed `[[`, is marked with them.
+- **Ruled by [USER], 2026-12-01:** the runbook's +T/+L derivation of each expected value fills in §8.6 rather than
+  departing from it; the amendment block records it as a second reading. The runbook's rule that a run breaking its
+  idle and pause limits is reported and not compared is recorded there as part of the same reading, as Claude's call.
+- **For [USER] at freeze step 4 (design §6.5):** P15 item 11 now proposes the stopwatch allowance: 2 s per stretch
+  boundary, so a 9 s pass bound per stretch, `[PROPOSED]`.
 - **The withdrawal truth was corrected during the build.** The plan said no editor key remains after a withdrawal.
   The deletion is two-step by design (G1.1+G1.2 spec §5.15, PR4 decision 14): the consent page deletes the data rows
   at once and keeps the key row until [USER] runs `research-withdrawal.js`. The calibration case pins exactly that.
@@ -47,8 +49,9 @@
   - on `8ef00d07c`, which adds only the boot-stamp check and its test: those tests, lint, format, the calibration
     project, and the `verify-research-withdrawal` model check (its sync commit did not need to move);
   - once with the window widened so that the outage case had to wait: it waited 270 s, passed with no monitor line,
-    and the withdrawal case after it passed.
-  The wait and the boot-stamp check came after the build's reviews; neither review saw them.
+    and the withdrawal case after it passed;
+  - on the docs-only commit after `b6954a9c9` that marks the departures and records the ruling: the docs check.
+  The wait, the boot-stamp check and that docs commit came after the build's reviews; neither review saw them.
 - **The build's deferred review minors are §C272.** **§C273 is a finding outside this PR's scope.**
 - **Not deployed, and nothing needs it to run.** But merging it puts prod behind `main`: the next content backup with
   anything to push is rejected until the next deploy.
