@@ -359,6 +359,47 @@ describe('b1ActiveTime', () => {
     expect([s.totals.activeMs, s.flags.overlapMs]).toEqual([10000, 0]);
   });
 
+  it('lossLimitShare_must_be_given_as_null_or_a_share', () => {
+    // §C272: an analysis parameter left out fails loudly, as the others do; null is the explicit "not ruled".
+    const withoutIt = { ...params };
+    delete withoutIt.lossLimitShare;
+    expect(() => computeActiveTime([], [], withoutIt)).toThrow(/lossLimitShare/);
+    expect(() => computeActiveTime([], [], { ...params, lossLimitShare: undefined })).toThrow(
+      /lossLimitShare/
+    );
+    expect(() => activeStretches([], withoutIt)).toThrow(/lossLimitShare/);
+    expect(() => computeActiveTime([], [], { ...params, lossLimitShare: null })).not.toThrow();
+  });
+
+  it('a_repeated_seq_keeps_the_copy_that_has_the_number', () => {
+    // §C272: a missing serverTimeMs used to compare as 0 and so win the tie. A missing number now sorts after any
+    // number, so the copy that has it is kept, whatever the input order.
+    const known = rec(1, { serverTimeMs: T0 + 5000, durMs: 5000 });
+    for (const absent of [null, undefined]) {
+      const missing = rec(1, { serverTimeMs: absent, durMs: 3000 });
+      for (const order of [
+        [known, missing],
+        [missing, known],
+      ]) {
+        expect(run([sess('s1')], order)[0].totals.recordedMs).toBe(5000);
+      }
+    }
+  });
+
+  it('a_stretch_ends_where_its_last_records_active_part_ends', () => {
+    // §C272: a partly active last record ends its stretch where its active part ends (its active part is at its
+    // start), not at the record's wall end. idleMs 33000 against a 30 s threshold leaves 2000 ms of 5000.
+    const rows = [rec(1), rec(2, { idleMs: 33000 }), rec(3, { idleMs: 40000 })];
+    expect(activeStretches(rows, params)).toEqual([
+      { startWallMs: T0, endWallMs: T0 + 5000 + 2000, activeMs: 7000 },
+    ]);
+    // A modal past the threshold counts up to it, so its stretch ends there too.
+    const start = T0 + 5000 - 90000;
+    expect(activeStretches([modal(1, 90000, 'propagation')], params)).toEqual([
+      { startWallMs: start, endWallMs: start + 30000, activeMs: 30000 },
+    ]);
+  });
+
   it('per_editor_nothing_is_printed', () => {
     const src = fs.readFileSync(path.join(__dirname, '../lib/b1ActiveTime.js'), 'utf8');
     expect(src).not.toMatch(/console\./);

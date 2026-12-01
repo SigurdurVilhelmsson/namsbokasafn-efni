@@ -44,7 +44,10 @@ function validateParams(params) {
   if (!finite(p.tickMs) || p.tickMs <= 0) throw new RangeError('tickMs must be a number > 0');
   if (!finite(p.idleCapMs) || p.idleCapMs <= 0)
     throw new RangeError('idleCapMs must be a number > 0');
-  if (p.lossLimitShare !== null && p.lossLimitShare !== undefined) {
+  // Left out, it fails loudly like the others; null is the explicit "not ruled" (P15 item 6; §C272).
+  if (p.lossLimitShare === undefined)
+    throw new RangeError('lossLimitShare must be given: null or a number in [0, 1]');
+  if (p.lossLimitShare !== null) {
     if (!finite(p.lossLimitShare) || p.lossLimitShare < 0 || p.lossLimitShare > 1)
       throw new RangeError('lossLimitShare must be null or a number in [0, 1]');
   }
@@ -66,11 +69,17 @@ function validateRecord(r) {
   }
 }
 
-const cmpNum = (a, b) => (a ?? 0) - (b ?? 0);
+/** Numbers in order; a missing one (null or absent) after every number, so a copy that has it wins a tie (§C272). */
+const isMissing = (v) => v === null || v === undefined;
+const cmpNum = (a, b) => {
+  if (isMissing(a) || isMissing(b))
+    return isMissing(a) === isMissing(b) ? 0 : isMissing(a) ? 1 : -1;
+  return a - b;
+};
 
 /**
- * A session's records by seq. A repeated seq keeps the first in the order serverTimeMs, wallMs, durMs, kind,
- * so the result does not depend on input order.
+ * A session's records by seq. A repeated seq keeps the first in the order serverTimeMs, wallMs, durMs, kind, a
+ * missing number after any number, so the result does not depend on input order.
  */
 function orderedRecords(records) {
   const sorted = records
@@ -216,10 +225,7 @@ function loadSession(s, ordered, params, earlier) {
     loss: { claimed, received, share, endKnown },
     flags: {
       endUnknown: !endKnown,
-      overLossLimit:
-        params.lossLimitShare !== null &&
-        params.lossLimitShare !== undefined &&
-        share > params.lossLimitShare,
+      overLossLimit: params.lossLimitShare !== null && share > params.lossLimitShare,
       clockAnomalies: countClockAnomalies(ordered, params),
       overlapMs,
       idleUnknownTicks: ordered.filter(idleUnknown).length,
@@ -276,7 +282,8 @@ function computeActiveTime(sessions, records, params) {
 }
 
 /**
- * Maximal runs of records with consecutive seq, no `awayMs` on the later record and an active part above 0.
+ * Maximal runs of records with consecutive seq, no `awayMs` on the later record and an active part above 0. A stretch
+ * runs from its first record's start to the end of its last record's active part.
  * @param {Array<object>} sessionRecords one session's records, any order
  * @param {object} params as for computeActiveTime
  * @returns {Array<{startWallMs: number, endWallMs: number, activeMs: number}>}
@@ -295,11 +302,14 @@ function activeStretches(sessionRecords, params) {
       cur = null;
       continue;
     }
+    const start = r.wallMs - r.durMs;
     if (!continues) {
-      cur = { startWallMs: r.wallMs - r.durMs, endWallMs: r.wallMs, activeMs: 0 };
+      cur = { startWallMs: start, endWallMs: start + part, activeMs: 0 };
       out.push(cur);
     }
-    cur.endWallMs = r.wallMs;
+    // A record's active part lies at its start (design §8.3: the run since the last activity ends inside it), so a
+    // partly active last record ends the stretch at start + part, not at its wall end (§C272).
+    cur.endWallMs = start + part;
     cur.activeMs += part;
   }
   return out;
