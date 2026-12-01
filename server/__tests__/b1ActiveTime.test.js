@@ -67,6 +67,29 @@ describe('b1ActiveTime', () => {
     expect([f(0), f(28000), f(33000), f(40000)]).toEqual([5000, 5000, 2000, 0]);
   });
 
+  it('a_tick_without_idle_time_has_no_active_part_and_is_counted', () => {
+    // §C272, P15 item 22: the real client sends idleMs on every tick; a tick the ingest admits without one has an
+    // unknown idle time, so none of it counts as active, and each session says how many it had.
+    expect(tickActivePart({ durMs: 5000, idleMs: null }, 30000)).toBe(0);
+    expect(tickActivePart({ durMs: 5000, idleMs: undefined }, 30000)).toBe(0);
+    const [s] = run(
+      [sess('s1')],
+      [rec(1), rec(2, { idleMs: null }), rec(3, { idleMs: undefined }), rec(4)]
+    );
+    expect(s.totals).toMatchObject({ activeMs: 10000, recordedMs: 20000 });
+    expect(s.flags.idleUnknownTicks).toBe(2);
+    // Controls: a session with none reads 0, and a modal carries no idleMs by its kind, so it is no gap.
+    expect(run([sess('s1')], ticksOf('s1', 3, 0))[0].flags.idleUnknownTicks).toBe(0);
+    const [m] = run([sess('s1')], [modal(1, 12000, 'propagation')]);
+    expect(m.flags.idleUnknownTicks).toBe(0);
+    expect(m.byMode.propagation.modalActiveMs).toBe(12000);
+  });
+
+  it('a_tick_without_idle_time_ends_an_active_stretch', () => {
+    const rows = [rec(1), rec(2), rec(3, { idleMs: null }), rec(4), rec(5)];
+    expect(activeStretches(rows, params).map((t) => t.activeMs)).toEqual([10000, 10000]);
+  });
+
   it('modal_counts_up_to_the_threshold_in_its_mode', () => {
     const [a] = run([sess('s1')], [modal(1, 12000, 'propagation')]);
     expect(a.byMode.propagation.modalActiveMs).toBe(12000);

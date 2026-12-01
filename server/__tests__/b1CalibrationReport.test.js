@@ -2,7 +2,7 @@
 //
 // B1 PR 3, Task 5 (design §8.6): the calibration report script. Every row is synthetic, in a throwaway file
 // built with ensureResearchSchema under os.tmpdir().
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'module';
 import { spawnSync } from 'child_process';
 import fs from 'fs';
@@ -13,7 +13,7 @@ const Database = require('better-sqlite3');
 const { ensureResearchSchema } = require('../lib/researchSchema');
 const { B1_PARAMS } = require('../lib/b1Params');
 const { computeActiveTime, activeStretches } = require('../lib/b1ActiveTime');
-const { readCalibrationRows } = require('../scripts/b1-calibration-report');
+const { readCalibrationRows, main } = require('../scripts/b1-calibration-report');
 
 const SCRIPT = path.join(__dirname, '..', 'scripts', 'b1-calibration-report.js');
 const KEY = 'a'.repeat(32);
@@ -51,7 +51,7 @@ function addTick(n, seq, o = {}) {
     o.dur ?? 5000,
     o.wall ?? T0 + seq * 5000,
     T0,
-    o.idle ?? null,
+    'idle' in o ? o.idle : 0, // the real client sends idleMs on every tick; a test may plant null (§C272)
     o.away ?? null,
     o.same ?? null
   );
@@ -71,6 +71,28 @@ afterEach(() => {
 
 const run = (args, env = process.env) =>
   spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', env });
+
+/**
+ * The script's main in this process, with `defaults` in place of B1_PARAMS, so a test can hold the analysis values
+ * unruled or ruled whatever P15 rules (§C272). main writes the process's exit code and streams: both are restored.
+ */
+function runMain(args, defaults) {
+  const out = [];
+  const err = [];
+  const saved = process.exitCode;
+  const so = vi.spyOn(process.stdout, 'write').mockImplementation((c) => out.push(String(c)) > 0);
+  const se = vi.spyOn(process.stderr, 'write').mockImplementation((c) => err.push(String(c)) > 0);
+  try {
+    main(args, defaults);
+    return { status: process.exitCode, stdout: out.join(''), stderr: err.join('') };
+  } finally {
+    so.mockRestore();
+    se.mockRestore();
+    process.exitCode = saved;
+  }
+}
+const UNRULED = Object.freeze({ ...B1_PARAMS, IDLE_THRESHOLD_MS: null, LOOKUP_LIMIT_MS: null });
+const RULED = Object.freeze({ ...B1_PARAMS, IDLE_THRESHOLD_MS: 45000, LOOKUP_LIMIT_MS: 15000 });
 
 function fixture() {
   addSession(1, T0);
@@ -120,18 +142,40 @@ describe('b1-calibration-report', () => {
     expect(r.stderr).toMatch(/--research/);
   });
 
+  // The refusals hold the two values unruled themselves, so they stay true after P15 rules them (§C272).
   it('refuses_unruled_threshold', () => {
-    expect(B1_PARAMS.IDLE_THRESHOLD_MS).toBeNull();
-    const r = run(['--research', file, '--lookup-limit-ms', LOOKUP]);
+    const r = runMain(['--research', file, '--lookup-limit-ms', LOOKUP], UNRULED);
     expect(r.status).toBe(2);
-    expect(r.stderr).toMatch(/--idle-threshold-ms/);
+    expect(r.stderr).toMatch(/--idle-threshold-ms is not ruled yet/);
   });
 
   it('refuses_unruled_lookup_limit', () => {
-    expect(B1_PARAMS.LOOKUP_LIMIT_MS).toBeNull();
-    const r = run(['--research', file, '--idle-threshold-ms', IDLE]);
+    const r = runMain(['--research', file, '--idle-threshold-ms', IDLE], UNRULED);
     expect(r.status).toBe(2);
-    expect(r.stderr).toMatch(/--lookup-limit-ms/);
+    expect(r.stderr).toMatch(/--lookup-limit-ms is not ruled yet/);
+  });
+
+  it('a_ruled_value_is_the_default_and_a_flag_overrides_it', () => {
+    fixture();
+    const ruled = runMain(['--research', file, '--json'], RULED);
+    expect(ruled.status).toBe(0);
+    expect(JSON.parse(ruled.stdout).params).toMatchObject({
+      idleThresholdMs: 45000,
+      lookupLimitMs: 15000,
+    });
+    const flagged = runMain(['--research', file, '--json', '--idle-threshold-ms', IDLE], RULED);
+    expect(flagged.status).toBe(0);
+    expect(JSON.parse(flagged.stdout).params.idleThresholdMs).toBe(Number(IDLE));
+  });
+
+  it('the_command_takes_its_defaults_from_B1_PARAMS', () => {
+    // Without the two flags the command refuses exactly while either value is unruled, and reports once both are.
+    fixture();
+    const unruled = B1_PARAMS.IDLE_THRESHOLD_MS === null || B1_PARAMS.LOOKUP_LIMIT_MS === null;
+    const r = run(['--research', file]);
+    expect(r.status).toBe(unruled ? 2 : 0);
+    if (unruled) expect(r.stderr).toMatch(/is not ruled yet/);
+    else expect(r.stdout).toMatch(/session /);
   });
 
   it('prints_sessions_and_stretches', () => {
@@ -226,6 +270,18 @@ describe('b1-calibration-report', () => {
     expect(typeof s1.issuedMs).toBe('number');
     expect(typeof records[0].wallMs).toBe('number');
     expect(records.find((r) => r.sessionId === sid(2) && r.seq === 4).sameSegment).toBe(1);
+  });
+
+  it('human_output_counts_ticks_without_idle_time', () => {
+    // §C272, P15 item 22: each session's flags line says how many of its ticks came without idleMs.
+    addSession(1, T0);
+    addEnd(1, 3);
+    addTick(1, 1);
+    addTick(1, 2, { idle: null });
+    addTick(1, 3);
+    const r = run(['--research', file, '--idle-threshold-ms', IDLE, '--lookup-limit-ms', LOOKUP]);
+    expect(r.status).toBe(0);
+    expect(r.stdout).toMatch(/flags: .*idleUnknownTicks=1/);
   });
 
   it('human_output_has_the_header_and_iso_times', () => {

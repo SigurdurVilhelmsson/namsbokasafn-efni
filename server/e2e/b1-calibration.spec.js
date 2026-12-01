@@ -395,6 +395,11 @@ async function analyse(sessionId, idleCapMs, overrides = {}) {
   const records = rows.records.filter((r) => r.editorKey === own.editorKey);
   const result = computeActiveTime(sessions, records, { ...PARAMS, idleCapMs, ...overrides });
   const session = result.sessions.find((s) => s.sessionId === sessionId);
+  // The real client sends idleMs on every tick (P15 item 22, §C272): a tick without one would be a client defect, and
+  // the analysis would count none of its time.
+  for (const s of result.sessions) {
+    expect(s.flags.idleUnknownTicks, `ticks without idleMs in session ${s.sessionId}`).toBe(0);
+  }
   await test.info().attach(`rows for ${sessionId}`, {
     contentType: 'application/json',
     body: JSON.stringify({ sessions, records, result }, null, 1),

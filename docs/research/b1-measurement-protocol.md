@@ -238,6 +238,8 @@ active part is the portion of that interval within the idle threshold after the 
 `clamp(idleThresholdMs − (idleMs − durMs), 0, durMs)`.
 - **Reading time counts** as active time (the SD6 row).
 - **A modal record** counts in its mode; how much of it counts is a proposal: `[PROPOSED]` (P15, item 9).
+- **A tick without `idleMs`** has no active part, and each session reports how many it had; this is a proposal:
+  `[PROPOSED]` (P15, item 22).
 - **Lookup time:** an absence of at most the lookup limit that returns to the same segment is its own component and is
   never added to active time.
 - **Overlapping sessions** of one editor, on two browsers or devices at once: how they count is a proposal,
@@ -310,6 +312,7 @@ may never occur; each is reported as found.
   every 5 minutes, without naming anyone (the design, §7.5). Time lost to an outage is reported as outage windows, to
   the nearest 5 minutes, never as a per-session rate. A session refused during an outage leaves no row at all.
 - **Clock anomalies** are flagged and reported: `[PROPOSED]` (P15, item 8).
+- **Ticks without `idleMs`** are counted and reported per session: `[PROPOSED]` (P15, item 22).
 - **Overlapping sessions** of one editor: `[PROPOSED]` (P15, item 7).
 - **Units where a non-consenting editor acted.** An act by an editor who has not consented is never logged, so where
   such an editor approved, rejected or applied a consenting editor's work, the unit's completion cannot be derived
@@ -395,8 +398,8 @@ From step 5 on, a test fails if this file changes, and no consent text can be li
 ## P15. Values open for [USER]
 
 Each value below is ruled at freeze step 4 (P14). Items 1–4 are the SD6 parameters the development plan leaves open.
-Items 5–19 have no source that fixes them, so this draft proposes each with its reasoning. None of them changes what
-the instruments capture: most are applied at analysis, item 11 is a calibration criterion, and items 14 and 17 are
+Items 5–19 and 22 have no source that fixes them, so this draft proposes each with its reasoning. None of them changes
+what the instruments capture: most are applied at analysis, item 11 is a calibration criterion, and items 14 and 17 are
 procedures. Items 20–21 are questions about the registered file itself.
 
 | # | Value | Marker | Options, or the proposal and its reasoning | Fills |
@@ -422,3 +425,4 @@ procedures. Items 20–21 are questions about the registered file itself.
 | 19 | How figures by period meet the cell rule | `[PROPOSED]` | P10 forbids cells by calendar period and P11 allows figures by period as descriptive only; both come from the development plan's §4.1. Proposed reading: a figure by period is computed only to describe the intervention calendar, over all editors pooled, with each period holding units from at least three editors (P10's floor), and it is never used to estimate an effect of a change or to compare editors. P10's ban then covers every other figure | P10, P11 |
 | 20 | How the registered file names the investigator | `[RULING NEEDED]` | This draft writes `[USER]`, as every committed file in the repository does | the whole file |
 | 21 | Whether the registered file carries the contract's credit sentence | `[RULING NEEDED]` | The sentence lives in a private file outside the repository and is not quoted here | the whole file |
+| 22 | A tick without `idleMs` | `[PROPOSED]` | None of it counts as active time, and each session reports how many such ticks it had. The real client sends `idleMs` on every tick; the ingest admits a tick without one (a modal record carries none by design), so such a tick is a client defect whose idle time is unknown. Counting it as active would add time nobody measured, while counting none of it loses at most one tick's length per tick, and the count shows how much. Not seen in the calibration, which asserts the count is 0 | P5, P8 |

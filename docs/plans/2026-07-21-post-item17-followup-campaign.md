@@ -4,6 +4,30 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-01 (§C272's two before-freeze items fixed by [PR #865](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/865), which carries this entry: a tick without `idleMs`, and the unruled-value tests) — ADVANCES G1.3 AND G1.5; ADDS P15 ITEM 22 FOR [USER] AT FREEZE STEP 4; NOT DEPLOYED, AND NOTHING NEEDS IT TO RUN
+
+- **A tick without `idleMs` no longer counts as active** (`server/lib/b1ActiveTime.js`). The ingest admits one,
+  though the real client's only tick builder always sends a number, and PR 3 read the null as 0 idle, so the whole
+  tick counted (failing open). Now none of its time counts, and each session's `flags.idleUnknownTicks` says how many
+  it had; the report script prints it. A modal record carries no `idleMs` by design and is not counted. Of §C272's
+  two readings ("a flag or a count instead of failing open") this drops the time and counts it.
+- **For [USER] at freeze step 4:** the rule is proposed as **P15 item 22** (`[PROPOSED]`; P5 and P8 point to it), as
+  the modal cap and the overlap rule were. P15 now has 22 items. The design gains a dated `✏️ AMENDED 2026-12-01`
+  line, and the calibration asserts the count is 0 for every session the real client produced.
+- **The `refuses_unruled_*` tests no longer depend on the values being unruled.** They asserted that two `B1_PARAMS`
+  values are null (not four, as §C272 said), so they would have gone red when P15 rules them. The report script's
+  `main` now takes its defaults as an argument and is exported; the refusals inject unruled values, a new test covers
+  a ruled default and a flag overriding it, and a spawn test checks the command reads `B1_PARAMS` in either state. A
+  simulated ruling (the two constants given values, restored from a golden copy and checked with `cmp`) left every
+  report test green; only `b1Params`' block-equals-constants tests go red then, which the freeze PR changes by design.
+- **Checked, locally, on `cc14d04ff`:** `npm test`, lint, format, the docs check and the calibration project (16
+  passed, with the new count assertion) all passed.
+- **Not deployed, and nothing needs it to run.** Merging puts prod behind `main`.
+- **Dashboard, when this merges:** row o20 loses its two before-freeze items and stops blocking the freeze PR; s09's
+  and G1.5's "21 values" become 22.
+- ▶ **B1's NEXT is unchanged:** [USER]'s stopwatch check with the runbook, then [USER] rules P15's values (now 22) at
+  freeze step 4, then the freeze PR.
+
 ### ⏭ 2026-12-01 (§C273 fixed by [PR #864](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/864), which carries this entry: every research route reads a numeric `sub` the same way) — CLOSES §C273; NOT DEPLOYED, AND NOTHING NEEDS IT TO RUN; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
 - **What changed:** `server/lib/researchProviderId.js` (`providerIdOf`) is the one reading of a token's `sub`: a
@@ -92,11 +116,12 @@
   the freeze PR (it pins the protocol's sha256, and settles §C272's two items marked for the freeze).
 
 #### §C272 (NEW, 2026-12-01) — B1 PR 3's deferred review minors (all can-wait; two before the freeze)
-- **Before the freeze:**
-  - a tick whose `idleMs` is null counts as fully active. The ingest admits it, though the real client always sends a
-    number: settle it with a flag or a count instead of failing open (`server/lib/b1ActiveTime.js`);
-  - the `refuses_unruled_*` tests (`server/__tests__/b1CalibrationReport.test.js`) assert the four null `B1_PARAMS`
-    values, so they go red when P15 rules them: update them in the freeze PR.
+**✅ THE TWO BEFORE-FREEZE ITEMS FIXED 2026-12-01 by [PR #865](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/865)** (the newest entry above says how); the rest stay open.
+- **Before the freeze:** ✅ *both fixed by #865.*
+  - ~~a tick whose `idleMs` is null counts as fully active. The ingest admits it, though the real client always sends a
+    number: settle it with a flag or a count instead of failing open (`server/lib/b1ActiveTime.js`);~~
+  - ~~the `refuses_unruled_*` tests (`server/__tests__/b1CalibrationReport.test.js`) assert the four null `B1_PARAMS`
+    values, so they go red when P15 rules them: update them in the freeze PR.~~ *They asserted two, not four.*
 - **The distance library (`server/lib/b1Distance.js`):**
   - `pairForDistance` drops base segments the final text lacks without saying so: return or count the unpaired ids,
     so the analysis can tell whether a segment was lost;
