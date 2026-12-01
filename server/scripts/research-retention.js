@@ -75,10 +75,13 @@ function isDue({ research, sessions, retentionDate, nowMs }) {
 }
 
 // Decision 12: a dataset row counts only when it names an absolute path outside everything this run deletes
-// (spec §5.15: the dataset "never lives in research.db or research-exports/").
-function hasDerivedDatasetOutside(sessions, files) {
+// (spec §5.15: the dataset "never lives in research.db or research-exports/"). On a restore the run is given the staged
+// copy, and the restore then deletes the live file (decision 32), so the live file and its -wal and -shm count among
+// the deleted too (§C212).
+function hasDerivedDatasetOutside(sessions, files, live) {
   const within = (p, dir) => p === dir || p.startsWith(`${dir}${path.sep}`);
   const deleted = [files.researchPath, files.walPath, files.shmPath, files.stagingPath];
+  deleted.push(live.researchPath, live.walPath, live.shmPath);
   return sessions
     .prepare('SELECT path FROM research_derived_datasets')
     .all()
@@ -91,7 +94,9 @@ function hasDerivedDatasetOutside(sessions, files) {
 
 /**
  * @param {{ researchPath: string, sessionsPath: string, write: boolean, retentionDate: string | null,
- *   noDerivedDataset?: boolean, nowMs?: number, busyTimeoutMs?: number, steps?: typeof researchPurge }} opts
+ *   noDerivedDataset?: boolean, nowMs?: number, busyTimeoutMs?: number, steps?: typeof researchPurge,
+ *   liveResearchPath?: string }} opts liveResearchPath: the live research file when researchPath is a restore's
+ *   staged copy of it (research-restore.js); it defaults to researchPath
  * @returns {object} the report; throws SQLITE_CANTOPEN when the research file is absent
  */
 function runRetention({
@@ -103,8 +108,10 @@ function runRetention({
   nowMs = Date.now(),
   busyTimeoutMs = SCRIPT_BUSY_TIMEOUT_MS,
   steps = researchPurge,
+  liveResearchPath = researchPath,
 }) {
   const files = researchFilesFor(researchPath);
+  const live = researchFilesFor(liveResearchPath);
   const research = openResearch({ researchPath, write, busyTimeoutMs }); // throws when absent (spec §5.1)
   let sessions = null;
   try {
@@ -116,7 +123,7 @@ function runRetention({
     const due = isDue({ research, sessions, retentionDate, nowMs });
     const report = { script: SCRIPT, write, due, ok: true };
     if (!due) return report;
-    const derivedDataset = hasDerivedDatasetOutside(sessions, files);
+    const derivedDataset = hasDerivedDatasetOutside(sessions, files, live);
     if (!write) return { ...report, derivedDataset };
     if (!noDerivedDataset && !derivedDataset) {
       return { ...report, ok: false, refused: 'no-derived-dataset' };

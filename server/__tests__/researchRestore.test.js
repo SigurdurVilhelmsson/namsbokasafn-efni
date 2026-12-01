@@ -1,6 +1,6 @@
 // server/__tests__/researchRestore.test.js — research-restore.js (G1.1 + G1.2 spec §5.15 "A restore", §5.1, §5.17;
 // T9's restore part; PR4 Task 14, decisions 32 and 33)
-import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterAll, afterEach, vi } from 'vitest';
 import { createRequire } from 'module';
 import { execFileSync, spawnSync } from 'child_process';
 import fs from 'fs';
@@ -141,6 +141,11 @@ beforeEach(() => {
   recordEvent('p-keep', 'SENTINEL-KEEP-1');
 });
 
+afterEach(() => {
+  vi.restoreAllMocks();
+  sessions().exec('DELETE FROM research_derived_datasets');
+});
+
 describe('research-restore.js', () => {
   it('T9: restoring a pre-withdrawal copy removes the withdrawn rows again, before the file goes live', async () => {
     const interval = consent(uid['p-r']);
@@ -190,6 +195,69 @@ describe('research-restore.js', () => {
       expect(holdsIn(f, key), f).toBe(false);
     }
     expect(holdsIn(C, 'SENTINEL-DUE')).toBe(true); // it predates the withdrawal and ages out by its stamp
+  });
+
+  // §C212: the purge records each due interval's deletion before the staged file goes live. A rename that fails leaves
+  // no live file (it was deleted first), but a delete of the live file that fails leaves it in place, still holding
+  // the rows the record calls deleted. dueIntervals' key-row clause covers that: the live file still holds the
+  // interval's key, so the interval is due again and the next withdrawal run deletes it.
+  it('a failed delete of the live file leaves the interval due, and the next withdrawal run clears it (§C212)', async () => {
+    const interval = consent(uid['p-s']);
+    recordEvent('p-s', 'SENTINEL-SWAP');
+    const key = keyOf(interval);
+    const C = await freshCopy();
+    researchConsent.withdraw({ userId: uid['p-s'], nowMs: Date.now() }); // and no deletion runs
+    const realRm = fs.rmSync;
+    vi.spyOn(fs, 'rmSync').mockImplementation((p, o) => {
+      if (p === researchPath) throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+      return realRm(p, o);
+    });
+    expect(() => restore({ from: C })).toThrow('busy');
+    vi.restoreAllMocks();
+    expect(
+      typeof sessions()
+        .prepare('SELECT deletion_done_at_ms FROM research_consent WHERE id = ?')
+        .get(interval).deletion_done_at_ms
+    ).toBe('number'); // recorded by the staged purge
+    expect(liveHolds('SENTINEL-SWAP')).toBe(true); // while the live file still holds the rows
+    expect(stagingLeft()).not.toEqual([]); // and the backup's prune refuses to ignore the staged file (decision 23)
+
+    const next = runWithdrawal({
+      researchPath,
+      sessionsPath: editorialPath,
+      write: true,
+      busyTimeoutMs: 100,
+    });
+    expect(next.due).toContain(interval);
+    expect(next.ok).toBe(true);
+    expect(liveHolds('SENTINEL-SWAP')).toBe(false);
+    expect(liveHolds(key)).toBe(false);
+    expect(liveHolds('SENTINEL-KEEP-1')).toBe(true); // control
+  });
+
+  // §C212: the restore runs research-retention.js against the staged copy, so its derived-dataset guard did not count
+  // the live file among the files the run deletes, although the restore deletes it (decision 32).
+  it("a derived dataset recorded at the live file's path does not count on a restore's retention run (§C212)", async () => {
+    const C = await freshCopy();
+    const addDataset = (p) =>
+      sessions()
+        .prepare(
+          'INSERT INTO research_derived_datasets (path, sha256, created_day) VALUES (?, ?, ?)'
+        )
+        .run(p, 'a'.repeat(64), '2026-11-03');
+    addDataset(researchPath);
+    const live = fs.readFileSync(researchPath);
+    const r = restore({ from: C, retentionDate: '2026-01-01' });
+    expect(r).toMatchObject({
+      ok: false,
+      refused: 'PURGE_FAILED',
+      retention: { refused: 'no-derived-dataset' },
+    });
+    expect(fs.readFileSync(researchPath)).toEqual(live);
+    // Control: a dataset outside every file the run deletes lets the same restore through.
+    sessions().exec('DELETE FROM research_derived_datasets');
+    addDataset(path.join(tmpRoot, 'derived-elsewhere.parquet'));
+    expect(restore({ from: C, retentionDate: '2026-01-01' }).ok).toBe(true);
   });
 
   it('refuses while the service is active', async () => {
