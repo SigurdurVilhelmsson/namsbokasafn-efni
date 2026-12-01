@@ -125,10 +125,13 @@ It uses the same heartbeat inversion as the DB backup: `pipeline-output/.last-co
 
 ### Restore runbook (research file)
 
+Run every step **as the service user** (the account whose crontab runs the job) and **from the repository root**: `--from` is resolved against the working directory, and a run as root leaves a root-owned `research.db` the service cannot open.
+
 1. Stop the service (`research-restore.js` refuses while it runs).
-2. To use an off-box copy, fetch it into `pipeline-output/research-backups/` under its own name: `rclone copyto research-secret:<name> pipeline-output/research-backups/<name>`.
-3. `node server/scripts/research-restore.js --from pipeline-output/research-backups/<name>` (a dry run), then the same with `--write`. It verifies the copy, purges every withdrawn interval and the retention date from a staged copy, deletes the current file and puts the purged copy in its place.
-4. Start the service.
+2. Pause the research job: comment out its line in the service user's crontab (`crontab -e`). A run during the restore would run its deletion steps and take a copy while the file is being replaced.
+3. To use an off-box copy, fetch it into `pipeline-output/research-backups/` under its own name, readable by its owner only: `(umask 077 && rclone copyto research-secret:<name> pipeline-output/research-backups/<name>)`.
+4. `node server/scripts/research-restore.js --from pipeline-output/research-backups/<name>` (a dry run), then the same with `--write`. It verifies the copy, purges every withdrawn interval and the retention date from a staged copy, deletes the current file and puts the purged copy in its place.
+5. Start the service, and put the job's crontab line back.
 
 **Never copy a backup into place by hand:** a restored file must lose its withdrawn rows before the server opens it (spec §5.15). If the file is lost and no copy exists, do not create one: the server stays `missing` until [USER] decides (spec §5.1).
 
