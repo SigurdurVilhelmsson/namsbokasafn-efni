@@ -91,6 +91,11 @@ if listing="$(rclone lsf "$REMOTE" 2>/dev/null)"; then
     rclone deletefile "${REMOTE}${name}" >/dev/null 2>&1 || remote_prune_failed=1
   done <<< "$expired"
   [ "$names_rc" -eq 0 ] || remote_prune_failed=1
+  # A plain listing of a crypt remote skips a name it cannot decrypt, so that name is neither deleted nor seen above.
+  # A strict listing raises an error on one instead (rclone's --crypt-strict-names), and the prune fails: decision 23,
+  # a name the job did not make is never ignored. It runs AFTER the deletions, so the copies the job can read still
+  # age out while such a name sits in the bucket (§C212).
+  rclone lsf --crypt-strict-names "$REMOTE" >/dev/null 2>&1 || remote_prune_failed=1
 else
   remote_prune_failed=1
 fi
