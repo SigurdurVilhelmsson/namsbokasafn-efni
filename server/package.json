@@ -8,6 +8,7 @@
     "start": "node index.js",
     "dev": "node --watch index.js",
     "test:e2e": "npx playwright test --config=e2e/playwright.config.js",
+    "test:e2e:calibration": "npx playwright test --config=e2e/playwright.config.js --project b1-calibration --no-deps --output=test-results/b1-calibration",
     "test:e2e:headed": "npx playwright test --config=e2e/playwright.config.js --headed",
     "test:e2e:debug": "npx playwright test --config=e2e/playwright.config.js --debug"
   },

@@ -87,8 +87,11 @@ module.exports = defineConfig({
     // The B1 calibration (design §8.4), against the second server above. Its server, its database and its users are
     // its own, so it needs nothing from another project; it depends on `chromium` only to run after it, on a quieter
     // machine, because each case pauses the page clock within a real-time margin of its session's begin and cannot be
-    // retried on the same server. Its server still starts with the run and waits. As with the project above, a
-    // failure in `chromium` means this one does not run. On CI a failed run prints this server's log (test.yml).
+    // retried on the same server. Its server still starts with the run and waits. In a local full run, as with the
+    // project above, a failure in `chromium` means this one does not run. Run it alone with
+    // `npm run test:e2e:calibration`, which passes --no-deps. CI runs it as a step of its own after the other
+    // projects' step, whatever that step's result, so a `chromium` failure no longer hides its verdict (register
+    // §C272); a failed run prints this server's log (test.yml).
     {
       name: 'b1-calibration',
       use: { browserName: 'chromium', baseURL: `http://localhost:${CALIBRATION.port}` },

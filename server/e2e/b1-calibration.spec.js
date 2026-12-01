@@ -112,7 +112,8 @@ const LINE = '#research-capture-line';
  * id). Every research route reads a whole-number `sub` as its string too (lib/researchProviderId.js, §C273); before that
  * fix the session route refused one (measured 2026-11-30: `{capture: false}` for every consenting editor), and the cases
  * keep production's shape.
- * @returns {any}
+ * @param {{providerId: number|string}} editor
+ * @returns {string}
  */
 const subOf = (editor) => String(editor.providerId);
 
@@ -766,6 +767,8 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
     const KEYS_BEFORE = everyFrom(PAUSE_AFTER_BEGIN_MS, 16000, KEY_EVERY_MS);
     const KEYS_AFTER = [41000, 43000, 45000, 47000, 49000];
     const LAST_KEY_BEFORE = KEYS_BEFORE[KEYS_BEFORE.length - 1];
+    // The first tick boundary after the return (40 s): the first record back ends there, before any key.
+    const FIRST_TICK_BACK = Math.ceil(RETURN_AT / TICK_MS) * TICK_MS;
     const TRUTH_ACTIVE_MS = HIDE_AT + (END_MS - RETURN_AT);
     const TRUTH_AWAY_MS = RETURN_AT - HIDE_AT;
     // The partial tick the client writes as the tab is hidden: from the last tick boundary to the hide. A dropped
@@ -816,7 +819,9 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
         lossShare: session.loss.share,
         awayMs: firstBack ? firstBack.awayMs : null,
         clockAnomalies: session.flags.clockAnomalies,
-        firstBack: firstBack ? { acts: firstBack.acts, idleMs: firstBack.idleMs } : null,
+        firstBack: firstBack
+          ? { atMs: firstBack.wallMs - tl.startMs, acts: firstBack.acts, idleMs: firstBack.idleMs }
+          : null,
       });
       expectNoOverlap(session);
       expectWithinOneTick(session.totals.activeMs, TRUTH_ACTIVE_MS, 'active time');
@@ -835,12 +840,17 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
       expectWithinOneTick(firstBack.awayMs, TRUTH_AWAY_MS, 'awayMs on the first record back');
       // The shim's return events are not activity (the client counts only trusted keydown, mousedown, wheel, scroll,
       // input and touchstart): the first tick back counts no act, and its idle runs from the last key before the away.
+      expect(
+        firstBack.wallMs - tl.startMs,
+        'harness: the first record back ends at the first tick boundary after the return'
+      ).toBe(FIRST_TICK_BACK);
       expect(firstBack.acts, 'the return added no act').toBe(0);
       expect(firstBack.idleMs, 'the return did not reset idleness').toBe(
-        firstBack.wallMs - (tl.startMs + LAST_KEY_BEFORE)
+        FIRST_TICK_BACK - LAST_KEY_BEFORE
       );
       expect(session.flags.clockAnomalies).toBe(0);
-      // After the values, so a broken emulation fails them first (Step 4's red); this pins the shim's own rule.
+      // After the values, so a broken emulation shows first as wrong values, as a defect in the client would; this then
+      // pins the shim's own rule.
       expect(
         seen,
         "harness: the shim keeps a hidden document unfocused, also during the return's visibilitychange"
@@ -1357,18 +1367,19 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
       await keysAt(tl, everyFrom(SWITCH_2, editorFlush - 1000, KEY_EVERY_MS), 'Shift');
       await flushPage(tl, editorFlush);
       await settled(glossary); // its partial tick at the second switch, posted at its next tick
-      // Until the kill, each page holds its own entry, at its own seq.
+      // Until the kill, each page holds its own entry: its own session's start, not ended. Its seq is pinned
+      // elsewhere, twice: flushPage and settled above already proved each entry's seq is the newest record the server
+      // holds (comparing them again here repeated flushPage, §C272), and after the kill each session's rows must be
+      // exactly 1..that seq.
       const editorEntry = await entryOf(tl.page, tl.sessionId);
       const glossaryEntry = await entryOf(tl.page, glossary.sessionId);
-      const editorStored = storedSeqs(tl.sessionId);
-      const glossaryStored = storedSeqs(glossary.sessionId);
       expect(editorEntry, "the segment editor's own entry before the kill").toEqual({
-        seq: Math.max(...editorStored),
+        seq: expect.any(Number),
         startMs: tl.startMs,
         ended: false,
       });
       expect(glossaryEntry, "the glossary page's own entry before the kill").toEqual({
-        seq: Math.max(...glossaryStored),
+        seq: expect.any(Number),
         startMs: glossary.startMs,
         ended: false,
       });

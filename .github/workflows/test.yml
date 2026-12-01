@@ -62,8 +62,18 @@ jobs:
       - name: Install Playwright browsers
         run: cd server && npx playwright install chromium --with-deps
 
+      # The B1 calibration runs as its own step after this one, not as a project depending on `chromium`: a failure
+      # here would otherwise skip it and its verdict with it (register §C272). It still runs after `chromium`, on a
+      # quieter machine. It writes beneath test-results/ (the npm script's --output), because a Playwright run empties
+      # its output directory first and would delete this step's failure artifacts before the upload below.
+      # server/__tests__/e2eProjectsInCi.test.js checks every project runs in exactly one step.
       - name: Run E2E tests
-        run: cd server && npm run test:e2e -- --reporter=list
+        id: e2e
+        run: cd server && npm run test:e2e -- --project chromium --project chromium-after-switch-on --reporter=list
+
+      - name: Run the B1 calibration
+        if: ${{ !cancelled() && (steps.e2e.outcome == 'success' || steps.e2e.outcome == 'failure') }}
+        run: cd server && npm run test:e2e:calibration -- --reporter=list
 
       # The B1 calibration server writes its output to a file in the temporary directory (calibration-paths.js),
       # which the uploaded test results do not include. Print it when the run fails; a missing file is not an error.
