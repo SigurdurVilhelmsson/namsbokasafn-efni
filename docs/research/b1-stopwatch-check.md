@@ -7,7 +7,10 @@ human's clock, which the scripted calibration (§8.4) cannot.
 **Nothing here touches production, a real unit or research data.** Everything runs on a throwaway database inside the
 temporary directory, and the calibration server refuses to start anywhere else. The editor is one of the calibration
 seed's synthetic users (provider id 93001), who holds chapter 1 of the chemistry book in that throwaway database only.
-The segment editor is opened but nothing is saved, so nothing is written to `books/`.
+Nothing is written to `books/`. The editor saves nothing, and none of these steps changes a file there either:
+measured on 2026-12-01 by running steps 2 to 5 headless from a fresh checkout, with a stamp taken before the seeds, no
+file or directory under `books/` was newer than the stamp, `git status -- books/` stayed clean, and the unit's first
+serve recorded its opening in the throwaway `sessions.db` only.
 
 ## Pass
 
@@ -22,25 +25,31 @@ adjusted afterwards.
 counts present time up to the idle threshold after the last act (`T`, the `--idle-threshold-ms` of step 7, in
 seconds), so a computed stretch carries the idle tail up to `T` after its last act. And the client counts the page's
 start as its first activity, so the first stretch starts when the session begins, not at the first act. From the
-stopwatch marks of step 6 (`m0 = 0` at the first act, then one mark at each change):
+stopwatch marks of step 6 (`m0 = 0` when the consent line appears, then one mark at each change):
 
-- **the first stretch:** (its idle mark − 0) + `L` + `T`, where `L` is the lead-in noted in step 6 (seconds from the
-  consent line appearing to the first act);
+- **the first stretch:** (its idle mark − 0) + `T`;
 - **every stretch after it except the last:** (its idle mark − its active mark) + `T`;
 - **the last stretch,** which ends when the tab is closed: (the close mark − its active mark), with nothing added,
-  because the session ends at the close, before the threshold runs out. If the run has only one stretch, add `L`
-  to it.
+  because the session ends at the close, before the threshold runs out. If the run has only one stretch, it is
+  (the close mark − 0).
+
+The stopwatch starts when the consent line appears because that is when the session begins: the client starts the
+session, counts the page's start as its first activity and shows the line in one step (`begin()` in
+`server/public/js/activity-ticks.js`), and the instrument's first stretch starts there. Measured on 2026-12-01 in a
+headless run of steps 2 to 5: each session's first stretch started 76 ms and 153 ms before the run saw the line, which
+is the run's own polling. So the lead-in before the first act is inside the first stretch's measured length, and
+nothing is estimated or added for it.
 
 This holds only for the run step 6 describes: every idle period longer than `T` + 30 s, so each active stretch is
 one computed stretch (a shorter pause joins the stretches either side of it into one), and no pause inside an active
 stretch longer than `T` / 2. The instrument also rounds a stretch's start back to the start of the tick its first act
 falls in, so a stretch after the first can read up to one tick long: that is what the one-tick tolerance absorbs.
-`L` is estimated by eye, so its error counts against the allowance; keep it to a few seconds.
+The lead-in before the first act is a pause inside the first stretch, so it too stays under `T` / 2.
 
 ## Steps
 
 Verified means Claude ran the command through the point shown on 2026-11-30 (headless Chromium, the real server and
-the real report script). Display means a step that needs [USER]'s screen and hands.
+the real report script); steps 2 to 5 and 7 were run again that way on 2026-12-01, with a reload. Display means a step that needs [USER]'s screen and hands.
 
 1. **A worktree at the deployed commit, with both `node_modules` trees.** Read the commit production names, read-only:
    the `upstream` field of `pipeline-output/.deployed-commit` in the server's checkout. Then, from the repository:
@@ -51,7 +60,9 @@ the real report script). Display means a step that needs [USER]'s screen and han
    cd .worktrees/b1-stopwatch && npm ci && (cd server && npm ci)
    ```
 
-   Not run (it needs the production commit and a network install). The check needs the PR 3 code on that commit:
+   Follow this runbook as it stands on `main`, not the copy in that worktree, which may predate changes to the
+   procedure. Not run (it needs the production commit and a network install). The check needs the PR 3 code on that
+   commit:
    `server/e2e/calibration-*.js` and `server/scripts/b1-calibration-report.js`. If the deployed commit predates them,
    use the first commit that holds them and say so in the register.
 
@@ -116,9 +127,12 @@ the real report script). Display means a step that needs [USER]'s screen and han
    - **Before the stopwatch starts:** the consent line, _Virkur tími er skráður vegna rannsóknar._, must be visible
      in the editor card, under the save bar (`#research-capture-line`). The client shows it only while a session
      captures. If it is not there, do not start: nothing is being recorded. Stop and check step 5's token.
-   - **Act at once:** make the first act (a click into a segment's pane) within a few seconds of the line appearing,
-     start the stopwatch at that act, and note the lead-in `L`, the seconds from the line appearing to that act, as
-     best you can. The Pass section adds `L` to the first stretch.
+   - **Start at the line:** have the stopwatch in hand when the browser opens in step 5, and start it the moment the
+     consent line appears: that mark is `m0 = 0`. Then make the first act (a click into a segment's pane) within a
+     few seconds, and in any case well under half the threshold: the lead-in is a pause inside the first stretch.
+   - **If you miss that moment,** reload the page (F5) with the stopwatch ready and start it as the line appears
+     again. The reload ends the first session: step 7 then prints two sessions, and step 8 compares the newer one,
+     whose first stretch starts at that line (measured 2026-12-01: the ended session prints with its end known).
    - **The run:** alternate real work (typing in a segment's pane without saving, reading, choosing) with real idle
      periods (hands off, window still focused). At every change between active and idle press the stopwatch and
      write down the elapsed time and which it changed to: an idle mark at the last act before going idle, an active
@@ -145,10 +159,10 @@ the real report script). Display means a step that needs [USER]'s screen and han
 
 8. **Claude compares the stretches** against the stopwatch notes, by value, in a throwaway file (for example in
    `$B1`), allowed because it holds synthetic data. For each stretch: the stopwatch's active length, the expected
-   value by the Pass section's rule (with `L` and `T` written out), the computed one, the difference from the
+   value by the Pass section's rule (with `T` written out), the computed one, the difference from the
    expected value, and pass or fail against 9 s. Claude reports every stretch, the failures first. A run that did not
    keep step 6's idle and pause limits is reported as such, not compared.
 
 9. **Clean up.** Stop the server (`kill "$B1_PID"`, the pid step 3 saved), then `rm -rf "$B1"`. The result goes to
-   the register, where freeze step 2 reads it: the commit, the idle threshold used, `L`, the per-stretch table and the
+   the register, where freeze step 2 reads it: the commit, the idle threshold used, the per-stretch table and the
    verdict.
