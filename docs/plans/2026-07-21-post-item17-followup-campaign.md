@@ -4,6 +4,51 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-01 (§C272's throwaway-guard and calibration-harness minors fixed by [PR #870](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/870), which carries this entry: the main checkout guarded from a worktree, the temporary-directory refusal naming its remedy, the report script's exit codes, the guard tests, the two-devices and outage cases) — ADVANCES §C272; NOT DEPLOYED, AND NOTHING NEEDS IT TO RUN
+
+- **The guard (`server/lib/throwawayPath.js`):**
+  - **From a linked worktree it also protects the main checkout** of its repository, read from the worktree's `.git`
+    file and its git directory's `commondir`. Before, a TMPDIR inside the main checkout passed the main checkout's own
+    research file, which lies outside the worktree: reproduced red first on a real `git worktree` built in the test. A
+    `.git` file the guard cannot follow refuses every path. The calibration project still starts from a worktree (16
+    passed from `.worktrees/c272e`).
+  - **A checkout inside the temporary directory stays refused, and the refusal names its remedy:** a TMPDIR outside
+    the checkout. A test loads a copy of the guard from a checkout in the temporary directory, shows the refusal, then
+    shows such a TMPDIR accepting. A path cannot tell such a checkout from a TMPDIR set to an ancestor such as `$HOME`,
+    which would pass files beside the checkout, so **relaxing the rule is [USER]'s call**; nothing here does.
+  - **A file that vanishes after the guard's walk is judged, not thrown on:** the walk's stat is kept rather than
+    taken again (red first, with a spy that removes the file at the second look).
+- **The report script (`server/scripts/b1-calibration-report.js`), red first:** a usage error exits 1, as
+  `research-tick-health.js` does, and 2 stays a refusal (a file outside the temporary directory, an unruled value). It
+  resolves the path once and opens the path it checked, through an injectable opener: no refusal or usage error opens
+  anything, and a report opens the checked path (given through a symlinked directory, so the two differ). The
+  runbook's "exit 2" is the unruled refusal, unchanged.
+- **The guard tests:**
+  - the preload path is quoted in `NODE_OPTIONS`, and a test preloads from a path with a space (red first with the
+    old, unquoted form);
+  - every sidecar of both databases (`-wal` and `-shm`), where only the sessions file's `-wal` was tested; the
+    temporary directory itself; a `/tmpfoo` sibling. These passed at once, so each is proved by a mutant caught by its
+    own test: dropping `-shm` from the server's sidecar loop, dropping the guard's `rel === ''` clause, and replacing
+    its containment check with a string prefix;
+  - the seam test's trivially true line becomes a control (the allowed files alone pass the census) and the census
+    naming a second e2e file.
+- **The calibration spec (`server/e2e/b1-calibration.spec.js`):**
+  - the two-devices case asserts each device's mode stamp (`editing` only) and its own editing time, each against its
+    own truth within one tick: the earlier device's span, and the later device's span before its overlap came off.
+    Its overlap message carries the rerun hint. Measured first over three fresh runs: both stamped `editing`, the
+    earlier device exactly 60,000 ms, and the later device's time plus its overlap exactly 60,000 ms;
+  - the outage case's log check has a positive control: a `/api/health` request after the session is granted, whose
+    line must reach the server's log before the check. The monitor and the request log write through one logger with
+    one ordered writer, so a line logged during the window cannot still be on its way.
+- **Checked, locally, on `569c6d430`:** `npm test` (751 files passed, 1 skipped), lint, format, the docs check and the calibration project (16 passed) all passed.
+- **§C272:** six of the harness list's eight items are struck (the temporary-directory refusal stands, with its
+  remedy). The small test text in the calibration spec, `--project` deps and the runbook items stay open.
+- **Not deployed, and nothing needs it to run.** Merging puts prod behind `main`.
+- **Dashboard, when this merges:** o20 names these items as fixed; "the throwaway guard and calibration harness" stays
+  in its list, since two of its items are open.
+- ▶ **B1's NEXT is unchanged:** [USER]'s stopwatch check with the runbook, then [USER] rules P15's 22 values at freeze
+  step 4, then the freeze PR.
+
 ### ⏭ 2026-12-01 (§C272's distance-library minors fixed by [PR #869](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/869), which carries this entry: lost segments listed, a bare `[[lb]]` counted, five test items) — CLOSES §C272'S DISTANCE-LIBRARY LIST; NOT DEPLOYED, AND NOTHING NEEDS IT TO RUN
 
 - **Two behaviour changes in `server/lib/b1Distance.js`, both tested red first:**
@@ -261,24 +306,29 @@
     that record is only partly active, so the end reads late by up to one tick less its active part. The stretch's
     `activeMs` is right, and the stopwatch runbook compares that.~~ *#868: a stretch ends at its last record's
     `start + part`.*
-- **The throwaway guard and the calibration harness:**
-  - a checkout under the temp directory turns `npm test` and E2E red, because the guard refuses every path there.
+- **The throwaway guard and the calibration harness:** ✅ *six of eight fixed by #870; the small test text and
+  `--project` deps stay open.*
+  - ~~a checkout under the temp directory turns `npm test` and E2E red, because the guard refuses every path there.
     No checkout sits there today (worktrees are under `.worktrees/`, CI under `/home/runner/work`), and the failure
-    names its rule;
-  - under an odd `TMPDIR` set from a worktree, the guard protects that worktree's checkout, not the main one;
-  - the guard test's `NODE_OPTIONS='--require <path>'` breaks on a checkout path with a space; its sidecar test
+    names its rule;~~ *#870: the refusal stands (a path cannot tell it from a TMPDIR set to an ancestor; relaxing it
+    is [USER]'s call) and now names its remedy, a TMPDIR outside the checkout.*
+  - ~~under an odd `TMPDIR` set from a worktree, the guard protects that worktree's checkout, not the main one;~~
+    *#870: it protects the main checkout too.*
+  - ~~the guard test's `NODE_OPTIONS='--require <path>'` breaks on a checkout path with a space; its sidecar test
     covers only the sessions file's `-wal`; there is no test for the temp directory itself or a `/tmpfoo` sibling;
-    one `not.toEqual` line in the seam test is trivially true;
-  - the two-devices case asserts totals only, not both modes, and its message lacks the rerun hint;
-  - the outage case's log check has no positive control (the logger writes through a worker thread, so a line can
-    arrive late); since the wait it is a backstop;
+    one `not.toEqual` line in the seam test is trivially true;~~ *#870: each fixed; its entry says how.*
+  - ~~the two-devices case asserts totals only, not both modes, and its message lacks the rerun hint;~~ *#870: each
+    device's mode and editing time, and the hint.*
+  - ~~the outage case's log check has no positive control (the logger writes through a worker thread, so a line can
+    arrive late); since the wait it is a backstop;~~ *#870: a `/api/health` line must arrive first.*
   - small test text in the calibration spec: the hidden case's expected `idleMs` reads the row's `wallMs` where a
     constant is known; the killed-tab check repeats `flushPage`; a bare "(Step 4's red)" plan reference; `subOf`'s
     `@returns {any}` hides the auth helper's number-typed id;
   - `--project b1-calibration` runs the whole `chromium` project first unless `--no-deps`, so a `chromium` failure
     skips the calibration;
-  - the report script exits 2 on a usage error where `tick-health` exits 1; its "not opened" on a refusal is proven
-    indirectly; `resolveThrowawayPath` sits outside a `try`.
+  - ~~the report script exits 2 on a usage error where `tick-health` exits 1; its "not opened" on a refusal is proven
+    indirectly; `resolveThrowawayPath` sits outside a `try`.~~ *#870: a usage error exits 1; an injected opener
+    proves it; one resolve, and the guard no longer looks twice.*
 - **The runbook:**
   - its L (the lag to the consent line) is an eye estimate; starting the stopwatch at the consent line would remove
     it;

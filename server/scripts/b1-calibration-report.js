@@ -11,12 +11,13 @@
  *   [--lookup-limit-ms N] [--json]
  * The two analysis parameters are not ruled yet (P15 items 2, 3): a flag wins, else the B1_PARAMS value, else the
  * run is refused naming the flag.
- * Exit: 1 by default and on a read failure, 0 for a report, 2 for a refusal or usage error.
+ * Exit: 0 for a report; 2 for a refusal (a file outside the temporary directory, or an analysis value not ruled);
+ * 1 for a usage error, a read failure and by default, as research-tick-health.js uses 1 for a usage error.
  */
 const { parseArgs } = require('node:util');
 const Database = require('better-sqlite3');
 const { B1_PARAMS } = require('../lib/b1Params');
-const { throwawayPathProblem, resolveThrowawayPath } = require('../lib/throwawayPath');
+const { resolveThrowawayPath } = require('../lib/throwawayPath');
 const { computeActiveTime, activeStretches } = require('../lib/b1ActiveTime');
 
 const USAGE =
@@ -119,14 +120,18 @@ function parseMs(raw, flag) {
   return n;
 }
 
+/** Opens the checked research file read-only; a test passes its own to see what is opened (§C272). */
+const openReadOnly = (file) => new Database(file, { readonly: true, fileMustExist: true });
+
 /**
  * The command. `defaults` is B1_PARAMS; a test passes its own so the refusal of an unruled value stays testable
- * after P15 rules it (§C272).
+ * after P15 rules it (§C272). `open` opens the file the guard checked.
  * @param {string[]} argv
  * @param {typeof B1_PARAMS} [defaults]
+ * @param {(file: string) => import('better-sqlite3').Database} [open]
  */
-function main(argv, defaults = B1_PARAMS) {
-  process.exitCode = 1; // failure default: only a verdict sets 0 or 2
+function main(argv, defaults = B1_PARAMS, open = openReadOnly) {
+  process.exitCode = 1; // failure default, and a usage error's: only a verdict sets 0 or 2
   let values;
   try {
     ({ values } = parseArgs({
@@ -140,27 +145,23 @@ function main(argv, defaults = B1_PARAMS) {
     }));
   } catch (err) {
     process.stderr.write(`${err.message}\n${USAGE}\n`);
-    process.exitCode = 2;
     return;
   }
   if (!values.research) {
     process.stderr.write(`--research is required\n${USAGE}\n`);
-    process.exitCode = 2;
     return;
   }
-  // The guard comes before any open (design §8.4).
-  const problem = throwawayPathProblem(values.research);
-  if (problem) {
-    process.stderr.write(`refused: ${problem}\n`);
+  // The guard comes before any open (design §8.4). The path it checked is the one opened, so nothing is resolved
+  // twice and the file cannot change between the check and the open's name.
+  const checked = resolveThrowawayPath(values.research);
+  if (checked.problem) {
+    process.stderr.write(`refused: ${checked.problem}\n`);
     process.exitCode = 2;
     return;
   }
   const idleFlag = parseMs(values['idle-threshold-ms'], '--idle-threshold-ms');
   const lookupFlag = parseMs(values['lookup-limit-ms'], '--lookup-limit-ms');
-  if (idleFlag === null || lookupFlag === null) {
-    process.exitCode = 2;
-    return;
-  }
+  if (idleFlag === null || lookupFlag === null) return;
   const idleThresholdMs = idleFlag ?? defaults.IDLE_THRESHOLD_MS;
   const lookupLimitMs = lookupFlag ?? defaults.LOOKUP_LIMIT_MS;
   if (idleThresholdMs === null || idleThresholdMs === undefined) {
@@ -180,10 +181,9 @@ function main(argv, defaults = B1_PARAMS) {
     idleCapMs: defaults.TICK_IDLE_CAP_MS,
     lossLimitShare: defaults.LOSS_LIMIT_SHARE,
   };
-  const { real } = resolveThrowawayPath(values.research);
   let db;
   try {
-    db = new Database(real, { readonly: true, fileMustExist: true });
+    db = open(checked.real);
   } catch (err) {
     process.stderr.write(`cannot open the research file: ${err.code || err.message}\n`);
     return;

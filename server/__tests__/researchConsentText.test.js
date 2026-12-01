@@ -113,12 +113,20 @@ describe('researchConsentText', () => {
     });
 
     it('a_second_e2e_file_naming_the_seam_fails', () => {
+      // A tree holding exactly the files allowed to name the seam passes the census the real tree must pass; a second
+      // e2e file beside the calibration entry makes the same census fail, by name.
       tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'consent-seam-'));
+      fs.mkdirSync(path.join(tmp, 'lib'));
       fs.mkdirSync(path.join(tmp, 'e2e'));
+      fs.copyFileSync(path.join(SERVER_DIR, MODULE_REL), path.join(tmp, MODULE_REL));
+      fs.copyFileSync(
+        path.join(SERVER_DIR, CALIBRATION_ENTRY_REL),
+        path.join(tmp, CALIBRATION_ENTRY_REL)
+      );
+      const allowed = [MODULE_REL, CALIBRATION_ENTRY_REL].sort();
+      expect(filesNamingSeam(tmp), 'control: the allowed files alone pass').toEqual(allowed);
       fs.writeFileSync(path.join(tmp, 'e2e/other.js'), `// ${SEAM}\n`);
-      const found = filesNamingSeam(tmp);
-      expect(found).toEqual(['e2e/other.js']);
-      expect(found).not.toEqual([CALIBRATION_ENTRY_REL]);
+      expect(filesNamingSeam(tmp)).toEqual([...allowed, 'e2e/other.js'].sort());
     });
   });
 });

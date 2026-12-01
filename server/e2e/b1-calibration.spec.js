@@ -1033,6 +1033,8 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
         truthUnionMs: TRUTH_UNION_MS,
         overlapMs: [a.flags.overlapMs, b.flags.overlapMs],
         activeMs: [a.totals.activeMs, b.totals.activeMs],
+        byMode: [a.byMode, b.byMode],
+        spanMs: SPAN_MS,
         clockAnomalies: [a.flags.clockAnomalies, b.flags.clockAnomalies],
       });
       expect(shared, 'harness: the two spans overlap in part').toBeGreaterThan(0);
@@ -1040,7 +1042,10 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
       expect(b.issuedMs, 'harness: the second device was issued its session later').toBeGreaterThan(
         a.issuedMs
       );
-      expect(a.flags.overlapMs, 'the earlier-issued session nets nothing').toBe(0);
+      expect(
+        a.flags.overlapMs,
+        'the earlier-issued session nets nothing (or a rerun on this server)'
+      ).toBe(0);
       expectWithinOneTick(
         b.flags.overlapMs,
         TRUTH_OVERLAP_MS,
@@ -1050,6 +1055,23 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
         a.totals.activeMs + b.totals.activeMs,
         TRUTH_UNION_MS,
         'summed active time (the union)'
+      );
+      // Each device on its own, in its mode (§C272): both pages edit, so every record is stamped `editing`, and the
+      // overlap comes off the later session's editing time. Each figure is compared with its own truth, so the
+      // one-tick tolerance does not add up across them.
+      expect(
+        [Object.keys(a.byMode), Object.keys(b.byMode)],
+        'both devices stamped editing only'
+      ).toEqual([['editing'], ['editing']]);
+      expectWithinOneTick(
+        a.byMode.editing.activeMs,
+        SPAN_MS,
+        'the earlier device: its own span, nothing netted'
+      );
+      expectWithinOneTick(
+        b.byMode.editing.activeMs + b.flags.overlapMs,
+        SPAN_MS,
+        'the later device: its own span before the overlap came off its editing time'
       );
       expect([a.flags.clockAnomalies, b.flags.clockAnomalies]).toEqual([0, 0]);
     } finally {
@@ -1486,6 +1508,7 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
       renamed = false;
       awayMs = Date.now() - windowFrom;
       const first = loaded.answer;
+      // An early look, to stop at once; the look after the retry is the one with a positive control.
       expect(monitorLines(), MONITOR_MESSAGE).toEqual([]);
       expect(first, 'the first answer, the research file away').toEqual({
         capture: false,
@@ -1497,6 +1520,18 @@ test.describe('B1 calibration: the real tick chain against known truths (design 
       const retried = loaded.page.waitForResponse(isSessionPost);
       await loaded.page.clock.runFor(TICK_MS);
       const second = await (await retried).json();
+      // Positive control for the log check below (§C272). The outage monitor and the request log write through one
+      // pino logger, and its transport is one worker writing in order. So once a line logged after the window (this
+      // /api/health request's) is in the file, any line the monitor logged during the window is in it too, and an
+      // empty match means none was logged rather than none has arrived yet. /api/health opens its own read-only
+      // connection and calls no getHandle(), so the probe leaves the case's handle as it was.
+      const controlFrom = fs.statSync(CAL.logFile).size;
+      await loaded.page.request.get('/api/health');
+      await expect
+        .poll(() => fs.readFileSync(CAL.logFile).subarray(controlFrom).toString('utf8'), {
+          timeout: 10000,
+        })
+        .toMatch(/\/api\/health/);
       note('outage_at_load_then_session_after_retry', {
         first,
         second: { capture: second.capture },

@@ -244,6 +244,17 @@
 > figure stays the analysis's call. P4 says both. *Cost if wrong:* none in value on that corpus; in an editor's text a
 > bare `[[lb]]` counts as six characters instead of one.
 
+> **✏️ AMENDED 2026-12-01, fourth (register §C272): from a linked worktree the throwaway guard also protects the
+> main checkout, and a checkout inside the temporary directory stays refused.** §8.4's guard protected the checkout
+> its own file sits in. From a linked git worktree, a TMPDIR inside the main checkout therefore passed the main
+> checkout's own research file, which lies outside the worktree. The guard now also protects the main checkout of its
+> repository, read from the worktree's `.git` file and its git directory's `commondir`, and a `.git` file it cannot
+> follow refuses every path. The stopwatch runbook runs from a worktree, so this is where the change applies. A
+> checkout inside the temporary directory is still refused: a path cannot tell it from a TMPDIR set to an ancestor
+> such as `$HOME`, which would pass files beside the checkout. The refusal now names the remedy, a TMPDIR outside the
+> checkout. *Cost if wrong:* a checkout under the temporary directory cannot run the calibration until TMPDIR is
+> moved, as the message says; relaxing the rule is [USER]'s call.
+
 ---
 
 ## 1. Intent
