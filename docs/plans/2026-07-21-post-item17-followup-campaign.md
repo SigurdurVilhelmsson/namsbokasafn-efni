@@ -4,7 +4,7 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
-### ⏭ 2026-12-02 ([USER] ruled the seven logged findings of §C252, §C253 and §C254, each as the decision page recommended; in the PR that carries this entry) — RULES §C252, §C253 F1–F4 AND §C254 D1–D2: EACH IS NOW A FIX FOR CLAUDE TO BUILD, NONE BUILT YET; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+### ⏭ 2026-12-02 ([USER] ruled the seven logged findings of §C252, §C253 and §C254, each as the decision page recommended; in [PR #878](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/878), which carries this entry) — RULES §C252, §C253 F1–F4 AND §C254 D1–D2: EACH IS NOW A FIX FOR CLAUDE TO BUILD, NONE BUILT YET; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
 - **The rulings.** [USER] ruled all seven on 2026-12-02 (15:42–15:43Z) on a decision page that set out, for each
   finding, what goes wrong, when it can happen, how it was found, the options with a rough size, and a
