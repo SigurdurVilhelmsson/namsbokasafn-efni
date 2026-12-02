@@ -300,7 +300,10 @@ describe('no route reads the log outside the rule', () => {
     const seenAllowances = new Set();
     for (const file of fs.readdirSync(routesDir).filter((f) => f.endsWith('.js'))) {
       const source = fs.readFileSync(path.join(routesDir, file), 'utf8');
-      const pattern = /activityLog\.(search|getRecent|getByUser|getByBook|getBySection)\(/g;
+      // rowsSince (§C222, §C274) reads by time; a call of it without `books:` is a read outside the rule too. `\s*`:
+      // prettier can break a chained call before its dot (`activityLog\n  .rowsSince(`), as the dashboard's is.
+      const pattern =
+        /activityLog\s*\.(search|rowsSince|getRecent|getByUser|getByBook|getBySection)\(/g;
       let match;
       while ((match = pattern.exec(source)) !== null) {
         // The call's own argument text: from the name to the bracket that closes it.
@@ -310,7 +313,9 @@ describe('no route reads the log outside the rule', () => {
           if (source[end] === '(') depth++;
           else if (source[end] === ')' && --depth === 0) break;
         }
-        const call = source.slice(match.index, end + 1);
+        const call = source
+          .slice(match.index, end + 1)
+          .replace(/^activityLog\s*\./, 'activityLog.');
         if (/\bbooks:/.test(call)) continue;
         const allowances = UNSCOPED_ON_PURPOSE[file] || {};
         const allowed = Object.keys(allowances).find((prefix) => call.startsWith(prefix));
