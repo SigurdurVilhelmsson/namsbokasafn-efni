@@ -14,7 +14,12 @@ const RCLONE = `#!/usr/bin/env bash
 echo "$*" >> "$FAKE_LOG"
 case "$1" in
   # As the real rclone: a directory is listed with a trailing "/", and --files-only leaves it out.
+  # FAKE_UNDECRYPTABLE: the remote holds a name the crypt remote cannot decrypt. As rclone 1.75 (its --help): a plain
+  # listing skips it; --crypt-strict-names raises an error instead.
   lsf) [ -n "\${FAKE_FAIL_LSF:-}" ] && exit 1
+    case " $* " in
+      *" --crypt-strict-names "*) [ -n "\${FAKE_UNDECRYPTABLE:-}" ] && { echo "ERROR : cannot decrypt a name" >&2; exit 1; } ;;
+    esac
     case " $* " in
       *" --files-only "*) ls -1p "$FAKE_REMOTE" | grep -v '/$' || true ;;
       *) ls -1p "$FAKE_REMOTE" ;;

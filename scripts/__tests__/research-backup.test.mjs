@@ -179,8 +179,28 @@ describe('research-backup.sh', () => {
       'listremotes --long', // §C258: the remote's type is checked before anything touches it
       'lsf research-secret:',
       `deletefile research-secret:${c.oldName}`,
+      'lsf --crypt-strict-names research-secret:', // §C212: a name the crypt remote cannot decrypt is reported
       `copyto ${copyPath} research-secret:${fresh[0]}`,
     ]);
+    c.checkReal();
+  });
+
+  // §C212: a plain `rclone lsf` on a crypt remote skips a name it cannot decrypt (rclone 1.60 says nothing at all; 1.75
+  // logs a notice), so the job neither deleted nor reported it, while decision 23 says a name it did not make is never
+  // ignored. The prune itself still runs on the plain listing, so the copies it can read still age out.
+  it('a name the crypt remote cannot decrypt fails the prune, and the readable copies are still pruned', () => {
+    const c = setup();
+    const r = c.run({ FAKE_UNDECRYPTABLE: '1' });
+    expect(r.status, r.stdout + r.stderr).toBe(7);
+    expect(r.stdout).toMatch(VERDICT_FAILED);
+    expect(r.stdout).toContain('failed: prune-remote');
+    expect(c.remote()).not.toContain(c.oldName); // the plain listing's prune still ran
+    expect(c.remote()).toContain(c.youngName);
+    expect(c.fake.calls().some((l) => l.startsWith('copyto'))).toBe(true); // the copy was still taken and uploaded
+    expect(existsSync(c.files.heartbeatPath)).toBe(false);
+    // Control: the same remote with every name readable passes.
+    const d = setup();
+    expect(d.run().status).toBe(0);
     c.checkReal();
   });
 
@@ -442,6 +462,35 @@ describe('verify-research-backup.sh', () => {
     const r = c.verify();
     expect(r.status).toBe(1);
     expect(c.lastLine(r)).toBe('RESEARCH RESTORE VERIFY: FAIL (no off-box copy found)');
+  });
+
+  // §C212: a listing that failed was reported as "no off-box copy found", which points at the bucket, not the remote.
+  it('a listing that fails is named as such, not as an empty remote', () => {
+    const c = withCopy();
+    const r = c.verify({ FAKE_FAIL_LSF: '1' });
+    expect(r.status).toBe(1);
+    expect(c.lastLine(r)).toBe('RESEARCH RESTORE VERIFY: FAIL (could not list the remote)');
+    // Control: the same remote, listed, passes.
+    expect(c.verify().status).toBe(0);
+  });
+
+  // §C212: the download kept rclone's default file mode (0644 under the usual umask); the directory is 0700, so this is
+  // a second line of defence, the same one the job's own copies have (0600).
+  it('the downloaded copy is readable by its owner only', () => {
+    const c = withCopy();
+    const seen = path.join(c.fake.root, 'verify-mode.txt');
+    const wrapper = path.join(c.fake.binDir, 'node-wrapper');
+    writeFileSync(
+      wrapper,
+      `#!/usr/bin/env bash\n[ "$2" = verify ] && stat -c '%a' "$3" > ${JSON.stringify(seen)}\nexec ${JSON.stringify(process.execPath)} "$@"\n`
+    );
+    execFileSync('chmod', ['755', wrapper]);
+    // The fake's copyto is cp, which keeps the source's mode; real rclone writes 0666 less the umask whatever the remote
+    // holds. A 0644 remote file makes the fake behave as rclone does.
+    execFileSync('chmod', ['644', path.join(c.fake.remoteDir, c.N)]);
+    const r = c.verify({ RESEARCH_NODE: wrapper });
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(readFileSync(seen, 'utf8').trim()).toBe('600');
   });
 
   it('fails loudly on a corrupt newest copy, and removes the download', () => {

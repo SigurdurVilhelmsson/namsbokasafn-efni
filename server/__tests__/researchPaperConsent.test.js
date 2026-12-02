@@ -190,7 +190,8 @@ describe('research-paper-consent.js', () => {
     ).toEqual({
       ok: false,
       user: { id: uid['p-pc3'], displayName: 'p-pc3' },
-      state: 'consented',
+      stateBefore: 'consented',
+      stateAfter: 'withdrawn',
       action: 'withdraw',
       textVersion: null,
       write: true,
@@ -228,6 +229,80 @@ describe('research-paper-consent.js', () => {
     expect(spy.mock.calls).toEqual([[i6]]);
   });
 
+  // §C212: ok was !missing, so with the file absent a dry run, or a run that had nothing to delete, exited 1 although
+  // nothing was skipped. Only a deletion actually left due is a failure.
+  it('with the file absent, only a deletion actually skipped fails: a dry run, nothing live, or a plain decline do not (§C212)', () => {
+    const live = consent(uid['p-pc3']);
+    const dry = recordPaperDecision({
+      userId: uid['p-pc3'],
+      withdraw: true,
+      write: false,
+      researchPath: ABSENT,
+    });
+    expect(dry).toMatchObject({ ok: true, researchFile: 'missing', write: false });
+    expect(consentRows(uid['p-pc3'])[0].withdrawn_at_ms).toBeNull(); // the dry run wrote nothing
+    const nothingLive = recordPaperDecision({
+      userId: uid['p-pc2'],
+      withdraw: true,
+      write: true,
+      researchPath: ABSENT,
+    });
+    expect(nothingLive).toMatchObject({ ok: true, outcome: 'nothing-live', deletion: null });
+    const plainDecline = recordPaperDecision({
+      userId: uid['p-pc5'],
+      decision: 'declined',
+      textVersion: 'prufa-1',
+      write: true,
+      researchPath: ABSENT,
+    });
+    expect(plainDecline).toMatchObject({
+      ok: true,
+      stateBefore: 'undecided',
+      stateAfter: 'declined',
+      deletion: null,
+    });
+    // Control: a withdrawal of the live interval is the one case that skips a deletion, and it still fails.
+    const skipped = recordPaperDecision({
+      userId: uid['p-pc3'],
+      withdraw: true,
+      write: true,
+      nowMs: NOW + 1,
+      researchPath: ABSENT,
+    });
+    expect(skipped).toMatchObject({
+      ok: false,
+      outcome: 'withdrew',
+      deletion: 'research-file-missing',
+    });
+    expect(consentRows(uid['p-pc3'])[0].interval_id).toBe(live);
+  });
+
+  // §C212, from the security review of the change above: ok must list the safe outcomes, not the one bad one. An
+  // immediate deletion that failed with the file present leaves the interval due, as a skipped one does, so it fails
+  // the run too; research-withdrawal.js still completes it.
+  it('only a deletion that ran clean counts as ok: a failed research or loss delete fails the run (§C212)', () => {
+    const outcomes = [
+      [{ research: 'deleted', losses: 'deleted' }, true],
+      [{ research: 'no-key', losses: 'deleted' }, true],
+      [{ research: 'failed', losses: 'deleted' }, false],
+      [{ research: 'deleted', losses: 'failed' }, false],
+    ];
+    for (const [result, ok] of outcomes) {
+      consent(uid['p-pc6']);
+      const spy = vi.spyOn(researchDeletion, 'deleteIntervalRowsNow').mockReturnValue(result);
+      const r = recordPaperDecision({
+        userId: uid['p-pc6'],
+        withdraw: true,
+        write: true,
+        researchPath,
+      });
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(r.deletion, JSON.stringify(result)).toEqual(result);
+      expect(r.ok, JSON.stringify(result)).toBe(ok);
+      vi.restoreAllMocks();
+    }
+  });
+
   it('a dry run reports and writes nothing', () => {
     const before = {
       consent: consentRows(uid['p-pc']),
@@ -244,7 +319,7 @@ describe('research-paper-consent.js', () => {
     ).toEqual({
       ok: true,
       user: { id: uid['p-pc'], displayName: 'p-pc' },
-      state: 'undecided',
+      stateBefore: 'undecided',
       action: 'consented',
       textVersion: 'prufa-1',
       write: false,

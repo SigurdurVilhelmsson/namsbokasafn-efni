@@ -31,7 +31,9 @@ const SILENT_CATCH = /catch\s*(?:\([^)]*\)\s*)?\{\s*\/\*\s*fire-and-forget\s*\*\
 const TRY_WRAPPED_AUDIT = /try\s*\{\s*activityLog\.log\(/;
 // G1.2 PR3 (decision 41): researchLog.record is never-throw too, so it is called bare.
 const TRY_WRAPPED_RECORD = /try\s*\{\s*researchLog\.record\(/;
-// G1.2 PR4 (decision 14): researchDeletion.deleteIntervalRowsNow is never-throw too, so it is called bare.
+// G1.2 PR4 (decision 14): researchDeletion.deleteIntervalRowsNow is never-throw too, so it never gets a try of its own.
+// "Bare" means that, here and for the two above: a route handler's own try may hold the call, as the routes' handlers
+// hold activityLog.log throughout, since the call never throws (§C212).
 const TRY_WRAPPED_DELETION = /try\s*\{\s*researchDeletion\.deleteIntervalRowsNow\(/;
 const EMPTY_CATCH_NO_COMMENT = /catch\s*(?:\([^)]*\)\s*)?\{\s*\}/;
 

@@ -1,6 +1,6 @@
 // server/__tests__/researchBackupNode.test.js — the research backup's Node part (G1.1 + G1.2 spec §5.17, §5.15; T19,
 // T9's copy part; PR4 Task 10, decisions 22–25, 29, 30 and 42)
-import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
 import { createRequire } from 'module';
 import { spawnSync } from 'child_process';
 import fs from 'fs';
@@ -329,6 +329,25 @@ describe('copy', () => {
         .ok
     ).toBe(true);
     expect((await copyNow()).ok).toBe(true);
+  });
+
+  // §C212: the test above records the withdrawal before takeCopy starts, so it passes whether the due re-read runs
+  // before or after the online backup. Here the withdrawal lands while the backup runs, so only a re-read after
+  // backup() sees it (decision 25).
+  it('a withdrawal recorded while the online backup runs discards the copy (decision 25)', async () => {
+    const realBackup = Database.prototype.backup;
+    const spy = vi.spyOn(Database.prototype, 'backup').mockImplementation(async function (...args) {
+      const out = await realBackup.apply(this, args);
+      researchConsent.withdraw({ userId: uid['p-wd'], nowMs: Date.now() });
+      return out;
+    });
+    try {
+      expect(await copyNow()).toEqual({ ok: false, reason: 'withdrawal-due' });
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(fs.readdirSync(files.backupsDir)).toEqual([]);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('a retention due after the copy discards it', async () => {

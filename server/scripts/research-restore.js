@@ -31,6 +31,13 @@
  * between them leaves no live file (missing, §5.1), and the next restore starts again; a killed run
  * before the purge leaves a staging file the backup's prune refuses to ignore (decision 23).
  *
+ * THE PURGE IS RECORDED BEFORE THE SWAP (§C212). A rename that fails leaves no live file, since it
+ * was deleted first. A delete of the live file that fails throws and leaves that file in place,
+ * still holding a due interval's rows under a record that says they are deleted. Its key row is
+ * still there too, so research-withdrawal.js counts the interval due again (the key-row clause of
+ * dueIntervals) and deletes it on its next run, and the staged file left behind fails the backup's
+ * prune until the restore is run again. A test pins that path.
+ *
  * It never re-creates a lost file without a copy (decision 33). It names no table of the editing
  * record or of consent. execNeverThrow is a local copy of read-research-preconditions.js's: that
  * probe must require only modules production already had.
@@ -133,6 +140,7 @@ function restoreResearch({
     });
     retention = deps.runRetention({
       researchPath: staging,
+      liveResearchPath: files.researchPath, // deleted below: a dataset there is no copy (§C212)
       sessionsPath,
       write: true,
       nowMs,

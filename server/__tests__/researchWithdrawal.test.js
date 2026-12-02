@@ -220,6 +220,46 @@ describe('research-withdrawal.js', () => {
     expect(holds('SENTINEL-KEEP-1')).toBe(true); // control
   });
 
+  // §C212: migration 056's warning said both deletion scripts exit non-zero while its tables are missing. Measured, only
+  // a run with work to do fails: a withdrawal run with nothing due, and the retention script before its date, never
+  // touch the tables. A due withdrawal deletes its rows, cannot record them, and stays due; once the tables exist the
+  // next run completes it (decision 8: the key already gone, it records verified 0).
+  it('with migration 056 unapplied, only a run with work fails, and its interval stays due (§C212)', () => {
+    const m056 = require('../migrations/056-research-deletions');
+    const { runRetention } = require('../scripts/research-retention');
+    sessions().prepare('UPDATE research_consent SET deletion_done_at_ms = 1 WHERE id = ?').run(R);
+    const keyR = keyOf(R);
+    withResearchWrite((db) => {
+      db.prepare('DELETE FROM research_events WHERE editor_key = ?').run(keyR);
+      db.prepare('DELETE FROM editor_keys WHERE editor_key = ?').run(keyR);
+    });
+    sessions().exec('DROP TABLE research_deletions; DROP TABLE research_derived_datasets;');
+    try {
+      expect(run(true)).toMatchObject({ ok: true, due: [] });
+      expect(
+        runRetention({
+          researchPath,
+          sessionsPath: editorialPath,
+          write: true,
+          retentionDate: '2029-12-31',
+          nowMs: Date.UTC(2026, 11, 1),
+          busyTimeoutMs: 100,
+        })
+      ).toMatchObject({ ok: true, due: false });
+      const keyA = keyOf(A);
+      withdrawUser('p-wd');
+      expect(() => run(true)).toThrow(/no such table: research_deletions/);
+      expect(doneAt(A)).toBeNull(); // not recorded, so still due
+      expect(eventsOf(keyA)).toEqual([]); // while its rows are gone
+      expect(keyOf(A)).toBeNull();
+    } finally {
+      m056.up(sessions());
+    }
+    const after = run(true);
+    expect(after).toMatchObject({ ok: true, due: [A], verified: [A] });
+    expect(deletions().filter((d) => d.interval_id === A)).toMatchObject([{ verified: 0 }]);
+  });
+
   it('a dry run lists what is due and changes nothing', () => {
     withdrawUser('p-wd');
     const snapshot = () => ({

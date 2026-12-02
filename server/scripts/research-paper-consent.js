@@ -22,16 +22,20 @@
  * be minted). A withdrawal, or a decline during a live interval, lives in sessions.db and is
  * recorded anyway, so capture stops the day it is told; its immediate deletion is skipped, the
  * interval stays due, research-withdrawal.js deletes its rows once a file is back, and this script
- * exits 1.
+ * exits 1. That skipped deletion is the only failure the absent file causes (§C212): a dry run, a
+ * withdrawal with nothing live and a decline outside an interval delete nothing, and exit 0, the
+ * report still saying researchFile: 'missing'.
  *
  * A withdrawal, or a decline during a live interval (§5.14: declining while consented is a
  * withdrawal), deletes the interval's research rows at once, as the routes do (decision 14).
  *
  * It names no forbidden table (§5.22; decision 18): it records only through the consent service,
  * which owns the interval rule. No activity row and no log line carries the decision. It prints the
- * user's id and display name so the administrator can confirm whom the paper names.
+ * user's id and display name so the administrator can confirm whom the paper names, the decision
+ * state before the run (stateBefore) and, under --write, the state it left (stateAfter).
  *
- * Exit codes: 0 done or a clean dry run; 1 refused, or the research file absent; 2 usage.
+ * Exit codes: 0 done or a clean dry run; 1 refused, or a deletion left due (the research file
+ * absent, or the immediate deletion failed; §C212); 2 usage.
  * process.exitCode only, never process.exit().
  */
 const fs = require('fs');
@@ -86,7 +90,8 @@ function parseArgs(argv) {
 /**
  * @param {{ userId: number, decision?: string, withdraw?: boolean, textVersion?: string, write: boolean,
  *   nowMs?: number, researchPath: string }} opts
- * @returns {object} the report; ok is false whenever the research file is absent (decision 21)
+ * @returns {object} the report; ok is false when a refusal stops it, or when a deletion is left due:
+ *   skipped while the research file is absent (decision 21), or failed (§C212)
  */
 function recordPaperDecision({
   userId,
@@ -111,9 +116,9 @@ function recordPaperDecision({
     if (text.version !== textVersion) return { ok: false, refused: 'TEXT_VERSION_NOT_CURRENT' };
   }
   const report = {
-    ok: !missing,
+    ok: true,
     user: { id: user.id, displayName: user.display_name },
-    state: researchConsent.decisionStateFor(user.id).state,
+    stateBefore: researchConsent.decisionStateFor(user.id).state,
     action: withdraw ? 'withdraw' : decision,
     textVersion: text ? text.version : null,
     write,
@@ -127,19 +132,32 @@ function recordPaperDecision({
       : missing
         ? 'research-file-missing'
         : researchDeletion.deleteIntervalRowsNow(intervalId);
+  // §C212: the run is ok only when no deletion was owed (null) or the immediate deletion ran clean. Any other outcome
+  // (skipped while the file is absent, or a research or loss delete that failed) leaves the interval due for
+  // research-withdrawal.js, and fails the run. The safe outcomes are listed, so an outcome nobody foresaw fails too.
+  const deletionClean = (d) =>
+    d === null ||
+    (typeof d === 'object' &&
+      (d.research === 'deleted' || d.research === 'no-key') &&
+      d.losses === 'deleted');
+  const finish = (fields) => ({
+    ...report,
+    ok: deletionClean(fields.deletion),
+    stateAfter: researchConsent.decisionStateFor(user.id).state,
+    ...fields,
+  });
   if (withdraw) {
     const w = researchConsent.withdraw({ userId: user.id, nowMs });
     const deletion = deleteNow(w.withdrawn, w.intervalId);
-    return { ...report, outcome: w.withdrawn ? 'withdrew' : 'nothing-live', deletion };
+    return finish({ outcome: w.withdrawn ? 'withdrew' : 'nothing-live', deletion });
   }
   const r = researchConsent.recordDecision({ userId: user.id, decision, text, nowMs });
   const key = r.outcome === 'started' ? researchLog.ensureKey(r.intervalId).status : null;
-  return {
-    ...report,
+  return finish({
     outcome: r.outcome,
     key,
     deletion: deleteNow(r.outcome === 'withdrew', r.intervalId),
-  };
+  });
 }
 
 /** @returns {0 | 1 | 2} */
