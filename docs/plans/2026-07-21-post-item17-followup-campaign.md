@@ -70,17 +70,25 @@
     11). The only rows left with a change in a stash are the 9 `same-file` rows (D3: dev and prod changed the same
     file). There the deploy now stops with exit 1, names the stash and leaves the service stopped, and the next
     deploy refuses on the conflict. Rows where a change is gone: 0.
-  - **`mutate.mjs`:** fifteen of fifteen seen, seven of them new, one per new guard:
+  - **What a stopped deploy prints is pinned too** (`restoreHint`, a check-only commit after the fix). Each row
+    records the restore command its run printed, and only if the `stash@{n}` it names exists. Exactly the 9 D3 rows
+    print `git stash drop stash@{0}`. Both branches of the message were also run by hand in the check's clones:
+    the D3 one on the real script, the `git stash pop` one on a copy without the retry. Following the printed
+    commands literally, the next deploy went through with every change in the tree.
+  - **`mutate.mjs`:** sixteen of sixteen seen, eight of them new, one per new guard:
     - the service is not stopped;
     - the deploy takes no lock;
     - no retry;
     - a failed pop carries on;
     - the trap starts the service with the stash out;
     - the trap does not start it after a failure;
-    - no refusal of an unresolved conflict.
+    - no refusal of an unresolved conflict;
+    - the trap does not print where the stash is.
 
     The cron's half is pinned by its tests, not by a mutant: the check never runs the real cron beside a deploy.
   - `check.mjs` ends OK. The skill's sync commit is `26432d476`.
+- **`docs/deployment/server-operations.md`** now describes the lock, the stopped service and what to do when a deploy
+  stops at step 4; it used to read a 502 longer than ten seconds during a deploy as a crash.
 - **Prod read** (read-only, non-sudo, 2026-12-02): `flock` 2.39.3 at `/usr/bin/flock`; the backup cron is in
   `siggi`'s own crontab and `pipeline-output/` belongs to `siggi`, so both scripts can open the lock file; no lock
   file there yet.
