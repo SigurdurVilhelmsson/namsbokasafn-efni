@@ -3,7 +3,8 @@
 # Exits 0 only when all four hold:
 #   1. the rules hold when the writers never overlap (Sequential, one tree, every actor);
 #   2. each known finding still fails, on its own rule, in its own configuration (narrow pins: a finding
-#      configuration failing on a DIFFERENT rule is an error too);
+#      configuration failing on a DIFFERENT rule is an error too), and each fixed finding's configuration
+#      (§C253 F2, F3) now passes; the Fable writer's step and the F1 re-read's skip are reachable;
 #   3. each model mutant (one guard the model credits to the code removed) fails on the rule it protects;
 #   4. replay.mjs: every finding still reproduces on the real functions and every real guard holds.
 # Usage: sh server/verification/mt-lock/check.sh   (TLC jar from TLA2TOOLS_JAR or the cache; well under a minute)
@@ -69,13 +70,23 @@ finding() {
     fail=1
   fi
 }
-finding F1-editing-lock-mid-run BaseFixedWhileLocked '{"at", "srv"}' FALSE FALSE
-finding F1-freeze-mid-run       BaseFixedWhileLocked '{"at", "fz"}'  FALSE FALSE
-finding F2-freeze-replaced      FreezeKept           '{"srv", "fz"}' FALSE FALSE
-finding F3-sweep-deletes-freeze FreezeKept           '{"fz", "e2e"}' FALSE FALSE
-# the same with study-freeze on prod: a git pull between the e2e snapshot and the sweep brings the marker
-finding F3-via-git-pull         FreezeKept           '{"fz", "e2e"}' TRUE  FALSE
-finding F4-other-tree-lock      BaseFixedWhileLocked '{"at", "srv"}' TRUE  TRUE
+# F1 is narrowed, not closed (§C253, 2026-12-02): api-translate re-reads the lock just before its
+# write, so a marker written during the paid call stops it; one written between that re-read and the
+# write (two system calls) still does not. The shortest path must show the marker landing there.
+finding F1-residual-editing-lock-in-reread-gap BaseFixedWhileLocked '{"at", "srv"}' FALSE FALSE
+finding F1-residual-freeze-in-reread-gap       BaseFixedWhileLocked '{"at", "fz"}'  FALSE FALSE
+finding F4-other-tree-lock                     BaseFixedWhileLocked '{"at", "srv"}' TRUE  TRUE
+
+# 2a. fixed findings (§C253, 2026-12-02): each former finding's configuration now passes every rule
+fixed() {
+  cfg "$work/base/$1.cfg" "$2" "$3" "$4"
+  run "$1" base
+  if passed "$1"; then echo "fixed, now passes: $1: $(grep -aoE '[0-9]+ distinct states' "$work/$1.out")"
+  else echo "FIXED FINDING BACK: $1 ($(violated "$1"))"; path "$1"; fail=1; fi
+}
+fixed F2-freeze-replaced      '{"srv", "fz"}' FALSE FALSE
+fixed F3-sweep-deletes-freeze '{"fz", "e2e"}' FALSE FALSE
+fixed F3-via-git-pull         '{"fz", "e2e"}' TRUE  FALSE
 
 # 2b. reachability: the Fable layer writer's step is taken (a witness, not a finding)
 { echo 'SPECIFICATION Spec'; echo 'CONSTANT Actors = {"pf", "srv"}'; echo 'CONSTANT TwoTrees = FALSE'
@@ -86,10 +97,22 @@ if [ "$(violated reach-pf)" = "PfNotDone" ]; then
 else
   echo "UNREACHABLE: PfWrite is never taken, so the model says nothing about the Fable layer writer"; fail=1
 fi
+# the F1 re-read's skip (MT_LOCKED_DURING_RUN) is taken: a pass is not a skip branch that cannot fire
+{ echo 'SPECIFICATION Spec'; echo 'CONSTANT Actors = {"at", "srv"}'; echo 'CONSTANT TwoTrees = FALSE'
+  echo 'CONSTANT Sequential = FALSE'; echo 'INVARIANT AtNotSkipped'; } > "$work/base/reach-skip.cfg"
+run reach-skip base
+if [ "$(violated reach-skip)" = "AtNotSkipped" ]; then
+  echo "reachable: the F1 re-read's skip (AtReread -> skipped), shortest path:"; path reach-skip
+else
+  echo "UNREACHABLE: the F1 re-read never skips, so its guard is untested by the model"; fail=1
+fi
 
-# 3. model mutants, in the passing configuration: NAME RULE FROM TO (FROM must occur on exactly one line)
+# 3. model mutants: NAME RULE FROM TO [ACTORS TWOTREES SEQUENTIAL] (FROM must occur on exactly one line).
+# The configuration defaults to the passing one (every actor, one tree, Sequential); a mutant given
+# another configuration counts only where the unmutated model passes in it (section 2a checks those).
 mutant() {
   name=$1; rule=$2; from=$3; to=$4
+  m_actors=${5:-$ALL}; m_two=${6:-FALSE}; m_seq=${7:-TRUE}
   n=$(grep -cF -- "$from" "$here/MtLock.tla" || true)
   if [ "$n" != 1 ]; then echo "mutant $name: anchor found on $n lines — update check.sh"; fail=1; return; fi
   mkdir -p "$work/m-$name"
@@ -97,7 +120,7 @@ mutant() {
   F="$from" T="$to" awk 'BEGIN { f = ENVIRON["F"]; t = ENVIRON["T"] }
     { i = index($0, f); if (i) $0 = substr($0, 1, i-1) t substr($0, i+length(f)); print }' \
     "$here/MtLock.tla" > "$work/m-$name/MtLock.tla"
-  cfg "$work/m-$name/m-$name.cfg" "$ALL" FALSE TRUE
+  cfg "$work/m-$name/m-$name.cfg" "$m_actors" "$m_two" "$m_seq"
   run "m-$name" "m-$name"
   got=$(violated "m-$name")
   if [ "$got" = "$rule" ]; then echo "mutant caught: $name -> $rule"
@@ -108,11 +131,18 @@ mutant() {
     fail=1
   fi
 }
-mutant at-ignores-lock          BaseFixedWhileLocked 'IF IsMtLocked("dev")' 'IF FALSE'
-mutant writemtlock-no-exists    FreezeKept           'IF marker[t] # "none"' 'IF FALSE'
-# (it breaks FreezeKept too; TLC's breadth-first search reports the shorter path, a person's lock deleted)
+# api-translate never reads the lock: both reads (the plan's and, since §C253 F1, the re-read) go
+mutant at-ignores-lock          BaseFixedWhileLocked 'AtSeesLock == IsMtLocked("dev")' 'AtSeesLock == FALSE'
+# writeMtLock never sees a marker: its existsSync and (since §C253 F2) its exclusive create's EEXIST go.
+# Either alone is backed by the other, so a mutant removing one is caught only in the overlap below.
+mutant srv-sees-no-marker       FreezeKept           'SrvSeesMarker(t) == marker[t] # "none"' 'SrvSeesMarker(t) == FALSE'
+mutant srv-write-not-exclusive  FreezeKept           'SrvCreatesExclusively == TRUE' 'SrvCreatesExclusively == FALSE' '{"srv", "fz"}' FALSE FALSE
 mutant pf-overwrites-different  BaseFixedWhileLocked 'PfRefusesDifferent == TRUE' 'PfRefusesDifferent == FALSE'
+# (it breaks FreezeKept too; TLC's breadth-first search reports the shorter path, a person's lock deleted)
 mutant sweep-ignores-snapshot   LockedOnceEdited     'marker["dev"] # "none" /\ ~snap' 'marker["dev"] # "none"'
+mutant sweep-deletes-freeze     FreezeKept           'SweepKeepsFreeze == TRUE' 'SweepKeepsFreeze == FALSE' '{"fz", "e2e"}' FALSE FALSE
+# The F1 re-read itself has no model mutant: its overlap configuration still fails (the residual), so a
+# mutant there cannot be told from the unmutated model. replay.mjs and mutate.mjs prove it on the code.
 
 # 4. the real code
 echo

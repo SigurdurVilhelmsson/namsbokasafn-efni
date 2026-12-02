@@ -68,7 +68,9 @@ const echo = (onCall) => ({
   },
 });
 
-// F1: api-translate samples the lock once when it plans, and writes after the paid call.
+// F1 (§C253, narrowed 2026-12-02): api-translate checks the lock when it plans, and since the fix
+// re-reads it just before its write. A marker written during the paid call now stops the write; one
+// written between the re-read and the write (two system calls) still does not.
 {
   const u = unit();
   const locked = lock.isMtLocked(u.mtOutput);
@@ -81,17 +83,50 @@ const echo = (onCall) => ({
       lock.writeMtLock(u.mtOutput, { reason: 'editing-started', firstEditId: 1 });
     }
   });
+  let code = null;
   try {
     await translateModule(client, u.enInput, u.mtOutput, null, false);
-  } catch {
-    // a fixed translateModule may refuse at its write; the bytes below decide
+  } catch (e) {
+    code = e.code;
   }
   const changed = fs.readFileSync(u.mtOutput, 'utf8') !== before;
   record(
+    'guard',
+    'F1 fix: a marker written during the paid call stops the write',
+    action === 'write' &&
+      lock.isMtLocked(u.mtOutput) &&
+      !changed &&
+      code === 'MT_LOCKED_DURING_RUN',
+    `planned '${action}', marker now ${lock.isMtLocked(u.mtOutput) ? 'present' : 'absent'}, MT ${changed ? 'changed' : 'unchanged'}, threw ${code ?? 'nothing'}`
+  );
+
+  // The residual: the marker lands inside the re-read itself, after its existsSync looked. The hook
+  // fires on the first existsSync of the marker path inside translateModule, which is the re-read.
+  const r = unit();
+  const rBefore = fs.readFileSync(r.mtOutput, 'utf8');
+  await withGap(
+    r.lockPath,
+    () => lock.writeMtLock(r.mtOutput, { reason: 'editing-started', firstEditId: 1 }),
+    async () => {
+      try {
+        await translateModule(
+          echo(() => {}),
+          r.enInput,
+          r.mtOutput,
+          null,
+          false
+        );
+      } catch {
+        // a closed residual would refuse here; the bytes below decide
+      }
+    }
+  );
+  const rChanged = fs.readFileSync(r.mtOutput, 'utf8') !== rBefore;
+  record(
     'finding',
-    'F1 stale lock sample: api-translate overwrites MT locked during its paid call',
-    action === 'write' && lock.isMtLocked(u.mtOutput) && changed,
-    `planned '${action}', marker now ${lock.isMtLocked(u.mtOutput) ? 'present' : 'absent'}, MT ${changed ? 'changed' : 'unchanged'}`
+    'F1 residual: a marker written between the re-read and the write is followed by an overwrite',
+    lock.isMtLocked(r.mtOutput) && rChanged,
+    `marker ${lock.isMtLocked(r.mtOutput) ? 'present' : 'absent'}, MT ${rChanged ? 'changed' : 'unchanged'}`
   );
 
   // Control: the same marker present at planning time is refused (the decision, not main()'s loop).
@@ -106,26 +141,34 @@ const echo = (onCall) => ({
   );
 }
 
-// F2: writeMtLock (existsSync, then a plain write) replaces a freeze marker written in its gap.
+// F2 (§C253, fixed 2026-12-02): writeMtLock creates its marker exclusively, so a freeze marker
+// written between its existsSync and its write is kept, and writeMtLock returns quietly.
 {
   const u = unit();
+  let threw = null;
   await withGap(
     u.lockPath,
     () => lock.writeFreezeLock(u.mtOutput),
     () => {
       try {
         lock.writeMtLock(u.mtOutput, { reason: 'editing-started', firstEditId: 1 });
-      } catch {
-        // a fixed writeMtLock (an exclusive create) may throw EEXIST here; the state below decides
+      } catch (e) {
+        threw = e.code || e.message;
       }
     }
   );
   const state = lock.freezeLockState(u.mtOutput);
   record(
-    'finding',
-    'F2 writeMtLock replaces a freeze marker written between its check and its write',
-    state === 'foreign',
+    'guard',
+    'F2 fix: writeMtLock keeps a freeze marker written between its check and its write',
+    state === 'freeze',
     `marker after both writes: ${state}`
+  );
+  record(
+    'guard',
+    'writeMtLock returns quietly when a marker appears in its gap',
+    threw === null,
+    `threw ${threw ?? 'nothing'}`
   );
 }
 
@@ -168,7 +211,7 @@ const echo = (onCall) => ({
   );
 }
 
-// F3: the e2e sweep deletes a freeze marker written after its snapshot, without reading it.
+// F3 (§C253, fixed 2026-12-02): the e2e sweep keeps a freeze marker written after its snapshot.
 {
   const u = unit();
   const snapshot = sweep.listLockFiles(u.root);
@@ -176,21 +219,33 @@ const echo = (onCall) => ({
   const r = sweep.sweepStrayLocks(u.root, snapshot);
   const state = lock.freezeLockState(u.mtOutput);
   record(
-    'finding',
-    'F3 the e2e sweep deletes a freeze marker written during the run',
-    r.removed.length === 1 && state === 'absent',
+    'guard',
+    'F3 fix: the e2e sweep keeps a freeze marker written during the run',
+    r.removed.length === 0 && state === 'freeze',
     `removed ${r.removed.length}, marker: ${state}`
   );
 
-  // Control: the same marker present at the snapshot is kept.
+  // Controls, with EDITING markers (a freeze marker is now kept whatever the snapshot says, so it
+  // cannot show the snapshot test working): one present at the snapshot is kept, one written
+  // during the run is removed.
   const c = unit();
-  lock.writeFreezeLock(c.mtOutput);
+  lock.writeMtLock(c.mtOutput, { reason: 'editing-started', firstEditId: 1 });
   const cr = sweep.sweepStrayLocks(c.root, sweep.listLockFiles(c.root));
   record(
     'guard',
-    'F3 control: a freeze marker present at the snapshot is kept',
-    cr.kept.length === 1 && lock.freezeLockState(c.mtOutput) === 'freeze',
+    'F3 control: an editing marker present at the snapshot is kept',
+    cr.kept.length === 1 && lock.isMtLocked(c.mtOutput),
     `kept ${cr.kept.length}`
+  );
+  const d = unit();
+  const dSnap = sweep.listLockFiles(d.root);
+  lock.writeMtLock(d.mtOutput, { reason: 'editing-started', firstEditId: 1 });
+  const dr = sweep.sweepStrayLocks(d.root, dSnap);
+  record(
+    'guard',
+    'F3 control: an editing marker written during the run is still removed',
+    dr.removed.length === 1 && !lock.isMtLocked(d.mtOutput),
+    `removed ${dr.removed.length}`
   );
 }
 
