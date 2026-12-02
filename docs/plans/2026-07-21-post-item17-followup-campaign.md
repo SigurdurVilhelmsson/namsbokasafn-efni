@@ -4,6 +4,52 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-02 (§C253 F4 built, in its own PR, which carries this entry: the run fetches origin/main and refuses on markers this tree lacks; F4 NARROWED, two residuals pinned) — ADVANCES §C253 (o13): ALL FOUR RULED FINDINGS NOW BUILT (F2, F3 FIXED; F1, F4 NARROWED); NOTHING TO DEPLOY (api-translate RUNS ON DEV BOXES); IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+
+- **What this builds** of [USER]'s F4 ruling (the entry two below): before a live paid run that will send
+  anything, `main()` and `--rerequest` call `originMarkersMissingHere` (`tools/api-translate.js`). It runs
+  `git fetch origin main` into `refs/remotes/origin/main`, lists with `ls-tree` the `*-segments.locked` names there
+  for the units the run would write, and refuses the whole run, nothing sent and exit 1, on any this tree lacks. A
+  failed fetch or read refuses too: fail closed, a 60-second timeout, no credential prompt. It reads names only,
+  never a marker's bytes.
+  - **Scope, Claude's choice within the ruling:** the units the run would write, not every marker in the book. A
+    marker on a unit the run does not touch cannot be harmed by it.
+  - **Not fetched:** a run that only skips sends nothing and does not touch the network. A dry run does not fetch
+    either; it prints a line saying what the live run will check.
+- **F4 is NARROWED, not fixed.** The guard covers a marker that reached origin/main before the run. Two markers stay
+  unseen, each pinned in a configuration that can produce only that one:
+  - `F4-residual-marker-not-yet-backed-up`: on prod when the run fetches, but not yet pushed by the 2-hourly content
+    backup. The ruling accepted this one.
+  - `F4-residual-lock-after-fetch`: made after the fetch, during the run or before the run's MT is merged and
+    deployed. **This is the path TLC reported for F4 before the fix**, and no fetch before the run can see it.
+    **No ruling covers it.** Closing it would need a check where the MT reaches prod (at the merge or the deploy).
+    That is [USER]'s call if wanted; it is not built.
+- **Tests, red before the fix:** `tools/__tests__/api-translate-origin-markers.test.js`. It runs real git in temp
+  repos: a bare origin, and a dev clone made before the marker was pushed, so only a fetch can see it. The live CLI
+  cases judge by the echo-fetch log and the MT file, not only the exit code: refused, 0 requests, nothing written;
+  the no-marker control sends and writes; an unreachable origin refuses.
+  - A hand mutant without the fetch turned 6 of 13 red.
+  - june-wire's live scratch tree became a git repository with a local bare origin, since a live run now needs one.
+  - **Not covered by a test: the `--rerequest` call site.** Every chemistry unit holds the freeze marker, so no CLI
+    run can reach it (as the re-request tests already note). It calls the same helper.
+- **The check (`verify-mt-lock`):**
+  - **The model** gains what origin/main holds and a `Backup` step. `Pull` reads origin, not prod's tree. An
+    `AtFetch` step sits between the plan and the paid call.
+  - **Results:** rules hold with no overlap (164 distinct states, was 160). The guard's configurations (an editing
+    and a freeze marker on origin before the run) pass. The model mutant `at-ignores-origin` breaks them. A witness
+    shows the refusal is reachable.
+  - **The residual pins are independent,** checked by letting the fetch see prod's own marker: the first pin then
+    passes and the second stays red.
+  - **`replay.mjs`** replays the guard and the first residual on the real helper.
+  - **`mutate.mjs`:** twelve of twelve seen, with two new mutants: no fetch, and `ls-tree` without `--full-tree`
+    (the defect the first green attempt had: names relative to the book directory, every lookup missed). Targets
+    restored byte for byte.
+  - `check.sh` ends OK. The skill's sync commit is `b91bc3cf9`.
+- **Nothing to deploy:** api-translate runs on dev boxes, never on the server.
+- **Dashboard, when this merges:** o13 → all four built (F2 and F3 fixed; F1 and F4 narrowed, #879 and this PR).
+  One residual is not ruled (a lock made after the fetch), for [USER] if wanted.
+- ▶ **§C253 has no NEXT that a ruling asks for.** The open choice is the after-fetch residual above.
+
 ### ⏭ 2026-12-02 (§C253 F1–F3 built, in [PR #879](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/879), which carries this entry: F2 and F3 fixed, F1 narrowed to the gap between two system calls, F4 still to build) — ADVANCES §C253 (o13): F2 AND F3 CLOSED, F1 NARROWED, F4 LEFT; NOT DEPLOYED; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
 - **What this builds** of [USER]'s rulings (the entry below):
@@ -1933,6 +1979,7 @@
 **📦 The model, its replay and its skill are MERGED 2026-11-23 as [#789](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/789) (`ea08576a9`). The findings are NOT fixed and wait for [USER]'s ruling.** a TLA+ model of one unit's marker and MT against every writer, checked by TLC, with each finding replayed on the real functions in temp trees (`server/verification/mt-lock/check.sh`), and seven real-code mutants (`mutate.mjs`). Skill: `.claude/skills/verify-mt-lock/`. Sync commit `2b99e0772`.
 **⚖️ RULED 2026-12-02 by [USER] (register ⏭ 2026-12-02, the seven logged findings ruled), as recommended: F1, re-read the lock just before each write and skip a unit locked since the plan, naming it in the summary; F2, an exclusive create in `writeMtLock`; F3, the e2e clean-up keeps any marker whose bytes are `FREEZE_LOCK_BODY`; F4, before a live paid run, fetch and refuse when `origin/main` holds markers the tree lacks (the fix also changes the model). Not built.**
 **✅ 2026-12-02, in [PR #879](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/879): F2 and F3 FIXED; F1 NARROWED (a re-read before each write closes the paid-call window; a marker written between the re-read and the write stays pinned as `F1-residual-*`); F4 not built.** The check's sync commit is `6afcb9a56`.
+**✅ 2026-12-02, F4 NARROWED (register ⏭ 2026-12-02, §C253 F4 built):** before a live paid run, api-translate fetches origin/main and refuses on a marker it holds, for a unit the run would write, that the tree lacks. Still unseen and pinned: a marker on prod not yet pushed by the content backup (`F4-residual-marker-not-yet-backed-up`, accepted by the ruling) and one made after the fetch (`F4-residual-lock-after-fetch`, the path TLC first reported; no ruling covers it). The check's sync commit is `b91bc3cf9`.
 - **Promise:** once a `<module>-segments.locked` marker exists, the unit's served MT (`02-mt-output` plus the `02-mt-selected` overlay) never changes; a freeze marker is never replaced or removed; an edited module always has a marker. **With no two writers overlapping, every rule holds** (one tree, every writer).
 - **F1, the lock is sampled once:** `api-translate` reads `isMtLocked` when it builds its work list and writes after the paid call with no re-read (`translateModule`, `topUpModule`; `--rerequest` the same into `02-mt-selected`). A marker written during the run (an editor's first save, or `study-freeze markers --write`) is followed by an MT overwrite. Replayed: the MT file changed with the marker present. Needs a marker to reach api-translate's tree during a run: a writer on that tree, or a `git pull` that brings one.
 - **F2, a freeze marker replaced:** `writeMtLock` is `existsSync`, then a plain write (flag `'w'`), so a freeze marker written in that gap is replaced by an editing marker while study-freeze reports `written`. `writeFreezeLock` guards the mirror case with an exclusive create; `writeMtLock` does not. Replayed. Both writers run on prod; the window is between two syscalls, so rare, and `study-freeze check` would then flag the unit.
