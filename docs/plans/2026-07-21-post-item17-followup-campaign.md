@@ -46,17 +46,24 @@
 - **Evidence, all synthetic.** In the repo, in
   [`docs/research/b1-stopwatch-2026-12-02/`](../research/b1-stopwatch-2026-12-02/), byte for byte as written on the
   day:
-  - `compare-120.txt`, the comparison at T = 120 s (sha256
-    `b22f5b872f1698ae8c5c6f8f4a200fd79dab64b80109a6e83b8593faaac99ecf`);
-  - `compare-60.txt`, the same at T = 60 s (`b240d58cd4b713175769da4d99af26334d4e0964edeb65c96c8072a8ae8069b8`);
+  - `report.json`, what the instrument computed at T = 120 s, saved and hashed before [USER]'s marks were read
+    (sha256 `e366ddaa734c66191fe7a523d494566696974aea8f5c1498fe1c036e7171a225`);
+  - `compare.cjs`, the comparison script, holding the marks and the Pass section's rule
+    (`009d1e0f11caa65821bd13bfd172563b305d43a5bbd90901f8e123349c58ecf2`);
+  - `compare-120.txt`, the comparison at T = 120 s
+    (`b22f5b872f1698ae8c5c6f8f4a200fd79dab64b80109a6e83b8593faaac99ecf`). Running `node compare.cjs report.json 120`
+    in the folder reproduces it byte for byte (checked 2026-12-02);
+  - `compare-60.txt`, the same at T = 60 s (`b240d58cd4b713175769da4d99af26334d4e0964edeb65c96c8072a8ae8069b8`). It
+    does not reproduce from the repo, because its report, `report-60.json`, was generated after the marks and stays
+    off-repo;
   - `validity.json`, the limits, the departure, the `books/` check, the first window and how blind the comparison
     was (`a6ff790e3b5a9bc9f4871bcfc7b1bc4779ab3a5cc7b7f58252101dfc020fd7d6`). Its `lookupLimitNote` describes
-    step 7 as it read before this PR.
+    step 7 as it read before #876.
 
-  Off-repo, in `~/.cache/namsbokasafn-audit/2026-12-02-b1-stopwatch/`: the reports at both thresholds, the comparison
-  script, the ticks and `SHA256SUMS`. The computed column and the hash taken before the marks rest on `report.json`
-  (sha256 `e366ddaa734c66191fe7a523d494566696974aea8f5c1498fe1c036e7171a225`), which stays there. The throwaway
-  database was deleted at step 9.
+  `report.json` and `compare.cjs` were added after #876, in
+  [PR #877](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/877). Off-repo, in
+  `~/.cache/namsbokasafn-audit/2026-12-02-b1-stopwatch/`: the text reports, `report-60.json`, the ticks and
+  `SHA256SUMS`. The throwaway database was deleted at step 9.
 - **Freeze step 1 holds on `main`:** the Tests run on the push of `74535b3cc` (run 46859256547) passed its "Run the
   B1 calibration" step, 16 passed.
 - **Freeze step 4: [USER] ruled all 22 P15 values on 2026-12-02,** each as the ruling page recommended. The answers
