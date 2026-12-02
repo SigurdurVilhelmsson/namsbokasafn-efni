@@ -1,0 +1,6 @@
+T = 60 s, tolerance 9 s, session 999cfd35ed558b3a54ae17737d758ddf
+stretch | stopwatch active | expected (rule)            | computed  | diff    | verdict
+      1 |            215 s | 275 s = (215 - 0) + 60     | 274.674 s | -0.326 s | PASS
+      2 |            200 s | 260 s = (622 - 422) + 60   | 261.880 s | +1.880 s | PASS
+      3 |            169 s | 169 s = 996 - 827          | 171.328 s | +2.328 s | PASS
+VERDICT: PASS (3 of 3 within 9 s)

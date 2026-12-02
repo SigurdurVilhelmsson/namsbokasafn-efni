@@ -4,6 +4,87 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-02 (freeze step 2: [USER]'s stopwatch check passes at T = 120 s; freeze steps 1 and 4 recorded; three deploys recorded, #866–#875 now live; the runbook's fixes from the run, in [PR #876](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/876), which carries this entry) — ADVANCES THE B1 FREEZE: STEPS 1 TO 4 ARE DONE, THE FREEZE PR IS NEXT; CORRECTS "NOT DEPLOYED" FOR #867–#875; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+
+- **The stopwatch check passes** (design §8.6, freeze step 2 of §6.5; runbook
+  [`docs/research/b1-stopwatch-check.md`](../research/b1-stopwatch-check.md)). Run on 2026-12-02, 13:13–13:30Z, on a
+  throwaway database at production's commit `74535b3cc`, with T = 120 s and a lookup limit of 3 min. [USER] worked
+  about 16½ minutes in chapter 1's `m68664` as the calibration seed's synthetic editor, with a stopwatch. The
+  instrument recorded one session with its end known, 202 of 202 ticks, no clock anomalies and three stretches:
+
+  | Stretch | Stopwatch active | Expected (§ Pass rule) | Computed | Difference | Within 9 s |
+  |---|---|---|---|---|---|
+  | 1 | 215 s | 335 s = (215 − 0) + 120 | 334.673 s | −0.327 s | ✅ |
+  | 2 | 200 s | 320 s = (622 − 422) + 120 | 321.880 s | +1.880 s | ✅ |
+  | 3 | 169 s | 169 s = 996 − 827 | 171.328 s | +2.328 s | ✅ |
+
+  - **The marks** (seconds after the consent line, `m0 = 0`): idle 3:35, active 7:02, idle 10:22, active 13:47,
+    tab closed 16:36. The session's recorded end is 996.3 s.
+  - **The run kept step 6's limits:** the idle periods were 207 s and 205 s (over 150 s); the longest pause inside a
+    stretch was at most 24.7 s, 11.6 s and 14.1 s (under 60 s), read from the ticks' act counts; the first act came
+    5 to 10 s after the line.
+  - **Stretches 2 and 3 read about 2 s long** because the instrument starts a stretch at the start of the tick that
+    holds its first act: 7:00.0 and 13:45.0, against marks of 7:02 and 13:47. That is the one tick the tolerance
+    allows for. Stretch 1 starts at the session's start, which is exact.
+  - **At 60 s too, computed after the marks were known:** every pause was under 30 s, so the same run checks
+    T = 60 s; the same three differences, 3 of 3 within 9 s.
+- **One departure, and [USER] ruled that the run stands.** Against step 6, the run saved 3 edits and accepted 29
+  machine translations, and one accept opened the propagation dialog for 4.026 s inside stretch 1. With that time
+  taken out, stretch 1 is 330.647 s against 335 s, −4.353 s, still within 9 s. Nothing under `books/` changed: no
+  file was newer than the stamp, and `git status` stayed clean.
+- **How blind the comparison was:** the T = 120 s report was saved with its sha256 before [USER]'s marks were read.
+  Before the marks, though, [USER] had been told the session's start and end and that it had three stretches; the
+  stretch lengths and inner boundaries stayed hidden.
+- **The first window found an expired token.** The storage file was written three hours before the browser opened,
+  and `getTestToken` signs for one hour, so the editor sent the browser to `/login` and nothing was recorded. A new
+  file and a second window fixed it.
+- **The runbook, from the run** (this entry's PR): write the storage file right before step 5 and finish inside the
+  hour; step 6's limits at 120 s, and no accepts either, since an accept can open the propagation dialog; capture is confirmed by
+  step 7, because the server's request log leaves out the research routes; step 7 passes the ruled values; step 8
+  keeps its files outside `$B1`, saves the report before reading the notes, and reads the inner pauses from the
+  ticks; step 9 cleans up only after that; step 1 and the `books/` claim record this run.
+- **Evidence, all synthetic.** In the repo, in
+  [`docs/research/b1-stopwatch-2026-12-02/`](../research/b1-stopwatch-2026-12-02/), byte for byte as written on the
+  day:
+  - `compare-120.txt`, the comparison at T = 120 s (sha256
+    `b22f5b872f1698ae8c5c6f8f4a200fd79dab64b80109a6e83b8593faaac99ecf`);
+  - `compare-60.txt`, the same at T = 60 s (`b240d58cd4b713175769da4d99af26334d4e0964edeb65c96c8072a8ae8069b8`);
+  - `validity.json`, the limits, the departure, the `books/` check, the first window and how blind the comparison
+    was (`a6ff790e3b5a9bc9f4871bcfc7b1bc4779ab3a5cc7b7f58252101dfc020fd7d6`). Its `lookupLimitNote` describes
+    step 7 as it read before this PR.
+
+  Off-repo, in `~/.cache/namsbokasafn-audit/2026-12-02-b1-stopwatch/`: the reports at both thresholds, the comparison
+  script, the ticks and `SHA256SUMS`. The computed column and the hash taken before the marks rest on `report.json`
+  (sha256 `e366ddaa734c66191fe7a523d494566696974aea8f5c1498fe1c036e7171a225`), which stays there. The throwaway
+  database was deleted at step 9.
+- **Freeze step 1 holds on `main`:** the Tests run on the push of `74535b3cc` (run 46859256547) passed its "Run the
+  B1 calibration" step, 16 passed.
+- **Freeze step 4: [USER] ruled all 22 P15 values on 2026-12-02,** each as the ruling page recommended. The answers
+  are kept off-repo until the freeze PR writes them into P15; the snapshot's sha256 is
+  `5efe2ee5d5bfa42f53644c2d75c1d09fe634c1971cece042db865b7c6948930b`. This check used three of them: item 2 (the
+  idle threshold, 120 s), item 3 (the lookup limit, 3 min) and item 11 (2 s per stretch boundary).
+- **Three deploys since the last one recorded** (`fa11ab6b0`, 2026-12-01), from production's reflog, read-only over
+  ssh at 13:41Z:
+  - `e7b9a384e` at 2026-12-01 11:19:37Z: #866 (the register entry for that deploy);
+  - `de2929da6` at 2026-12-01 16:43:01Z: #867, #868, #869 and #870 (§C272's minors);
+  - `74535b3cc` at 2026-12-02 10:17:02Z: #871 and #872 (§C272), #863 (`glob` 14.0.7), #873 (§C212), #874 (§C222),
+    #860 (dev dependencies) and #875 (§C274).
+  - Production's `HEAD` and `pipeline-output/.deployed-commit` (upstream and head) name `74535b3cc`; `ritstjorn` is
+    active since 10:17:20Z, after the pull, with no restarts; `/api/health` reads `ok` with 11 of 11 checks
+    (migrations 61, so none new); the tree is clean and level with `origin/main`; the newest stash is from April.
+  - **So the "Not deployed" lines in the entries for #867 to #875 below are out of date;** they stay as written.
+  - **What changed on production:** #873's research-backup shell scripts and admin scripts now run in their new
+    form; #874's refusal message, live `#done-trace` and 30-day per-person figures, and #875's velocity figures, are
+    what editors and head editors see.
+  - **The content backup:** merging this entry is a push to `main`, so the next content backup with anything to push
+    is rejected until the next deploy.
+- **[USER]'s screen-reader check of `#done-trace` (§C222) can now be done on production.**
+- **Dashboard, when this merges:** B1 (s09): freeze steps 1, 2 and 4 done, the freeze PR next; the rows for #867 to
+  #875 → deployed.
+- ▶ **B1's NEXT: the freeze PR** (freeze step 5): it fills P15 from [USER]'s 2026-12-02 rulings, checking the
+  snapshot's sha256 first; changes the banner to `Status: FROZEN <date>`; updates `b1-params` and the code constants
+  together; and sets `FROZEN_PROTOCOL_SHA256` (§6.7).
+
 ### ⏭ 2026-12-02 (§C274 fixed by [PR #875](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/875), stacked on #874, which carries this entry: the velocity and weekly-progress figures read by time, and the dashboard's 7-day velocity with them) — CLOSES §C274; NOT DEPLOYED; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
 - **What was wrong, measured:** each figure read its rows through `activityLog.search`, which caps every page at
