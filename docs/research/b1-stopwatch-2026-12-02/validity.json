@@ -1,0 +1,108 @@
+{
+  "method": "Pause bound: within each stretch (by the stopwatch marks), the largest idle_ms at a tick end before the stretch's last act tick, plus one tick (5 s) for the part of the next tick before its first act. Ticks are 5 s; acts are counted per tick.",
+  "marksSecondsAfterM0": {
+    "idle1": 215,
+    "active2": 422,
+    "idle2": 622,
+    "active3": 827,
+    "close": 996
+  },
+  "idlePeriodsS": {
+    "first": 207,
+    "second": 205,
+    "limitAtT120": 150,
+    "limitAtT60": 90
+  },
+  "pauses": [
+    {
+      "stretch": 1,
+      "actTicks": [
+        10,
+        214.999
+      ],
+      "longestInnerIdleAtTickEndMs": 19660,
+      "atTickEndingS": 190,
+      "pauseUpperBoundS": 24.66
+    },
+    {
+      "stretch": 2,
+      "actTicks": [
+        424.999,
+        625
+      ],
+      "longestInnerIdleAtTickEndMs": 6565,
+      "atTickEndingS": 450,
+      "pauseUpperBoundS": 11.565
+    },
+    {
+      "stretch": 3,
+      "actTicks": [
+        830,
+        990
+      ],
+      "longestInnerIdleAtTickEndMs": 9144,
+      "atTickEndingS": 970,
+      "pauseUpperBoundS": 14.144
+    }
+  ],
+  "pauseLimitAtT120": 60,
+  "pauseLimitAtT60": 30,
+  "leadIn": {
+    "firstActTickEndsS": 10,
+    "firstTickActs": 0,
+    "note": "first act between 5 and 10 s after the session start"
+  },
+  "departures": {
+    "eventTypes": [
+      {
+        "event_type": "edit-save",
+        "n": 3
+      },
+      {
+        "event_type": "fable-comparison-opened",
+        "n": 11
+      },
+      {
+        "event_type": "module-opened",
+        "n": 1
+      },
+      {
+        "event_type": "mt-accept",
+        "n": 29
+      },
+      {
+        "event_type": "propagation",
+        "n": 1
+      }
+    ],
+    "modalTicks": [
+      {
+        "seq": 12,
+        "kind": "modal",
+        "mode": "propagation",
+        "dur_ms": 4026,
+        "idle_ms": null,
+        "acts": null,
+        "away_ms": null,
+        "modal": "propagation",
+        "wall_ms": 1796217260682,
+        "server_time_ms": 1796217261032,
+        "tStartS": 55.135
+      }
+    ]
+  },
+  "stretch1WithDialogExcluded": {
+    "computedS": 330.647,
+    "expectedS": 335,
+    "diffS": -4.353,
+    "within9s": true
+  },
+  "booksCheck": {
+    "worktreeGitStatusLines": 0,
+    "filesNewerThanStampUnderBooksAndPipelineOutput": 0,
+    "note": "The count covers books/ only. The find over books/ and pipeline-output/ ran with stderr silenced, and pipeline-output/ was not shown to exist in the worktree (it is git-ignored, so git status cannot see it either); no claim is made about it. books/ exists and is tracked: find returned nothing and git status was clean."
+  },
+  "firstWindow": "13:12:14Z open hit /login (302): token minted 10:20:13Z expired 11:20:13Z (getTestToken expiresIn 1h); no session was created; re-minted (exp 14:13:01Z) and reopened 13:13:23Z",
+  "lookupLimitNote": "--lookup-limit-ms 180000 (P15 item 3 ruling, 3 min), not the same size as T as the runbook text says; lookup was 0.0 s in every mode",
+  "blindnessNote": "Before the marks arrived, the user was told the session start (13:13:25Z), the recorded end (13:30:01.9Z, ~16.5 min) and that there were 3 stretches. Withheld: per-stretch lengths and inner boundaries. report.txt/report.json were frozen (hashed) before the marks; report-60.* were generated after them."
+}

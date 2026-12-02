@@ -43,10 +43,20 @@
   step 7, because the server's request log leaves out the research routes; step 7 passes the ruled values; step 8
   keeps its files outside `$B1`, saves the report before reading the notes, and reads the inner pauses from the
   ticks; step 9 cleans up only after that; step 1 and the `books/` claim record this run.
-- **Evidence, off-repo and synthetic:** `~/.cache/namsbokasafn-audit/2026-12-02-b1-stopwatch/` holds the reports at
-  both thresholds, the comparison script and its output, `validity.json` (the limits, the departure, the `books/`
-  check), the ticks and `SHA256SUMS`; `report.json` has sha256
-  `e366ddaa734c66191fe7a523d494566696974aea8f5c1498fe1c036e7171a225`. The throwaway database was deleted at step 9.
+- **Evidence, all synthetic.** In the repo, in
+  [`docs/research/b1-stopwatch-2026-12-02/`](../research/b1-stopwatch-2026-12-02/), byte for byte as written on the
+  day:
+  - `compare-120.txt`, the comparison at T = 120 s (sha256
+    `b22f5b872f1698ae8c5c6f8f4a200fd79dab64b80109a6e83b8593faaac99ecf`);
+  - `compare-60.txt`, the same at T = 60 s (`b240d58cd4b713175769da4d99af26334d4e0964edeb65c96c8072a8ae8069b8`);
+  - `validity.json`, the limits, the departure, the `books/` check, the first window and how blind the comparison
+    was (`a6ff790e3b5a9bc9f4871bcfc7b1bc4779ab3a5cc7b7f58252101dfc020fd7d6`). Its `lookupLimitNote` describes
+    step 7 as it read before this PR.
+
+  Off-repo, in `~/.cache/namsbokasafn-audit/2026-12-02-b1-stopwatch/`: the reports at both thresholds, the comparison
+  script, the ticks and `SHA256SUMS`. The computed column and the hash taken before the marks rest on `report.json`
+  (sha256 `e366ddaa734c66191fe7a523d494566696974aea8f5c1498fe1c036e7171a225`), which stays there. The throwaway
+  database was deleted at step 9.
 - **Freeze step 1 holds on `main`:** the Tests run on the push of `74535b3cc` (run 46859256547) passed its "Run the
   B1 calibration" step, 16 passed.
 - **Freeze step 4: [USER] ruled all 22 P15 values on 2026-12-02,** each as the ruling page recommended. The answers
