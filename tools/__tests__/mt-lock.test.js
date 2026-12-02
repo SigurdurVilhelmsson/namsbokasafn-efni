@@ -145,3 +145,61 @@ describe('writeFreezeLock when a marker appears between its check and its write'
     expect(err.message).not.toMatch(/2099|424242|lockedAt/);
   });
 });
+
+// §C253 F2: writeMtLock checks that no marker exists, then writes. A marker that appears between the
+// check and the write (a study-freeze run on the same tree) must be kept, not replaced by an editing
+// marker, and the editor's save must not fail over it. The same seam as above: `mkdirSync` runs
+// between the check and the write.
+describe('writeMtLock when a marker appears between its check and its write (§C253 F2)', () => {
+  function plantDuringMkdir(lock, body) {
+    const fs = require('fs');
+    const realMkdir = fs.mkdirSync;
+    return vi.spyOn(fs, 'mkdirSync').mockImplementation((...args) => {
+      const r = realMkdir(...args);
+      writeFileSync(lock, body);
+      return r;
+    });
+  }
+  it('a freeze marker planted there is kept, and writeMtLock returns quietly', () => {
+    const mt = path.join(tmp(), 'm1-segments.is.md');
+    const lock = mtLockPathFor(mt);
+    const spy = plantDuringMkdir(lock, FREEZE_LOCK_BODY);
+    let err = null;
+    try {
+      writeMtLock(mt, { reason: 'editing-started', firstEditId: 7 });
+    } catch (e) {
+      err = e;
+    } finally {
+      spy.mockRestore();
+    }
+    expect([err, freezeLockState(mt)]).toEqual([null, 'freeze']);
+  });
+  it('an editing marker planted there is kept byte for byte (whichever marker came first stays)', () => {
+    const mt = path.join(tmp(), 'm1-segments.is.md');
+    const lock = mtLockPathFor(mt);
+    const body = '{"lockedAt":"2099-01-01T00:00:00.000Z","firstEditId":424242}\n';
+    const spy = plantDuringMkdir(lock, body);
+    try {
+      writeMtLock(mt, { reason: 'editing-started', firstEditId: 7 });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(readFileSync(lock, 'utf8')).toBe(body);
+  });
+  it('a write error other than an existing marker still throws', () => {
+    const mt = path.join(tmp(), 'm1-segments.is.md');
+    const fs = require('fs');
+    const spy = vi.spyOn(fs, 'writeFileSync').mockImplementation(() => {
+      throw Object.assign(new Error('denied'), { code: 'EACCES' });
+    });
+    let code = null;
+    try {
+      writeMtLock(mt, { reason: 'editing-started', firstEditId: 7 });
+    } catch (e) {
+      code = e.code;
+    } finally {
+      spy.mockRestore();
+    }
+    expect(code).toBe('EACCES');
+  });
+});

@@ -1377,6 +1377,37 @@ export function lockKindOf(outputPath) {
 }
 
 /**
+ * §C253 F1 ([USER] ruling 2026-12-02): the lock is checked when the run plans, and a paid call can
+ * take minutes. Each write site re-reads it just before it writes and, for a unit locked since the
+ * plan (an editor's first save, a study-freeze run), writes nothing and throws this error, which
+ * main() and the re-request mode report as "locked during the run", not as a failure. The paid call
+ * is spent either way. What remains is the gap between the re-read and the write itself (two system
+ * calls), pinned in server/verification/mt-lock/.
+ * @param {string} outputPath the unit's `*-segments.is.md` path
+ * @param {string} where the unit, for the message
+ * @returns {Error & {code: 'MT_LOCKED_DURING_RUN'}}
+ */
+function lockedDuringRunError(outputPath, where) {
+  const kind =
+    lockKindOf(outputPath) === 'freeze' ? 'study freeze (G1.7), never clear' : 'editing started';
+  const err = new Error(
+    `${where}: LOCKED during the run (${kind}) — paid for, nothing written for this unit`
+  );
+  err.code = 'MT_LOCKED_DURING_RUN';
+  return err;
+}
+
+/**
+ * The summary line naming the units locked during the run (§C253 F1), or null when there were none.
+ * @param {string[]} units `chapterDir/moduleId` of each
+ * @returns {string|null}
+ */
+export function lockedDuringRunLine(units) {
+  if (units.length === 0) return null;
+  return `  Locked during the run: ${units.length} (${units.join(', ')}) — paid for, nothing written`;
+}
+
+/**
  * The parenthesised reason in a locked-module summary, naming and counting each kind present.
  * @param {string[]} outputPaths
  * @returns {string}
@@ -2215,6 +2246,7 @@ export async function translateModule(
   if (!fs.existsSync(outputDir)) {
     fs.mkdirSync(outputDir, { recursive: true });
   }
+  if (isMtLocked(outputPath)) throw lockedDuringRunError(outputPath, moduleId); // §C253 F1
   fs.writeFileSync(outputPath, r.output, 'utf8');
 
   // B2: stamp producer provenance next to the segment file.
@@ -2337,6 +2369,7 @@ export async function topUpModule(
     ],
   };
 
+  if (isMtLocked(outputPath)) throw lockedDuringRunError(outputPath, `${moduleId} (top-up)`); // §C253 F1
   fs.writeFileSync(outputPath, text, 'utf8');
   writeProvenancePayload(outputDir, sidecarId, payload);
 
@@ -2417,6 +2450,8 @@ export async function rerequestModule(
     'utf8'
   );
   const overlayPath = path.join(bookDir, LAYER_DIRS.selected, chapterDir, `${stem}-selected.json`);
+  // The unit's lock lives beside its layer-1 file; runRerequestMode refused it if locked at the plan.
+  const mtOutputPath = path.join(bookDir, LAYER_DIRS.pure, chapterDir, `${stem}-segments.is.md`);
   const accepted = [];
   const flagged = [];
   let pending = [...ids];
@@ -2494,6 +2529,7 @@ export async function rerequestModule(
       // A requested id is never in the overlay (`already-selected`), so its base body IS its
       // layer-1 body — the one the entry's `beforeSha256` pins.
       const bodies = new Map(base.parsed.records.map((rec) => [rec.key, rec.body]));
+      if (isMtLocked(mtOutputPath)) throw lockedDuringRunError(mtOutputPath, stem); // §C253 F1
       writeSelectedOverlay({
         ...where,
         entries: ok.map((x) => ({
@@ -2749,6 +2785,11 @@ async function runRerequestMode(args, { glossary, statedArm }) {
       for (const id of r.failed) console.log(`    ❌ ${id} (see the log; may be re-sent)`);
       bad += r.flagged.length + r.failed.length;
     } catch (err) {
+      // §C253 F1: locked between the plan and the overlay write; nothing was written for it.
+      if (err.code === 'MT_LOCKED_DURING_RUN') {
+        console.log(`  🔒 ${u.chapterDir}/${err.message}`);
+        continue;
+      }
       console.log(`  ❌ ${u.chapterDir}/${u.stem}: ${err.message}`);
       bad += u.ids.length;
     }
@@ -3065,6 +3106,7 @@ async function main() {
     skipped: toSkip.length,
     lockedSkipped: 0,
     lockedPaths: [], // output paths of the locked-skipped modules, for the summary's kinds
+    lockedDuringRun: [], // §C253 F1: chapterDir/moduleId of units locked between the plan and the write
     failed: 0,
     markersNormalized: 0,
     mismatches: 0,
@@ -3160,6 +3202,13 @@ async function main() {
         );
       }
     } catch (err) {
+      // §C253 F1: locked between the plan and the write. Nothing was written; like a locked-skip,
+      // it is reported, not counted as a failure (the paid call is spent either way).
+      if (err.code === 'MT_LOCKED_DURING_RUN') {
+        console.log(`🔒 ${err.message}`);
+        results.lockedDuringRun.push(`${mod.chapterDir}/${mod.moduleId}`);
+        continue;
+      }
       console.log(`❌ ${err.message}`);
       results.failed++;
       results.errors.push({ module: mod.moduleId, chapter: mod.chapterDir, error: err.message });
@@ -3180,6 +3229,8 @@ async function main() {
   if (results.lockedSkipped > 0) {
     console.log(`  Locked:     ${results.lockedSkipped} (${lockedBreakdown(results.lockedPaths)})`);
   }
+  const lockedDuringRun = lockedDuringRunLine(results.lockedDuringRun);
+  if (lockedDuringRun) console.log(lockedDuringRun);
   console.log(`  Failed:     ${results.failed}`);
   if (results.markersNormalized > 0) {
     console.log(

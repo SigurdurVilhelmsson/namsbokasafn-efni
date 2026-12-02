@@ -22,13 +22,22 @@ function isMtLocked(mtOutputPath) {
   }
 }
 
-/** Idempotently write the marker (no-op if it already exists). */
+/**
+ * Idempotently write the marker (no-op if it already exists).
+ * The write is an exclusive create ('wx'), as writeFreezeLock's is (§C253 F2): a marker that appears
+ * between the existsSync and the write (a study-freeze run on the same tree) is kept, never replaced,
+ * and the call returns quietly so an editor's save does not fail over it. Any other error throws.
+ */
 function writeMtLock(mtOutputPath, meta) {
   const lock = mtLockPathFor(mtOutputPath);
   if (fs.existsSync(lock)) return;
   fs.mkdirSync(path.dirname(lock), { recursive: true }); // chapter dir may not exist yet
   const body = JSON.stringify({ lockedAt: new Date().toISOString(), ...meta }, null, 2);
-  fs.writeFileSync(lock, body + '\n', 'utf8');
+  try {
+    fs.writeFileSync(lock, body + '\n', { encoding: 'utf8', flag: 'wx' });
+  } catch (e) {
+    if (e.code !== 'EEXIST') throw e;
+  }
 }
 
 // --- G1.7 freeze marker -----------------------------------------------------

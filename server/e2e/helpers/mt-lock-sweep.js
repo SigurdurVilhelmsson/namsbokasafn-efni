@@ -57,7 +57,7 @@
  */
 const fs = require('fs');
 const path = require('path');
-const { mtLockPathFor } = require('../../../tools/lib/mt-lock.cjs');
+const { mtLockPathFor, FREEZE_LOCK_BODY } = require('../../../tools/lib/mt-lock.cjs');
 
 // DERIVED, never restated: tools/lib/mt-lock.cjs owns the marker convention, and
 // a sweep that hard-codes the suffix goes blind the day the owner renames it.
@@ -112,7 +112,24 @@ function isFixturePath(rel) {
 }
 
 /**
- * Remove markers this run created; keep the rest.
+ * True when the marker must be kept whatever the snapshot says: its bytes are the study-freeze marker's
+ * (CLAUDE.md: never clear a freeze marker), or it cannot be read, so it cannot be shown not to be one.
+ * §C253 F3: a freeze marker can reach the tree DURING a run (a freeze run there, or a git pull between
+ * the snapshot and the sweep), so absence from the snapshot does not prove this run wrote it. The test
+ * is a byte comparison with FREEZE_LOCK_BODY, as freezeLockState's is; no marker body is ever printed.
+ * @param {string} abs absolute path of the marker
+ * @returns {boolean}
+ */
+function mustKeep(abs) {
+  try {
+    return fs.readFileSync(abs, 'utf8') === FREEZE_LOCK_BODY;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Remove markers this run created; keep the rest. A freeze marker is always kept (mustKeep).
  * @param {string} booksDir
  * @param {string[]|null} snapshot booksDir-relative paths present BEFORE the run.
  *   `null` means "unknown" -- fail safe, sweep the fixture book only.
@@ -132,7 +149,7 @@ function sweepStrayLocks(booksDir, snapshot) {
   for (const rel of present) {
     // Unknown snapshot => we cannot prove we created it => keep it.
     const ourLitter = known !== null && !known.has(rel);
-    if (!isFixturePath(rel) && !ourLitter) {
+    if ((!isFixturePath(rel) && !ourLitter) || mustKeep(path.join(booksDir, rel))) {
       kept.push(rel);
       continue;
     }
