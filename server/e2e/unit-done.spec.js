@@ -23,7 +23,7 @@ const BOOK = '__e2e-fixture__';
 const CHAPTER = '1';
 const MODULE = 'm68664';
 const MODULE_URL = `/api/segment-editor/${BOOK}/${CHAPTER}/${MODULE}`;
-// The admin logins below are 50100–50800 plus RUN, so 50100–51799: a block no seeded user and no other spec's
+// The admin logins below are 50100–51000 plus RUN, so 50100–51999: a block no seeded user and no other spec's
 // computed ids use (§C270; __tests__/e2eLoginIdsAvoidSeededUsers.test.js checks it). They were 89100–90799, over four
 // seeded editors, and one run in fifty signed an admin in as one of them.
 const RUN = Date.now() % 1000;
@@ -122,6 +122,52 @@ function donePosts(page) {
 }
 
 test.describe('Merkja sem lokið (§C222)', () => {
+  // §C222's final review: every failure said "Ekki tókst að skrá… Reyndu aftur", including a 403 that no retry
+  // fixes (under chapter enforcement an unassigned editor can open a unit, and /done refuses). A refusal carrying the
+  // server's own message shows that message; any other failure keeps the retry message. The 403's text here has the
+  // shape requireBookAccess answers with (its own Icelandic sentence, studyBookEnforced.test.js).
+  test("a refusal shows the server's own reason; any other failure keeps the retry message", async ({
+    page,
+  }) => {
+    await loginAs(page, 'admin', 50900 + RUN);
+    await openModule(page);
+    const asked = answerDialogs(page, true);
+    const REASON = `Þér hefur ekki verið úthlutað þessum hluta bókarinnar (Kafli 1, ${BOOK}).`;
+    let answer = { status: 403, body: { error: 'Chapter access denied', message: REASON } };
+    await page.route(`**${MODULE_URL}/done`, (route) =>
+      route.fulfill({
+        status: answer.status,
+        contentType: 'application/json',
+        body: JSON.stringify(answer.body),
+      })
+    );
+    await page.locator('#btn-done').click();
+    await expect.poll(() => asked).toEqual([UI.confirm.markDone, REASON]);
+    answer = { status: 500, body: { error: 'Not recorded', code: 'DONE_NOT_RECORDED' } };
+    await page.locator('#btn-done').click();
+    await expect
+      .poll(() => asked.slice(2))
+      .toEqual([UI.confirm.markDone, UI.alert.doneNotRecorded]);
+    await expect(page.locator('#done-trace')).toBeHidden();
+  });
+
+  // §C222's final review: #done-trace had no aria-live, so a screen reader heard nothing after a press. It is a polite
+  // live region that stays in the page (empty until a press): a region that is itself hidden when its text arrives is
+  // not announced by many screen readers.
+  test('the trace is a polite live region that stays in the page', async ({ page }) => {
+    await loginAs(page, 'admin', 51000 + RUN);
+    await openModule(page);
+    const trace = page.locator('#done-trace');
+    await expect(trace).toHaveAttribute('role', 'status');
+    await expect(trace).toHaveAttribute('aria-live', 'polite');
+    await expect(trace).not.toHaveAttribute('hidden', /.*/);
+    await expect(trace).toHaveText('');
+    answerDialogs(page, true);
+    await page.locator('#btn-done').click();
+    await expect(trace).toContainText('Merkt sem lokið ');
+    await expect(trace).not.toHaveAttribute('hidden', /.*/);
+  });
+
   test('the button says "Merkja sem lokið" and the old one is gone', async ({ page }) => {
     await loginAs(page, 'admin', 50100 + RUN);
     await openModule(page);

@@ -142,6 +142,14 @@ function initStatements(db) {
     // AND binds tighter than OR, so this groups as
     // (numeric match AND is-numeric-string) OR (omitted-filter bypass) —
     // verified empirically against '1.0', '-1', '0.0', '0', and '' rows.
+    // §C222: the per-person figures' window, by time. No LIMIT: a bounded period of a small team's rows.
+    rowsSince: db.prepare(`
+      SELECT * FROM activity_log
+      WHERE (? IS NULL OR book IN (SELECT value FROM json_each(?)))
+        AND created_at >= ?
+        AND type NOT IN (SELECT value FROM json_each(?))
+      ORDER BY created_at DESC
+    `),
     search: db.prepare(`
       SELECT * FROM activity_log
       WHERE (book = ? OR ? IS NULL)
@@ -274,6 +282,22 @@ function latestOfTypeByUser(type, userId, book, chapter, section) {
 }
 
 /**
+ * Every row of `books` written at or after `sinceSql`, newest first, leaving out `excludeTypes` (register §C222's
+ * final review). The status page's per-person figures count a 30-day window; read through search(), which caps a
+ * page at 200 rows, they saw only the newest 200 rows of the window, and rows they skip (presses) took places in it.
+ *
+ * @param {{ books: string[] | null, sinceSql: string, excludeTypes?: string[] }} opts `books` as search() reads it
+ *   (null: every book; []: no row); `sinceSql` a SQLite UTC "YYYY-MM-DD HH:MM:SS", as created_at holds
+ * @returns {object[]} rows as search() returns them
+ */
+function rowsSince({ books, sinceSql, excludeTypes = [] }) {
+  const bookList = books === null || books === undefined ? null : JSON.stringify(books);
+  return stmts()
+    .rowsSince.all(bookList, bookList, sinceSql, JSON.stringify(excludeTypes))
+    .map(parseRow);
+}
+
+/**
  * Search activity with filters
  */
 function search(options = {}) {
@@ -359,6 +383,7 @@ module.exports = {
   MODULE_MARKED_DONE,
   log,
   latestOfTypeByUser,
+  rowsSince,
   getRecent,
   getByUser,
   getByBook,

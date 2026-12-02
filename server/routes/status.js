@@ -590,12 +590,21 @@ router.get('/analytics', requireAuth, requireRole(ROLES.HEAD_EDITOR), async (req
       // Per-person figures come from the rows of the books this reader HEADS (lib/activityScope headedBooks;
       // SD7, 2026-11-21 answers 2–3), not every book they work on, which is the log's own rule.
       // lib/teamMetrics counts them, by name; it skips "Merkja sem lokið" presses (register §C222).
-      const result = activityLog.search({
+      // Read by time, not by page (§C222's final review): search() caps a page at 200 rows, so the 30 days were cut
+      // to the newest 200, and presses took places in it. The read takes a day more than teamMetrics' own 30-day cut,
+      // which stays the exact rule, and leaves the presses out in SQL.
+      const now = new Date();
+      const sinceSql = new Date(now.getTime() - 31 * 24 * 3600 * 1000)
+        .toISOString()
+        .slice(0, 19)
+        .replace('T', ' ');
+      const rows = activityLog.rowsSince({
         books: headedBooks(req.user),
-        limit: 1000,
+        sinceSql,
+        excludeTypes: [activityLog.MODULE_MARKED_DONE],
       });
 
-      analytics.teamMetrics = teamMetricsFrom(result.activities, new Date());
+      analytics.teamMetrics = teamMetricsFrom(rows, now);
     } catch (e) {
       log.error({ err: e }, 'Could not calculate team metrics');
     }

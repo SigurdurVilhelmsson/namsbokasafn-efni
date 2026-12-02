@@ -4,6 +4,39 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-01 (§C222's five left items settled by [PR #874](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/874), stacked on #873, which carries this entry: a failed open-edit read, a refusal's own reason, the trace a live region, the per-person figures by time; one new item, §C274) — CLOSES §C222'S FINAL-REVIEW LIST; A SCREEN-READER CHECK FOR [USER]; NOT DEPLOYED; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+
+- **The five, each struck in §C222 below:**
+  - **A failed open-edit read no longer fails the press.** The ids are only the research event's detail, so
+    `emitSubmit` reads them inside its never-throw build (`readOpenEditIds`): a failure is a counted loss for a
+    consenting editor, and the press is recorded.
+  - **A refusal shows its own reason.** A 403 from `/done` (under chapter enforcement an unassigned editor can open
+    a unit and cannot press) now shows the server's message, the Icelandic sentence `requireBookAccess` already
+    answers with (`64c91d7a6`, live since 23 Nov), not "Reyndu aftur". **No new wording;** every other failure keeps
+    the approved retry message.
+  - **The trace is a live region.** `#done-trace` is `role="status"`, `aria-live="polite"`, and stays in the page,
+    empty until a press, instead of toggling `hidden` (a region hidden when its text arrives is not announced by
+    many screen readers). ▶ **Not checked with a screen reader:** [USER]'s check is to press the button and hear
+    "Merkt sem lokið …"; the trace is also read when a unit opens with an earlier press.
+  - **The per-person figures count 30 days, not 200 rows.** Measured: the "1,000-row window" was 200, because
+    `activityLog.search` caps every page at 200 and the route asked for 1,000. A new `activityLog.rowsSince` reads
+    the window by time, presses left out in SQL; `teamMetricsFrom` keeps its exact 30-day cut.
+  - **The 410 stub for the old `/submit` is moot:** it was for one release, and that release shipped on 2026-11-18.
+- **Checked, locally:** on `24ee7136f`, `npm test` 753 files passed, 1 skipped (15,672 tests passed, 1 expected fail, 11 skipped); lint, format:check, docs:check and both E2E steps exit 0 (step 1: 427 passed, 1 skipped; step 2, the calibration: 16 passed).
+- **Merge #873 first:** this branch starts from #873's head.
+- **Not deployed.** Merging puts prod further behind `main`.
+- **Dashboard, when this merges:** o09 becomes [USER]'s screen-reader check; a new row for §C274.
+
+#### §C274 (NEW, 2026-12-01) — the status page's velocity and weekly-progress figures read 200 rows per type where they ask for 500
+
+- `GET /api/status/analytics` reads `activityLog.search({ type, books, limit: 500 })` for each velocity type, and
+  once per week for the weekly progress, then filters by date in JavaScript. `search` caps a page at 200 rows, so
+  each figure counts at most the newest 200 rows of its type, whatever the period holds. Found by #874's
+  measurement of the same cap in the per-person figures, which #874 fixed.
+- **Not measured on production.** Approvals are logged per segment, so a busy month can pass 200 rows of one type;
+  until then the figures are right by luck. **Fix:** read by time, as #874's `activityLog.rowsSince` does, with a
+  type filter; route tests with more than 200 planted rows, as `teamMetricsWindow.test.js` has.
+
 ### ⏭ 2026-12-01 (§C212's ten research-backup minors fixed by [PR #873](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/873), which carries this entry: a failed listing named, an undecryptable name reported, the paper-consent exit code, the restore's retention guard, the runbook) — CLOSES §C212; NOT DEPLOYED: THE TWO SHELL SCRIPTS AND THE ADMIN SCRIPTS CHANGE ON PRODUCTION AT THE NEXT DEPLOY; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
 - **Eight fixed in code or docs, two settled by measurement** (each item in §C212 below says which):
@@ -2405,12 +2438,12 @@ Lines are as of the end of the final review's fix wave (the register commit that
   - ✅ **Designed and built on 2026-11-17; merged as [#735](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/735) (`2db429412`, a merge commit, 2026-11-17) and deployed on 2026-11-18** (production's reflog: the 08:45:54Z pull to `2db429412`; the service restarted at 08:46:08Z, after it). ✏️ *This said "in this change's pull request (branch `feat/c222-unit-done-signal`; not merged, not deployed)" until production was read on 2026-11-18.* Design: [`docs/superpowers/specs/2026-11-17-c222-unit-done-signal-design.md`](../superpowers/specs/2026-11-17-c222-unit-done-signal-design.md); plan: [`docs/superpowers/plans/2026-11-17-c222-unit-done-signal.md`](../superpowers/plans/2026-11-17-c222-unit-done-signal.md). "Senda til yfirlestrar" became **"Merkja sem lokið"**: a recorded moment, never a status, so nothing can be withdrawn and nothing needs closing. Each press writes an activity-log row and, for a consenting editor, `module-submit` with the unit's open edit ids (`POST …/done`; the `/submit` route is deleted). The editor sees "Merkt sem lokið `<date>`" for their own last press. A press is refused while the unit holds unsaved text.
     - **[USER]'s rulings (2026-11-17):** behaviour A (a recorded moment, no status); no screen for `review-complete` (the editor's "done" is enough); each press appears in the team's activity feed and stays out of the status page's per-person figures; the 2026-11-03 design's "no time of a person in a response" is scoped to research-capture times, so the trace carries the date (that design's `✏️ AMENDED 2026-11-17` block); all of Claude's calls in the design; the eight Icelandic strings.
     - **Left:** the old review loop's code → §C229; HM-02's grouping → §C221.
-    - **Left by the final review (2026-11-17, minors not fixed):**
-      - `openEditIds` runs before the activity write and outside the never-throw emission, so its failure fails the press for every editor (the press then honestly says it was not recorded);
-      - the client says "Ekki tókst að skrá… Reyndu aftur" for every failure, including a 403 no retry fixes: under chapter enforcement an unassigned editor can open a unit (the GET needs only the editor role) and cannot press (`/done` needs `requireBookAccess`);
-      - presses still use up the analytics route's 1,000-row window before the per-person figures skip them;
-      - `#done-trace` has no `aria-live`;
-      - a tab left open across the deploy gets "Villa: Not Found" from the old `/submit` (nothing is lost; a reload fixes it), and a 410 stub for one release would be kinder.
+    - **Left by the final review (2026-11-17, minors not fixed):** ✅ *all five settled by [PR #874](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/874) (the newest entry above says how).*
+      - ~~`openEditIds` runs before the activity write and outside the never-throw emission, so its failure fails the press for every editor (the press then honestly says it was not recorded);~~ *#874: read inside the emission; a failure is a counted loss.*
+      - ~~the client says "Ekki tókst að skrá… Reyndu aftur" for every failure, including a 403 no retry fixes: under chapter enforcement an unassigned editor can open a unit (the GET needs only the editor role) and cannot press (`/done` needs `requireBookAccess`);~~ *#874: a 403 shows the server's own sentence.*
+      - ~~presses still use up the analytics route's 1,000-row window before the per-person figures skip them;~~ *#874: the window was 200 rows; read by time now (`rowsSince`).*
+      - ~~`#done-trace` has no `aria-live`;~~ *#874: a polite live region; [USER]'s screen-reader check open.*
+      - ~~a tab left open across the deploy gets "Villa: Not Found" from the old `/submit` (nothing is lost; a reload fixes it), and a 410 stub for one release would be kinder.~~ *#874: moot, the release shipped 2026-11-18.*
 - **The list (ED-08) is built** on a local branch, independent of the question: "Yfirlestrar" lists the units with edits waiting for a decision, oldest first, each opening filtered (`GET /api/segment-editor/review-list`, held to the reader's books by the activity log's rule).
 
 #### §C223 (NEW, 2026-11-14) — localization (IA-7): head editors and admins only

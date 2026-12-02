@@ -3862,8 +3862,14 @@
       );
       // Paint only the unit it was pressed in: the reader may have opened another one meanwhile.
       if (openUnit() === unit) renderDoneTrace(body.doneAt);
-    } catch {
-      showAlert(UI.alert.doneNotRecorded);
+    } catch (err) {
+      // A refusal (403: under chapter enforcement an editor can open a unit and not press) carries the server's own
+      // reason, and retrying will not change it; every other failure may pass on a retry (§C222's final review).
+      const reason =
+        err && err.status === 403 && err.data && typeof err.data.message === 'string'
+          ? err.data.message
+          : null;
+      showAlert(reason || UI.alert.doneNotRecorded);
     } finally {
       btn.disabled = false;
     }
@@ -3879,17 +3885,15 @@
     return [...dirtyEdits].some((id) => paneTextChanged(id));
   }
 
-  /** The reader's own last press (a SQLite UTC "YYYY-MM-DD HH:MM:SS"), or hidden when there is none. */
+  /**
+   * The reader's own last press (a SQLite UTC "YYYY-MM-DD HH:MM:SS"), or empty when there is none. The element is a
+   * polite live region and stays in the page, empty, rather than hidden: a region hidden when its text arrives is not
+   * announced by many screen readers (§C222's final review). The text carries seconds, so each press reads anew.
+   */
   function renderDoneTrace(raw) {
     const el = document.getElementById('done-trace');
     if (!el) return;
-    if (!raw) {
-      el.hidden = true;
-      el.textContent = '';
-      return;
-    }
-    el.textContent = UI.segmentEditor.doneTrace(vhFormatDate(raw));
-    el.hidden = false;
+    el.textContent = raw ? UI.segmentEditor.doneTrace(vhFormatDate(raw)) : '';
   }
 
   // ================================================================

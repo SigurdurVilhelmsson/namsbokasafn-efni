@@ -1984,9 +1984,12 @@
             >
               Merkja sem lokið
             </button>
+            <!-- A polite live region, empty until a press, never hidden: a screen reader hears the trace when it
+                 changes (§C222's final review). -->
             <span
               id="done-trace"
-              hidden
+              role="status"
+              aria-live="polite"
               style="font-size: var(--text-xs); color: var(--text-muted); align-self: center"
             ></span>
           </div>
