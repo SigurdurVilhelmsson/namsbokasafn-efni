@@ -4,6 +4,51 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-02 ([USER] ruled the seven logged findings of §C252, §C253 and §C254, each as the decision page recommended; in the PR that carries this entry) — RULES §C252, §C253 F1–F4 AND §C254 D1–D2: EACH IS NOW A FIX FOR CLAUDE TO BUILD, NONE BUILT YET; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+
+- **The rulings.** [USER] ruled all seven on 2026-12-02 (15:42–15:43Z) on a decision page that set out, for each
+  finding, what goes wrong, when it can happen, how it was found, the options with a rough size, and a
+  recommendation. Every answer is the recommended option, with no notes. The answers are kept off-repo; the
+  snapshot's sha256 is `443e1969763128d1be330f6e067daa0a945b52ab46231685f5f25819e3b162cc`. Each item below now
+  carries its ruling.
+- **§C252 (o12), the sessions.db restore gap:** keep a name-free record of each withdrawal (the interval and its
+  time) in the research file, and re-apply it after a restore, both at server start and in each research cycle. It
+  needs a design first (size M): where the record is written (the withdraw route, with the withdrawal script filling
+  any gap from `sessions.db` each run), how a restore re-applies it, and what happens when the research file is down
+  at withdrawal time. The fix brings its own test that runs the new step on a pre-withdrawal copy; then the model's
+  `SessionsRestore` changes, the finding leaves `check.sh`, and the precondition test is retired, as the
+  `verify-research-withdrawal` skill says. The register asks for it before the study opens.
+- **§C253 (o13), the MT lock and the freeze marker:**
+  - **F1:** `api-translate` re-reads the lock just before each write (`translateModule`, `topUpModule`,
+    `--rerequest`), skips a unit locked since the plan, and names it in the run's summary (S);
+  - **F2:** `writeMtLock` becomes an exclusive create, as `writeFreezeLock` already is, so whichever marker got
+    there first stays (XS);
+  - **F3:** the e2e clean-up (`sweepStrayLocks`) keeps any marker whose bytes are `FREEZE_LOCK_BODY`, whatever its
+    snapshot says (XS);
+  - **F4:** before a live paid run, `api-translate` fetches and refuses when `origin/main` holds markers the tree
+    lacks (S to M). A marker made on production since the last content backup is still unseen. This fix also changes
+    the model, since no replay can flip F4's pin.
+
+  Each fix removes its pin from `check.sh`, `replay.mjs` and the skill, and keeps a guard in `replay.mjs`, as
+  §C253 says.
+- **§C254 (o14), the deploy findings:**
+  - **D1:** keep both writers out of steps 2–4: a lock shared by `deploy.sh` and `git-backup.sh`, and the server
+    stopped before the stash, with the exit trap restarting it if the deploy fails (S to M; a deploy's downtime grows
+    by the fetch, the rebase and the install);
+  - **D2:** when putting the stash back fails, retry a few times, then stop before the restart and print the stash
+    and the command that restores it (S). This holds even with D1's lock in place, so a failed pop always stops
+    where it can be seen.
+
+  The fix changes their rows in the deploy-stash check's `expected.json`, re-pinned on purpose, and moves the
+  skill's sync commit. A deploy that installs a changed `deploy.sh` still runs the old script once (§C254's
+  follow-up), so the fix protects the deploy after it.
+- **Not built, and no order ruled.** A suggested grouping, Claude's and not part of the rulings: F1, F2 and F3 in
+  one PR (each small, each with a replay already able to see it); F4 in its own, with the model change; D1 and D2
+  in one; §C252's design before its build.
+- **Dashboard, when this merges:** o12, o13 and o14 → ruled, each a fix for Claude to build (who Claude, status to
+  do), with the ruling in the title.
+- ▶ **B1's NEXT is unchanged: the freeze PR** (freeze step 5).
+
 ### ⏭ 2026-12-02 (freeze step 2: [USER]'s stopwatch check passes at T = 120 s; freeze steps 1 and 4 recorded; three deploys recorded, #866–#875 now live; the runbook's fixes from the run, in [PR #876](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/876), which carries this entry) — ADVANCES THE B1 FREEZE: STEPS 1 TO 4 ARE DONE, THE FREEZE PR IS NEXT; CORRECTS "NOT DEPLOYED" FOR #867–#875; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
 - **The stopwatch check passes** (design §8.6, freeze step 2 of §6.5; runbook
@@ -1821,6 +1866,7 @@
 
 #### §C254 (NEW, 2026-11-23) — deploy.sh's stash → pull → pop can leave prod's local changes in a stash no later deploy restores, and can let the backup cron commit conflict markers; found by the new deploy-stash check, logged, not fixed ([USER]'s ruling)
 **📦 The check, its skill and the pinned table are MERGED 2026-11-23 as [#790](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/790) (`14b69ff4b`). The findings are NOT fixed and wait for [USER]'s ruling, except D3's commit-and-push half and D4/D5, fixed, MERGED as [#792](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/792) (`dc62eb5a4`) and [#793](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/793) (`27791aa2c`) and DEPLOYED 2026-11-23 20:34Z (below); the follow-up that wraps `deploy.sh` in `main()` is MERGED as [#796](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/796) (`fbc3b3fa1`) and DEPLOYED 2026-11-23 21:26Z.** `scripts/verification/deploy-stash/check.mjs` runs the verbatim text of `scripts/deploy.sh` steps 2–4 with real git in throwaway repos (a bare origin, a dev clone, a prod clone), over 54 scenarios (every kind of dev push crossed with a server write between the steps and an untracked prod page, plus every kind of dev push with a cron's `.git/index.lock` at each step boundary on its own; a lock is not combined with the other two), each followed by one cron tick (since the D3 fix, the real `git-backup.sh`; first a stand-in for its add/commit/push) and one more deploy. The outcome of each scenario is pinned in `expected.json`; `mutate.mjs` applies mutants to temp copies of deploy.sh. Skill: `.claude/skills/verify-deploy-stash/`. Sync commit `fbc3b3fa1` (`check.mjs` and `mutate.mjs` both run there, 2026-11-23). Pinned with git 2.53.0; prod runs git 2.43.0 (read-only read, 2026-11-23), not run.
+**⚖️ RULED 2026-12-02 by [USER] (register ⏭ 2026-12-02, the seven logged findings ruled), as recommended: D1, keep both writers out of steps 2–4 (a lock shared by `deploy.sh` and `git-backup.sh`, and the server stopped before the stash, the exit trap restarting it on failure); D2, when the pop fails, retry a few times, then stop before the restart and print the stash and the command that restores it. Not built.**
 - **Promise:** every uncommitted change on prod, and every file the running server writes during the deploy, is back in the tree (or committed) when steps 2–4 finish; no conflict marker is committed; the repo is not left mid-operation. **Holds** when nothing else touches the tree during the deploy and dev changed other files.
 - **D1:** a server write between the stash and the pull makes `git pull --rebase` refuse a dirty tree (exit 128); `set -euo pipefail` stops the script with every change in the stash.
 - **D2:** a server write, or a cron's index lock, between the pull and the pop makes the pop refuse; step 4 only warns and the deploy carries on to the restart, with every stashed change (not only the clashing file) left in the stash.
@@ -1836,6 +1882,7 @@
 
 #### §C253 (NEW, 2026-11-23) — the MT edit lock and the study-freeze marker can be overwritten, deleted or bypassed by four paths; found by the new mt-lock model, logged, not fixed ([USER]'s ruling)
 **📦 The model, its replay and its skill are MERGED 2026-11-23 as [#789](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/789) (`ea08576a9`). The findings are NOT fixed and wait for [USER]'s ruling.** a TLA+ model of one unit's marker and MT against every writer, checked by TLC, with each finding replayed on the real functions in temp trees (`server/verification/mt-lock/check.sh`), and seven real-code mutants (`mutate.mjs`). Skill: `.claude/skills/verify-mt-lock/`. Sync commit `2b99e0772`.
+**⚖️ RULED 2026-12-02 by [USER] (register ⏭ 2026-12-02, the seven logged findings ruled), as recommended: F1, re-read the lock just before each write and skip a unit locked since the plan, naming it in the summary; F2, an exclusive create in `writeMtLock`; F3, the e2e clean-up keeps any marker whose bytes are `FREEZE_LOCK_BODY`; F4, before a live paid run, fetch and refuse when `origin/main` holds markers the tree lacks (the fix also changes the model). Not built.**
 - **Promise:** once a `<module>-segments.locked` marker exists, the unit's served MT (`02-mt-output` plus the `02-mt-selected` overlay) never changes; a freeze marker is never replaced or removed; an edited module always has a marker. **With no two writers overlapping, every rule holds** (one tree, every writer).
 - **F1, the lock is sampled once:** `api-translate` reads `isMtLocked` when it builds its work list and writes after the paid call with no re-read (`translateModule`, `topUpModule`; `--rerequest` the same into `02-mt-selected`). A marker written during the run (an editor's first save, or `study-freeze markers --write`) is followed by an MT overwrite. Replayed: the MT file changed with the marker present. Needs a marker to reach api-translate's tree during a run: a writer on that tree, or a `git pull` that brings one.
 - **F2, a freeze marker replaced:** `writeMtLock` is `existsSync`, then a plain write (flag `'w'`), so a freeze marker written in that gap is replaced by an editing marker while study-freeze reports `written`. `writeFreezeLock` guards the mirror case with an exclusive create; `writeMtLock` does not. Replayed. Both writers run on prod; the window is between two syscalls, so rare, and `study-freeze check` would then flag the unit.
@@ -1846,6 +1893,7 @@
 
 #### §C252 (NEW, 2026-11-23) — restoring sessions.db from a copy older than a withdrawal undoes the withdrawal; found by the new research-withdrawal model, logged, not fixed ([USER]'s ruling)
 **📦 The model, its skill and the precondition test are MERGED 2026-11-23 as [#782](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/782) (`1aaf9adf8`). The finding itself is NOT fixed and waits for [USER]'s ruling, before the study opens.**
+**⚖️ RULED 2026-12-02 by [USER] (register ⏭ 2026-12-02, the seven logged findings ruled), as recommended: keep a name-free record of each withdrawal (the interval and its time) in the research file, and re-apply it after a restore, at server start and in each research cycle. A design comes first; the fix brings its own test. Not built.**
 - **What:** the consent rows live in `sessions.db`. `docs/technical/backup-and-restore.md`'s restore runbook copies the newest `sessions.db` copy into place; nothing reconciles `research_consent` with a withdrawal made after that copy. So the restored row is live again: `captureStateFor` captures for someone who withdrew, and the interval is no longer due, so its key stays in the research file. The research-file restore re-purges withdrawn intervals (spec §5.15 "A restore"); nothing does the same for `sessions.db`.
 - **Found by** `server/verification/research-withdrawal/check.sh` (TLA+, TLC): one editor, two intervals, every order of consent, the withdraw route's two commits, capture and loss, the withdrawal script's commits with crashes, both copies and both restores. Shortest path: consent → `backup-db.sh` copy → withdraw → restore. **With the sessions.db restore left out, every rule holds** (the research copy modelled as the code takes it: copy, then re-check; `check.sh` prints the state count). Four model mutants are each caught. `server/__tests__/researchSessionsRestore.test.js` proves the precondition on the real functions (each beside its control: on a pre-withdrawal copy capture resumes, and the interval stops being due so its key row stays). It cannot detect a fix: the restore is a manual runbook step with no code to run.
 - **Not live today:** no consent text is approved in the repo, so no one can consent yet. It becomes live when the study opens.
