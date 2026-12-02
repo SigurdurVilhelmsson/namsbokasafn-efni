@@ -5,6 +5,10 @@
 # translation-errors.json, publication HTML) have been modified
 # locally by the editorial server and block a clean pull.
 #
+# The editorial server is STOPPED from just before the stash (step 2) until step 6, and the backup cron is
+# held off by a shared lock for the whole run (register §C254 D1). sudo asks for a password at the stop, so
+# run this from an interactive shell; over a non-interactive ssh it stops at the stop, before anything moves.
+#
 # Usage: ./scripts/deploy.sh
 
 set -euo pipefail
@@ -63,7 +67,38 @@ if [ -f scripts/backup-db.sh ]; then
   bash scripts/backup-db.sh
 fi
 
+# Register §C254 D1: the service is stopped for the git steps (step 2) and started again by step 6, or by the
+# EXIT trap in step 2 if the deploy fails. Both go through these two functions, so that
+# scripts/verification/deploy-stash/check.mjs can stand in for systemd (it runs steps 2-4 only).
+stop_service() { sudo systemctl stop ritstjorn; }
+start_service() { sudo systemctl start ritstjorn; }
+
 # 2. Stash any local changes (editorial edits, generated files)
+#
+# Register §C254 D1: KEEP THE OTHER TWO WRITERS OUT OF STEPS 2-4. Before this, a server write or a backup
+# tick's index lock between the stash and the pop stranded every local change in the stash.
+# - The backup cron (scripts/git-backup.sh) takes this same lock before it touches the tree, so while the
+#   deploy holds it no tick stages, commits or exports, and a tick already running finishes first: the
+#   deploy waits for it, up to WRITERS_LOCK_WAIT_SECONDS. The lock lives on fd 9 until the script exits;
+#   each command that can leave a process behind (git's auto gc after a fetch or a rebase, npm) runs with
+#   fd 9 closed (`9>&-`), so nothing else keeps it. Shared with scripts/git-backup.sh and check.mjs: change
+#   all three together.
+# - The running server is stopped just before the stash (below), so it cannot write a page or an applied
+#   text between the stash and the pop. Step 6 starts it again; the EXIT trap starts it if the deploy fails,
+#   UNLESS this deploy's stash is still not back in the tree (D2): then it stays stopped, so nothing writes
+#   over the changes, and the trap prints where they are and how to put them back.
+WRITERS_LOCK="$(git rev-parse --show-toplevel)/pipeline-output/.deploy-backup.lock"
+WRITERS_LOCK_WAIT="${WRITERS_LOCK_WAIT_SECONDS:-300}"
+mkdir -p "$(dirname "$WRITERS_LOCK")"
+exec 9>"$WRITERS_LOCK"
+if ! flock -n 9; then
+  echo "Waiting for the writers' lock (a backup tick, or another deploy, holds it)..."
+  if ! flock -w "$WRITERS_LOCK_WAIT" 9; then
+    echo "ERROR: the writers' lock (${WRITERS_LOCK}) was still held after ${WRITERS_LOCK_WAIT}s."
+    echo "  Is a backup tick stuck (pipeline-output/backup.log), or another deploy running? Nothing was changed."
+    exit 1
+  fi
+fi
 #
 # Register §C254 D4/D5. Fetch FIRST: the network is the likeliest thing to fail, and a fetch that fails
 # here has moved nothing. Step 3 then rebases onto what was fetched, with no network call after the
@@ -80,10 +115,51 @@ if [ -d "$(git rev-parse --git-path rebase-merge)" ] || [ -d "$(git rev-parse --
   echo "  Nothing was changed."
   exit 1
 fi
+# Register §C254 D2: refuse a tree that an earlier deploy's pop left conflicted. That deploy left the
+# service stopped on purpose, and nothing here may stash over the conflict or start the service on it.
+if [ -n "$(git ls-files -u)" ]; then
+  echo "ERROR: the tree holds unresolved conflicts (most likely an earlier deploy's stash pop)."
+  echo "  Resolve them (git status), drop that deploy's stash entry, start ritstjorn, then deploy again."
+  echo "  Nothing was changed."
+  exit 1
+fi
 echo "Fetching from origin..."
-git fetch origin main
+git fetch origin main 9>&-
 STASHED=0
 POPPED=0
+STASH_MSG=""
+STASH_SHA=""
+LEFT_IN_STASH=0
+SERVICE_STOPPED=0
+# Register §C254 D2: put the stash back, retrying a pop that was refused outright (another git process
+# holding the index lock for a moment). A pop that conflicted is not retried: trying again cannot help.
+pop_back() {
+  local try
+  for try in 1 2 3; do
+    if git stash pop; then return 0; fi
+    if [ -n "$(git ls-files -u)" ]; then return 1; fi
+    if [ "$try" -lt 3 ]; then
+      echo "Putting the local changes back failed (try ${try} of 3); trying again in 2s..."
+      sleep 2
+    fi
+  done
+  return 1
+}
+# Where this deploy's changes are, and the command that puts them back (D2).
+print_stash_left() {
+  local ref
+  ref="$(git stash list --format='%gd %H' | awk -v sha="$STASH_SHA" '$2 == sha { print $1 }')"
+  echo "WARNING: the local changes are NOT back in the tree. They are in the stash entry ${ref:-?} (${STASH_MSG}, commit ${STASH_SHA})."
+  if [ -n "$(git ls-files -u)" ]; then
+    echo "  They went back with conflicts in: $(git diff --name-only --diff-filter=U | tr '\n' ' ')"
+    echo "  Resolve each file (edit it, then git add it), then drop the entry: git stash drop ${ref:-<the entry>}"
+  else
+    echo "  To put them back: git stash pop ${ref:-<the entry>}"
+  fi
+  if [ "$SERVICE_STOPPED" -eq 1 ]; then
+    echo "  ritstjorn is left STOPPED, so nothing writes over them. Once they are back: sudo systemctl start ritstjorn"
+  fi
+}
 restore_after_failure() {
   local rc=$?
   [ "$rc" -eq 0 ] && return 0
@@ -93,19 +169,32 @@ restore_after_failure() {
   fi
   if [ "$STASHED" -eq 1 ] && [ "$POPPED" -eq 0 ]; then
     echo "The deploy failed after stashing local changes: putting them back."
-    if git stash pop; then
+    if pop_back; then
       echo "Local changes restored. Nothing was deployed."
     else
-      echo "WARNING: could not re-apply the local changes. They are in 'git stash list' as ${STASH_MSG}."
+      LEFT_IN_STASH=1
+    fi
+  fi
+  # D1 + D2: start the service again, unless this deploy's stash is still not back in the tree.
+  if [ "$LEFT_IN_STASH" -eq 1 ]; then
+    print_stash_left
+  elif [ "$SERVICE_STOPPED" -eq 1 ]; then
+    echo "Starting ritstjorn again (the deploy failed)."
+    if ! start_service; then
+      echo "WARNING: could not start ritstjorn. Start it by hand: sudo systemctl start ritstjorn"
     fi
   fi
   return "$rc"
 }
 trap restore_after_failure EXIT
+echo "Stopping ritstjorn for the git steps (step 6 starts it again)..."
+stop_service
+SERVICE_STOPPED=1
 if ! git diff --quiet || ! git diff --cached --quiet; then
   echo "Stashing local changes..."
   STASH_MSG="deploy-$(date +%Y%m%d-%H%M%S)"
   git stash push -m "$STASH_MSG"
+  STASH_SHA="$(git rev-parse "stash@{0}")"
   STASHED=1
 fi
 
@@ -115,22 +204,25 @@ fi
 # Idempotent; lives in .git/config (not committed), so re-assert it every deploy.
 git config merge.ours.driver true
 echo "Rebasing onto origin/main as fetched..."
-git rebase FETCH_HEAD
+git rebase FETCH_HEAD 9>&-
 
 # 3a. Record which code this deploy pulled (G1.2, spec §5.12). Research events stamp it; without it the server
 # falls back to HEAD, which also carries content commits. Never fails the deploy.
 bash scripts/record-deployed-commit.sh FETCH_HEAD pipeline-output/.deployed-commit || echo "WARNING: could not record the deployed commit; research events will say git-head until the next deploy."
 
 # 4. Re-apply local changes (if any)
+# Register §C254 D2: a pop that still fails after its retries STOPS the deploy here, before the install and
+# the restart, where it can be seen. (It used to warn and carry on to a normal restart and "Deploy complete".)
+# The new code is checked out; the EXIT trap prints where the changes are and leaves the service stopped.
 if [ "$STASHED" -eq 1 ]; then
   echo "Re-applying local changes..."
   POPPED=1 # from here on the EXIT trap must not pop again, whatever this pop does
-  if git stash pop; then
+  if pop_back; then
     echo "Local changes re-applied successfully."
   else
-    echo "WARNING: Merge conflict when re-applying local changes."
-    echo "Your changes are still in 'git stash list'. Resolve manually."
-    echo "The rebase itself succeeded — new code is deployed."
+    LEFT_IN_STASH=1
+    echo "ERROR: re-applying the local changes failed (step 4). The deploy stops here, before the install and the restart."
+    exit 1
   fi
 fi
 
@@ -163,7 +255,7 @@ echo "Installing dependencies (root)..."
 # job that morning and hung this very deploy. The audit GATE is not lost: it
 # lives in .github/workflows/security.yml, which runs `npm audit
 # --audit-level=high` in both trees. --no-fund suppresses the funding notice.
-$SYSTEM_NPM ci --omit=dev --ignore-scripts --no-audit --no-fund
+$SYSTEM_NPM ci --omit=dev --ignore-scripts --no-audit --no-fund 9>&-
 
 echo "Installing server dependencies..."
 # No --ignore-scripts here: npm auto-runs node-gyp for better-sqlite3 (it
@@ -179,11 +271,12 @@ echo "Installing server dependencies..."
 #
 # --no-audit --no-fund: see the root install above. This is where it was
 # measured, and where it hurt.
-( cd server && $SYSTEM_NPM ci --omit=dev --no-audit --no-fund )
+( cd server && $SYSTEM_NPM ci --omit=dev --no-audit --no-fund ) 9>&-
 
-# 6. Restart the service
+# 6. Restart the service (stopped since step 2; `restart` starts a stopped unit)
 echo "Restarting ritstjorn..."
 sudo systemctl restart ritstjorn
+SERVICE_STOPPED=0 # the EXIT trap must not start it again
 
 # 7. Wait for the service to become healthy (up to 30 s)
 echo "Waiting for ritstjorn to become healthy..."
