@@ -50,7 +50,9 @@ holder does nothing (`lock@Bn:waits-for-deploy`) and the tick after the run stan
 in none of those places; a file holding conflict markers is `conflict+<where the change survives>`, for example
 `conflict+stash`), the steps' exit code, whether step 4 printed its warning, the stash count, whether conflict markers
 are committed in `HEAD` or on origin's `main`, whether the repo is mid-rebase/merge, which injections landed (an
-injection after the script stopped never happens, and the row says so), and the stand-in service's state (`service`).
+injection after the script stopped never happens, and the row says so), the stand-in service's state (`service`), and
+the command the run printed to put its stash back (`restoreHint`: `pop`, or `drop` after resolving a conflicted pop,
+each only when the `stash@{n}` it names exists; `bad-ref` when it does not; `none`).
 A run that got through steps 2–4 leaves the service `stopped`: step 6, not run here, starts it. Before the next
 deploy the service is `running` again if the first run got through, as steps 5–7 would leave it.
 
@@ -79,10 +81,11 @@ service. The cron refuses to commit unmerged entries, a rebase or merge in progr
 takes the writers' lock before it touches the tree.
 
 - **D3. When dev and prod both changed a file, the pop leaves conflict markers in the tree** (9): every `same-file`
-  row (the server write and the cron lock no longer land, so they read like `same-file|write:none`): `F:conflict+stash`,
-  the other changes back in the tree, exit 1, `service: stopped`. The deploy stops in step 4 and names the stash; the
-  cron refuses to commit that tree (`markersInHead`/`markersOnOrigin` `false`); the next deploy refuses on the
-  unresolved conflict before it touches the service, which stays stopped until a person resolves it.
+  row (the server write and the cron lock no longer land, so they read like `same-file|write:none`):
+  `F:conflict+stash`, the other changes back in the tree, exit 1, `service: stopped`, `restoreHint: drop`. The deploy
+  stops in step 4 and names the stash; the cron refuses to commit that tree (`markersInHead`/`markersOnOrigin`
+  `false`); the next deploy refuses on the unresolved conflict before it touches the service, which stays stopped
+  until a person resolves it.
 - **failed, every change back in the tree** (22): every `unreachable` row (the fetch fails before the service is
   stopped: `service: running`); `adds-path` with an untracked page (the rebase refuses it, the trap pops and starts
   the service); every `diverged` row (the rebase stops on prod's unpushed commit, the trap aborts it, pops and starts
@@ -141,14 +144,14 @@ never edits `scripts/deploy.sh`, only temp copies; edit nothing the check reads 
 node scripts/verification/deploy-stash/mutate.mjs
 ```
 
-Fifteen mutants, all BREAK: step 4 never pops; step 2 never stashes; the `ours` driver is not registered; step 4
+Sixteen mutants, all BREAK: step 4 never pops; step 2 never stashes; the `ours` driver is not registered; step 4
 drops the stash instead of popping it, which must also make the lost-change count non-zero (the control that the `0`
 the real script gets is a measurement, not a blind counter); the early fetch is removed; the EXIT trap is not
 installed; the guard against a rebase already in progress does not stop the deploy; the trap does not abort a
 stopped rebase; and, for §C254 D1/D2: the service is not stopped before the stash; the deploy takes no writers' lock;
 putting the stash back is not retried; a failed pop carries on (step 4 only warns); the trap starts the service with
 the stash still out; the trap does not start the service after a failure; the next deploy does not refuse an
-unresolved conflict. Each must print `seen`.
+unresolved conflict; the trap does not print where the stash is. Each must print `seen`.
 
 **The cron's half of the writers' lock is not mutated here.** The check runs the real `git-backup.sh` only after
 each deploy, never beside it, and its injected cron takes the lock the way `git-backup.sh` does. The real cron's lock

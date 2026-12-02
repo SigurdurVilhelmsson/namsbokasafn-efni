@@ -387,7 +387,16 @@ function observe(s, prod, origin, env, run, injected, service, reportInjected = 
     injected: reportInjected ? injected.join(',') : '',
     // the stand-in service after the steps: a run that got through steps 2-4 leaves it to step 6's restart
     service: fs.readFileSync(service, 'utf8').trim(),
+    // §C254 D2: the command the run printed to put its stash back ('pop', or 'drop' after resolving a conflicted
+    // pop), with a stash ref that exists; 'bad-ref' if the named ref does not; 'none' if it printed none
+    restoreHint: restoreHint(run.stdout, git),
   };
+}
+
+function restoreHint(stdout, git) {
+  const m = stdout.match(/git stash (pop|drop) (stash@\{\d+\})/);
+  if (!m) return 'none';
+  return git('rev-parse', '--verify', '-q', m[2]).status === 0 ? m[1] : 'bad-ref';
 }
 
 // ── run ─────────────────────────────────────────────────────────────────────────────────────

@@ -130,6 +130,13 @@ const MUTANTS = [
     to: 'earlier deploy\'s stash pop)."\n  echo "  Resolve them (git status), drop that deploy\'s stash entry, start ritstjorn, then deploy again."\n  echo "  Nothing was changed."\n  :\n',
     expect: 'same-file|write:none|untracked:no|lock:none',
   },
+  {
+    // §C254 D2: a stopped deploy must say where the stash is and how to put it back (the row's restoreHint).
+    label: 'BREAK the trap does not print where the stash is',
+    from: 'print_stash_left() {\n  local ref\n',
+    to: 'print_stash_left() {\n  return 0\n  local ref\n',
+    expect: 'same-file|write:none|untracked:no|lock:none',
+  },
 ];
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'deploy-stash-mutants-'));
