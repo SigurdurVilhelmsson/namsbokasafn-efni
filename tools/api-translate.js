@@ -1497,7 +1497,9 @@ export function originMarkerRefusal(missing) {
     `origin/main holds ${missing.length} lock marker(s) this tree lacks, for unit(s) this run would write:`,
     ...missing.map((rel) => `  🔒 ${rel}`),
     'Production locked them (an editor started, or the study freeze) and its content backup pushed',
-    'the markers (§C253 F4). Run `git pull`, then re-run: the lock then skips them. Nothing was sent.',
+    'the markers (§C253 F4). Bring them into this tree, then re-run (the lock then skips them): on',
+    'main, `git pull`; on a branch, `git merge origin/main` (this run has just fetched it).',
+    'Nothing was sent.',
   ].join('\n');
 }
 
@@ -1515,6 +1517,22 @@ function originCheckFailedMessage(err) {
     `could not compare with origin/main before a paid run (§C253 F4): ${detail}. ` +
     'A live run must see the lock markers production has pushed. Nothing was sent.'
   );
+}
+
+/**
+ * The §C253 F4 gate both live paths (`main()` and `--rerequest`) run before the client exists, and
+ * only when something will be sent: null to proceed, or the refusal to print (nothing sent).
+ * @param {{booksDir: string, outputPaths: string[]}} args as for `originMarkersMissingHere`
+ * @returns {string|null}
+ */
+export function originGateRefusal({ booksDir, outputPaths }) {
+  let missing;
+  try {
+    missing = originMarkersMissingHere({ booksDir, outputPaths });
+  } catch (err) {
+    return originCheckFailedMessage(err);
+  }
+  return missing.length > 0 ? originMarkerRefusal(missing) : null;
 }
 
 /** The dry run's line: the live run's check, which a dry run does not make (no network). */
@@ -2877,18 +2895,13 @@ async function runRerequestMode(args, { glossary, statedArm }) {
 
   // §C253 F4: the overlay write is a write to the unit's served MT, so the same origin check.
   if (units.length > 0) {
-    let missing;
-    try {
-      missing = originMarkersMissingHere({
-        booksDir: bookDir,
-        outputPaths: units.map((u) =>
-          path.join(bookDir, '02-mt-output', u.chapterDir, `${u.stem}-segments.is.md`)
-        ),
-      });
-    } catch (err) {
-      return fail(originCheckFailedMessage(err));
-    }
-    if (missing.length > 0) return fail(originMarkerRefusal(missing));
+    const refusal = originGateRefusal({
+      booksDir: bookDir,
+      outputPaths: units.map((u) =>
+        path.join(bookDir, '02-mt-output', u.chapterDir, `${u.stem}-segments.is.md`)
+      ),
+    });
+    if (refusal) return fail(refusal);
   }
 
   let client;
@@ -3227,19 +3240,12 @@ async function main() {
   // for a unit the run would write. Only when something will be sent: a run that only skips buys
   // nothing and must not need the network.
   if (toTranslate.length > 0) {
-    let missing;
-    try {
-      missing = originMarkersMissingHere({
-        booksDir: BOOKS_DIR,
-        outputPaths: toTranslate.map((m) => m.outputPath),
-      });
-    } catch (err) {
-      console.error(`❌ ${originCheckFailedMessage(err)}`);
-      process.exitCode = 1;
-      return;
-    }
-    if (missing.length > 0) {
-      console.error(`❌ ${originMarkerRefusal(missing)}`);
+    const refusal = originGateRefusal({
+      booksDir: BOOKS_DIR,
+      outputPaths: toTranslate.map((m) => m.outputPath),
+    });
+    if (refusal) {
+      console.error(`❌ ${refusal}`);
       process.exitCode = 1;
       return;
     }

@@ -194,8 +194,9 @@ describe('originMarkerRefusal', () => {
       text.includes(marker('ch01', 'm1')),
       text.includes(marker('ch02', 'm3')),
       text.includes('git pull'),
+      text.includes('git merge origin/main'), // on a branch, `git pull` pulls the branch, not main
       text.includes('Nothing was sent'),
-    ]).toEqual([true, true, true, true]);
+    ]).toEqual([true, true, true, true, true]);
   });
 });
 
