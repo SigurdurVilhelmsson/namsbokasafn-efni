@@ -15,6 +15,10 @@
    The code each action stands for (open it to check):
      AtPlan     tools/api-translate.js main(): work-list build, `locked = isMtLocked(outputPath)`
                 then mtRunDecision (locked -> 'locked-skip'); runRerequestMode's isMtLocked refusal
+     AtFetch    since §C253 F4: originMarkersMissingHere, before the client exists: `git fetch origin
+                main`, then ls-tree of origin/main's marker names for the units to write; one held
+                there and absent here refuses the whole run, nothing sent ("refused"). One step: the
+                ls-tree reads the ref the fetch just set, so origin is read at the fetch
      AtReread   since §C253 F1: translateModule / topUpModule / rerequestModule re-read the lock
                 (`isMtLocked(outputPath)`) just before the write; locked -> MT_LOCKED_DURING_RUN,
                 nothing written ("skipped")
@@ -43,22 +47,31 @@
                 identical bytes (no change) or different bytes (refused). It reads no marker: its
                 protection is the refusal, not the lock. Creating the layer on a unit that has none
                 yet is outside the model: no served unit lacks it, and the manifest's re-cut covers it.
-     Pull       a dev tree's `git pull` brings prod's committed marker (scripts/git-backup.sh
-                stages markers); TwoTrees only
+     Backup     scripts/git-backup.sh on prod (cron, every 2 hours): commits prod's marker and
+                pushes it to origin/main; TwoTrees only. Until it runs, origin lacks the marker
+     Pull       a dev tree's `git pull` brings origin/main's marker (what Backup pushed, not prod's
+                tree); TwoTrees only
      Push       the dev tree's MT commit reaches prod (merge, then deploy's pull); TwoTrees only
 *)
 EXTENDS Integers
 
 CONSTANTS
-  Actors,      \* subset of {"at", "srv", "fz", "e2e", "pf"}: which processes run
-  TwoTrees,    \* FALSE: every actor on one tree. TRUE: srv and fz on "prod", the rest on "dev"
-  Sequential   \* TRUE: actors run one after another, never overlapping
+  Actors,       \* subset of {"at", "srv", "fz", "e2e", "pf"}: which processes run
+  TwoTrees,     \* FALSE: every actor on one tree. TRUE: srv and fz on "prod", the rest on "dev"
+  Sequential,   \* TRUE: actors run one after another, never overlapping
+  PriorMarker,  \* "none", or the marker prod already holds before anything runs (TwoTrees only)
+  PriorBackedUp \* TRUE: Backup already pushed PriorMarker to origin/main before anything runs
+
+ASSUME
+  /\ PriorMarker \in {"none", "editing", "freeze"} /\ PriorBackedUp \in BOOLEAN
+  /\ PriorMarker # "none" => TwoTrees
 
 Trees == IF TwoTrees THEN {"dev", "prod"} ELSE {"dev"}
 TreeOf(a) == IF TwoTrees /\ a \in {"srv", "fz"} THEN "prod" ELSE "dev"
 
 VARIABLES
   marker,    \* [Trees -> {"none", "editing", "freeze"}]: the .locked file and what its bytes are
+  origin,    \* the marker origin/main holds: what prod's content backup last pushed
   base,      \* [Trees -> Nat]: version of the unit's served MT (02-mt-output + 02-mt-selected)
   lockBase,  \* ghost [Trees -> Int]: base when the current marker appeared; -1 when none
   frozen,    \* ghost [Trees -> BOOLEAN]: a freeze marker was written to (or pulled into) this tree
@@ -67,14 +80,18 @@ VARIABLES
   snap,      \* the e2e snapshot: was a marker present at setup?
   running    \* Sequential only: the actor mid-run, or "none"
 
-vars == <<marker, base, lockBase, frozen, edited, pc, snap, running>>
+vars == <<marker, origin, base, lockBase, frozen, edited, pc, snap, running>>
+
+\* The tree holding PriorMarker at the start: prod, or none.
+PriorTrees == IF PriorMarker = "none" THEN {} ELSE {"prod"}
 
 Init ==
-  /\ marker = [t \in Trees |-> "none"]
+  /\ marker = [t \in Trees |-> IF t \in PriorTrees THEN PriorMarker ELSE "none"]
+  /\ origin = IF PriorBackedUp THEN PriorMarker ELSE "none"
   /\ base = [t \in Trees |-> 0]
-  /\ lockBase = [t \in Trees |-> -1]
-  /\ frozen = [t \in Trees |-> FALSE]
-  /\ edited = [t \in Trees |-> FALSE]
+  /\ lockBase = [t \in Trees |-> IF t \in PriorTrees THEN 0 ELSE -1]
+  /\ frozen = [t \in Trees |-> t \in PriorTrees /\ PriorMarker = "freeze"]
+  /\ edited = [t \in Trees |-> t \in PriorTrees /\ PriorMarker = "editing"]
   /\ pc = [a \in Actors |-> "idle"]
   /\ snap = FALSE
   /\ running = "none"
@@ -96,13 +113,25 @@ IsMtLocked(t) == marker[t] # "none"   \* isMtLocked: any marker, readable or not
 \* Both of api-translate's lock reads (at the plan, and since §C253 F1 just before the write) are this
 \* one read of the local tree. check.sh's at-ignores-lock mutant makes it FALSE, removing both.
 AtSeesLock == IsMtLocked("dev")
+\* §C253 F4: the fetch's read of origin/main. On one tree there is no origin to differ from. check.sh's
+\* at-ignores-origin mutant makes it FALSE.
+AtSeesOriginLock == TwoTrees /\ origin # "none"
 
 AtPlan ==
   /\ "at" \in Actors /\ pc["at"] = "idle" /\ May("at")
   /\ IF AtSeesLock
        THEN pc' = [pc EXCEPT !["at"] = "done"] /\ End          \* 'locked-skip'
-       ELSE pc' = [pc EXCEPT !["at"] = "paid"] /\ Begin("at")  \* the paid call starts
-  /\ UNCHANGED <<marker, base, lockBase, frozen, edited, snap>>
+       ELSE pc' = [pc EXCEPT !["at"] = "fetch"] /\ Begin("at")
+  /\ UNCHANGED <<marker, origin, base, lockBase, frozen, edited, snap>>
+
+\* §C253 F4: before the client exists, fetch origin/main and refuse on a marker it holds that this
+\* tree lacks (a unit locked here never reaches this step: AtPlan skipped it).
+AtFetch ==
+  /\ "at" \in Actors /\ pc["at"] = "fetch" /\ May("at")
+  /\ IF AtSeesOriginLock
+       THEN pc' = [pc EXCEPT !["at"] = "refused"] /\ End     \* nothing sent
+       ELSE pc' = [pc EXCEPT !["at"] = "paid"] /\ UNCHANGED running  \* the paid call starts
+  /\ UNCHANGED <<marker, origin, base, lockBase, frozen, edited, snap>>
 
 \* §C253 F1: after the paid call, the lock is read again just before the write.
 AtReread ==
@@ -110,13 +139,13 @@ AtReread ==
   /\ IF AtSeesLock
        THEN pc' = [pc EXCEPT !["at"] = "skipped"] /\ End       \* MT_LOCKED_DURING_RUN: nothing written
        ELSE pc' = [pc EXCEPT !["at"] = "write"] /\ UNCHANGED running
-  /\ UNCHANGED <<marker, base, lockBase, frozen, edited, snap>>
+  /\ UNCHANGED <<marker, origin, base, lockBase, frozen, edited, snap>>
 
 AtWrite ==
   /\ "at" \in Actors /\ pc["at"] = "write" /\ May("at")
   /\ base' = [base EXCEPT !["dev"] = @ + 1]
   /\ pc' = [pc EXCEPT !["at"] = "done"] /\ End
-  /\ UNCHANGED <<marker, lockBase, frozen, edited, snap>>
+  /\ UNCHANGED <<marker, origin, lockBase, frozen, edited, snap>>
 
 \* ── the server's first save (writeMtLock) ──
 \* writeMtLock's view of an existing marker: its existsSync, and (since §C253 F2) its exclusive create's
@@ -132,7 +161,7 @@ SrvSave ==
   /\ IF SrvSeesMarker(t)
        THEN pc' = [pc EXCEPT !["srv"] = "done"] /\ End          \* existsSync: no-op
        ELSE pc' = [pc EXCEPT !["srv"] = "write"] /\ Begin("srv")
-  /\ UNCHANGED <<marker, base, lockBase, frozen, snap>>
+  /\ UNCHANGED <<marker, origin, base, lockBase, frozen, snap>>
 
 SrvWrite ==
   LET t == TreeOf("srv") IN
@@ -141,7 +170,7 @@ SrvWrite ==
        THEN UNCHANGED <<marker, lockBase>>                      \* EEXIST: keep it, return quietly
        ELSE SetMarker(t, "editing")
   /\ pc' = [pc EXCEPT !["srv"] = "done"] /\ End
-  /\ UNCHANGED <<base, frozen, edited, snap>>
+  /\ UNCHANGED <<origin, base, frozen, edited, snap>>
 
 \* ── study-freeze markers --write (writeFreezeLock) ──
 FzCheck ==
@@ -150,7 +179,7 @@ FzCheck ==
   /\ IF marker[t] = "none"
        THEN pc' = [pc EXCEPT !["fz"] = "create"] /\ Begin("fz")
        ELSE pc' = [pc EXCEPT !["fz"] = "done"] /\ End           \* 'already', or FOREIGN refusal
-  /\ UNCHANGED <<marker, base, lockBase, frozen, edited, snap>>
+  /\ UNCHANGED <<marker, origin, base, lockBase, frozen, edited, snap>>
 
 FzCreate ==
   LET t == TreeOf("fz") IN
@@ -159,20 +188,20 @@ FzCreate ==
        THEN SetMarker(t, "freeze") /\ frozen' = [frozen EXCEPT ![t] = TRUE]
        ELSE UNCHANGED <<marker, lockBase, frozen>>              \* EEXIST: re-read, never write
   /\ pc' = [pc EXCEPT !["fz"] = "done"] /\ End
-  /\ UNCHANGED <<base, edited, snap>>
+  /\ UNCHANGED <<origin, base, edited, snap>>
 
 \* ── the Playwright run on the dev tree ──
 E2eSnap ==
   /\ "e2e" \in Actors /\ pc["e2e"] = "idle" /\ May("e2e")
   /\ snap' = (marker["dev"] # "none")
   /\ pc' = [pc EXCEPT !["e2e"] = "saved?"] /\ Begin("e2e")
-  /\ UNCHANGED <<marker, base, lockBase, frozen, edited>>
+  /\ UNCHANGED <<marker, origin, base, lockBase, frozen, edited>>
 
 E2eSave ==
   /\ "e2e" \in Actors /\ pc["e2e"] = "saved?" /\ May("e2e")
   /\ IF marker["dev"] = "none" THEN SetMarker("dev", "editing") ELSE UNCHANGED <<marker, lockBase>>
   /\ pc' = [pc EXCEPT !["e2e"] = "sweep"]
-  /\ UNCHANGED <<base, frozen, edited, snap, running>>
+  /\ UNCHANGED <<origin, base, frozen, edited, snap, running>>
 
 \* TRUE: the sweep keeps a freeze marker whatever its snapshot says (§C253 F3). check.sh's mutant: FALSE.
 SweepKeepsFreeze == TRUE
@@ -182,7 +211,7 @@ E2eSweep ==
   /\ IF marker["dev"] # "none" /\ ~snap /\ ~(SweepKeepsFreeze /\ marker["dev"] = "freeze")
        THEN SetMarker("dev", "none") ELSE UNCHANGED <<marker, lockBase>>
   /\ pc' = [pc EXCEPT !["e2e"] = "done"] /\ End
-  /\ UNCHANGED <<base, frozen, edited, snap>>
+  /\ UNCHANGED <<origin, base, frozen, edited, snap>>
 
 \* ── the Fable layer writer (tools/promote-fable-layer.js) ──
 \* TRUE: a target that exists with different bytes is refused. The mutant in check.sh makes it FALSE.
@@ -195,25 +224,32 @@ PfWrite ==
          THEN UNCHANGED base                                       \* identical bytes, or refused
          ELSE base' = [base EXCEPT !["dev"] = @ + 1]               \* overwritten
   /\ pc' = [pc EXCEPT !["pf"] = "done"]
-  /\ UNCHANGED <<marker, lockBase, frozen, edited, snap, running>>
+  /\ UNCHANGED <<marker, origin, lockBase, frozen, edited, snap, running>>
 
 \* ── git between the trees ──
+\* The content backup: prod's marker reaches origin/main only when this runs.
+Backup ==
+  /\ TwoTrees /\ (~Sequential \/ running = "none")
+  /\ marker["prod"] # "none" /\ origin # marker["prod"]
+  /\ origin' = marker["prod"]
+  /\ UNCHANGED <<marker, base, lockBase, frozen, edited, pc, snap, running>>
+
 Pull ==
   /\ TwoTrees /\ (~Sequential \/ running = "none")
-  /\ marker["dev"] = "none" /\ marker["prod"] # "none"
-  /\ SetMarker("dev", marker["prod"])
-  /\ frozen' = [frozen EXCEPT !["dev"] = @ \/ marker["prod"] = "freeze"]
-  /\ UNCHANGED <<base, edited, pc, snap, running>>
+  /\ marker["dev"] = "none" /\ origin # "none"
+  /\ SetMarker("dev", origin)
+  /\ frozen' = [frozen EXCEPT !["dev"] = @ \/ origin = "freeze"]
+  /\ UNCHANGED <<origin, base, edited, pc, snap, running>>
 
 Push ==
   /\ TwoTrees /\ (~Sequential \/ running = "none")
   /\ base["dev"] > base["prod"]
   /\ base' = [base EXCEPT !["prod"] = base["dev"]]
-  /\ UNCHANGED <<marker, lockBase, frozen, edited, pc, snap, running>>
+  /\ UNCHANGED <<marker, origin, lockBase, frozen, edited, pc, snap, running>>
 
 Next ==
-  \/ AtPlan \/ AtReread \/ AtWrite \/ SrvSave \/ SrvWrite \/ FzCheck \/ FzCreate
-  \/ E2eSnap \/ E2eSave \/ E2eSweep \/ PfWrite \/ Pull \/ Push
+  \/ AtPlan \/ AtFetch \/ AtReread \/ AtWrite \/ SrvSave \/ SrvWrite \/ FzCheck \/ FzCreate
+  \/ E2eSnap \/ E2eSave \/ E2eSweep \/ PfWrite \/ Backup \/ Pull \/ Push
 
 Spec == Init /\ [][Next]_vars
 
@@ -233,8 +269,19 @@ PfNotDone == "pf" \in Actors => pc["pf"] # "done"
 \* Reachability witness (check.sh expects it violated): the F1 re-read's skip is taken, so a passing
 \* run is not passing because the skip branch can never fire.
 AtNotSkipped == "at" \in Actors => pc["at"] # "skipped"
+\* Reachability witness (check.sh expects it violated): the F4 fetch's refusal is taken.
+AtNotRefused == "at" \in Actors => pc["at"] # "refused"
+
+\* For check.sh's F4-residual-lock-after-fetch configuration only (an ACTION_CONSTRAINT, not a rule):
+\* prod's marker writers start only once api-translate has fetched, so every path that configuration
+\* finds is a marker made after the fetch, never one already on prod and not yet backed up (that one
+\* has its own configuration, through PriorMarker).
+AtFetched == pc["at"] \notin {"idle", "fetch"}
+MarkersOnlyAfterFetch ==
+  \A a \in Actors \cap {"srv", "fz"} : (pc[a] = "idle" /\ pc'[a] # "idle") => AtFetched
 
 TypeOK ==
   /\ marker \in [Trees -> {"none", "editing", "freeze"}]
+  /\ origin \in {"none", "editing", "freeze"}
   /\ running \in Actors \cup {"none"}
 =============================================================================

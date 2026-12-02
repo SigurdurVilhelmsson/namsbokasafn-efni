@@ -5,6 +5,7 @@
 // of each race is simulated by a one-shot hook on `fs.existsSync` for the marker path, which is
 // exactly the gap the model names: the hook runs the other writer's REAL function, then lets the
 // call under test continue. Nothing here spawns api-translate's CLI or creates a real MT client.
+// F4's replay runs real git, in temp repositories only (a bare origin and two clones).
 //
 // Exit 0 only when every pinned finding still reproduces AND every guard holds. A finding that no
 // longer reproduces is an error on purpose: a fix must remove the finding here and in check.sh.
@@ -13,6 +14,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { execFileSync } from 'child_process';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 
@@ -21,7 +23,9 @@ const repo = path.resolve(here, '..', '..', '..');
 const require = createRequire(import.meta.url);
 const lock = require(path.join(repo, 'tools/lib/mt-lock.cjs'));
 const sweep = require(path.join(repo, 'server/e2e/helpers/mt-lock-sweep.js'));
-const { mtRunDecision, translateModule } = await import(path.join(repo, 'tools/api-translate.js'));
+const { mtRunDecision, translateModule, originMarkersMissingHere } = await import(
+  path.join(repo, 'tools/api-translate.js')
+);
 
 const STUDY_BOOK = 'efnafraedi-2e'; // the e2e suite's real book, and the study book (STUDY_BOOKS)
 const results = [];
@@ -138,6 +142,78 @@ const echo = (onCall) => ({
     'F1 control: a marker present at planning gives locked-skip',
     ca === 'locked-skip',
     `got '${ca}'`
+  );
+}
+
+// F4 (§C253, narrowed 2026-12-02): before a live paid run api-translate fetches origin/main and
+// refuses on a marker it holds that this tree lacks. Temp repos: a bare origin, `prod` (commits the
+// marker; pushing it stands for the content backup) and `dev`, cloned before the push, so dev's
+// origin/main is stale and only the fetch can see the marker. What stays unseen: a marker prod has
+// not pushed yet (the backup runs every 2 hours), replayed as the residual.
+{
+  const gitEnv = {
+    ...process.env,
+    GIT_AUTHOR_NAME: 'replay',
+    GIT_AUTHOR_EMAIL: 'r@example.invalid',
+  };
+  gitEnv.GIT_COMMITTER_NAME = gitEnv.GIT_AUTHOR_NAME;
+  gitEnv.GIT_COMMITTER_EMAIL = gitEnv.GIT_AUTHOR_EMAIL;
+  for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']) delete gitEnv[k];
+  const git = (cwd, ...args) =>
+    execFileSync('git', ['-c', 'commit.gpgsign=false', ...args], {
+      cwd,
+      env: gitEnv,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  const rel = `books/${STUDY_BOOK}/02-mt-output/ch01/m1-segments`;
+  /** origin, prod, dev; prod then commits the marker and, if `push`, pushes it. */
+  const trees = (markerBody, push) => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mt-lock-replay-f4-'));
+    roots.push(root);
+    const origin = path.join(root, 'origin.git');
+    const [prod, dev] = [path.join(root, 'prod'), path.join(root, 'dev')];
+    git(root, 'init', '-q', '--bare', '--initial-branch=main', origin);
+    git(root, 'clone', '-q', origin, prod);
+    fs.mkdirSync(path.dirname(path.join(prod, rel)), { recursive: true });
+    fs.writeFileSync(path.join(prod, `${rel}.is.md`), '<!-- SEG:m1:para:p1 -->\nGamla þýðingin.\n');
+    git(prod, 'add', '-A');
+    git(prod, 'commit', '-q', '-m', 'base');
+    git(prod, 'push', '-q', 'origin', 'HEAD:refs/heads/main');
+    git(root, 'clone', '-q', origin, dev);
+    fs.writeFileSync(path.join(prod, `${rel}.locked`), markerBody);
+    git(prod, 'add', '-A');
+    git(prod, 'commit', '-q', '-m', 'content backup: marker');
+    if (push) git(prod, 'push', '-q', 'origin', 'HEAD:refs/heads/main');
+    return { prod, dev };
+  };
+  const check = (t) =>
+    originMarkersMissingHere({
+      booksDir: path.join(t.dev, 'books', STUDY_BOOK),
+      outputPaths: [path.join(t.dev, `${rel}.is.md`)],
+    });
+
+  const pushed = trees(lock.FREEZE_LOCK_BODY, true);
+  const seen = check(pushed);
+  record(
+    'guard',
+    'F4 fix: a marker origin/main holds and this tree lacks is found (after a fetch)',
+    seen.length === 1 &&
+      seen[0] === `${rel}.locked` &&
+      !lock.isMtLocked(path.join(pushed.dev, `${rel}.is.md`)),
+    `found ${JSON.stringify(seen)}; dev's own lock read: ${lock.isMtLocked(path.join(pushed.dev, `${rel}.is.md`))}`
+  );
+
+  const unpushed = trees(
+    JSON.stringify({ reason: 'editing-started', firstEditId: 1 }) + '\n',
+    false
+  );
+  const unseen = check(unpushed);
+  record(
+    'finding',
+    'F4 residual: a marker on prod that the content backup has not pushed is not seen',
+    unseen.length === 0 && lock.isMtLocked(path.join(unpushed.prod, `${rel}.is.md`)),
+    `found ${JSON.stringify(unseen)}; prod's marker ${lock.isMtLocked(path.join(unpushed.prod, `${rel}.is.md`)) ? 'present' : 'absent'}`
   );
 }
 

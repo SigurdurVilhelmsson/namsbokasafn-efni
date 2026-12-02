@@ -41,6 +41,7 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import {
   parseArgs,
@@ -76,7 +77,7 @@ import {
   writeSelectedOverlay,
   appendRerequestLog,
 } from './lib/mt-layers.js';
-import { isMtLocked, freezeLockState } from './lib/mt-lock.cjs';
+import { isMtLocked, freezeLockState, mtLockPathFor } from './lib/mt-lock.cjs';
 import segMarkers from './lib/seg-markers.cjs';
 const { parseSegmentRecords } = segMarkers;
 
@@ -1405,6 +1406,141 @@ function lockedDuringRunError(outputPath, where) {
 export function lockedDuringRunLine(units) {
   if (units.length === 0) return null;
   return `  Locked during the run: ${units.length} (${units.join(', ')}) — paid for, nothing written`;
+}
+
+// ─── §C253 F4: markers production has pushed that this tree lacks ───
+
+/** The remote-tracking ref the origin check fetches into and reads. */
+const ORIGIN_MAIN = 'refs/remotes/origin/main';
+/** How long the fetch may take before the run refuses (ssh can sit on a passphrase prompt). */
+const ORIGIN_FETCH_TIMEOUT_MS = 60_000;
+
+/**
+ * git in `cwd` for the origin check: a timeout, and no credential prompt (stdin is closed).
+ * @param {string} cwd
+ * @returns {(args: string[]) => string}
+ */
+function gitForOriginCheck(cwd) {
+  return makeGit({
+    cwd,
+    exec: (cmd, args, opts) =>
+      execFileSync(cmd, args, {
+        ...opts,
+        timeout: ORIGIN_FETCH_TIMEOUT_MS,
+        env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+      }),
+  });
+}
+
+/**
+ * §C253 F4 ([USER] ruling 2026-12-02). `isMtLocked` reads only this tree, so a dev tree that has
+ * not pulled production's content backup (`scripts/git-backup.sh` commits the markers) would buy MT
+ * for a unit an editor has locked, or a study unit frozen, on production, and the merge would bring
+ * both. Before a live paid run: fetch `origin/main`, then list the lock markers it holds for the
+ * units this run would write and that this tree lacks. The caller refuses the whole run on any.
+ *
+ * Reads names only (`ls-tree`), never a marker's bytes. **What it cannot see:** a marker made on
+ * production after the last content backup pushed, and one made after this fetch (during the run,
+ * or before the run's MT is merged). Both are pinned in server/verification/mt-lock/.
+ *
+ * @param {{booksDir: string, outputPaths: string[], git?: (args: string[]) => string}} args
+ *   `booksDir` the book directory as the run resolves it; `outputPaths` each unit's
+ *   `*-segments.is.md`; `git` runs git in `booksDir` (a test may wrap it)
+ * @returns {string[]} repo-relative marker paths on origin/main that this tree lacks, sorted
+ * @throws when git cannot fetch or read origin/main; the caller must then refuse, not proceed
+ */
+export function originMarkersMissingHere({
+  booksDir,
+  outputPaths,
+  git = gitForOriginCheck(booksDir),
+}) {
+  git(['fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/main:${ORIGIN_MAIN}`]);
+  // booksDir relative to the repository's top, with a trailing '/' ('' at the top itself)
+  const prefix = git(['rev-parse', '--show-prefix']).trim();
+  const booksAbs = path.resolve(booksDir);
+  const wanted = new Map(); // repo-relative marker path -> absolute path here
+  for (const outputPath of outputPaths) {
+    const abs = path.resolve(mtLockPathFor(outputPath));
+    const within = path.relative(booksAbs, abs);
+    if (within.startsWith('..') || path.isAbsolute(within)) {
+      throw new Error(`${outputPath} is outside ${booksDir}`);
+    }
+    wanted.set(prefix + within.split(path.sep).join('/'), abs);
+  }
+  if (wanted.size === 0) return [];
+  const dirs = [...new Set([...wanted.keys()].map((rel) => path.posix.dirname(rel)))];
+  const listed = git([
+    '--literal-pathspecs',
+    'ls-tree',
+    '--full-tree', // pathspecs and names from the top, not relative to booksDir
+    '-r',
+    '-z',
+    '--name-only',
+    ORIGIN_MAIN,
+    '--',
+    ...dirs,
+  ]);
+  const onOrigin = new Set(listed.split('\0').filter(Boolean));
+  return [...wanted]
+    .filter(([rel, abs]) => onOrigin.has(rel) && !fs.existsSync(abs))
+    .map(([rel]) => rel)
+    .sort();
+}
+
+/**
+ * The refusal for `originMarkersMissingHere`'s non-empty result.
+ * @param {string[]} missing repo-relative marker paths
+ * @returns {string}
+ */
+export function originMarkerRefusal(missing) {
+  return [
+    `origin/main holds ${missing.length} lock marker(s) this tree lacks, for unit(s) this run would write:`,
+    ...missing.map((rel) => `  🔒 ${rel}`),
+    'Production locked them (an editor started, or the study freeze) and its content backup pushed',
+    'the markers (§C253 F4). Bring them into this tree, then re-run (the lock then skips them): on',
+    'main, `git pull`; on a branch, `git merge origin/main` (this run has just fetched it).',
+    'Nothing was sent.',
+  ].join('\n');
+}
+
+/**
+ * The refusal when the origin check could not run.
+ * @param {Error & {stderr?: string|Buffer}} err
+ * @returns {string}
+ */
+function originCheckFailedMessage(err) {
+  const detail =
+    String(err.stderr || '')
+      .trim()
+      .split('\n')[0] || err.message.split('\n')[0];
+  return (
+    `could not compare with origin/main before a paid run (§C253 F4): ${detail}. ` +
+    'A live run must see the lock markers production has pushed. Nothing was sent.'
+  );
+}
+
+/**
+ * The §C253 F4 gate both live paths (`main()` and `--rerequest`) run before the client exists, and
+ * only when something will be sent: null to proceed, or the refusal to print (nothing sent).
+ * @param {{booksDir: string, outputPaths: string[]}} args as for `originMarkersMissingHere`
+ * @returns {string|null}
+ */
+export function originGateRefusal({ booksDir, outputPaths }) {
+  let missing;
+  try {
+    missing = originMarkersMissingHere({ booksDir, outputPaths });
+  } catch (err) {
+    return originCheckFailedMessage(err);
+  }
+  return missing.length > 0 ? originMarkerRefusal(missing) : null;
+}
+
+/** The dry run's line: the live run's check, which a dry run does not make (no network). */
+function originCheckDryRunLine(units) {
+  return (
+    `  Origin check: the live run first fetches origin/main and refuses if it holds a lock marker ` +
+    `for any of these ${units} unit(s) that this tree lacks (§C253 F4); a dry run does not fetch.`
+  );
 }
 
 /**
@@ -2752,9 +2888,21 @@ async function runRerequestMode(args, { glossary, statedArm }) {
     console.log(
       formatRerequestDryRun({ modules: units.map((u) => u.dry), statedArm, commit, commitProblems })
     );
+    if (units.length > 0) console.log(originCheckDryRunLine(units.length));
     return;
   }
   if (commitProblems.length > 0) return fail(`${commitProblems[0]}. Nothing was sent.`);
+
+  // §C253 F4: the overlay write is a write to the unit's served MT, so the same origin check.
+  if (units.length > 0) {
+    const refusal = originGateRefusal({
+      booksDir: bookDir,
+      outputPaths: units.map((u) =>
+        path.join(bookDir, '02-mt-output', u.chapterDir, `${u.stem}-segments.is.md`)
+      ),
+    });
+    if (refusal) return fail(refusal);
+  }
 
   let client;
   try {
@@ -3084,7 +3232,23 @@ async function main() {
         `  ⚠️  No glossary arm given — the live run with these flags would be REFUSED. ${NO_ARM_HELP}`
       );
     }
+    if (toTranslate.length > 0) console.log(originCheckDryRunLine(toTranslate.length));
     process.exit(0);
+  }
+
+  // §C253 F4: before anything is bought, refuse if origin/main holds a lock marker this tree lacks
+  // for a unit the run would write. Only when something will be sent: a run that only skips buys
+  // nothing and must not need the network.
+  if (toTranslate.length > 0) {
+    const refusal = originGateRefusal({
+      booksDir: BOOKS_DIR,
+      outputPaths: toTranslate.map((m) => m.outputPath),
+    });
+    if (refusal) {
+      console.error(`❌ ${refusal}`);
+      process.exitCode = 1;
+      return;
+    }
   }
 
   // Create API client

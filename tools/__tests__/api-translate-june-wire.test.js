@@ -18,7 +18,7 @@
  * commits (`c43026f46`, `7658de896`, `de601457d`).
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -278,6 +278,30 @@ describe('a LIVE --june-wire run, end to end against an echo API (test 3, the CL
         path.join(REPO, 'books', 'efnafraedi-2e', '02-for-mt', MODULE),
         path.join(book, '02-for-mt', MODULE)
       );
+      // §C253 F4: a live paid run first fetches origin/main and refuses outside a git tree, so the
+      // scratch tree is a repository with a local bare origin (no network) holding no marker.
+      const env = { ...process.env };
+      for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']) delete env[k];
+      const git = (...a) =>
+        execFileSync(
+          'git',
+          [
+            '-c',
+            'user.name=test',
+            '-c',
+            'user.email=t@example.invalid',
+            '-c',
+            'commit.gpgsign=false',
+            ...a,
+          ],
+          { cwd: scratch, env, stdio: ['ignore', 'pipe', 'pipe'] }
+        );
+      git('init', '-q', '--initial-branch=main');
+      git('add', '-A');
+      git('commit', '-q', '-m', 'scratch');
+      git('init', '-q', '--bare', '--initial-branch=main', '.origin.git');
+      git('remote', 'add', 'origin', path.join(scratch, '.origin.git'));
+      git('push', '-q', 'origin', 'HEAD:refs/heads/main');
       const log = path.join(scratch, 'wire.jsonl');
       const r = spawnSync(
         process.execPath,
