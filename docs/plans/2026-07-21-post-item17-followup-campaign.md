@@ -60,7 +60,8 @@
     was (`a6ff790e3b5a9bc9f4871bcfc7b1bc4779ab3a5cc7b7f58252101dfc020fd7d6`). Its `lookupLimitNote` describes
     step 7 as it read before #876.
 
-  `report.json` and `compare.cjs` were added after #876, in the PR that carries this note. Off-repo, in
+  `report.json` and `compare.cjs` were added after #876, in
+  [PR #877](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/877). Off-repo, in
   `~/.cache/namsbokasafn-audit/2026-12-02-b1-stopwatch/`: the text reports, `report-60.json`, the ticks and
   `SHA256SUMS`. The throwaway database was deleted at step 9.
 - **Freeze step 1 holds on `main`:** the Tests run on the push of `74535b3cc` (run 46859256547) passed its "Run the
