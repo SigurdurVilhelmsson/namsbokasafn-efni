@@ -10,7 +10,9 @@ seed's synthetic users (provider id 93001), who holds chapter 1 of the chemistry
 Nothing is written to `books/`. The editor saves nothing, and none of these steps changes a file there either:
 measured on 2026-12-01 by running steps 2 to 5 headless from a fresh checkout, with a stamp taken before the seeds, no
 file or directory under `books/` was newer than the stamp, `git status -- books/` stayed clean, and the unit's first
-serve recorded its opening in the throwaway `sessions.db` only.
+serve recorded its opening in the throwaway `sessions.db` only. Saving does not change that either: the real run of
+2026-12-02 saved 3 edits and accepted 29 machine translations, against step 6, and afterwards no file under `books/`
+was newer than the stamp, and `git status` stayed clean.
 
 ## Pass
 
@@ -50,6 +52,8 @@ The lead-in before the first act is a pause inside the first stretch, so it too 
 
 Verified means Claude ran the command through the point shown on 2026-11-30 (headless Chromium, the real server and
 the real report script); steps 2 to 5 and 7 were run again that way on 2026-12-01, with a reload. Display means a step that needs [USER]'s screen and hands.
+On 2026-12-02 [USER] and Claude ran all nine steps for real, at `74535b3cc` with a headed browser; the result is in the
+register's 2026-12-02 stopwatch entry, and what that run taught is written into the steps below.
 
 1. **A worktree at the deployed commit, with both `node_modules` trees.** Read the commit production names, read-only:
    the `upstream` field of `pipeline-output/.deployed-commit` in the server's checkout. Then, from the repository:
@@ -61,8 +65,8 @@ the real report script); steps 2 to 5 and 7 were run again that way on 2026-12-0
    ```
 
    Follow this runbook as it stands on `main`, not the copy in that worktree, which may predate changes to the
-   procedure. Not run (it needs the production commit and a network install). The check needs the PR 3 code on that
-   commit:
+   procedure. Run on 2026-12-02 at `74535b3cc`, production's commit since that morning's deploy. The check needs the
+   PR 3 code on that commit:
    `server/e2e/calibration-*.js` and `server/scripts/b1-calibration-report.js`. If the deployed commit predates them,
    use the first commit that holds them and say so in the register.
 
@@ -117,6 +121,11 @@ the real report script); steps 2 to 5 and 7 were run again that way on 2026-12-0
      'http://localhost:3458/editor?book=efnafraedi-2e&chapter=1&module=m68664'
    ```
 
+   **Write the storage file right before you open the browser, and finish step 6 inside the hour.** The token lasts one
+   hour (`getTestToken` signs it with `expiresIn: '1h'`), and the editor's requests during the run carry it too. On
+   2026-12-02 a file written three hours before the browser opened sent the editor to `/login`: no consent line, nothing
+   captured, and nothing on the page to say why. Run the `node -e` above again and reopen the browser.
+
    Verified up to the display, by the answer's body and the research file, not by a status: the same storage state
    in headless Chromium loads the unit signed in, the session answer reads `"capture":true`, the consent line is
    shown, a ticks POST is answered 204, and the research file then holds tick rows for that session. On 2026-11-30 a
@@ -136,33 +145,42 @@ the real report script); steps 2 to 5 and 7 were run again that way on 2026-12-0
    - **The run:** alternate real work (typing in a segment's pane without saving, reading, choosing) with real idle
      periods (hands off, window still focused). At every change between active and idle press the stopwatch and
      write down the elapsed time and which it changed to: an idle mark at the last act before going idle, an active
-     mark at the first act after it. Make every idle period longer than the threshold under test plus 30 s (90 s or
-     more for 60 s), and at least two of them; inside an active stretch, never pause your input for longer than half
-     the threshold (30 s for 60 s). Do not switch windows or tabs, and do not save an edit: those are other modes,
-     covered by the scripted calibration.
+     mark at the first act after it. Make every idle period longer than the threshold under test plus 30 s (150 s or
+     more for 120 s), and at least two of them; inside an active stretch, never pause your input for longer than half
+     the threshold (60 s for 120 s; pauses under 30 s let the same run check 60 s as well). Do not switch windows or
+     tabs: an away is another mode, covered by the scripted calibration. Do not save an edit or accept a machine
+     translation either: an accept can open the propagation dialog, a mode of its own (the scripted calibration holds
+     one open and saves nothing), and on 2026-12-02 one did.
    - **About a minute in,** Claude runs step 7 once. It must print a `session` line with at least one stretch; if
-     it prints no session, the run is capturing nothing and stops.
+     it prints no session, the run is capturing nothing and stops. The server's log cannot show this: its request
+     log leaves out the research routes.
    - **The end:** finish on an active stretch, then close the tab and press the stopwatch at the close: that is the
      last stretch's close mark.
 
-7. **Print what the instrument computed.** The idle threshold and lookup limit are not ruled yet (P15 items 2 and 3),
-   so both flags are required; pass the threshold under test, and a lookup limit the same size:
+7. **Print what the instrument computed.** Both flags are required (the script refuses without them). Pass the
+   threshold under test and the lookup limit P15 rules (items 2 and 3). [USER] ruled them on 2026-12-02, 120 s and
+   3 min; until the freeze PR writes them into P15, the register's 2026-12-02 stopwatch entry records them:
 
    ```bash
    node scripts/b1-calibration-report.js --research "$B1/research.db" \
-     --idle-threshold-ms 60000 --lookup-limit-ms 60000
+     --idle-threshold-ms 120000 --lookup-limit-ms 180000
    ```
 
    Verified: it refuses without the two flags (exit 2) and, given them, prints its header and the parameters it was
    given; after step 5's headless stand-in it printed that session, its end and one active stretch. The stretches it
    prints for a real session are what step 8 compares. Add `--json` for the machine form.
 
-8. **Claude compares the stretches** against the stopwatch notes, by value, in a throwaway file (for example in
-   `$B1`), allowed because it holds synthetic data. For each stretch: the stopwatch's active length, the expected
+8. **Claude compares the stretches** against the stopwatch notes, by value, in a throwaway file outside `$B1`,
+   which step 9 deletes (for example under `~/.cache/namsbokasafn-audit/`), allowed because it holds synthetic data.
+   Save step 7's output there, with `--json` too, and its sha256 before reading the notes, so neither side can move
+   once the other is known. For each stretch: the stopwatch's active length, the expected
    value by the Pass section's rule (with `T` written out), the computed one, the difference from the
    expected value, and pass or fail against 9 s. Claude reports every stretch, the failures first. A run that did not
-   keep step 6's idle and pause limits is reported as such, not compared.
+   keep step 6's idle and pause limits is reported as such, not compared. The notes show the idle periods but not the
+   pauses inside a stretch; read those from the research file's ticks (`research_ticks`: `acts` per 5 s tick, and
+   `idle_ms`, the idle run at the tick's end). The longest pause in a stretch is at most the largest `idle_ms` before
+   its last act, plus one tick.
 
-9. **Clean up.** Stop the server (`kill "$B1_PID"`, the pid step 3 saved), then `rm -rf "$B1"`. The result goes to
-   the register, where freeze step 2 reads it: the commit, the idle threshold used, the per-stretch table and the
-   verdict.
+9. **Clean up,** once step 8's files are outside `$B1`. Stop the server (`kill "$B1_PID"`, the pid step 3 saved),
+   then `rm -rf "$B1"` and remove the worktree. The result goes to the register, where freeze step 2 reads it: the
+   commit, the idle threshold used, the per-stretch table and the verdict.
