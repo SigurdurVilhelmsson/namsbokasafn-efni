@@ -1,8 +1,8 @@
 // Prove replay.mjs can fail: apply each mutant to the REAL code, run the replay, and expect the named
 // line. Each mutant removes a guard and must print "GUARD BROKEN: <guard>". A mutant is one or more
 // exact edits (`edits: [[from, to], ...]`, each `from` found exactly once), so two guards that back
-// each other up can be removed together. Since §C253's F1-F3 fixes (2026-12-02) there are no FIX
-// mutants: F2 and F3 are closed and F1's residual has no fix to show.
+// each other up can be removed together. Since §C253's F1-F4 fixes (2026-12-02) there are no FIX
+// mutants: F2 and F3 are closed, and F1's and F4's residuals have no fix to show.
 //
 // Restore discipline (CLAUDE.md, mutation-test restore): golden copies are taken BEFORE the first
 // mutation, in memory and ON DISK (a fresh mt-lock-mutate-golden-* directory under the OS temp dir, its
@@ -98,6 +98,27 @@ const MUTANTS = [
       ],
     ],
     expect: 'GUARD BROKEN: F1 fix',
+  },
+  {
+    label: 'BREAK the origin check drops its fetch (§C253 F4 undone: reads a stale origin/main)',
+    file: AT,
+    edits: [
+      [
+        "  git(['fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/main:${ORIGIN_MAIN}`]);\n",
+        '',
+      ],
+    ],
+    expect: 'GUARD BROKEN: F4 fix',
+  },
+  {
+    // ls-tree resolves pathspecs and prints names relative to its cwd (the book directory) unless
+    // told otherwise; without --full-tree every lookup misses and the check reports nothing.
+    label: 'BREAK the origin check lists origin/main relative to the book directory',
+    file: AT,
+    edits: [
+      ["    '--full-tree', // pathspecs and names from the top, not relative to booksDir\n", ''],
+    ],
+    expect: 'GUARD BROKEN: F4 fix',
   },
   {
     label: 'BREAK the sweep ignores its snapshot',

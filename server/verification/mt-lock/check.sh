@@ -4,7 +4,8 @@
 #   1. the rules hold when the writers never overlap (Sequential, one tree, every actor);
 #   2. each known finding still fails, on its own rule, in its own configuration (narrow pins: a finding
 #      configuration failing on a DIFFERENT rule is an error too), and each fixed finding's configuration
-#      (§C253 F2, F3) now passes; the Fable writer's step and the F1 re-read's skip are reachable;
+#      (§C253 F2, F3, and F4's guard) now passes; the Fable writer's step, the F1 re-read's skip and the
+#      F4 fetch's refusal are reachable;
 #   3. each model mutant (one guard the model credits to the code removed) fails on the rule it protects;
 #   4. replay.mjs: every finding still reproduces on the real functions and every real guard holds.
 # Usage: sh server/verification/mt-lock/check.sh   (TLC jar from TLA2TOOLS_JAR or the cache; well under a minute)
@@ -28,10 +29,17 @@ trap 'rm -rf "$work"' EXIT
 fail=0
 ALL='{"at", "srv", "fz", "e2e", "pf"}'
 
-# cfg FILE ACTORS TWOTREES SEQUENTIAL: write a config checking every rule
+# consts ACTORS TWOTREES SEQUENTIAL [PRIOR_MARKER PRIOR_BACKED_UP]: the CONSTANT lines of a config
+consts() {
+  echo 'SPECIFICATION Spec'; echo "CONSTANT Actors = $1"; echo "CONSTANT TwoTrees = $2"
+  echo "CONSTANT Sequential = $3"
+  echo "CONSTANT PriorMarker = \"${4:-none}\""; echo "CONSTANT PriorBackedUp = ${5:-FALSE}"
+}
+# cfg FILE ACTORS TWOTREES SEQUENTIAL [PRIOR_MARKER PRIOR_BACKED_UP ACTION_CONSTRAINT]: a config checking
+# every rule
 cfg() {
-  { echo 'SPECIFICATION Spec'; echo "CONSTANT Actors = $2"; echo "CONSTANT TwoTrees = $3"
-    echo "CONSTANT Sequential = $4"
+  { consts "$2" "$3" "$4" "${5:-none}" "${6:-FALSE}"
+    if [ -n "${7:-}" ]; then echo "ACTION_CONSTRAINT $7"; fi
     for inv in TypeOK BaseFixedWhileLocked FreezeKept LockedOnceEdited; do echo "INVARIANT $inv"; done
   } > "$1"
 }
@@ -58,9 +66,9 @@ else
   echo "BROKEN: a rule fails even with no overlap: $(violated rules)"; path rules; fail=1
 fi
 
-# 2. known findings: NAME RULE ACTORS TWOTREES SEQUENTIAL
+# 2. known findings: NAME RULE ACTORS TWOTREES SEQUENTIAL [PRIOR_MARKER PRIOR_BACKED_UP ACTION_CONSTRAINT]
 finding() {
-  cfg "$work/base/$1.cfg" "$3" "$4" "$5"
+  cfg "$work/base/$1.cfg" "$3" "$4" "$5" "${6:-none}" "${7:-FALSE}" "${8:-}"
   run "$1" base
   got=$(violated "$1")
   if [ "$got" = "$2" ]; then
@@ -75,11 +83,18 @@ finding() {
 # write (two system calls) still does not. The shortest path must show the marker landing there.
 finding F1-residual-editing-lock-in-reread-gap BaseFixedWhileLocked '{"at", "srv"}' FALSE FALSE
 finding F1-residual-freeze-in-reread-gap       BaseFixedWhileLocked '{"at", "fz"}'  FALSE FALSE
-finding F4-other-tree-lock                     BaseFixedWhileLocked '{"at", "srv"}' TRUE  TRUE
+# F4 is narrowed, not closed (§C253, 2026-12-02): before a live paid run api-translate fetches origin/main
+# and refuses on a marker it holds that this tree lacks. Two markers it cannot see stay pinned, each in a
+# configuration that can produce only that one: a marker already on prod that the content backup has not
+# pushed yet (PriorMarker, not backed up); and one made after the fetch, during the run or before the
+# run's MT is merged (the MarkersOnlyAfterFetch action constraint).
+finding F4-residual-marker-not-yet-backed-up   BaseFixedWhileLocked '{"at"}'        TRUE  FALSE editing FALSE
+finding F4-residual-lock-after-fetch           BaseFixedWhileLocked '{"at", "srv"}' TRUE  TRUE  none    FALSE MarkersOnlyAfterFetch
 
-# 2a. fixed findings (§C253, 2026-12-02): each former finding's configuration now passes every rule
+# 2a. fixed findings (§C253, 2026-12-02): each former finding's configuration now passes every rule.
+# fixed NAME ACTORS TWOTREES SEQUENTIAL [PRIOR_MARKER PRIOR_BACKED_UP]
 fixed() {
-  cfg "$work/base/$1.cfg" "$2" "$3" "$4"
+  cfg "$work/base/$1.cfg" "$2" "$3" "$4" "${5:-none}" "${6:-FALSE}"
   run "$1" base
   if passed "$1"; then echo "fixed, now passes: $1: $(grep -aoE '[0-9]+ distinct states' "$work/$1.out")"
   else echo "FIXED FINDING BACK: $1 ($(violated "$1"))"; path "$1"; fail=1; fi
@@ -87,10 +102,12 @@ fixed() {
 fixed F2-freeze-replaced      '{"srv", "fz"}' FALSE FALSE
 fixed F3-sweep-deletes-freeze '{"fz", "e2e"}' FALSE FALSE
 fixed F3-via-git-pull         '{"fz", "e2e"}' TRUE  FALSE
+# F4's guard: a marker origin/main already holds when the run fetches, and the dev tree has not pulled
+fixed F4-lock-on-origin-before-run   '{"at"}' TRUE FALSE editing TRUE
+fixed F4-freeze-on-origin-before-run '{"at"}' TRUE FALSE freeze  TRUE
 
 # 2b. reachability: the Fable layer writer's step is taken (a witness, not a finding)
-{ echo 'SPECIFICATION Spec'; echo 'CONSTANT Actors = {"pf", "srv"}'; echo 'CONSTANT TwoTrees = FALSE'
-  echo 'CONSTANT Sequential = FALSE'; echo 'INVARIANT PfNotDone'; } > "$work/base/reach-pf.cfg"
+{ consts '{"pf", "srv"}' FALSE FALSE; echo 'INVARIANT PfNotDone'; } > "$work/base/reach-pf.cfg"
 run reach-pf base
 if [ "$(violated reach-pf)" = "PfNotDone" ]; then
   echo "reachable: the Fable layer writer's step (PfWrite), shortest path:"; path reach-pf
@@ -98,21 +115,29 @@ else
   echo "UNREACHABLE: PfWrite is never taken, so the model says nothing about the Fable layer writer"; fail=1
 fi
 # the F1 re-read's skip (MT_LOCKED_DURING_RUN) is taken: a pass is not a skip branch that cannot fire
-{ echo 'SPECIFICATION Spec'; echo 'CONSTANT Actors = {"at", "srv"}'; echo 'CONSTANT TwoTrees = FALSE'
-  echo 'CONSTANT Sequential = FALSE'; echo 'INVARIANT AtNotSkipped'; } > "$work/base/reach-skip.cfg"
+{ consts '{"at", "srv"}' FALSE FALSE; echo 'INVARIANT AtNotSkipped'; } > "$work/base/reach-skip.cfg"
 run reach-skip base
 if [ "$(violated reach-skip)" = "AtNotSkipped" ]; then
   echo "reachable: the F1 re-read's skip (AtReread -> skipped), shortest path:"; path reach-skip
 else
   echo "UNREACHABLE: the F1 re-read never skips, so its guard is untested by the model"; fail=1
 fi
+# the F4 fetch's refusal is taken: F4's passing configurations do not pass because it cannot fire
+{ consts '{"at"}' TRUE FALSE editing TRUE; echo 'INVARIANT AtNotRefused'; } > "$work/base/reach-refused.cfg"
+run reach-refused base
+if [ "$(violated reach-refused)" = "AtNotRefused" ]; then
+  echo "reachable: the F4 fetch's refusal (AtFetch -> refused), shortest path:"; path reach-refused
+else
+  echo "UNREACHABLE: the F4 fetch never refuses, so its guard is untested by the model"; fail=1
+fi
 
-# 3. model mutants: NAME RULE FROM TO [ACTORS TWOTREES SEQUENTIAL] (FROM must occur on exactly one line).
+# 3. model mutants: NAME RULE FROM TO [ACTORS TWOTREES SEQUENTIAL PRIOR_MARKER PRIOR_BACKED_UP] (FROM must
+# occur on exactly one line).
 # The configuration defaults to the passing one (every actor, one tree, Sequential); a mutant given
 # another configuration counts only where the unmutated model passes in it (section 2a checks those).
 mutant() {
   name=$1; rule=$2; from=$3; to=$4
-  m_actors=${5:-$ALL}; m_two=${6:-FALSE}; m_seq=${7:-TRUE}
+  m_actors=${5:-$ALL}; m_two=${6:-FALSE}; m_seq=${7:-TRUE}; m_prior=${8:-none}; m_bk=${9:-FALSE}
   n=$(grep -cF -- "$from" "$here/MtLock.tla" || true)
   if [ "$n" != 1 ]; then echo "mutant $name: anchor found on $n lines — update check.sh"; fail=1; return; fi
   mkdir -p "$work/m-$name"
@@ -120,7 +145,7 @@ mutant() {
   F="$from" T="$to" awk 'BEGIN { f = ENVIRON["F"]; t = ENVIRON["T"] }
     { i = index($0, f); if (i) $0 = substr($0, 1, i-1) t substr($0, i+length(f)); print }' \
     "$here/MtLock.tla" > "$work/m-$name/MtLock.tla"
-  cfg "$work/m-$name/m-$name.cfg" "$m_actors" "$m_two" "$m_seq"
+  cfg "$work/m-$name/m-$name.cfg" "$m_actors" "$m_two" "$m_seq" "$m_prior" "$m_bk"
   run "m-$name" "m-$name"
   got=$(violated "m-$name")
   if [ "$got" = "$rule" ]; then echo "mutant caught: $name -> $rule"
@@ -133,6 +158,9 @@ mutant() {
 }
 # api-translate never reads the lock: both reads (the plan's and, since §C253 F1, the re-read) go
 mutant at-ignores-lock          BaseFixedWhileLocked 'AtSeesLock == IsMtLocked("dev")' 'AtSeesLock == FALSE'
+# api-translate's fetch never sees origin/main's marker (§C253 F4 undone), in F4's passing configuration.
+# Its local reads back it up only once the dev tree has pulled; TLC also takes the path where it has not.
+mutant at-ignores-origin        BaseFixedWhileLocked 'AtSeesOriginLock == TwoTrees /\ origin # "none"' 'AtSeesOriginLock == FALSE' '{"at"}' TRUE FALSE editing TRUE
 # writeMtLock never sees a marker: its existsSync and (since §C253 F2) its exclusive create's EEXIST go.
 # Either alone is backed by the other, so a mutant removing one is caught only in the overlap below.
 mutant srv-sees-no-marker       FreezeKept           'SrvSeesMarker(t) == marker[t] # "none"' 'SrvSeesMarker(t) == FALSE'
