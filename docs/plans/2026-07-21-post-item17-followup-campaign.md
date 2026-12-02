@@ -4,6 +4,93 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-02 (§C254 D1 and D2 built, in [PR #881](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/881), which carries this entry: deploy.sh and the backup cron share one lock, the server is stopped for the git steps, and a pop that still fails stops the deploy) — ADVANCES §C254 (o14): D1 AND D2 BUILT AS RULED; D3'S MARKERS STILL LAND IN PROD'S TREE (NOT RULED FURTHER); NEEDS A DEPLOY, AND THE DEPLOY THAT INSTALLS IT STILL RUNS THE OLD SCRIPT
+
+- **What this builds** of [USER]'s D1 and D2 rulings (the entry three below):
+  - **One writer at a time (D1).** `scripts/deploy.sh` and `scripts/git-backup.sh` take one lock,
+    `pipeline-output/.deploy-backup.lock` (`flock`, util-linux).
+    - The deploy holds it from the start of step 2 to the end of the script. It waits for a tick already running,
+      up to `WRITERS_LOCK_WAIT_SECONDS` (default 300 s), then stops with nothing changed.
+    - The cron takes it before its glossary export, which writes into the tree too, and waits for a deploy (default
+      600 s). A tick that waits longer gives up as an error with no heartbeat, so the alarm shows it. The lock also
+      keeps two ticks apart.
+    - Commands that can leave a process behind run with the lock's file descriptor closed (`9>&-`), so nothing but
+      the script keeps it: git's auto gc after a fetch, rebase or commit; a push; npm.
+  - **The server is stopped for the git steps (D1).** After the fetch and just before the stash, `stop_service`
+    (`sudo systemctl stop ritstjorn`); step 6 restarts it. The EXIT trap starts it again on any failure, except one
+    (below).
+  - **A pop that still fails stops the deploy (D2).**
+    - Step 4 and the trap put the stash back through one helper, `pop_back`. It retries a pop that was refused
+      outright (three tries, two seconds apart), and not one that conflicted: a second pop after a conflict only
+      says `needs merge` (measured in a scratch repo).
+    - A pop that still fails stops the deploy in step 4, before the install and the restart. It used to warn and
+      carry on to a normal restart and `Deploy complete`.
+    - The trap then prints the stash entry (`stash@{n}`, its `deploy-<date>` name and commit) and the command that
+      puts it back: `git stash pop stash@{n}`, or after a conflicted pop, resolve each file and
+      `git stash drop stash@{n}`. It also prints the command that starts the service.
+  - **Claude's reading where the two rulings meet.** D1 says the trap restarts the server if the deploy fails; D2
+    says a failed pop stops before the restart.
+    - **Built: the server is never started while this deploy's stash is not back in the tree**, after step 4's pop
+      and after the trap's own pop alike. So no server write can land over the stashed changes. It stays stopped
+      until a person puts them back; the deploy is run by hand at a terminal. Every other failure starts it again.
+    - If [USER] prefers the server back up in that case, it is a one-line change (a mutant in `mutate.mjs` already
+      shows the check sees it).
+  - **One refusal added so that holds.** The next deploy refuses a tree that still holds unresolved conflicts (an
+    earlier pop's) before it touches the service. Without it, that deploy's stash fails, and its trap would start
+    the service on the conflict.
+- **What changes for whoever deploys:**
+  - `sudo` asks for the password at the stop in step 2, not at step 6.
+  - **Over a non-interactive ssh (`BatchMode`) the deploy now stops at that `sudo`**, after the fetch and before the
+    stash, so nothing in the tree moves. Before, it pulled and installed, then stopped at the restart.
+  - The service is down from the stash through the install, as the ruling accepted.
+  - A failed `npm ci` now leaves the service down until the trap starts it on the new code, where the old process
+    used to keep running. A deploy killed without its trap leaves it down.
+- **The deploy that installs this runs the OLD script.** Since the `main()` wrapper (§C254 follow-up), bash has
+  parsed the running script before its pull. The new behaviour starts with the deploy after it.
+- **Tests, red first:**
+  - `scripts/__tests__/git-backup.test.mjs`, `takes the writers lock it shares with deploy.sh`. Three cases were red
+    before the cron's lock, the fourth is the control:
+    - gives up after the wait, touching nothing, not even the export;
+    - waits, then backs up once the lock is let go;
+    - holds the lock during its commit, while a process its commit leaves behind does not keep it (red with the
+      lock but before `9>&-`).
+  - `scripts/__tests__/shell-syntax.test.mjs`: the two service helpers name the unit (`systemctl stop/start
+    ritstjorn`, with a `sudo` that only prints), sit above step 2, and the stop comes after the trap and before the
+    stash. Neither helper exists on `main`, so the test fails there.
+- **The check (`verify-deploy-stash`):**
+  - **The instrument came first, in its own commit, with `deploy.sh` untouched.** The service is a stub, and a server
+    write lands only while it runs. The cron injection takes the writers' lock first, as `git-backup.sh` does. Two
+    rows were added: a git process that takes no lock holds the index lock at B1 or B2. On the old script every one
+    of the 55 pinned rows came out identical apart from the new `service` field.
+  - **With the fix, the moved rows were the predicted ones.** Every row with a server write or a cron lock at B1 or
+    B2 now reads like its undisturbed sibling, since the write is kept out (`write@Bn:service-stopped`) and the cron
+    waits (`lock@Bn:waits-for-deploy`). A cron already running at B0 is now waited for. The two foreign-lock rows go
+    back through the retry.
+  - **The result:** no row labelled `failed, changes left in the stash (D1, D4)` (was 15) or `D2 pop refused` (was
+    11). The only rows left with a change in a stash are the 9 `same-file` rows (D3: dev and prod changed the same
+    file). There the deploy now stops with exit 1, names the stash and leaves the service stopped, and the next
+    deploy refuses on the conflict. Rows where a change is gone: 0.
+  - **`mutate.mjs`:** fifteen of fifteen seen, seven of them new, one per new guard:
+    - the service is not stopped;
+    - the deploy takes no lock;
+    - no retry;
+    - a failed pop carries on;
+    - the trap starts the service with the stash out;
+    - the trap does not start it after a failure;
+    - no refusal of an unresolved conflict.
+
+    The cron's half is pinned by its tests, not by a mutant: the check never runs the real cron beside a deploy.
+  - `check.mjs` ends OK. The skill's sync commit is `26432d476`.
+- **Prod read** (read-only, non-sudo, 2026-12-02): `flock` 2.39.3 at `/usr/bin/flock`; the backup cron is in
+  `siggi`'s own crontab and `pipeline-output/` belongs to `siggi`, so both scripts can open the lock file; no lock
+  file there yet.
+- **What is left of §C254:** D3's other half. When dev and prod both changed a file, the pop still leaves conflict
+  markers in prod's tree (the cron refuses to commit them since #792). Now the deploy stops there visibly, with the
+  server down. No ruling asks for more.
+- **Dashboard, when this merges:** o14 → D1 and D2 built (#881, merged, not deployed); the deploy is [USER]'s,
+  and the one that installs it runs the old script; D3's markers in the tree remain, not ruled further.
+- ▶ **Next on the findings list:** §C252's design (o12), the last of the seven rulings.
+
 ### ⏭ 2026-12-02 (§C253 F4 built, in [PR #880](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/880), which carries this entry: the run fetches origin/main and refuses on markers this tree lacks; F4 NARROWED, two residuals pinned) — ADVANCES §C253 (o13): ALL FOUR RULED FINDINGS NOW BUILT (F2, F3 FIXED; F1, F4 NARROWED); NOTHING TO DEPLOY (api-translate RUNS ON DEV BOXES); IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
 - **What this builds** of [USER]'s F4 ruling (the entry two below): before a live paid run that will send
@@ -1968,6 +2055,7 @@
 #### §C254 (NEW, 2026-11-23) — deploy.sh's stash → pull → pop can leave prod's local changes in a stash no later deploy restores, and can let the backup cron commit conflict markers; found by the new deploy-stash check, logged, not fixed ([USER]'s ruling)
 **📦 The check, its skill and the pinned table are MERGED 2026-11-23 as [#790](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/790) (`14b69ff4b`). The findings are NOT fixed and wait for [USER]'s ruling, except D3's commit-and-push half and D4/D5, fixed, MERGED as [#792](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/792) (`dc62eb5a4`) and [#793](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/793) (`27791aa2c`) and DEPLOYED 2026-11-23 20:34Z (below); the follow-up that wraps `deploy.sh` in `main()` is MERGED as [#796](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/796) (`fbc3b3fa1`) and DEPLOYED 2026-11-23 21:26Z.** `scripts/verification/deploy-stash/check.mjs` runs the verbatim text of `scripts/deploy.sh` steps 2–4 with real git in throwaway repos (a bare origin, a dev clone, a prod clone), over 54 scenarios (every kind of dev push crossed with a server write between the steps and an untracked prod page, plus every kind of dev push with a cron's `.git/index.lock` at each step boundary on its own; a lock is not combined with the other two), each followed by one cron tick (since the D3 fix, the real `git-backup.sh`; first a stand-in for its add/commit/push) and one more deploy. The outcome of each scenario is pinned in `expected.json`; `mutate.mjs` applies mutants to temp copies of deploy.sh. Skill: `.claude/skills/verify-deploy-stash/`. Sync commit `fbc3b3fa1` (`check.mjs` and `mutate.mjs` both run there, 2026-11-23). Pinned with git 2.53.0; prod runs git 2.43.0 (read-only read, 2026-11-23), not run.
 **⚖️ RULED 2026-12-02 by [USER] (register ⏭ 2026-12-02, the seven logged findings ruled), as recommended: D1, keep both writers out of steps 2–4 (a lock shared by `deploy.sh` and `git-backup.sh`, and the server stopped before the stash, the exit trap restarting it on failure); D2, when the pop fails, retry a few times, then stop before the restart and print the stash and the command that restores it. Not built.**
+**✅ 2026-12-02, in [PR #881](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/881): D1 and D2 BUILT as ruled (register ⏭ 2026-12-02, §C254 D1 and D2 built):** `deploy.sh` and `git-backup.sh` share one lock (`pipeline-output/.deploy-backup.lock`); the service is stopped from just before the stash until step 6; a pop refused outright is retried, and a pop that still fails stops the deploy in step 4 with the stash named and the service left stopped (Claude's reading where the two rulings meet: never start the service while this deploy's stash is out). In the check no row is left with changes in a stash except D3's 9 `same-file` rows, where the deploy now stops. Not deployed; the deploy that installs it runs the old script. The check's sync commit is `26432d476`.
 - **Promise:** every uncommitted change on prod, and every file the running server writes during the deploy, is back in the tree (or committed) when steps 2–4 finish; no conflict marker is committed; the repo is not left mid-operation. **Holds** when nothing else touches the tree during the deploy and dev changed other files.
 - **D1:** a server write between the stash and the pull makes `git pull --rebase` refuse a dirty tree (exit 128); `set -euo pipefail` stops the script with every change in the stash.
 - **D2:** a server write, or a cron's index lock, between the pull and the pop makes the pop refuse; step 4 only warns and the deploy carries on to the restart, with every stashed change (not only the clashing file) left in the stash.
