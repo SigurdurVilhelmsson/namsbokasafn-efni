@@ -10,7 +10,11 @@
 // deploy.sh from "# 2. Stash" up to "# 5. Install" in a bash process inside the prod clone, with one
 // line, `inject <boundary>`, inserted between its steps (B0 before step 2, B1 before step 3, B2 before
 // step 4, B3 after). An injection stands for another process acting between two of deploy's commands:
-// the running server rewriting a file, or a git-backup cron holding .git/index.lock. Then one cron tick
+// the running server rewriting a file (only while the stand-in service is running: deploy.sh stops and
+// starts the service through `stop_service`/`start_service`, defined above its step 2 and replaced here by
+// stubs), a git-backup cron holding .git/index.lock (only if it can take the writers' lock that
+// git-backup.sh takes first, register §C254 D1; else it waits for the deploy, and the tick after the run
+// stands for it), or a foreign git process holding .git/index.lock (one that takes no lock). Then one cron tick
 // (the real scripts/git-backup.sh, run inside the clone), then a second,
 // undisturbed run of the same steps (the next deploy). Each scenario's outcome is one row; the rows are
 // pinned in expected.json, so any change in git behaviour or in deploy.sh shows up as a changed row.
@@ -76,7 +80,9 @@ function extractSteps(text) {
     ...lines.slice(b2, e),
     'inject B3',
   ].join('\n');
-  if (/\b(sudo|npm|systemctl)\b/.test(lines.slice(s, e).join('\n'))) {
+  // A command named inside a message (`echo "… sudo systemctl start …"`) does not run; anything else does.
+  const run = lines.slice(s, e).filter((l) => !/^\s*(#|echo\b)/.test(l));
+  if (/\b(sudo|npm|systemctl)\b/.test(run.join('\n'))) {
     throw new Error(
       'deploy.sh: steps 2-4 now run sudo/npm/systemctl; review before running them here'
     );
@@ -111,6 +117,9 @@ function sh(cmd, args, cwd, env, allowFail = false) {
   }
   return r;
 }
+
+// The writers' lock deploy.sh and git-backup.sh share (register §C254 D1), relative to the repo root.
+const WRITERS_LOCK = 'pipeline-output/.deploy-backup.lock';
 
 // ── fixture ─────────────────────────────────────────────────────────────────────────────────
 const G = 'books/b/03-faithful-translation/ch01/m1-segments.is.md'; // an editor's applied text
@@ -149,6 +158,10 @@ for (const origin of ORIGINS) {
   for (const lock of ['B0', 'B1', 'B2'])
     SCENARIOS.push({ origin, serverWrite: 'none', untracked: false, lock });
 }
+// A foreign git process (an operator's `git status`, say: anything that takes no writers' lock) holding the
+// index lock briefly at B1 or B2. Only the pop's retry can ride it out (register §C254 D2). Origin 'clean' only.
+for (const lock of ['B1-foreign', 'B2-foreign'])
+  SCENARIOS.push({ origin: 'clean', serverWrite: 'none', untracked: false, lock });
 // 'mid-rebase': prod is ALREADY mid-rebase when the deploy starts (an operator resolving the old script's
 // stopped rebase by hand: the clash resolved and staged, not continued), with an uncommitted edit beside it.
 // One row, no injections: the question is only what the deploy does to that state.
@@ -222,33 +235,73 @@ function runScenario(s) {
     }
 
     const injLog = path.join(root, 'injected.log');
+    const service = path.join(root, 'service.state');
+    const holder = path.join(root, 'holder'); // .ready / .release / .done, for the one lock holder
+    fs.writeFileSync(service, 'running\n');
+    const [lockAt, lockKind] = s.lock.split('-'); // 'B1' + undefined (a cron) or 'B1' + 'foreign'
+    // the service, as deploy.sh drives it (its real stop_service/start_service run sudo systemctl)
+    const serviceStubs = [
+      `stop_service() { echo stopped > '${service}'; }`,
+      `start_service() { echo running > '${service}'; }`,
+    ].join('\n');
     const preamble = [
       SET_LINE,
+      serviceStubs,
+      // Another process holds .git/index.lock from this boundary until the next one (or about a second, if no
+      // boundary comes: a deploy waiting for the writers' lock reaches none). A cron takes the writers' lock
+      // first, as git-backup.sh does, and when the deploy holds it the cron waits: nothing happens here.
+      `hold_index_lock() {`,
+      `  ( if [ "$2" = cron ]; then exec 8>'${WRITERS_LOCK}'`,
+      `      if ! flock -n 8; then echo "lock@$1:waits-for-deploy" >> '${injLog}'; touch '${holder}.ready' '${holder}.done'; exit 0; fi`,
+      `    fi`,
+      `    : > .git/index.lock; echo "lock@$1" >> '${injLog}'; touch '${holder}.ready'`,
+      `    for _ in $(seq 1 100); do [ -e '${holder}.release' ] && break; sleep 0.01; done`,
+      `    rm -f .git/index.lock; touch '${holder}.done' ) 9>&- &`,
+      `  while [ ! -e '${holder}.ready' ]; do sleep 0.01; done`,
+      `}`,
+      `release_index_lock() {`,
+      `  [ -e '${holder}.ready' ] || return 0`,
+      `  touch '${holder}.release'; while [ ! -e '${holder}.done' ]; do sleep 0.01; done`,
+      `}`,
       `inject() {`,
-      `  [ -n "\${LOCK_HELD:-}" ] && rm -f .git/index.lock && LOCK_HELD=`,
-      `  if [ "$1" = "${s.serverWrite}" ]; then printf '%s\\n' '${CONTENT.F.server.trimEnd()}' > '${F}'; echo "write@$1" >> '${injLog}'; fi`,
-      `  if [ "$1" = "${s.lock}" ]; then : > .git/index.lock; LOCK_HELD=1; echo "lock@$1" >> '${injLog}'; fi`,
+      `  release_index_lock`,
+      `  if [ "$1" = "${s.serverWrite}" ]; then`,
+      `    if [ "$(cat '${service}')" = running ]; then printf '%s\\n' '${CONTENT.F.server.trimEnd()}' > '${F}'; echo "write@$1" >> '${injLog}'`,
+      `    else echo "write@$1:service-stopped" >> '${injLog}'; fi`,
+      `  fi`,
+      `  if [ "$1" = "${lockAt}" ]; then hold_index_lock "$1" ${lockKind === 'foreign' ? 'foreign' : 'cron'}; fi`,
       `  return 0`,
       `}`,
     ].join('\n');
     const script = path.join(root, 'steps.sh');
     fs.writeFileSync(script, `${preamble}\n${STEPS}\n`);
     const first = sh('bash', [script], prod, env, true);
-    fs.rmSync(path.join(prod, '.git/index.lock'), { force: true }); // the lock holder exits
+    // the lock holder lets go if the run ended before the next boundary
+    if (fs.existsSync(`${holder}.ready`)) {
+      fs.writeFileSync(`${holder}.release`, '');
+      const until = Date.now() + 10000;
+      while (!fs.existsSync(`${holder}.done`)) {
+        if (Date.now() > until) throw new Error('the index-lock holder never finished');
+        spawnSync('sleep', ['0.02']);
+      }
+    }
+    fs.rmSync(path.join(prod, '.git/index.lock'), { force: true });
 
     const injected = fs.existsSync(injLog)
       ? fs.readFileSync(injLog, 'utf8').trim().split('\n')
       : [];
     cronTick(prod, env);
-    const after = observe(s, prod, origin, env, first, injected);
+    const after = observe(s, prod, origin, env, first, injected, service);
 
-    // the next deploy, undisturbed (origin reachable again)
+    // the next deploy, undisturbed (origin reachable again). A first run that got through steps 2-4 went on to
+    // steps 5-7, which restart the service; otherwise the service is as that run left it.
     if (s.origin === 'unreachable') sh('git', ['remote', 'set-url', 'origin', origin], prod, env);
-    fs.writeFileSync(script, `${SET_LINE}\ninject() { return 0; }\n${STEPS}\n`);
+    if (first.status === 0) fs.writeFileSync(service, 'running\n');
+    fs.writeFileSync(script, `${SET_LINE}\n${serviceStubs}\ninject() { return 0; }\n${STEPS}\n`);
     const second = sh('bash', [script], prod, env, true);
     // Same expected content as the first observation: the page prod should hold is what the server last
     // wrote, whichever run is being judged. (`injected` decides that; it is not re-injected.)
-    const next = observe(s, prod, origin, env, second, injected, false);
+    const next = observe(s, prod, origin, env, second, injected, service, false);
     return { after, next };
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -265,7 +318,7 @@ function cronTick(prod, env) {
 
 const MARKER_LINE = '^(<<<<<<<|>>>>>>>)( |$)';
 
-function observe(s, prod, origin, env, run, injected, reportInjected = true) {
+function observe(s, prod, origin, env, run, injected, service, reportInjected = true) {
   const git = (...a) => sh('git', a, prod, env, true);
   const tree = (rel) => {
     try {
@@ -312,7 +365,10 @@ function observe(s, prod, origin, env, run, injected, reportInjected = true) {
   return {
     ...out,
     exit: run.status,
-    warned: /WARNING: Merge conflict/.test(run.stdout),
+    // step 4's pop failed and said so (before §C254 D2 a warning, after it an error that stops the deploy)
+    warned: /WARNING: Merge conflict|re-applying the local changes failed \(step 4\)/.test(
+      run.stdout
+    ),
     stashes,
     // A real marker LINE, in content only: the committed scripts (git-backup.sh) mention the marker
     // text in their own code, which a bare '<<<<<<<' search would count.
@@ -329,7 +385,18 @@ function observe(s, prod, origin, env, run, injected, reportInjected = true) {
       fs.existsSync(path.join(gitDir, p))
     ),
     injected: reportInjected ? injected.join(',') : '',
+    // the stand-in service after the steps: a run that got through steps 2-4 leaves it to step 6's restart
+    service: fs.readFileSync(service, 'utf8').trim(),
+    // §C254 D2: the command the run printed to put its stash back ('pop', or 'drop' after resolving a conflicted
+    // pop), with a stash ref that exists; 'bad-ref' if the named ref does not; 'none' if it printed none
+    restoreHint: restoreHint(run.stdout, git),
   };
+}
+
+function restoreHint(stdout, git) {
+  const m = stdout.match(/git stash (pop|drop) (stash@\{\d+\})/);
+  if (!m) return 'none';
+  return git('rev-parse', '--verify', '-q', m[2]).status === 0 ? m[1] : 'bad-ref';
 }
 
 // ── run ─────────────────────────────────────────────────────────────────────────────────────

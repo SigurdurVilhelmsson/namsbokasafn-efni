@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import {
   mkdtempSync,
   mkdirSync,
@@ -29,13 +29,13 @@ function git(args, cwd = work) {
   return execFileSync('git', args, { cwd, encoding: 'utf8' });
 }
 
-function runBackup(expectFailure = false) {
+function runBackup(expectFailure = false, extraEnv = {}) {
   const script = path.join(work, 'scripts', 'git-backup.sh');
   try {
     const stdout = execFileSync('bash', [script], {
       cwd: work,
       encoding: 'utf8',
-      env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1' },
+      env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1', ...extraEnv },
     });
     return { status: 0, stdout };
   } catch (err) {
@@ -590,5 +590,91 @@ describe('git-backup.sh refuses to commit a conflicted tree (register §C254 D3)
     runBackup();
     expect(readStatus().status).toBe('success');
     expect(git(['log', '-1', '--format=%s'])).toMatch(/^auto-backup: /);
+  });
+});
+
+/**
+ * Register §C254 D1: deploy.sh and this cron take one shared lock, so a tick cannot stage, commit or export
+ * while a deploy is between its stash and its pop, and a deploy waits for a tick already running. The lock
+ * file and its path are shared with deploy.sh and with scripts/verification/deploy-stash/check.mjs.
+ */
+describe('git-backup.sh takes the writers lock it shares with deploy.sh (register §C254 D1)', () => {
+  const lockPath = () => path.join(work, 'pipeline-output', '.deploy-backup.lock');
+  const FAITHFUL = 'books/prufubok/03-faithful-translation/ch01/m00001-segments.is.md';
+  let holder = null;
+  /** Another process (a deploy) holds the lock for `seconds`; returns once it has it. */
+  function holdLock(seconds) {
+    mkdirSync(path.join(work, 'pipeline-output'), { recursive: true });
+    const ready = path.join(work, 'holder.ready');
+    holder = spawn('flock', ['-o', lockPath(), '-c', `touch '${ready}'; sleep ${seconds}`], {
+      stdio: 'ignore',
+      detached: true,
+    });
+    const until = Date.now() + 5000;
+    while (!existsSync(ready)) {
+      if (Date.now() > until) throw new Error('the lock holder never started');
+      spawnSync('sleep', ['0.02']);
+    }
+  }
+  const lockIsFree = () => spawnSync('flock', ['-n', lockPath(), 'true']).status === 0;
+  afterEach(() => {
+    if (holder && holder.exitCode === null) {
+      try {
+        process.kill(-holder.pid, 'SIGKILL');
+      } catch {
+        /* already gone */
+      }
+    }
+    holder = null;
+  });
+
+  it('gives up when a deploy holds the lock past the wait: error, nothing staged, committed or exported', () => {
+    writeFileSync(path.join(work, FAITHFUL), 'edited on prod\n');
+    holdLock(30);
+    const headBefore = git(['rev-parse', 'HEAD']).trim();
+    const result = runBackup(true, { WRITERS_LOCK_WAIT_SECONDS: '1' });
+    expect(result.status).toBe(1);
+    expect(readStatus().status).toBe('error');
+    expect(readStatus().message).toMatch(/writers' lock/);
+    expect(git(['rev-parse', 'HEAD']).trim()).toBe(headBefore);
+    expect(git(['diff', '--cached', '--name-only'])).toBe('');
+    expect(existsSync(heartbeatPath())).toBe(false);
+    // the lock comes before the glossary export, which writes into the tree too
+    expect(readLog()).not.toMatch(/glossary export/);
+  });
+
+  it('waits while a deploy holds the lock, then backs up once it is let go', () => {
+    writeFileSync(path.join(work, FAITHFUL), 'edited on prod\n');
+    holdLock(1);
+    const result = runBackup(false, { WRITERS_LOCK_WAIT_SECONDS: '20' });
+    expect(result.status).toBe(0);
+    expect(readLog()).toMatch(/waiting for the writers' lock/);
+    expect(readStatus().status).toBe('success');
+    expect(git(['log', '-1', '--format=%s'])).toMatch(/^auto-backup: /);
+  });
+
+  it('CONTROL: with the lock free it does not wait', () => {
+    writeFileSync(path.join(work, FAITHFUL), 'edited on prod\n');
+    runBackup();
+    expect(readLog()).not.toMatch(/waiting for the writers' lock/);
+    expect(readStatus().status).toBe('success');
+  });
+
+  it('holds the lock for the whole tick, and a process the tick leaves behind does not keep it', () => {
+    // git can leave a process running after it returns (auto gc after a commit or fetch detaches); one that
+    // inherited the lock's fd would hold it, and the next deploy would wait for it. A post-commit hook that
+    // leaves a sleep behind stands in for it, and also reports whether the tick held the lock at that point.
+    const during = path.join(work, 'lock-during-commit');
+    const hook = path.join(work, '.git', 'hooks', 'post-commit');
+    writeFileSync(
+      hook,
+      `#!/bin/sh\nif flock -n '${lockPath()}' true; then echo free > '${during}'; else echo held > '${during}'; fi\n( sleep 3 ) </dev/null >/dev/null 2>&1 &\n`
+    );
+    execFileSync('chmod', ['+x', hook]);
+    writeFileSync(path.join(work, FAITHFUL), 'edited on prod\n');
+    runBackup();
+    expect(readStatus().status).toBe('success');
+    expect(readFileSync(during, 'utf8').trim()).toBe('held');
+    expect(lockIsFree()).toBe(true);
   });
 });

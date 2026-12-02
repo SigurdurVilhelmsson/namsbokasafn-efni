@@ -52,8 +52,8 @@ describe('production shell scripts parse', () => {
     const record = src.indexOf(
       'record-deployed-commit.sh FETCH_HEAD pipeline-output/.deployed-commit'
     );
-    // step 4's pop (the EXIT trap, set in step 2, carries its own `git stash pop` for a failed run)
-    const pop = src.indexOf('git stash pop', src.indexOf('\n# 4. '));
+    // step 4's pop (since §C254 D2 through pop_back, which the EXIT trap, set in step 2, also calls)
+    const pop = src.indexOf('if pop_back; then', src.indexOf('\n# 4. '));
     expect([fetch > -1, rebase > fetch, record > rebase, pop > record]).toEqual([
       true,
       true,
@@ -62,6 +62,30 @@ describe('production shell scripts parse', () => {
     ]);
     // never fails the deploy: the call carries its own fallback
     expect(src.slice(record, src.indexOf('\n', record))).toMatch(/\|\|/);
+  });
+
+  it('deploy.sh stops ritstjorn before the stash and starts it through two helpers above step 2 (§C254 D1)', () => {
+    // scripts/verification/deploy-stash/check.mjs runs steps 2-4 with stubs for these two helpers, so what
+    // they really run is checked here: with a `sudo` that only prints, they must name the unit.
+    const src = readFileSync(path.join(REPO, 'scripts', 'deploy.sh'), 'utf8');
+    const def = (name) => src.match(new RegExp(`^${name}\\(\\) \\{.*\\}$`, 'm'))?.[0];
+    const r = spawnSync(
+      'bash',
+      [
+        '-c',
+        `sudo() { echo "$*"; }\n${def('stop_service')}\n${def('start_service')}\nstop_service\nstart_service`,
+      ],
+      { encoding: 'utf8' }
+    );
+    expect(r.stdout).toBe('systemctl stop ritstjorn\nsystemctl start ritstjorn\n');
+    const step2 = src.indexOf('\n# 2. ');
+    const stop = src.indexOf('\nstop_service\n', step2);
+    expect([
+      src.indexOf('\nstop_service() {') < step2, // defined above the steps check.mjs extracts
+      src.indexOf('\nstart_service() {') < step2,
+      stop > src.indexOf('trap restore_after_failure EXIT', step2), // the trap can start it again
+      stop < src.indexOf('git stash push', step2),
+    ]).toEqual([true, true, true, true]);
   });
 
   // Cron runs these by path; every other test runs them through `bash <script>`, so only this sees a lost bit.

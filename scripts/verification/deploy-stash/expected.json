@@ -12,7 +12,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -24,7 +26,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "clean|write:none|untracked:yes|lock:none": {
@@ -39,7 +43,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -52,115 +58,133 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "clean|write:B1|untracked:no|lock:none": {
       "after": {
-        "G": "stash",
+        "G": "tree",
         "F": "tree",
-        "T": "stash",
-        "exit": 1,
-        "warned": false,
-        "stashes": 1,
-        "markersInHead": false,
-        "markersOnOrigin": false,
-        "midOperation": false,
-        "injected": "write@B1"
-      },
-      "next": {
-        "G": "stash",
-        "F": "tree",
-        "T": "stash",
+        "T": "tree",
         "exit": 0,
         "warned": false,
-        "stashes": 1,
+        "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "write@B1:service-stopped",
+        "service": "stopped",
+        "restoreHint": "none"
+      },
+      "next": {
+        "G": "tree",
+        "F": "tree",
+        "T": "tree",
+        "exit": 0,
+        "warned": false,
+        "stashes": 0,
+        "markersInHead": false,
+        "markersOnOrigin": false,
+        "midOperation": false,
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "clean|write:B1|untracked:yes|lock:none": {
       "after": {
-        "G": "stash",
+        "G": "tree",
         "F": "tree",
-        "T": "stash",
-        "N": "tree",
-        "exit": 1,
-        "warned": false,
-        "stashes": 1,
-        "markersInHead": false,
-        "markersOnOrigin": false,
-        "midOperation": false,
-        "injected": "write@B1"
-      },
-      "next": {
-        "G": "stash",
-        "F": "tree",
-        "T": "stash",
+        "T": "tree",
         "N": "tree",
         "exit": 0,
         "warned": false,
-        "stashes": 1,
+        "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "write@B1:service-stopped",
+        "service": "stopped",
+        "restoreHint": "none"
+      },
+      "next": {
+        "G": "tree",
+        "F": "tree",
+        "T": "tree",
+        "N": "tree",
+        "exit": 0,
+        "warned": false,
+        "stashes": 0,
+        "markersInHead": false,
+        "markersOnOrigin": false,
+        "midOperation": false,
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "clean|write:B2|untracked:no|lock:none": {
       "after": {
-        "G": "stash",
+        "G": "tree",
         "F": "tree",
-        "T": "stash",
-        "exit": 0,
-        "warned": true,
-        "stashes": 1,
-        "markersInHead": false,
-        "markersOnOrigin": false,
-        "midOperation": false,
-        "injected": "write@B2"
-      },
-      "next": {
-        "G": "stash",
-        "F": "tree",
-        "T": "stash",
+        "T": "tree",
         "exit": 0,
         "warned": false,
-        "stashes": 1,
+        "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "write@B2:service-stopped",
+        "service": "stopped",
+        "restoreHint": "none"
+      },
+      "next": {
+        "G": "tree",
+        "F": "tree",
+        "T": "tree",
+        "exit": 0,
+        "warned": false,
+        "stashes": 0,
+        "markersInHead": false,
+        "markersOnOrigin": false,
+        "midOperation": false,
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "clean|write:B2|untracked:yes|lock:none": {
       "after": {
-        "G": "stash",
+        "G": "tree",
         "F": "tree",
-        "T": "stash",
-        "N": "tree",
-        "exit": 0,
-        "warned": true,
-        "stashes": 1,
-        "markersInHead": false,
-        "markersOnOrigin": false,
-        "midOperation": false,
-        "injected": "write@B2"
-      },
-      "next": {
-        "G": "stash",
-        "F": "tree",
-        "T": "stash",
+        "T": "tree",
         "N": "tree",
         "exit": 0,
         "warned": false,
-        "stashes": 1,
+        "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "write@B2:service-stopped",
+        "service": "stopped",
+        "restoreHint": "none"
+      },
+      "next": {
+        "G": "tree",
+        "F": "tree",
+        "T": "tree",
+        "N": "tree",
+        "exit": 0,
+        "warned": false,
+        "stashes": 0,
+        "markersInHead": false,
+        "markersOnOrigin": false,
+        "midOperation": false,
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "clean|write:none|untracked:no|lock:B0": {
@@ -168,13 +192,15 @@
         "G": "tree",
         "F": "tree",
         "T": "tree",
-        "exit": 1,
+        "exit": 0,
         "warned": false,
         "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": "lock@B0"
+        "injected": "lock@B0",
+        "service": "stopped",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -186,59 +212,69 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "clean|write:none|untracked:no|lock:B1": {
       "after": {
-        "G": "stash",
-        "F": "stash",
-        "T": "stash",
-        "exit": 1,
-        "warned": false,
-        "stashes": 1,
-        "markersInHead": false,
-        "markersOnOrigin": false,
-        "midOperation": false,
-        "injected": "lock@B1"
-      },
-      "next": {
-        "G": "stash",
-        "F": "stash",
-        "T": "stash",
+        "G": "tree",
+        "F": "tree",
+        "T": "tree",
         "exit": 0,
         "warned": false,
-        "stashes": 1,
+        "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "lock@B1:waits-for-deploy",
+        "service": "stopped",
+        "restoreHint": "none"
+      },
+      "next": {
+        "G": "tree",
+        "F": "tree",
+        "T": "tree",
+        "exit": 0,
+        "warned": false,
+        "stashes": 0,
+        "markersInHead": false,
+        "markersOnOrigin": false,
+        "midOperation": false,
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "clean|write:none|untracked:no|lock:B2": {
       "after": {
-        "G": "stash",
-        "F": "stash",
-        "T": "stash",
-        "exit": 0,
-        "warned": true,
-        "stashes": 1,
-        "markersInHead": false,
-        "markersOnOrigin": false,
-        "midOperation": false,
-        "injected": "lock@B2"
-      },
-      "next": {
-        "G": "stash",
-        "F": "stash",
-        "T": "stash",
+        "G": "tree",
+        "F": "tree",
+        "T": "tree",
         "exit": 0,
         "warned": false,
-        "stashes": 1,
+        "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "lock@B2:waits-for-deploy",
+        "service": "stopped",
+        "restoreHint": "none"
+      },
+      "next": {
+        "G": "tree",
+        "F": "tree",
+        "T": "tree",
+        "exit": 0,
+        "warned": false,
+        "stashes": 0,
+        "markersInHead": false,
+        "markersOnOrigin": false,
+        "midOperation": false,
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "same-file|write:none|untracked:no|lock:none": {
@@ -246,13 +282,15 @@
         "G": "tree",
         "F": "conflict+stash",
         "T": "tree",
-        "exit": 0,
+        "exit": 1,
         "warned": true,
         "stashes": 1,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "drop"
       },
       "next": {
         "G": "tree",
@@ -264,7 +302,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "same-file|write:none|untracked:yes|lock:none": {
@@ -273,13 +313,15 @@
         "F": "conflict+stash",
         "T": "tree",
         "N": "tree",
-        "exit": 0,
+        "exit": 1,
         "warned": true,
         "stashes": 1,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "drop"
       },
       "next": {
         "G": "tree",
@@ -292,53 +334,61 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "same-file|write:B1|untracked:no|lock:none": {
       "after": {
-        "G": "stash",
-        "F": "tree",
-        "T": "stash",
+        "G": "tree",
+        "F": "conflict+stash",
+        "T": "tree",
         "exit": 1,
-        "warned": false,
+        "warned": true,
         "stashes": 1,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": "write@B1"
+        "injected": "write@B1:service-stopped",
+        "service": "stopped",
+        "restoreHint": "drop"
       },
       "next": {
-        "G": "stash",
-        "F": "tree",
-        "T": "stash",
+        "G": "tree",
+        "F": "conflict+stash",
+        "T": "tree",
         "exit": 1,
         "warned": false,
         "stashes": 1,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "same-file|write:B1|untracked:yes|lock:none": {
       "after": {
-        "G": "stash",
-        "F": "tree",
-        "T": "stash",
+        "G": "tree",
+        "F": "conflict+stash",
+        "T": "tree",
         "N": "tree",
         "exit": 1,
-        "warned": false,
+        "warned": true,
         "stashes": 1,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": "write@B1"
+        "injected": "write@B1:service-stopped",
+        "service": "stopped",
+        "restoreHint": "drop"
       },
       "next": {
-        "G": "stash",
-        "F": "tree",
-        "T": "stash",
+        "G": "tree",
+        "F": "conflict+stash",
+        "T": "tree",
         "N": "tree",
         "exit": 1,
         "warned": false,
@@ -346,139 +396,161 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "same-file|write:B2|untracked:no|lock:none": {
       "after": {
-        "G": "stash",
-        "F": "tree",
-        "T": "stash",
-        "exit": 0,
+        "G": "tree",
+        "F": "conflict+stash",
+        "T": "tree",
+        "exit": 1,
         "warned": true,
         "stashes": 1,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": "write@B2"
+        "injected": "write@B2:service-stopped",
+        "service": "stopped",
+        "restoreHint": "drop"
       },
       "next": {
-        "G": "stash",
-        "F": "tree",
-        "T": "stash",
-        "exit": 0,
+        "G": "tree",
+        "F": "conflict+stash",
+        "T": "tree",
+        "exit": 1,
         "warned": false,
         "stashes": 1,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "same-file|write:B2|untracked:yes|lock:none": {
       "after": {
-        "G": "stash",
-        "F": "tree",
-        "T": "stash",
+        "G": "tree",
+        "F": "conflict+stash",
+        "T": "tree",
         "N": "tree",
-        "exit": 0,
+        "exit": 1,
         "warned": true,
         "stashes": 1,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": "write@B2"
+        "injected": "write@B2:service-stopped",
+        "service": "stopped",
+        "restoreHint": "drop"
       },
       "next": {
-        "G": "stash",
-        "F": "tree",
-        "T": "stash",
+        "G": "tree",
+        "F": "conflict+stash",
+        "T": "tree",
         "N": "tree",
-        "exit": 0,
+        "exit": 1,
         "warned": false,
         "stashes": 1,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "same-file|write:none|untracked:no|lock:B0": {
       "after": {
         "G": "tree",
-        "F": "tree",
+        "F": "conflict+stash",
         "T": "tree",
         "exit": 1,
-        "warned": false,
-        "stashes": 0,
-        "markersInHead": false,
-        "markersOnOrigin": false,
-        "midOperation": false,
-        "injected": "lock@B0"
-      },
-      "next": {
-        "G": "tree",
-        "F": "tree",
-        "T": "tree",
-        "exit": 1,
-        "warned": false,
-        "stashes": 0,
-        "markersInHead": false,
-        "markersOnOrigin": false,
-        "midOperation": false,
-        "injected": ""
-      }
-    },
-    "same-file|write:none|untracked:no|lock:B1": {
-      "after": {
-        "G": "stash",
-        "F": "stash",
-        "T": "stash",
-        "exit": 1,
-        "warned": false,
-        "stashes": 1,
-        "markersInHead": false,
-        "markersOnOrigin": false,
-        "midOperation": false,
-        "injected": "lock@B1"
-      },
-      "next": {
-        "G": "stash",
-        "F": "stash",
-        "T": "stash",
-        "exit": 0,
-        "warned": false,
-        "stashes": 1,
-        "markersInHead": false,
-        "markersOnOrigin": false,
-        "midOperation": false,
-        "injected": ""
-      }
-    },
-    "same-file|write:none|untracked:no|lock:B2": {
-      "after": {
-        "G": "stash",
-        "F": "stash",
-        "T": "stash",
-        "exit": 0,
         "warned": true,
         "stashes": 1,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": "lock@B2"
+        "injected": "lock@B0",
+        "service": "stopped",
+        "restoreHint": "drop"
       },
       "next": {
-        "G": "stash",
-        "F": "stash",
-        "T": "stash",
-        "exit": 0,
+        "G": "tree",
+        "F": "conflict+stash",
+        "T": "tree",
+        "exit": 1,
         "warned": false,
         "stashes": 1,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
+      }
+    },
+    "same-file|write:none|untracked:no|lock:B1": {
+      "after": {
+        "G": "tree",
+        "F": "conflict+stash",
+        "T": "tree",
+        "exit": 1,
+        "warned": true,
+        "stashes": 1,
+        "markersInHead": false,
+        "markersOnOrigin": false,
+        "midOperation": false,
+        "injected": "lock@B1:waits-for-deploy",
+        "service": "stopped",
+        "restoreHint": "drop"
+      },
+      "next": {
+        "G": "tree",
+        "F": "conflict+stash",
+        "T": "tree",
+        "exit": 1,
+        "warned": false,
+        "stashes": 1,
+        "markersInHead": false,
+        "markersOnOrigin": false,
+        "midOperation": false,
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
+      }
+    },
+    "same-file|write:none|untracked:no|lock:B2": {
+      "after": {
+        "G": "tree",
+        "F": "conflict+stash",
+        "T": "tree",
+        "exit": 1,
+        "warned": true,
+        "stashes": 1,
+        "markersInHead": false,
+        "markersOnOrigin": false,
+        "midOperation": false,
+        "injected": "lock@B2:waits-for-deploy",
+        "service": "stopped",
+        "restoreHint": "drop"
+      },
+      "next": {
+        "G": "tree",
+        "F": "conflict+stash",
+        "T": "tree",
+        "exit": 1,
+        "warned": false,
+        "stashes": 1,
+        "markersInHead": false,
+        "markersOnOrigin": false,
+        "midOperation": false,
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "manifest|write:none|untracked:no|lock:none": {
@@ -492,7 +564,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -504,7 +578,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "manifest|write:none|untracked:yes|lock:none": {
@@ -519,7 +595,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -532,129 +610,149 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "manifest|write:B1|untracked:no|lock:none": {
       "after": {
-        "G": "stash",
+        "G": "tree",
         "F": "tree",
-        "T": "stash",
-        "exit": 1,
-        "warned": false,
-        "stashes": 1,
-        "markersInHead": false,
-        "markersOnOrigin": false,
-        "midOperation": false,
-        "injected": "write@B1"
-      },
-      "next": {
-        "G": "stash",
-        "F": "tree",
-        "T": "stash",
+        "T": "gone",
         "exit": 0,
         "warned": false,
-        "stashes": 1,
+        "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "write@B1:service-stopped",
+        "service": "stopped",
+        "restoreHint": "none"
+      },
+      "next": {
+        "G": "tree",
+        "F": "tree",
+        "T": "gone",
+        "exit": 0,
+        "warned": false,
+        "stashes": 0,
+        "markersInHead": false,
+        "markersOnOrigin": false,
+        "midOperation": false,
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "manifest|write:B1|untracked:yes|lock:none": {
       "after": {
-        "G": "stash",
+        "G": "tree",
         "F": "tree",
-        "T": "stash",
-        "N": "tree",
-        "exit": 1,
-        "warned": false,
-        "stashes": 1,
-        "markersInHead": false,
-        "markersOnOrigin": false,
-        "midOperation": false,
-        "injected": "write@B1"
-      },
-      "next": {
-        "G": "stash",
-        "F": "tree",
-        "T": "stash",
+        "T": "gone",
         "N": "tree",
         "exit": 0,
         "warned": false,
-        "stashes": 1,
+        "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "write@B1:service-stopped",
+        "service": "stopped",
+        "restoreHint": "none"
+      },
+      "next": {
+        "G": "tree",
+        "F": "tree",
+        "T": "gone",
+        "N": "tree",
+        "exit": 0,
+        "warned": false,
+        "stashes": 0,
+        "markersInHead": false,
+        "markersOnOrigin": false,
+        "midOperation": false,
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "manifest|write:B2|untracked:no|lock:none": {
       "after": {
-        "G": "stash",
+        "G": "tree",
         "F": "tree",
-        "T": "stash",
-        "exit": 0,
-        "warned": true,
-        "stashes": 1,
-        "markersInHead": false,
-        "markersOnOrigin": false,
-        "midOperation": false,
-        "injected": "write@B2"
-      },
-      "next": {
-        "G": "stash",
-        "F": "tree",
-        "T": "stash",
+        "T": "gone",
         "exit": 0,
         "warned": false,
-        "stashes": 1,
+        "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "write@B2:service-stopped",
+        "service": "stopped",
+        "restoreHint": "none"
+      },
+      "next": {
+        "G": "tree",
+        "F": "tree",
+        "T": "gone",
+        "exit": 0,
+        "warned": false,
+        "stashes": 0,
+        "markersInHead": false,
+        "markersOnOrigin": false,
+        "midOperation": false,
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "manifest|write:B2|untracked:yes|lock:none": {
       "after": {
-        "G": "stash",
+        "G": "tree",
         "F": "tree",
-        "T": "stash",
-        "N": "tree",
-        "exit": 0,
-        "warned": true,
-        "stashes": 1,
-        "markersInHead": false,
-        "markersOnOrigin": false,
-        "midOperation": false,
-        "injected": "write@B2"
-      },
-      "next": {
-        "G": "stash",
-        "F": "tree",
-        "T": "stash",
+        "T": "gone",
         "N": "tree",
         "exit": 0,
         "warned": false,
-        "stashes": 1,
+        "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "write@B2:service-stopped",
+        "service": "stopped",
+        "restoreHint": "none"
+      },
+      "next": {
+        "G": "tree",
+        "F": "tree",
+        "T": "gone",
+        "N": "tree",
+        "exit": 0,
+        "warned": false,
+        "stashes": 0,
+        "markersInHead": false,
+        "markersOnOrigin": false,
+        "midOperation": false,
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "manifest|write:none|untracked:no|lock:B0": {
       "after": {
         "G": "tree",
         "F": "tree",
-        "T": "tree",
-        "exit": 1,
+        "T": "gone",
+        "exit": 0,
         "warned": false,
         "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": "lock@B0"
+        "injected": "lock@B0",
+        "service": "stopped",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -666,59 +764,69 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "manifest|write:none|untracked:no|lock:B1": {
       "after": {
-        "G": "stash",
-        "F": "stash",
-        "T": "stash",
-        "exit": 1,
-        "warned": false,
-        "stashes": 1,
-        "markersInHead": false,
-        "markersOnOrigin": false,
-        "midOperation": false,
-        "injected": "lock@B1"
-      },
-      "next": {
-        "G": "stash",
-        "F": "stash",
-        "T": "stash",
+        "G": "tree",
+        "F": "tree",
+        "T": "gone",
         "exit": 0,
         "warned": false,
-        "stashes": 1,
+        "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "lock@B1:waits-for-deploy",
+        "service": "stopped",
+        "restoreHint": "none"
+      },
+      "next": {
+        "G": "tree",
+        "F": "tree",
+        "T": "gone",
+        "exit": 0,
+        "warned": false,
+        "stashes": 0,
+        "markersInHead": false,
+        "markersOnOrigin": false,
+        "midOperation": false,
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "manifest|write:none|untracked:no|lock:B2": {
       "after": {
-        "G": "stash",
-        "F": "stash",
-        "T": "stash",
-        "exit": 0,
-        "warned": true,
-        "stashes": 1,
-        "markersInHead": false,
-        "markersOnOrigin": false,
-        "midOperation": false,
-        "injected": "lock@B2"
-      },
-      "next": {
-        "G": "stash",
-        "F": "stash",
-        "T": "stash",
+        "G": "tree",
+        "F": "tree",
+        "T": "gone",
         "exit": 0,
         "warned": false,
-        "stashes": 1,
+        "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "lock@B2:waits-for-deploy",
+        "service": "stopped",
+        "restoreHint": "none"
+      },
+      "next": {
+        "G": "tree",
+        "F": "tree",
+        "T": "gone",
+        "exit": 0,
+        "warned": false,
+        "stashes": 0,
+        "markersInHead": false,
+        "markersOnOrigin": false,
+        "midOperation": false,
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "adds-path|write:none|untracked:no|lock:none": {
@@ -732,7 +840,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -744,7 +854,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "adds-path|write:none|untracked:yes|lock:none": {
@@ -759,7 +871,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -772,87 +886,101 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       }
     },
     "adds-path|write:B1|untracked:no|lock:none": {
       "after": {
-        "G": "stash",
+        "G": "tree",
         "F": "tree",
-        "T": "stash",
-        "exit": 1,
-        "warned": false,
-        "stashes": 1,
-        "markersInHead": false,
-        "markersOnOrigin": false,
-        "midOperation": false,
-        "injected": "write@B1"
-      },
-      "next": {
-        "G": "stash",
-        "F": "tree",
-        "T": "stash",
+        "T": "tree",
         "exit": 0,
         "warned": false,
-        "stashes": 1,
+        "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "write@B1:service-stopped",
+        "service": "stopped",
+        "restoreHint": "none"
+      },
+      "next": {
+        "G": "tree",
+        "F": "tree",
+        "T": "tree",
+        "exit": 0,
+        "warned": false,
+        "stashes": 0,
+        "markersInHead": false,
+        "markersOnOrigin": false,
+        "midOperation": false,
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "adds-path|write:B1|untracked:yes|lock:none": {
       "after": {
-        "G": "stash",
+        "G": "tree",
         "F": "tree",
-        "T": "stash",
+        "T": "tree",
         "N": "tree",
         "exit": 1,
         "warned": false,
-        "stashes": 1,
+        "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": "write@B1"
+        "injected": "write@B1:service-stopped",
+        "service": "running",
+        "restoreHint": "none"
       },
       "next": {
-        "G": "stash",
+        "G": "tree",
         "F": "tree",
-        "T": "stash",
+        "T": "tree",
         "N": "tree",
         "exit": 1,
         "warned": false,
-        "stashes": 1,
+        "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       }
     },
     "adds-path|write:B2|untracked:no|lock:none": {
       "after": {
-        "G": "stash",
+        "G": "tree",
         "F": "tree",
-        "T": "stash",
-        "exit": 0,
-        "warned": true,
-        "stashes": 1,
-        "markersInHead": false,
-        "markersOnOrigin": false,
-        "midOperation": false,
-        "injected": "write@B2"
-      },
-      "next": {
-        "G": "stash",
-        "F": "tree",
-        "T": "stash",
+        "T": "tree",
         "exit": 0,
         "warned": false,
-        "stashes": 1,
+        "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "write@B2:service-stopped",
+        "service": "stopped",
+        "restoreHint": "none"
+      },
+      "next": {
+        "G": "tree",
+        "F": "tree",
+        "T": "tree",
+        "exit": 0,
+        "warned": false,
+        "stashes": 0,
+        "markersInHead": false,
+        "markersOnOrigin": false,
+        "midOperation": false,
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "adds-path|write:B2|untracked:yes|lock:none": {
@@ -867,7 +995,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -880,7 +1010,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       }
     },
     "adds-path|write:none|untracked:no|lock:B0": {
@@ -888,13 +1020,15 @@
         "G": "tree",
         "F": "tree",
         "T": "tree",
-        "exit": 1,
+        "exit": 0,
         "warned": false,
         "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": "lock@B0"
+        "injected": "lock@B0",
+        "service": "stopped",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -906,59 +1040,69 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "adds-path|write:none|untracked:no|lock:B1": {
       "after": {
-        "G": "stash",
-        "F": "stash",
-        "T": "stash",
-        "exit": 1,
-        "warned": false,
-        "stashes": 1,
-        "markersInHead": false,
-        "markersOnOrigin": false,
-        "midOperation": false,
-        "injected": "lock@B1"
-      },
-      "next": {
-        "G": "stash",
-        "F": "stash",
-        "T": "stash",
+        "G": "tree",
+        "F": "tree",
+        "T": "tree",
         "exit": 0,
         "warned": false,
-        "stashes": 1,
+        "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "lock@B1:waits-for-deploy",
+        "service": "stopped",
+        "restoreHint": "none"
+      },
+      "next": {
+        "G": "tree",
+        "F": "tree",
+        "T": "tree",
+        "exit": 0,
+        "warned": false,
+        "stashes": 0,
+        "markersInHead": false,
+        "markersOnOrigin": false,
+        "midOperation": false,
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "adds-path|write:none|untracked:no|lock:B2": {
       "after": {
-        "G": "stash",
-        "F": "stash",
-        "T": "stash",
-        "exit": 0,
-        "warned": true,
-        "stashes": 1,
-        "markersInHead": false,
-        "markersOnOrigin": false,
-        "midOperation": false,
-        "injected": "lock@B2"
-      },
-      "next": {
-        "G": "stash",
-        "F": "stash",
-        "T": "stash",
+        "G": "tree",
+        "F": "tree",
+        "T": "tree",
         "exit": 0,
         "warned": false,
-        "stashes": 1,
+        "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "lock@B2:waits-for-deploy",
+        "service": "stopped",
+        "restoreHint": "none"
+      },
+      "next": {
+        "G": "tree",
+        "F": "tree",
+        "T": "tree",
+        "exit": 0,
+        "warned": false,
+        "stashes": 0,
+        "markersInHead": false,
+        "markersOnOrigin": false,
+        "midOperation": false,
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "diverged|write:none|untracked:no|lock:none": {
@@ -972,7 +1116,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -984,7 +1130,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       }
     },
     "diverged|write:none|untracked:yes|lock:none": {
@@ -999,7 +1147,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -1012,61 +1162,71 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       }
     },
     "diverged|write:B1|untracked:no|lock:none": {
       "after": {
-        "G": "stash",
+        "G": "tree",
         "F": "tree",
-        "T": "stash",
+        "T": "tree",
         "exit": 1,
         "warned": false,
-        "stashes": 1,
+        "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": "write@B1"
+        "injected": "write@B1:service-stopped",
+        "service": "running",
+        "restoreHint": "none"
       },
       "next": {
-        "G": "stash",
+        "G": "tree",
         "F": "tree",
-        "T": "stash",
+        "T": "tree",
         "exit": 1,
         "warned": false,
-        "stashes": 1,
+        "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       }
     },
     "diverged|write:B1|untracked:yes|lock:none": {
       "after": {
-        "G": "stash",
+        "G": "tree",
         "F": "tree",
-        "T": "stash",
+        "T": "tree",
         "N": "tree",
         "exit": 1,
         "warned": false,
-        "stashes": 1,
+        "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": "write@B1"
+        "injected": "write@B1:service-stopped",
+        "service": "running",
+        "restoreHint": "none"
       },
       "next": {
-        "G": "stash",
+        "G": "tree",
         "F": "tree",
-        "T": "stash",
+        "T": "tree",
         "N": "tree",
         "exit": 1,
         "warned": false,
-        "stashes": 1,
+        "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       }
     },
     "diverged|write:B2|untracked:no|lock:none": {
@@ -1080,7 +1240,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -1092,7 +1254,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       }
     },
     "diverged|write:B2|untracked:yes|lock:none": {
@@ -1107,7 +1271,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -1120,7 +1286,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       }
     },
     "diverged|write:none|untracked:no|lock:B0": {
@@ -1134,7 +1302,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": "lock@B0"
+        "injected": "lock@B0",
+        "service": "running",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -1146,33 +1316,39 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       }
     },
     "diverged|write:none|untracked:no|lock:B1": {
       "after": {
-        "G": "stash",
-        "F": "stash",
-        "T": "stash",
+        "G": "tree",
+        "F": "tree",
+        "T": "tree",
         "exit": 1,
         "warned": false,
-        "stashes": 1,
+        "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": "lock@B1"
+        "injected": "lock@B1:waits-for-deploy",
+        "service": "running",
+        "restoreHint": "none"
       },
       "next": {
-        "G": "stash",
-        "F": "stash",
-        "T": "stash",
+        "G": "tree",
+        "F": "tree",
+        "T": "tree",
         "exit": 1,
         "warned": false,
-        "stashes": 1,
+        "stashes": 0,
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       }
     },
     "diverged|write:none|untracked:no|lock:B2": {
@@ -1186,7 +1362,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -1198,7 +1376,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       }
     },
     "unreachable|write:none|untracked:no|lock:none": {
@@ -1212,7 +1392,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -1224,7 +1406,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "unreachable|write:none|untracked:yes|lock:none": {
@@ -1239,7 +1423,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -1252,7 +1438,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "unreachable|write:B1|untracked:no|lock:none": {
@@ -1266,7 +1454,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -1278,7 +1468,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "unreachable|write:B1|untracked:yes|lock:none": {
@@ -1293,7 +1485,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -1306,7 +1500,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "unreachable|write:B2|untracked:no|lock:none": {
@@ -1320,7 +1516,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -1332,7 +1530,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "unreachable|write:B2|untracked:yes|lock:none": {
@@ -1347,7 +1547,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -1360,7 +1562,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "unreachable|write:none|untracked:no|lock:B0": {
@@ -1374,7 +1578,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": "lock@B0"
+        "injected": "lock@B0",
+        "service": "running",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -1386,7 +1592,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "unreachable|write:none|untracked:no|lock:B1": {
@@ -1400,7 +1608,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -1412,7 +1622,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "unreachable|write:none|untracked:no|lock:B2": {
@@ -1426,7 +1638,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -1438,7 +1652,69 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": false,
-        "injected": ""
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
+      }
+    },
+    "clean|write:none|untracked:no|lock:B1-foreign": {
+      "after": {
+        "G": "tree",
+        "F": "tree",
+        "T": "tree",
+        "exit": 1,
+        "warned": false,
+        "stashes": 0,
+        "markersInHead": false,
+        "markersOnOrigin": false,
+        "midOperation": false,
+        "injected": "lock@B1",
+        "service": "running",
+        "restoreHint": "none"
+      },
+      "next": {
+        "G": "tree",
+        "F": "tree",
+        "T": "tree",
+        "exit": 0,
+        "warned": false,
+        "stashes": 0,
+        "markersInHead": false,
+        "markersOnOrigin": false,
+        "midOperation": false,
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
+      }
+    },
+    "clean|write:none|untracked:no|lock:B2-foreign": {
+      "after": {
+        "G": "tree",
+        "F": "tree",
+        "T": "tree",
+        "exit": 0,
+        "warned": false,
+        "stashes": 0,
+        "markersInHead": false,
+        "markersOnOrigin": false,
+        "midOperation": false,
+        "injected": "lock@B2",
+        "service": "stopped",
+        "restoreHint": "none"
+      },
+      "next": {
+        "G": "tree",
+        "F": "tree",
+        "T": "tree",
+        "exit": 0,
+        "warned": false,
+        "stashes": 0,
+        "markersInHead": false,
+        "markersOnOrigin": false,
+        "midOperation": false,
+        "injected": "",
+        "service": "stopped",
+        "restoreHint": "none"
       }
     },
     "mid-rebase|write:none|untracked:no|lock:none": {
@@ -1452,7 +1728,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": true,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       },
       "next": {
         "G": "tree",
@@ -1464,7 +1742,9 @@
         "markersInHead": false,
         "markersOnOrigin": false,
         "midOperation": true,
-        "injected": ""
+        "injected": "",
+        "service": "running",
+        "restoreHint": "none"
       }
     }
   }

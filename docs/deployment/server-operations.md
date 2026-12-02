@@ -30,13 +30,13 @@ flowchart LR
     D3 -->|git push| G
     D4 -->|git push| G
 
-    G -->|"scripts/deploy.sh:<br/>git fetch → stash → rebase FETCH_HEAD → stash pop<br/>(a failure in between: abort the rebase, pop back)<br/>→ npm install → systemctl restart"| PROD
+    G -->|"scripts/deploy.sh:<br/>writers lock → git fetch → stop service → stash → rebase FETCH_HEAD → stash pop (retried)<br/>(a failure in between: abort the rebase, pop back, start the service unless the stash is still out)<br/>→ npm install → systemctl restart"| PROD
 
     P1 --> P2 --> P3
     P3 -->|"git push origin main<br/>(ONLY: 03-faithful-translation/, 03-translated/,<br/>04-localized-content/, 04-localization/,<br/>05-publication/, chapters/)"| G
 ```
 
-Outbound from prod: `scripts/git-backup.sh` (cron every 2 h) commits `books/` content to `main`. Inbound to prod: `scripts/deploy.sh` with a `git stash` step that protects in-flight editor work from being clobbered by a pull.
+Outbound from prod: `scripts/git-backup.sh` (cron every 2 h) commits `books/` content to `main`. Inbound to prod: `scripts/deploy.sh` with a `git stash` step that protects in-flight editor work from being clobbered by a pull. Since register §C254 D1/D2 the two take one lock (`pipeline-output/.deploy-backup.lock`), so a backup tick waits for a deploy and a deploy waits for a tick; and `deploy.sh` stops the service from just before the stash until its restart, so nothing writes into the tree between the stash and the pop. `sudo` asks for its password at that stop, so run the deploy from an interactive shell.
 
 Three rules that follow from this:
 
@@ -185,6 +185,8 @@ If login fails with "redirect_uri mismatch":
 ### nginx 502 Bad Gateway
 
 A transient 502/503 lasting up to ~10 s during `sudo systemctl restart ritstjorn` is normal and not a deploy failure. The service takes 5–8 s to bind port 3000 because of better-sqlite3 startup and migration checks. `scripts/deploy.sh` polls the health endpoint for up to 30 s and only warns if it doesn't come up.
+
+**During a deploy the 502 lasts longer:** `scripts/deploy.sh` stops the service just before its stash and starts it again at its restart step, so the site is down through the rebase, the stash pop and both `npm ci` installs. If the deploy stops at step 4 (`re-applying the local changes failed`), it leaves the service stopped **on purpose**, so nothing writes over the changes still in the stash: follow the commands it prints (which stash entry, and `git stash pop` or resolve-then-`git stash drop`), then `sudo systemctl start ritstjorn`.
 
 If the 502 persists past that, the Node.js service genuinely isn't running:
 

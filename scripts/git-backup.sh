@@ -93,6 +93,28 @@ if ! git rev-parse --git-dir > /dev/null 2>&1; then
   exit 1
 fi
 
+# Register §C254 D1: ONE WRITER AT A TIME. scripts/deploy.sh takes this same lock for its stash -> rebase ->
+# pop and the steps after it, so a tick never stages, commits or exports into the tree while a deploy has
+# local changes stashed (a tick's index lock or a staged file there used to strand them in the stash). It
+# also keeps two ticks apart. Taken BEFORE the glossary export, which writes into books/ too. A tick that
+# finds a deploy running waits for it, up to WRITERS_LOCK_WAIT_SECONDS (a deploy takes a minute or two);
+# one that waits longer gives up as an error, with no heartbeat, so the alarm shows it.
+# The lock lives on fd 9 for the whole run. Every git command that can leave a process behind (auto gc
+# after a commit or a fetch detaches, and an ssh connection can outlive a push) runs with fd 9 closed
+# (`9>&-`), so nothing but this script holds the lock once it exits.
+# Shared with scripts/deploy.sh and scripts/verification/deploy-stash/check.mjs: change all three together.
+WRITERS_LOCK="${PROJECT_ROOT}/pipeline-output/.deploy-backup.lock"
+WRITERS_LOCK_WAIT="${WRITERS_LOCK_WAIT_SECONDS:-600}"
+exec 9>"$WRITERS_LOCK"
+if ! flock -n 9; then
+  log "INFO: waiting for the writers' lock (a deploy, or another backup run, holds it)"
+  if ! flock -w "$WRITERS_LOCK_WAIT" 9; then
+    log "ERROR: the writers' lock was still held after ${WRITERS_LOCK_WAIT}s — nothing done this tick"
+    write_status "error" "the writers' lock was held for ${WRITERS_LOCK_WAIT}s (a deploy?); nothing done this tick"
+    exit 1
+  fi
+fi
+
 # Refresh each book's MT-priming glossary from the terminology DB before
 # staging (register C14). The DB lives only on this box, and the
 # books/*/glossary/ pathspec below is the ONLY channel by which it reaches
@@ -139,7 +161,7 @@ if PATH="/usr/bin:$PATH" command -v node > /dev/null 2>&1; then
   # 136 MB RSS; it was sub-second before the resolved cut-over), and far below
   # the 2h cron period.
   if ! PATH="/usr/bin:$PATH" timeout 120 node "${PROJECT_ROOT}/server/scripts/export-terminology.js" \
-       >> "$LOG_FILE" 2>&1; then
+       >> "$LOG_FILE" 2>&1 9>&-; then
     log "WARN: glossary export ERRORED or timed out — continuing with the content backup (a per-book refusal is NOT an error and does not reach here; see checks.glossary_export)"
   fi
 else
@@ -285,14 +307,14 @@ if git diff --cached -U0 --no-color --no-ext-diff | grep -aE "$MARKER_RE" > /dev
 fi
 
 # Commit
-if ! git commit -m "auto-backup: ${TIMESTAMP}"; then
+if ! git commit -m "auto-backup: ${TIMESTAMP}" 9>&-; then
   log "ERROR: git commit failed"
   write_status "error" "git commit failed"
   exit 1
 fi
 
 # Push
-if ! git push origin main 2>&1 | tee -a "$LOG_FILE"; then
+if ! git push origin main 2>&1 9>&- | tee -a "$LOG_FILE"; then
   PUSH_MSG="git push failed"
   # Read-only diagnosis, on the already-failed path only. It distinguishes
   # "GitHub unreachable" from "non-fast-forward — production has diverged",
@@ -305,7 +327,7 @@ if ! git push origin main 2>&1 | tee -a "$LOG_FILE"; then
   # `timeout` guards the likely case that the network is what failed. If the
   # fetch fails for any reason the counts are simply omitted — a diagnostic
   # must never turn one failure into a different one.
-  if timeout 30 git fetch --quiet origin main 2>/dev/null; then
+  if timeout 30 git fetch --quiet origin main 2>/dev/null 9>&-; then
     AHEAD="$(git rev-list --count FETCH_HEAD..HEAD 2>/dev/null || true)"
     BEHIND="$(git rev-list --count HEAD..FETCH_HEAD 2>/dev/null || true)"
     if [ -n "$AHEAD" ] && [ -n "$BEHIND" ]; then
