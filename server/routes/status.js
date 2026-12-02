@@ -44,6 +44,15 @@ const chapterLabel = require('../lib/chapterLabel');
 // Project root
 const PROJECT_ROOT = path.join(__dirname, '..', '..');
 
+// The activity types the velocity figures count as work done (the dashboard's and the analytics').
+const VELOCITY_TYPES = ['review_approved', 'segment_edit_approved', 'segment_edits_applied'];
+const DAY_MS = 24 * 3600 * 1000;
+
+/** A time as activity_log.created_at holds it: SQLite UTC "YYYY-MM-DD HH:MM:SS". */
+function sqlUtc(date) {
+  return date.toISOString().slice(0, 19).replace('T', ' ');
+}
+
 /**
  * Read chapter status from the authoritative DB source via pipelineStatusService.
  * Returns data in the same shape as status.json: { status: { stage: { complete: bool } } }
@@ -245,20 +254,16 @@ router.get('/dashboard', requireAuth, requireRole(ROLES.HEAD_EDITOR), async (req
       const weekAgo = new Date();
       weekAgo.setDate(weekAgo.getDate() - 7);
 
-      // Count completed actions in last 7 days (includes segment editor activity)
-      const velocityTypes = ['review_approved', 'segment_edit_approved', 'segment_edits_applied'];
-      let completedThisWeek = 0;
-      for (const vType of velocityTypes) {
-        const result = activityLog.search({
-          type: vType,
+      // Count completed actions in last 7 days (includes segment editor activity). Read by time, not by page
+      // (register §C274): search() caps a page at 200 rows, so each type counted at most its newest 200. The read
+      // takes a day more than the 7 days; the date cut below stays the exact rule.
+      const completedThisWeek = activityLog
+        .rowsSince({
           books: readableLogBooks(req.user),
-          limit: 200,
-        });
-        completedThisWeek += result.activities.filter((a) => {
-          const activityDate = new Date(a.createdAt);
-          return activityDate >= weekAgo;
-        }).length;
-      }
+          sinceSql: sqlUtc(new Date(weekAgo.getTime() - DAY_MS)),
+          types: VELOCITY_TYPES,
+        })
+        .filter((a) => new Date(a.createdAt) >= weekAgo).length;
 
       dashboard.metrics.velocity = {
         sectionsPerWeek: completedThisWeek,
@@ -461,28 +466,23 @@ router.get('/analytics', requireAuth, requireRole(ROLES.HEAD_EDITOR), async (req
       { name: 'last30days', days: 30, label: 'Síðustu 30 dagar' },
     ];
 
-    const analyticsVelocityTypes = [
-      'review_approved',
-      'segment_edit_approved',
-      'segment_edits_applied',
-    ];
+    // One read by time for every period (register §C274): search() caps a page at 200 rows, so each type counted
+    // at most its newest 200 whatever the period held. The read takes a day more than the longest period; each
+    // period's date cut below stays the exact rule.
+    const longestPeriodDays = Math.max(...periods.map((p) => p.days));
+    const velocityRows = activityLog.rowsSince({
+      books: readableLogBooks(req.user),
+      sinceSql: sqlUtc(new Date(Date.now() - (longestPeriodDays + 1) * DAY_MS)),
+      types: VELOCITY_TYPES,
+    });
 
     for (const period of periods) {
       const startDate = new Date();
       startDate.setDate(startDate.getDate() - period.days);
 
-      let completedInPeriod = 0;
-      for (const vType of analyticsVelocityTypes) {
-        const result = activityLog.search({
-          type: vType,
-          books: readableLogBooks(req.user),
-          limit: 500,
-        });
-        completedInPeriod += result.activities.filter((a) => {
-          const activityDate = new Date(a.createdAt);
-          return activityDate >= startDate;
-        }).length;
-      }
+      const completedInPeriod = velocityRows.filter(
+        (a) => new Date(a.createdAt) >= startDate
+      ).length;
 
       const avgPerDay = (completedInPeriod / period.days).toFixed(2);
 
@@ -594,13 +594,9 @@ router.get('/analytics', requireAuth, requireRole(ROLES.HEAD_EDITOR), async (req
       // to the newest 200, and presses took places in it. The read takes a day more than teamMetrics' own 30-day cut,
       // which stays the exact rule, and leaves the presses out in SQL.
       const now = new Date();
-      const sinceSql = new Date(now.getTime() - 31 * 24 * 3600 * 1000)
-        .toISOString()
-        .slice(0, 19)
-        .replace('T', ' ');
       const rows = activityLog.rowsSince({
         books: headedBooks(req.user),
-        sinceSql,
+        sinceSql: sqlUtc(new Date(now.getTime() - 31 * DAY_MS)),
         excludeTypes: [activityLog.MODULE_MARKED_DONE],
       });
 
@@ -663,7 +659,7 @@ router.get('/analytics', requireAuth, requireRole(ROLES.HEAD_EDITOR), async (req
     }));
 
     // Weekly progress over last 8 weeks
-    const weeks = [];
+    const weekSpans = [];
     for (let i = 7; i >= 0; i--) {
       const weekStart = new Date();
       weekStart.setDate(weekStart.getDate() - i * 7 - weekStart.getDay());
@@ -672,23 +668,25 @@ router.get('/analytics', requireAuth, requireRole(ROLES.HEAD_EDITOR), async (req
       const weekEnd = new Date(weekStart);
       weekEnd.setDate(weekEnd.getDate() + 7);
 
-      const result = activityLog.search({
-        type: 'review_approved',
-        books: readableLogBooks(req.user),
-        limit: 500,
-      });
+      weekSpans.push({ i, weekStart, weekEnd });
+    }
 
-      const completedInWeek = result.activities.filter((a) => {
+    // One read by time for the eight weeks (register §C274): search() caps a page at 200 rows, so every week saw only
+    // the newest 200 approvals. The read starts a day before the first week; each week's date cut stays the rule.
+    const approvals = activityLog.rowsSince({
+      books: readableLogBooks(req.user),
+      sinceSql: sqlUtc(new Date(weekSpans[0].weekStart.getTime() - DAY_MS)),
+      types: ['review_approved'],
+    });
+
+    const weeks = weekSpans.map(({ i, weekStart, weekEnd }) => ({
+      weekStart: weekStart.toISOString(),
+      weekLabel: `Vika ${8 - i}`,
+      completedSections: approvals.filter((a) => {
         const d = new Date(a.createdAt);
         return d >= weekStart && d < weekEnd;
-      }).length;
-
-      weeks.push({
-        weekStart: weekStart.toISOString(),
-        weekLabel: `Vika ${8 - i}`,
-        completedSections: completedInWeek,
-      });
-    }
+      }).length,
+    }));
 
     analytics.weeklyProgress = weeks;
 
