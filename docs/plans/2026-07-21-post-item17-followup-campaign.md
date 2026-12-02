@@ -4,6 +4,31 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-02 (§C274 fixed by [PR #875](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/875), stacked on #874, which carries this entry: the velocity and weekly-progress figures read by time, and the dashboard's 7-day velocity with them) — CLOSES §C274; NOT DEPLOYED; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+
+- **What was wrong, measured:** each figure read its rows through `activityLog.search`, which caps every page at
+  200 rows, and cut by date in JavaScript afterwards. So each counted at most the newest 200 rows of its type,
+  whatever the period held. The new route tests read **200 where the period held 250**, and 201 where the week held
+  251.
+- **Three figures, one more than §C274 named:** the analytics velocity (7, 14 and 30 days), the analytics weekly
+  progress (eight weeks), and **the dashboard's 7-day velocity**, which asked for 200 rows per type and had the
+  same cap. §C274 named only the analytics route.
+- **The fix:** `activityLog.rowsSince` (#874) gains a `types` filter, and each figure makes one read by time: the
+  three velocity types from the longest period, the approvals from the first of the eight weeks. Each read starts a
+  day early, and the date cut per period and per week stays the exact rule. Nine reads per analytics request become
+  one, eight become one, and the dashboard's three become one. `server/__tests__/velocityWindow.test.js` plants rows
+  past the cap, each velocity type, other types inside the window, rows outside it, and a head editor's book beside
+  another book.
+- **The book-scope census could not see `rowsSince`.** `activityLogBookScope.test.js` lists every activity-log read
+  in `server/routes` and fails one without `books:`; it matched `search` and the `get*` reads only, and only written
+  as `activityLog.name(`, while prettier breaks the dashboard's chained read before its dot. It sees both now.
+- **Mutation-checked** against golden copies: dropping any new call's `types` or `books`, or `rowsSince` ignoring
+  `types`, fails a test (seven mutants, seven caught).
+- **Checked, locally:** on `39e28c02d` (before the fold of `main`, which changes only `package-lock.json`), `npm test` 754 files passed, 1 skipped (15,676 tests passed, 1 expected fail, 11 skipped); lint, format:check, docs:check and both E2E steps exit 0 (step 1: 427 passed, 1 skipped; step 2, the calibration: 16 passed).
+- **Merge order:** #873, then #874, then this; this branch starts from #874's head.
+- **Not deployed.** Merging puts prod further behind `main`.
+- **Dashboard:** the roll for #874 adds the §C274 row; the roll for this PR closes it.
+
 ### ⏭ 2026-12-01 (§C222's five left items settled by [PR #874](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/874), stacked on #873, which carries this entry: a failed open-edit read, a refusal's own reason, the trace a live region, the per-person figures by time; one new item, §C274) — CLOSES §C222'S FINAL-REVIEW LIST; A SCREEN-READER CHECK FOR [USER]; NOT DEPLOYED; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
 - **The five, each struck in §C222 below:**
@@ -28,6 +53,7 @@
 - **Dashboard, when this merges:** o09 becomes [USER]'s screen-reader check; a new row for §C274.
 
 #### §C274 (NEW, 2026-12-01) — the status page's velocity and weekly-progress figures read 200 rows per type where they ask for 500
+**✅ FIXED 2026-12-02 by [PR #875](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/875)** (the newest entry above says how), with the dashboard's own 7-day velocity, which had the same cap and which this entry did not name.
 
 - `GET /api/status/analytics` reads `activityLog.search({ type, books, limit: 500 })` for each velocity type, and
   once per week for the weekly progress, then filters by date in JavaScript. `search` caps a page at 200 rows, so
