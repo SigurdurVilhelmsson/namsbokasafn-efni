@@ -4,7 +4,7 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
-### ⏭ 2026-12-02 (§C253 F1–F3 built, in the PR that carries this entry: F2 and F3 fixed, F1 narrowed to the gap between two system calls, F4 still to build) — ADVANCES §C253 (o13): F2 AND F3 CLOSED, F1 NARROWED, F4 LEFT; NOT DEPLOYED; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+### ⏭ 2026-12-02 (§C253 F1–F3 built, in [PR #879](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/879), which carries this entry: F2 and F3 fixed, F1 narrowed to the gap between two system calls, F4 still to build) — ADVANCES §C253 (o13): F2 AND F3 CLOSED, F1 NARROWED, F4 LEFT; NOT DEPLOYED; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
 - **What this builds** of [USER]'s rulings (the entry below):
   - **F2, fixed:** `writeMtLock` creates its marker exclusively (`'wx'`), as `writeFreezeLock` already did, so a
@@ -41,7 +41,7 @@
   before this change it would have replaced that marker instead.
 - **Not deployed.** The server's first save and first acceptance call `writeMtLock`, so F2's fix reaches production
   only with a deploy. api-translate and the e2e sweep run on dev boxes and CI.
-- **Dashboard, when this merges:** o13 → F2 and F3 fixed and F1 narrowed (this PR), F4 left to build (who Claude,
+- **Dashboard, when this merges:** o13 → F2 and F3 fixed and F1 narrowed (#879), F4 left to build (who Claude,
   to do, size S).
 - ▶ **§C253's NEXT: F4** (fetch before a live paid run and refuse when `origin/main` holds markers the tree lacks),
   in its own PR with the model change.
@@ -1932,7 +1932,7 @@
 #### §C253 (NEW, 2026-11-23) — the MT edit lock and the study-freeze marker can be overwritten, deleted or bypassed by four paths; found by the new mt-lock model, logged, not fixed ([USER]'s ruling)
 **📦 The model, its replay and its skill are MERGED 2026-11-23 as [#789](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/789) (`ea08576a9`). The findings are NOT fixed and wait for [USER]'s ruling.** a TLA+ model of one unit's marker and MT against every writer, checked by TLC, with each finding replayed on the real functions in temp trees (`server/verification/mt-lock/check.sh`), and seven real-code mutants (`mutate.mjs`). Skill: `.claude/skills/verify-mt-lock/`. Sync commit `2b99e0772`.
 **⚖️ RULED 2026-12-02 by [USER] (register ⏭ 2026-12-02, the seven logged findings ruled), as recommended: F1, re-read the lock just before each write and skip a unit locked since the plan, naming it in the summary; F2, an exclusive create in `writeMtLock`; F3, the e2e clean-up keeps any marker whose bytes are `FREEZE_LOCK_BODY`; F4, before a live paid run, fetch and refuse when `origin/main` holds markers the tree lacks (the fix also changes the model). Not built.**
-**✅ 2026-12-02, in the PR that carries the ⏭ 2026-12-02 F1–F3 entry: F2 and F3 FIXED; F1 NARROWED (a re-read before each write closes the paid-call window; a marker written between the re-read and the write stays pinned as `F1-residual-*`); F4 not built.** The check's sync commit is `6afcb9a56`.
+**✅ 2026-12-02, in [PR #879](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/879): F2 and F3 FIXED; F1 NARROWED (a re-read before each write closes the paid-call window; a marker written between the re-read and the write stays pinned as `F1-residual-*`); F4 not built.** The check's sync commit is `6afcb9a56`.
 - **Promise:** once a `<module>-segments.locked` marker exists, the unit's served MT (`02-mt-output` plus the `02-mt-selected` overlay) never changes; a freeze marker is never replaced or removed; an edited module always has a marker. **With no two writers overlapping, every rule holds** (one tree, every writer).
 - **F1, the lock is sampled once:** `api-translate` reads `isMtLocked` when it builds its work list and writes after the paid call with no re-read (`translateModule`, `topUpModule`; `--rerequest` the same into `02-mt-selected`). A marker written during the run (an editor's first save, or `study-freeze markers --write`) is followed by an MT overwrite. Replayed: the MT file changed with the marker present. Needs a marker to reach api-translate's tree during a run: a writer on that tree, or a `git pull` that brings one.
 - **F2, a freeze marker replaced:** `writeMtLock` is `existsSync`, then a plain write (flag `'w'`), so a freeze marker written in that gap is replaced by an editing marker while study-freeze reports `written`. `writeFreezeLock` guards the mirror case with an exclusive create; `writeMtLock` does not. Replayed. Both writers run on prod; the window is between two syscalls, so rare, and `study-freeze check` would then flag the unit.
