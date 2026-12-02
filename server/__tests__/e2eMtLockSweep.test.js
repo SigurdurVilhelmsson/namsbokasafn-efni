@@ -37,7 +37,7 @@ const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const sweep = require('../e2e/helpers/mt-lock-sweep.js');
-const { mtLockPathFor } = require('../../tools/lib/mt-lock.cjs');
+const { mtLockPathFor, FREEZE_LOCK_BODY } = require('../../tools/lib/mt-lock.cjs');
 
 const LOCK = sweep.LOCK_SUFFIX;
 let booksDir;
@@ -185,6 +185,62 @@ describe('sweepStrayLocks', () => {
     fs.writeFileSync(notADir, 'x', 'utf8');
     expect(sweep.sweepStrayLocks(notADir, [])).toEqual({ removed: [], kept: [], failed: [] });
   });
+});
+
+// §C253 F3. A study-freeze marker is never deleted (CLAUDE.md), and the suite's real book is the
+// study book. A freeze marker can reach the tree during a run (a freeze run there, or a git pull
+// between the snapshot and the sweep), so absence from the snapshot is not proof the run made it.
+// The sweep compares the bytes with FREEZE_LOCK_BODY, as freezeLockState does; it never prints a body.
+describe('sweepStrayLocks keeps freeze markers whatever the snapshot says (§C253 F3)', () => {
+  function plantFreeze(book, chapterDir, moduleId) {
+    const dir = path.join(booksDir, book, '02-mt-output', chapterDir);
+    fs.mkdirSync(dir, { recursive: true });
+    const p = path.join(dir, `${moduleId}${LOCK}`);
+    fs.writeFileSync(p, FREEZE_LOCK_BODY, 'utf8');
+    return p;
+  }
+  it('KEEPS a real-book freeze marker that appeared after the snapshot, and still removes a stray', () => {
+    const snapshot = sweep.listLockFiles(booksDir); // empty
+    const frozen = plantFreeze('efnafraedi-2e', 'ch02', 'm68674');
+    const stray = plantLock('efnafraedi-2e', 'ch01', 'm68664');
+    const result = sweep.sweepStrayLocks(booksDir, snapshot);
+    expect({
+      frozenBytes: fs.readFileSync(frozen, 'utf8') === FREEZE_LOCK_BODY,
+      strayGone: !fs.existsSync(stray),
+      removed: result.removed,
+      kept: result.kept,
+    }).toEqual({
+      frozenBytes: true,
+      strayGone: true,
+      removed: [rel('efnafraedi-2e', 'ch01', 'm68664')],
+      kept: [rel('efnafraedi-2e', 'ch02', 'm68674')],
+    });
+  });
+  it('KEEPS a freeze marker even in the fixture book', () => {
+    const frozen = plantFreeze('__e2e-fixture__', 'ch01', 'm68664');
+    sweep.sweepStrayLocks(booksDir, sweep.listLockFiles(booksDir));
+    expect(fs.existsSync(frozen)).toBe(true);
+  });
+  it('KEEPS a freeze marker when the snapshot is null (unknown)', () => {
+    const frozen = plantFreeze('efnafraedi-2e', 'ch02', 'm68674');
+    sweep.sweepStrayLocks(booksDir, null);
+    expect(fs.existsSync(frozen)).toBe(true);
+  });
+  // An unreadable marker cannot be shown not to be a freeze marker, so it is kept (the safe direction).
+  it.skipIf(process.getuid && process.getuid() === 0)(
+    'KEEPS a marker it cannot read that appeared after the snapshot',
+    () => {
+      const snapshot = sweep.listLockFiles(booksDir);
+      const unreadable = plantLock('efnafraedi-2e', 'ch01', 'm68664');
+      fs.chmodSync(unreadable, 0o000);
+      try {
+        const result = sweep.sweepStrayLocks(booksDir, snapshot);
+        expect([fs.existsSync(unreadable), result.removed]).toEqual([true, []]);
+      } finally {
+        fs.chmodSync(unreadable, 0o600);
+      }
+    }
+  );
 });
 
 // A missing, corrupt or FOREIGN snapshot must not license a blanket delete.

@@ -15,12 +15,16 @@
    The code each action stands for (open it to check):
      AtPlan     tools/api-translate.js main(): work-list build, `locked = isMtLocked(outputPath)`
                 then mtRunDecision (locked -> 'locked-skip'); runRerequestMode's isMtLocked refusal
+     AtReread   since §C253 F1: translateModule / topUpModule / rerequestModule re-read the lock
+                (`isMtLocked(outputPath)`) just before the write; locked -> MT_LOCKED_DURING_RUN,
+                nothing written ("skipped")
      AtWrite    translateModule `fs.writeFileSync(outputPath, …)` / topUpModule's write /
-                rerequestModule -> writeSelectedOverlay: after the paid call, no lock re-read
+                rerequestModule -> writeSelectedOverlay: after the paid call and the re-read. The
+                re-read and the write are two system calls, so a marker can still land between them
      SrvSave    segmentEditorService.saveSegmentEdit (or acceptanceService's first acceptance):
                 the edit row commits, then writeMtLock's `if (fs.existsSync(lock)) return;`
-     SrvWrite   writeMtLock's `fs.writeFileSync(lock, body)`: flag 'w', so it replaces a marker
-                that appeared since the existsSync
+     SrvWrite   writeMtLock's `fs.writeFileSync(lock, body, {flag: 'wx'})`: since §C253 F2 an
+                exclusive create; on EEXIST it keeps the marker that got there first and returns
      FzCheck    study-freeze `markers --write` -> writeFreezeLock -> freezeLockState
                 (planMarkers refuses a 'foreign' marker before any write)
      FzCreate   writeFreezeLock's `writeFileSync(lock, FREEZE_LOCK_BODY, {flag: 'wx'})`: an
@@ -29,7 +33,9 @@
      E2eSave    the suite's own first save against efnafraedi-2e (writeMtLock; taken as one step,
                 which can only hide an interleaving, never invent one)
      E2eSweep   mt-lock-sweep.js sweepStrayLocks: unlinks every marker absent from the snapshot,
-                without reading its body
+                except (since §C253 F3) one whose bytes are FREEZE_LOCK_BODY or that it cannot
+                read. Read and unlink are two calls, but no writer replaces an existing marker
+                (both create with 'wx'), so the bytes it read are the bytes it unlinks
      PfWrite    tools/promote-fable-layer.js promoteFableLayer: every target is checked before any is
                 written, an existing file with other bytes is refused ("the layer is never
                 overwritten"), a new file is created with flag 'wx'. The unit's Fable files exist
@@ -87,25 +93,43 @@ SetMarker(t, m) ==
 \* ── api-translate ──
 IsMtLocked(t) == marker[t] # "none"   \* isMtLocked: any marker, readable or not
 
+\* Both of api-translate's lock reads (at the plan, and since §C253 F1 just before the write) are this
+\* one read of the local tree. check.sh's at-ignores-lock mutant makes it FALSE, removing both.
+AtSeesLock == IsMtLocked("dev")
+
 AtPlan ==
   /\ "at" \in Actors /\ pc["at"] = "idle" /\ May("at")
-  /\ IF IsMtLocked("dev")
+  /\ IF AtSeesLock
        THEN pc' = [pc EXCEPT !["at"] = "done"] /\ End          \* 'locked-skip'
        ELSE pc' = [pc EXCEPT !["at"] = "paid"] /\ Begin("at")  \* the paid call starts
   /\ UNCHANGED <<marker, base, lockBase, frozen, edited, snap>>
 
-AtWrite ==
+\* §C253 F1: after the paid call, the lock is read again just before the write.
+AtReread ==
   /\ "at" \in Actors /\ pc["at"] = "paid" /\ May("at")
+  /\ IF AtSeesLock
+       THEN pc' = [pc EXCEPT !["at"] = "skipped"] /\ End       \* MT_LOCKED_DURING_RUN: nothing written
+       ELSE pc' = [pc EXCEPT !["at"] = "write"] /\ UNCHANGED running
+  /\ UNCHANGED <<marker, base, lockBase, frozen, edited, snap>>
+
+AtWrite ==
+  /\ "at" \in Actors /\ pc["at"] = "write" /\ May("at")
   /\ base' = [base EXCEPT !["dev"] = @ + 1]
   /\ pc' = [pc EXCEPT !["at"] = "done"] /\ End
   /\ UNCHANGED <<marker, lockBase, frozen, edited, snap>>
 
 \* ── the server's first save (writeMtLock) ──
+\* writeMtLock's view of an existing marker: its existsSync, and (since §C253 F2) its exclusive create's
+\* EEXIST. check.sh's srv-sees-no-marker mutant makes it FALSE, removing both.
+SrvSeesMarker(t) == marker[t] # "none"
+\* TRUE: SrvWrite is an exclusive create ('wx', §C253 F2). check.sh's mutant makes it FALSE (flag 'w').
+SrvCreatesExclusively == TRUE
+
 SrvSave ==
   LET t == TreeOf("srv") IN
   /\ "srv" \in Actors /\ pc["srv"] = "idle" /\ May("srv")
   /\ edited' = [edited EXCEPT ![t] = TRUE]
-  /\ IF marker[t] # "none"
+  /\ IF SrvSeesMarker(t)
        THEN pc' = [pc EXCEPT !["srv"] = "done"] /\ End          \* existsSync: no-op
        ELSE pc' = [pc EXCEPT !["srv"] = "write"] /\ Begin("srv")
   /\ UNCHANGED <<marker, base, lockBase, frozen, snap>>
@@ -113,7 +137,9 @@ SrvSave ==
 SrvWrite ==
   LET t == TreeOf("srv") IN
   /\ "srv" \in Actors /\ pc["srv"] = "write" /\ May("srv")
-  /\ SetMarker(t, "editing")
+  /\ IF SrvCreatesExclusively /\ SrvSeesMarker(t)
+       THEN UNCHANGED <<marker, lockBase>>                      \* EEXIST: keep it, return quietly
+       ELSE SetMarker(t, "editing")
   /\ pc' = [pc EXCEPT !["srv"] = "done"] /\ End
   /\ UNCHANGED <<base, frozen, edited, snap>>
 
@@ -148,9 +174,13 @@ E2eSave ==
   /\ pc' = [pc EXCEPT !["e2e"] = "sweep"]
   /\ UNCHANGED <<base, frozen, edited, snap, running>>
 
+\* TRUE: the sweep keeps a freeze marker whatever its snapshot says (§C253 F3). check.sh's mutant: FALSE.
+SweepKeepsFreeze == TRUE
+
 E2eSweep ==
   /\ "e2e" \in Actors /\ pc["e2e"] = "sweep" /\ May("e2e")
-  /\ IF marker["dev"] # "none" /\ ~snap THEN SetMarker("dev", "none") ELSE UNCHANGED <<marker, lockBase>>
+  /\ IF marker["dev"] # "none" /\ ~snap /\ ~(SweepKeepsFreeze /\ marker["dev"] = "freeze")
+       THEN SetMarker("dev", "none") ELSE UNCHANGED <<marker, lockBase>>
   /\ pc' = [pc EXCEPT !["e2e"] = "done"] /\ End
   /\ UNCHANGED <<base, frozen, edited, snap>>
 
@@ -182,7 +212,7 @@ Push ==
   /\ UNCHANGED <<marker, lockBase, frozen, edited, pc, snap, running>>
 
 Next ==
-  \/ AtPlan \/ AtWrite \/ SrvSave \/ SrvWrite \/ FzCheck \/ FzCreate
+  \/ AtPlan \/ AtReread \/ AtWrite \/ SrvSave \/ SrvWrite \/ FzCheck \/ FzCreate
   \/ E2eSnap \/ E2eSave \/ E2eSweep \/ PfWrite \/ Pull \/ Push
 
 Spec == Init /\ [][Next]_vars
@@ -200,6 +230,9 @@ LockedOnceEdited == \A t \in Trees : edited[t] /\ ~SrvWriting => marker[t] # "no
 
 \* Reachability witness (check.sh expects it violated): the promoter's step can be taken.
 PfNotDone == "pf" \in Actors => pc["pf"] # "done"
+\* Reachability witness (check.sh expects it violated): the F1 re-read's skip is taken, so a passing
+\* run is not passing because the skip branch can never fire.
+AtNotSkipped == "at" \in Actors => pc["at"] # "skipped"
 
 TypeOK ==
   /\ marker \in [Trees -> {"none", "editing", "freeze"}]
