@@ -32,7 +32,9 @@ const serverCommit = require('../lib/serverCommit');
 const researchConsent = require('../services/researchConsent');
 const researchConsentText = require('../lib/researchConsentText');
 const { deleteIntervalRowsNow } = require('../services/researchDeletion');
-const { dueIntervals } = require('../scripts/research-withdrawal');
+const { dueIntervals, runWithdrawal } = require('../scripts/research-withdrawal');
+const { ensureResearchSchema } = require('../lib/researchSchema');
+const { CONSENT_RECORDS, effectiveMs } = require('../lib/retentionDates');
 const logger = require('../lib/logger');
 const {
   APPROVED,
@@ -119,7 +121,9 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
-  live().exec('DELETE FROM research_consent; DELETE FROM research_capture_losses;');
+  live().exec(
+    'DELETE FROM research_consent; DELETE FROM research_capture_losses; DELETE FROM research_deletions;'
+  );
   withResearchWrite((w) => {
     wipeResearchRows(w);
     w.exec('DELETE FROM withdrawal_ledger');
@@ -435,5 +439,185 @@ describe("[USER]'s ruling B: losses unattributed until the research file has ope
     const r = holdingResearchWriteLock(() => act(m.pid));
     expect(r).toMatchObject({ status: 'lost', reason: 'busy' });
     expect(losses()).toEqual([expect.objectContaining({ interval_id: m.I, error_class: 'busy' })]);
+  });
+});
+
+// research-withdrawal.js, in each research cycle (design §5.3–§5.5, §5.8). It opens both files by path, so a restored
+// copy is simply the sessionsPath it is given; no server restart is involved.
+const cycle = (sessionsPath, over = {}) =>
+  runWithdrawal({ researchPath, sessionsPath, write: true, busyTimeoutMs: 100, ...over });
+
+describe('the research cycle on a pre-withdrawal copy (§C252 §5.3–§5.5)', () => {
+  it('in the cycle: no server start; runWithdrawal --write on the copy re-applies, deletes the key, records done', () => {
+    const user = newUser();
+    const I = start(user);
+    researchLog.ensureKey(I);
+    const copy = copySessions();
+    const wd = Date.now() + 1000;
+    withdrawAtRoute(user, I, wd);
+
+    const report = cycle(copy);
+    expect(report).toMatchObject({ reapplied: [I], due: [I], verified: [I], ok: true });
+    expect(keyOf(I)).toBeNull();
+    const db = new Database(copy, { readonly: true });
+    try {
+      expect(startRow(db, I).withdrawn_at_ms).toBe(wd);
+      expect(startRow(db, I).deletion_done_at_ms).not.toBeNull();
+    } finally {
+      db.close();
+    }
+  });
+
+  it('gap fill in the cycle: a withdrawal made while the research file was unavailable gets its ledger row on the next --write', () => {
+    const user = newUser();
+    const I = start(user);
+    researchDb._setTestPaths({
+      researchPath: path.join(tmpRoot, 'nowhere', 'research.db'),
+      editorialPath: process.env.SESSIONS_DB_PATH,
+    });
+    try {
+      withdrawAtRoute(user, I, Date.now() + 1000); // the immediate deletion cannot reach the file
+    } finally {
+      researchDb._setTestPaths(null);
+    }
+    expect(ledgerIds()).toEqual([]); // the control
+
+    expect(cycle(process.env.SESSIONS_DB_PATH)).toMatchObject({ filled: [I], ok: true });
+    expect(ledgerIds()).toEqual([I]);
+  });
+
+  it('ledger-only due: the copy predates the consent; the withdrawal not done: --write deletes the key and records it; a second run finds nothing due', () => {
+    const copy = copySessions(); // before the consent: the restore loses the whole interval
+    const user = newUser();
+    const I = start(user);
+    researchLog.ensureKey(I);
+    withdrawAtRoute(user, I, Date.now() + 1000); // the key row stays for the script
+    expect(keyOf(I)).not.toBeNull();
+
+    expect(cycle(copy)).toMatchObject({ due: [I], verified: [I], ok: true });
+    expect(keyOf(I)).toBeNull();
+    const db = new Database(copy, { readonly: true });
+    try {
+      expect(
+        db
+          .prepare("SELECT interval_id FROM research_deletions WHERE kind = 'withdrawal'")
+          .pluck()
+          .all()
+      ).toEqual([I]);
+    } finally {
+      db.close();
+    }
+    expect(cycle(copy)).toMatchObject({ due: [], ok: true });
+  });
+});
+
+describe('research-withdrawal.js, the ledger steps (§C252 §5.4, §5.8, §5.9)', () => {
+  const sessionsFile = () => process.env.SESSIONS_DB_PATH;
+  function checkpointBoth() {
+    live().pragma('wal_checkpoint(TRUNCATE)');
+    withResearchWrite((w) => w.pragma('wal_checkpoint(TRUNCATE)'));
+  }
+
+  it('a dry run reports filled and reapplied and changes no byte of either file', () => {
+    const user = newUser();
+    const I = start(user);
+    live()
+      .prepare('UPDATE research_consent SET withdrawn_at_ms = ? WHERE id = ?')
+      .run(Date.now(), I);
+    const other = newUser();
+    const J = start(other);
+    plantLedgerRow(J, startRow(live(), J).given_at_ms);
+    researchDb._reset(); // the server's handle closed: only this run touches the files
+    checkpointBoth();
+    const before = [bytesOf(sessionsFile()), bytesOf(researchPath)];
+
+    expect(cycle(sessionsFile(), { write: false })).toMatchObject({
+      write: false,
+      filled: [I],
+      reapplied: [J],
+      ledger: 'kept',
+      ok: true,
+    });
+    expect(bytesOf(sessionsFile()).equals(before[0])).toBe(true);
+    expect(bytesOf(researchPath).equals(before[1])).toBe(true);
+  });
+
+  it('nothing to do: --write twice changes no byte of either file', () => {
+    const user = newUser();
+    researchLog.ensureKey(start(user));
+    researchDb._reset();
+    checkpointBoth();
+    const before = [bytesOf(sessionsFile()), bytesOf(researchPath)];
+
+    expect(cycle(sessionsFile())).toMatchObject({ due: [], filled: [], reapplied: [], ok: true });
+    expect(cycle(sessionsFile())).toMatchObject({ due: [], filled: [], reapplied: [], ok: true });
+    expect(bytesOf(sessionsFile()).equals(before[0])).toBe(true);
+    expect(bytesOf(researchPath).equals(before[1])).toBe(true);
+  });
+
+  it("consent retention: at effectiveMs(CONSENT_RECORDS) --write empties the ledger (ledger: 'emptied'); a moment before, it is kept", () => {
+    plantLedgerRow(41, 1000, 2000); // no consent row, no key: never due
+    const at = effectiveMs(CONSENT_RECORDS);
+
+    expect(cycle(sessionsFile(), { nowMs: at - 1 })).toMatchObject({ ledger: 'kept', ok: true });
+    expect(ledgerIds()).toEqual([41]);
+    expect(cycle(sessionsFile(), { nowMs: at })).toMatchObject({
+      ledger: 'emptied',
+      filled: [],
+      reapplied: [],
+      ok: true,
+    });
+    expect(ledgerIds()).toEqual([]);
+  });
+
+  it('after CONSENT_RECORDS the cycle fills nothing back: no ledger regrows from consent rows not yet deleted', () => {
+    const user = newUser();
+    const I = start(user);
+    live()
+      .prepare('UPDATE research_consent SET withdrawn_at_ms = ? WHERE id = ?')
+      .run(Date.now(), I);
+    expect(cycle(sessionsFile(), { nowMs: effectiveMs(CONSENT_RECORDS) })).toMatchObject({
+      filled: [],
+      ok: true,
+    });
+    expect(ledgerIds()).toEqual([]);
+  });
+
+  it('a v3 research file: a dry run creates nothing; --write brings it to version 4 before reconciling', () => {
+    const v3 = path.join(tmpRoot, `research-v3-${++copySeq}.db`);
+    const db = new Database(v3);
+    try {
+      ensureResearchSchema(db);
+      db.exec('DROP TABLE withdrawal_ledger');
+      db.pragma('user_version = 3');
+    } finally {
+      db.close();
+    }
+    const tables = () => {
+      const r = new Database(v3, { readonly: true });
+      try {
+        return {
+          version: Number(r.pragma('user_version', { simple: true })),
+          ledger: Boolean(
+            r.prepare("SELECT 1 FROM sqlite_master WHERE name = 'withdrawal_ledger'").get()
+          ),
+        };
+      } finally {
+        r.close();
+      }
+    };
+    const dry = runWithdrawal({ researchPath: v3, sessionsPath: sessionsFile(), write: false });
+    expect(dry).toMatchObject({ filled: [], reapplied: [], ok: true });
+    expect(tables()).toEqual({ version: 3, ledger: false });
+
+    expect(
+      runWithdrawal({
+        researchPath: v3,
+        sessionsPath: sessionsFile(),
+        write: true,
+        busyTimeoutMs: 100,
+      })
+    ).toMatchObject({ ok: true });
+    expect(tables()).toEqual({ version: 4, ledger: true });
   });
 });

@@ -426,6 +426,29 @@ describe('research-retention.js', () => {
     }
   });
 
+  it('withdrawal_ledger rows alone are not research rows: retention is not due on them (§C252 design §5.8)', () => {
+    const at = effectiveMs(RESEARCH_RAW_ROWS);
+    sessions()
+      .prepare(
+        "INSERT INTO research_deletions (kind, interval_id, done_at_ms, verified) VALUES ('retention', NULL, ?, 1)"
+      )
+      .run(at);
+    const w = new Database(researchPath, { timeout: 1000 });
+    try {
+      wipeResearchRows(w);
+      w.exec('DELETE FROM withdrawal_ledger');
+      expect(dueNow(RETENTION_DATE, at)).toBe(false); // the control: an empty file, with that record
+      w.exec(
+        'INSERT INTO withdrawal_ledger (interval_id, interval_started_at_ms, withdrawn_at_ms) VALUES (5, 1000, 2000)'
+      );
+      expect(withResearch((db) => anyResearchRow(db))).toBe(false);
+      expect(dueNow(RETENTION_DATE, at)).toBe(false);
+    } finally {
+      w.exec('DELETE FROM withdrawal_ledger');
+      w.close();
+    }
+  });
+
   it('a run that deleted but could not compact stays due by its missing record (decision 11)', () => {
     const failed = run({
       write: true,
