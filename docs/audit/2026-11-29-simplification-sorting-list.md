@@ -6,7 +6,7 @@
 > label and an empty **Ruling** column.
 > **Nothing is removed until the Ruling column says FINISHED.** Open-work status stays in the
 > active register; this file holds only the sorting.
-> **Ruled 2026-12-03.** [USER] ruled all 41 cells on the rulings page: 21 FINISHED, 7 KEEP, 6 PAPER, 2 SKERFUR and 5 `?` (questions, in the notes under §1 and §3).
+> **Ruled 2026-12-03.** [USER] ruled all 41 cells on the rulings page: 24 FINISHED, 8 KEEP, 6 PAPER and 3 SKERFUR. Five were first ruled `?`; [USER] ruled them the same day, in a second round after Claude's answers (the questions are in the notes under §1 and §3).
 > A ruling is not a removal: each group ruled FINISHED is removed in its own step.
 
 ## How to rule
@@ -44,7 +44,7 @@ live under `experiments/`, and most of the rest is research evidence.
 | `mt-vintage-comparison` | 166 | 1.1 MB | 2026-10-11 | — | 0 | 5 | **PAPER** | Read by `terminology-consistency` scripts; MT-quality evidence. | PAPER |
 | `cnxml-validation-gate` | 9 | 66 KB | 2026-07-25 → 08-26 | `tools/lib/remt-checks-output.js` | 1 | 9 | **KEEP** | CLAUDE.md sends readers to its `FINDINGS.md` before running the schema gate. | KEEP |
 | `d11-glossary-test` | 10 | 112 KB | 2026-10-24 → 10-26 | `tools/api-translate.js` | 2 | 2 | **KEEP** | `api-translate` and two oracle tests read it. | KEEP |
-| `c16-legacy-audit` | 3 | 13 KB | 2026-08-07 | — | 1 | 1 | **FINISHED?** | August audit; one inject test names it — check what it reads first. | ? |
+| `c16-legacy-audit` | 3 | 13 KB | 2026-08-07 | — | 1 | 1 | **FINISHED?** | August audit; one inject test names it — check what it reads first. | FINISHED |
 | `tm-carryover-2026-10-24` | 2 | 4 KB | 2026-10-24 | — | 0 | 1 | **PAPER** | Frozen record, tiny. | PAPER |
 | `lemmatisation-trial-2026-08` | 1 | 2 KB | 2026-10-24 | — | 0 | 0 | **PAPER** | Frozen record of pre-Skerfur work (Skerfur plan §2). | PAPER |
 
@@ -52,7 +52,7 @@ live under `experiments/`, and most of the rest is research evidence.
 
 - `fable-editor-trial` (SKERFUR): "This might become a part of the pipeline. If the Skerfur project results show significant improvement from the base Miðeind MT, an edit run with the latest top-scorer in Icelandic would be a future step in the pipeline."
 - `terminology-consistency` (KEEP): "This is the same as the Fable review step. Could be a vital part of the pipeline going forward."
-- `c16-legacy-audit` (`?`): "I need more info on the contents of the audit"
+- `c16-legacy-audit` (`?`, then FINISHED in round 2): "I need more info on the contents of the audit"
 
 **What this means for the quick win:** archiving experiments saves almost nothing safely now. At
 most `c16-legacy-audit` (13 KB) goes. The real gain is structural: moving the figure pipeline out of
@@ -118,22 +118,22 @@ None is wired into `package.json`, `server/`, `scripts/` or another tool.
 | `repair-invented-markers.js` | 525 | 2026-09-02 | 1 | 2 | **FINISHED** | ⚠️ Writes into `02-mt-output/`. The 2026-11-05 ruling forbids hand repairs to pure MT, so this tool can no longer be used as designed. | FINISHED |
 | `test-malstadur-api.js` | 987 | 2026-09-02 | 0 | 8 | **PAPER?** | Phase T1 marker-survival test; its results file is cited. Keep if the paper may re-run it. | PAPER |
 | `test-glossary-comparison.js` | 286 | 2026-03-19 | 1 | 2 | **FINISHED** | March glossary-arm experiment. | FINISHED |
-| `analyze-order-causes.js` | 248 | 2026-07-03 | 3 | 14 | **FINISHED?** | July diagnostic; 3 tests and 14 docs name it. | ? |
+| `analyze-order-causes.js` | 248 | 2026-07-03 | 3 | 14 | **FINISHED?** | July diagnostic; 3 tests and 14 docs name it. | KEEP |
 | `audit-equation-notation.js` | 377 | 2026-03-02 | 0 | 7 | **FINISHED?** | March validator, never wired in. | FINISHED |
 | `audit-equation-text.js` | 202 | 2026-03-02 | 0 | 2 | **FINISHED** | March scan. | FINISHED |
-| `check-openstax-errata.js` | 626 | 2026-03-02 | 0 | 2 | **FINISHED?** | Errata tracker for chemistry, unused since March. | ? |
+| `check-openstax-errata.js` | 626 | 2026-03-02 | 0 | 2 | **FINISHED?** | Errata tracker for chemistry, unused since March. | SKERFUR |
 | `apply-glossary-supplement.js` | 226 | 2026-06-25 | 1 | 2 | **FINISHED?** | Curation layer for `generate-glossary`; the book glossary layer (2026-11-19) may replace it. | FINISHED |
-| `normalize-svg-dimensions.js` | 187 | 2026-06-26 | 1 | 2 | **FINISHED?** | Figure SVG sizing; check the figure pipeline does not need it. | ? |
-| `auto-insert-placeholders.js` | 372 | 2026-08-27 | 1 | 10 | **?** | Edits Icelandic segment files; check what it writes before ruling. | ? |
+| `normalize-svg-dimensions.js` | 187 | 2026-06-26 | 1 | 2 | **FINISHED?** | Figure SVG sizing; check the figure pipeline does not need it. | FINISHED |
+| `auto-insert-placeholders.js` | 372 | 2026-08-27 | 1 | 10 | **?** | Edits Icelandic segment files; check what it writes before ruling. | FINISHED |
 | `check-source-updates.js` | 718 | 2026-09-04 | 1 | 10 | **KEEP** | Compares local source with upstream, read-only; useful for licence provenance. | KEEP |
 | `preintake-probe.js` | 134 | 2026-06-29 | 3 | 7 | **KEEP** | Read-only probe for onboarding a new book. | KEEP |
 
 **[USER]'s notes with the rulings (2026-12-03):**
 
-- `analyze-order-causes.js` (`?`): "Need more info on what this does and why."
-- `check-openstax-errata.js` (`?`): "I think the purpose of this was to keep track of the official openstax errata list and update the Icelandic book when necessary. Might be useful."
-- `normalize-svg-dimensions.js` (`?`): "Can you check if the figure pipeline needs it? This might be necessary for publication to Vefur, so a cross check on that repo might be in order."
-- `auto-insert-placeholders.js` (`?`): "You inspect further to determine what this is and if it has a purpose."
+- `analyze-order-causes.js` (`?`, then KEEP in round 2): "Need more info on what this does and why."
+- `check-openstax-errata.js` (`?`, then SKERFUR in round 2): "I think the purpose of this was to keep track of the official openstax errata list and update the Icelandic book when necessary. Might be useful."
+- `normalize-svg-dimensions.js` (`?`, then FINISHED in round 2): "Can you check if the figure pipeline needs it? This might be necessary for publication to Vefur, so a cross check on that repo might be in order."
+- `auto-insert-placeholders.js` (`?`, then FINISHED in round 2): "You inspect further to determine what this is and if it has a purpose."
 
 ## 4. `tools/archived/` (16 files, 156 KB) and `scripts/archived/`
 
