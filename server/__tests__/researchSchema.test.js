@@ -103,9 +103,9 @@ const addTick = (over = {}) => {
 
 describe('ensureResearchSchema', () => {
   it('builds the three tables on a fresh file, column by column (spec §5.9, §5.10, §5.16)', () => {
-    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 3 });
-    expect(RESEARCH_SCHEMA_VERSION).toBe(3);
-    expect(version()).toBe(3);
+    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 4 });
+    expect(RESEARCH_SCHEMA_VERSION).toBe(4);
+    expect(version()).toBe(4);
     expect(cols('research_events')).toEqual([
       'id',
       'key_seq',
@@ -185,13 +185,13 @@ describe('ensureResearchSchema', () => {
     expect(masterSql().idx_research_events_propagation_editing).toBeUndefined();
   });
 
-  it('a version-1 file is upgraded (through version 2 to 3): the index is added and its rows are kept', () => {
+  it('a version-1 file is upgraded (through versions 2 and 3 to 4): the index is added and its rows are kept', () => {
     toVersion1();
     addKey();
     addEvent(KEY, 1n, 'kept');
     expect(version()).toBe(1);
     expect(masterSql()[PROPAGATION_INDEX]).toBeUndefined(); // the control: a real version-1 file
-    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 3 });
+    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 4 });
     expect(masterSql()[PROPAGATION_INDEX]).toContain("WHERE event_type = 'propagation'");
     expect(
       db
@@ -200,7 +200,7 @@ describe('ensureResearchSchema', () => {
         .map((r) => r.client_action_id)
     ).toEqual(['kept']);
     const upgraded = masterSql();
-    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 3 }); // opened again: a no-op
+    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 4 }); // opened again: a no-op
     expect(masterSql()).toEqual(upgraded);
   });
 
@@ -291,10 +291,21 @@ describe('ensureResearchSchema', () => {
     );
   });
 
+  it('a version-3 file gains withdrawal_ledger (step 4, §C252) and keeps its key rows', () => {
+    ensureResearchSchema(db);
+    db.exec('DROP TABLE withdrawal_ledger');
+    db.pragma('user_version = 3');
+    addKey();
+    expect(masterSql().withdrawal_ledger).toBeUndefined(); // the control: a real version-3 file
+    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 4 });
+    expect(masterSql().withdrawal_ledger).toBeDefined();
+    expect(Number(db.prepare('SELECT COUNT(*) AS n FROM editor_keys').get().n)).toBe(1);
+  });
+
   it('re-running on the result changes nothing', () => {
     ensureResearchSchema(db);
     const before = masterSql();
-    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 3 });
+    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 4 });
     expect(masterSql()).toEqual(before);
   });
 
@@ -341,9 +352,9 @@ describe('ensureResearchSchema', () => {
 });
 
 describe('research schema step 3 (spec §7.9; plan call 1)', () => {
-  it('step 3 brings a fresh file to version 3 with the three tables, column by column', () => {
-    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 3 });
-    expect(version()).toBe(3);
+  it('step 3 brings a fresh file (now to version 4) with the three tables, column by column', () => {
+    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 4 });
+    expect(version()).toBe(4);
     expect(cols('research_sessions')).toEqual([
       'session_id',
       'editor_key',
@@ -389,8 +400,8 @@ describe('research schema step 3 (spec §7.9; plan call 1)', () => {
   it('step 3 runs again on its own result', () => {
     ensureResearchSchema(db);
     const before = masterSql();
-    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 3 });
-    expect(version()).toBe(3);
+    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 4 });
+    expect(version()).toBe(4);
     expect(masterSql()).toEqual(before);
   });
 
@@ -400,7 +411,7 @@ describe('research schema step 3 (spec §7.9; plan call 1)', () => {
     addEvent(KEY, 1n, 'kept');
     expect(version()).toBe(2);
     expect(masterSql().research_ticks).toBeUndefined(); // the control: a real version-2 file
-    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 3 });
+    expect(ensureResearchSchema(db)).toEqual({ ok: true, version: 4 });
     expect(masterSql().research_ticks).toBeDefined();
     expect(
       db

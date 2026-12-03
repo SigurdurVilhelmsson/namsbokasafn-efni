@@ -20,7 +20,7 @@
 // the REFERENCES below are enforced. They are inside this file only: served_version_id and
 // editing_id are sessions.db ids, plain integers with no cross-file key.
 
-const RESEARCH_SCHEMA_VERSION = 3;
+const RESEARCH_SCHEMA_VERSION = 4;
 const HEX64 = (c) => `${c} IS NULL OR (length(${c}) = 64 AND ${c} NOT GLOB '*[^0-9a-f]*')`;
 
 const STEPS = Object.freeze([
@@ -142,6 +142,24 @@ const STEPS = Object.freeze([
         CREATE INDEX IF NOT EXISTS idx_research_ticks_key ON research_ticks (editor_key);
         CREATE INDEX IF NOT EXISTS idx_research_sessions_key ON research_sessions (editor_key);
         CREATE INDEX IF NOT EXISTS idx_research_session_ends_key ON research_session_ends (editor_key);
+      `);
+    },
+  },
+  {
+    // §C252 (docs/superpowers/specs/2026-12-03-c252-withdrawal-ledger-design.md §5.1): a name-free copy of each
+    // withdrawal, so a sessions.db restore from an older copy cannot bring a withdrawn interval back (server/lib/
+    // withdrawalLedger.js re-applies it). The interval id and its start time, because a restore issues ids again and
+    // only the pair names one interval; the withdrawal time, which is what a reapply puts back. No user id, no key.
+    // Not a research row: retention leaves it (RESEARCH_ROW_TABLES omits it), and it goes with the consent record.
+    version: 4,
+    apply(db) {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS withdrawal_ledger (
+          interval_id INTEGER NOT NULL CHECK (interval_id >= 1),
+          interval_started_at_ms INTEGER NOT NULL CHECK (interval_started_at_ms > 0),
+          withdrawn_at_ms INTEGER NOT NULL CHECK (withdrawn_at_ms > 0),
+          PRIMARY KEY (interval_id, interval_started_at_ms)
+        );
       `);
     },
   },

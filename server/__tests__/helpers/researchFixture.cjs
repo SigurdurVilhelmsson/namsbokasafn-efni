@@ -228,9 +228,20 @@ const countsOf = (rows) => ({
 const NO_TICK_ROWS = Object.freeze({ sessions: [], ends: [], ticks: [] });
 
 /**
- * Every table the research file holds, read from sqlite_master (not a hand-written list), so a table a later schema
- * step adds is in it. The deletion code keeps its own hand-written lists; a test built on this one is what checks
- * them against the schema.
+ * Tables of the research file that hold no research rows, each with the decision that keeps it out of
+ * researchTables(). A table a later schema step adds lands in researchTables() unless it is named here, so leaving a
+ * table out of the deletion lists is always a written decision, never an omission.
+ */
+const NOT_RESEARCH_ROW_TABLES = Object.freeze({
+  withdrawal_ledger:
+    'a copy of a consent fact, not research data (§C252 design §5.8): withdrawal and retention leave it, and ' +
+    'research-withdrawal.js empties it once CONSENT_RECORDS takes effect',
+});
+
+/**
+ * Every table the research file holds research rows in, read from sqlite_master (not a hand-written list), so a
+ * table a later schema step adds is in it unless NOT_RESEARCH_ROW_TABLES names it. The deletion code keeps its own
+ * hand-written lists; a test built on this one is what checks them against the schema.
  * @returns {string[]} table names, sorted
  */
 function researchTables() {
@@ -241,7 +252,8 @@ function researchTables() {
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
       )
       .pluck()
-      .all();
+      .all()
+      .filter((t) => !Object.hasOwn(NOT_RESEARCH_ROW_TABLES, t));
   } finally {
     db.close();
   }
@@ -317,4 +329,5 @@ module.exports = {
   researchTables,
   rowsOfKey,
   researchTableCounts,
+  NOT_RESEARCH_ROW_TABLES,
 };
