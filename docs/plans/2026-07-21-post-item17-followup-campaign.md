@@ -80,7 +80,8 @@
   - "only the newest copy" stays [USER]'s rule.
 - **Spec 2026-11-03** gains `✏️ AMENDED 2026-12-03` notes at §5.15 and §5.22.
 - **New §C275** (the design's non-goal): research rows of an interval consented after a `sessions.db` copy and never
-  withdrawn outlive a restore with no consent row on record.
+  withdrawn outlive a restore with no consent row on record. **⚖️ Ruled the same day by [USER]: keep them, since
+  consent was given;** closed with nothing to build (see §C275 for what keeping them means).
 - **Deploy:** server code, so it reaches prod only with a deploy, which is [USER]'s call. It must be live before the
   study opens; no consent text is approved yet, so nothing changes for anyone today. The deploy's boot creates the
   ledger table on the live research file, if one exists.
@@ -457,14 +458,22 @@
 - **Dashboard, when this merges:** o09 becomes [USER]'s screen-reader check; a new row for §C274.
 
 #### §C275 (NEW, 2026-12-03) — research rows of an interval consented after a sessions.db copy, and never withdrawn, outlive a restore of that copy with no consent row on record
+**⚖️ RULED 2026-12-03 by [USER]: keep the rows — consent was given. Nothing to build; the item is closed by the ruling.**
+- **What keeping them means, as the code stands:** they stay in the research file under their interval's key until
+  research retention deletes every research row (`RESEARCH_RAW_ROWS`, `server/lib/researchRetention.js`), like any
+  other interval's. Nothing deletes or re-attaches them before that.
+- **A consequence to know, not ruled:** with the consent row gone, nothing in the live files links those rows to the
+  editor any more (key → interval id → no consent row), so a later withdrawal by that editor does not reach them: the
+  withdraw route and `research-withdrawal.js` find only the editor's current interval. An older `sessions.db` copy
+  that still holds the consent row would show whose they are.
 - **What:** restoring `sessions.db` from a copy older than a consent loses that consent row, while the interval's key
   and research rows stay in the research file. The editor shows as undecided. The data was captured with consent,
   but no consent row backs it any more.
 - **Found** while designing §C252 (its design §2 names it a non-goal). §C252's id floor stops the id being issued
   again, so these rows can never mix with another editor's, but nothing deletes or re-attaches them.
 - **Not live today:** no consent text is approved, so no one can consent yet.
-- **Open for [USER]:** what such rows should become: kept (consent was given), deleted (no record backs them), or the
-  consent re-asked. A design question before anything is built.
+- **The question put to [USER]** (ruled above): what such rows should become: kept (consent was given), deleted (no
+  record backs them), or the consent re-asked.
 
 #### §C274 (NEW, 2026-12-01) — the status page's velocity and weekly-progress figures read 200 rows per type where they ask for 500
 **✅ FIXED 2026-12-02 by [PR #875](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/875)** (the newest entry above says how), with the dashboard's own 7-day velocity, which had the same cap and which this entry did not name.
