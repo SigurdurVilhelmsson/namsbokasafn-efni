@@ -460,7 +460,7 @@
 #### §C275 (NEW, 2026-12-03) — research rows of an interval consented after a sessions.db copy, and never withdrawn, outlive a restore of that copy with no consent row on record
 **⚖️ RULED 2026-12-03 by [USER]: keep the rows — consent was given. Nothing to build; the item is closed by the ruling.**
 - **What keeping them means, as the code stands:** they stay in the research file under their interval's key until
-  research retention deletes every research row (`RESEARCH_RAW_ROWS`, `server/lib/researchRetention.js`), like any
+  research retention deletes every research row (`RESEARCH_RAW_ROWS`, `server/lib/retentionDates.js`), like any
   other interval's. Nothing deletes or re-attaches them before that.
 - **A consequence to know, not ruled:** with the consent row gone, nothing in the live files links those rows to the
   editor any more (key → interval id → no consent row), so a later withdrawal by that editor does not reach them: the
