@@ -19,12 +19,22 @@
  * - The tick paths (researchTicks) take the handle through peekHandle, which never attempts an open (plan call 2):
  *   an open attempt logs at the time of the request that caused it, which would date a consenting editor's activity.
  * - Routes never require this module (T17); they go through researchEmission.
+ * - Every open reconciles the withdrawal ledger with sessions.db (§C252, server/lib/withdrawalLedger.js; design
+ *   docs/superpowers/specs/2026-12-03-c252-withdrawal-ledger-design.md §5.3–§5.5): gap fill, reapply, id floor, after
+ *   the schema and before the handle is set. This is what undoes a sessions.db restore from an older copy, at boot
+ *   (openAtBoot runs before the server listens) and at every reopen. A reconcile that throws fails the open as
+ *   `unavailable` (not sticky; the retry minute applies), so an open handle always means the ledger has been applied
+ *   since it opened: the tick paths, which only peek, rely on that.
+ * - openedSinceStart() says whether an open has succeeded since the process started (or the last _reset, a test's
+ *   restart). researchLog.lose() attributes a loss to an interval only after one has ([USER]'s ruling B, design §6):
+ *   before it, a restored sessions.db may still say live for an interval the ledger says was withdrawn.
  */
 const Database = require('better-sqlite3');
 const fs = require('fs');
 const log = require('../lib/logger');
 const { resolveResearchDbPath } = require('../lib/researchDbPath');
 const { ensureResearchSchema } = require('../lib/researchSchema');
+const { reconcileLedger } = require('../lib/withdrawalLedger');
 const researchConsent = require('./researchConsent');
 
 const BUSY_TIMEOUT_MS = 100;
@@ -50,6 +60,7 @@ const INITIAL = Object.freeze({
 let state = { ...INITIAL };
 let testDb = null;
 let testPaths = null;
+let openedOnce = false; // an open has succeeded since the process started (or the last _reset)
 
 // A failed open writes no line (§C269): getHandle() makes its attempts inside callers, a consenting editor's capture or
 // a withdrawal among them, so a line would date the request that made it. Only the boot attempt logs (openAtBoot,
@@ -105,6 +116,9 @@ function attemptOpen() {
       db.close();
       return fail(isCorrupt(schema.code) ? 'corrupt' : 'unavailable', schema.code);
     }
+    // §C252: the withdrawal ledger and sessions.db agree before any write can use this handle. A throw leaves through
+    // the catch below as `unavailable`, with the handle never set.
+    reconcileLedger({ sessions: researchConsent.getSessionsDb(), research: db, write: true });
     // WAL sidecars exist only now; keep them as private as the main file.
     for (const p of [`${researchPath}-wal`, `${researchPath}-shm`]) {
       if (fs.existsSync(p)) fs.chmodSync(p, 0o600);
@@ -116,6 +130,7 @@ function attemptOpen() {
       file: { path: researchPath, dev, ino },
       lastAttemptAtMs: state.lastAttemptAtMs,
     };
+    openedOnce = true;
     return { ok: true };
   } catch (err) {
     if (db && db.open) db.close();
@@ -251,10 +266,20 @@ function closeHandle() {
   state.file = null;
 }
 
+/**
+ * Whether an open has succeeded since the process started (or the last _reset). True while a test DB is set: it
+ * stands in for an open file. Never throws.
+ * @returns {boolean}
+ */
+function openedSinceStart() {
+  return testDb !== null || openedOnce;
+}
+
 /** Test-only; also "a restart". Leaves testPaths and testDb as they are. */
 function _reset() {
   closeHandle();
   state = { ...INITIAL };
+  openedOnce = false;
 }
 
 /** Test-only. @param {{researchPath: string, editorialPath: string}|null} p */
@@ -276,6 +301,7 @@ module.exports = {
   openAtBoot,
   status,
   noteFailure,
+  openedSinceStart,
   _setTestDb,
   _setTestPaths,
   _reset,
