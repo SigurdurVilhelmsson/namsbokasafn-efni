@@ -20,6 +20,7 @@ const log = require('../lib/logger');
 const researchDb = require('./researchDb');
 const researchConsent = require('./researchConsent');
 const { logResearchFailure } = require('../lib/researchLogRules');
+const { ledgerHolds } = require('../lib/withdrawalLedger');
 const userService = require('./userService');
 const { isStudyBook } = require('../lib/researchScope');
 const { sha256Text } = require('../lib/servedText');
@@ -98,7 +99,7 @@ function logLoss(err, ev, errorClass) {
  * @param {object} event the act: actorProviderId, eventType, book, chapter, moduleId (required),
  *   and the optional fields of spec §5.9's input list, plus editingContentSha256 (decision 7)
  * @returns {{status: 'written', eventId: bigint} | {status: 'duplicate'}
- *   | {status: 'skipped', reason: 'not-study' | 'no-user' | 'not-consenting' | 'before-consent'}
+ *   | {status: 'skipped', reason: 'not-study' | 'no-user' | 'not-consenting' | 'before-consent' | 'withdrawn'}
  *   | {status: 'lost', reason: string, ledgered: boolean}}
  */
 function record(event) {
@@ -140,11 +141,28 @@ const actionIdOf = (ev) => (typeof ev.clientActionId === 'string' ? ev.clientAct
  *   stick the research handle (final review M5).
  */
 function lose(err, ev, intervalId, fromResearchWrite = false) {
-  const errorClass = classifyError(err);
+  let errorClass = classifyError(err);
   if (fromResearchWrite) researchDb.noteFailure(err);
+  // §C252 (design §5.7, §6). An open in this request may have just re-applied a withdrawal the capture decision did
+  // not see: no loss is ever attributed to a withdrawn interval. And until the research file has opened once since
+  // start, its ledger has not been read, so sessions.db may still say live for an interval the ledger says was
+  // withdrawn ([USER]'s ruling B): the loss is counted, unattributed, as consent-unknown (the one class the loss
+  // table allows without an interval), without raising /api/health's consent-lookup flag.
+  let attributedTo = intervalId;
+  let live = null;
+  try {
+    live = intervalId === null ? null : researchConsent.isIntervalLive(intervalId);
+  } catch {
+    live = null;
+  }
+  if (live === false) return { status: 'skipped', reason: 'withdrawn' };
+  if (live === null || !researchDb.openedSinceStart()) {
+    attributedTo = null;
+    errorClass = 'consent-unknown';
+  }
   logLoss(err, ev, errorClass);
   const ledgered = researchConsent.recordLoss({
-    intervalId,
+    intervalId: attributedTo,
     book: ev.book,
     chapter: ev.chapter,
     moduleId: ev.moduleId,
@@ -214,7 +232,7 @@ function recordInner(ev) {
     return lose(err, ev, capture.intervalId);
   }
   try {
-    return writeEvent(capture.intervalId, row, items); // step 5
+    return writeEvent(capture.intervalId, capture.startedAtMs, row, items); // step 5
   } catch (err) {
     return lose(err, ev, capture.intervalId, true);
   }
@@ -613,12 +631,17 @@ function ownedSessionId(db, sessionId, key) {
  * Step 5: the event and its items in one BEGIN IMMEDIATE transaction (decision 5), so the key_seq
  * read and the insert are atomic against any other connection. A duplicate is found by a SELECT
  * before the insert, never by catching UNIQUE (decision 6): a duplicate is not a loss.
+ * The write guard (§C252 design §5.7) comes first: an interval the withdrawal ledger holds writes nothing, and that
+ * is a status, never a throw (a throw becomes an attributed loss row). getHandle may be the very call that opened the
+ * file and re-applied the withdrawal, after record() had already decided to capture.
  */
-function writeEvent(intervalId, row, items) {
+function writeEvent(intervalId, startedAtMs, row, items) {
   const db = researchDb.getHandle();
   const s = statementsFor(db);
   return db
     .transaction(() => {
+      if (ledgerHolds(db, intervalId, startedAtMs))
+        return { status: 'skipped', reason: 'withdrawn' };
       let key = s.selectKey.get(intervalId)?.editor_key;
       if (!key) {
         key = crypto.randomBytes(16).toString('hex');

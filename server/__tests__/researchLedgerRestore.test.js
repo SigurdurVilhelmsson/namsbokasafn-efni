@@ -27,6 +27,8 @@ const { runAllMigrations } = require('../services/migrationRunner');
 const { resolveResearchDbPath } = require('../lib/researchDbPath');
 const researchDb = require('../services/researchDb');
 const researchLog = require('../services/researchLog');
+const researchTicks = require('../services/researchTicks');
+const serverCommit = require('../lib/serverCommit');
 const researchConsent = require('../services/researchConsent');
 const researchConsentText = require('../lib/researchConsentText');
 const { deleteIntervalRowsNow } = require('../services/researchDeletion');
@@ -37,6 +39,8 @@ const {
   makeUser,
   readResearch,
   wipeResearchRows,
+  saveEvent,
+  losses,
 } = require('./helpers/researchFixture.cjs');
 
 const { researchPath } = resolveResearchDbPath();
@@ -106,6 +110,11 @@ function bytesOf(file) {
 beforeAll(() => {
   runAllMigrations();
   researchConsentText._setTestApprovedTexts(APPROVED);
+  serverCommit._setTestServerCommit({
+    serverCommit: 'c'.repeat(40),
+    commitSource: 'deploy-file',
+    codeDirty: 0,
+  });
   researchDb.openAtBoot();
 });
 
@@ -130,6 +139,7 @@ afterEach(() => {
 afterAll(() => {
   researchDb._reset();
   researchConsentText._setTestApprovedTexts(null);
+  serverCommit._setTestServerCommit(null);
   fs.rmSync(tmpRoot, { recursive: true, force: true });
 });
 
@@ -267,5 +277,163 @@ describe('a sessions.db restore from a pre-withdrawal copy, then the server star
       researchDb._setTestDb(null);
       stand.close();
     }
+  });
+});
+
+// The state a restore leaves, without swapping files: sessions.db says the interval is live, and the research file's
+// ledger says it was withdrawn. The live file stays in place, so userService (which fixed its path at load) still
+// finds the actor, and researchLog.record runs end to end.
+let actSeq = 0;
+function member() {
+  const pid = `p-ledger-m${++userSeq}`;
+  const id = makeUser(pid);
+  const I = start(id);
+  return { pid, id, I, startedAtMs: startRow(live(), I).given_at_ms };
+}
+const plantLedgerRow = (I, startedAtMs, wd = Date.now()) =>
+  withResearchWrite((w) =>
+    w
+      .prepare(
+        'INSERT INTO withdrawal_ledger (interval_id, interval_started_at_ms, withdrawn_at_ms) VALUES (?, ?, ?)'
+      )
+      .run(I, startedAtMs, wd)
+  );
+const act = (pid, over = {}) =>
+  researchLog.record(
+    saveEvent({ actorProviderId: pid, clientActionId: `ledger-act-${++actSeq}`, ...over })
+  );
+const keyOf = (I) =>
+  withResearch(
+    (db) =>
+      db.prepare('SELECT editor_key FROM editor_keys WHERE interval_id = ?').get(I)?.editor_key ??
+      null
+  );
+const eventCount = () =>
+  withResearch((db) => Number(db.prepare('SELECT COUNT(*) FROM research_events').pluck().get()));
+function holdingResearchWriteLock(fn) {
+  const holder = new Database(researchPath, { timeout: 1000 });
+  try {
+    holder.exec('BEGIN IMMEDIATE');
+    return fn();
+  } finally {
+    holder.exec('ROLLBACK');
+    holder.close();
+  }
+}
+
+describe('the write guard and the loss re-check (§C252 §5.7)', () => {
+  it('write guard: record() after a restart writes no event, no key, no loss row, and returns skipped/withdrawn', () => {
+    const m = member();
+    plantLedgerRow(m.I, m.startedAtMs);
+    researchDb._reset(); // capture is decided before the open that reapplies
+
+    expect(act(m.pid)).toEqual({ status: 'skipped', reason: 'withdrawn' });
+    expect(eventCount()).toBe(0);
+    expect(keyOf(m.I)).toBeNull();
+    expect(losses()).toEqual([]);
+  });
+
+  it('loss re-check: the write lock is held; record() opens the file (which reapplies), its BEGIN IMMEDIATE fails busy: no loss row', () => {
+    const m = member();
+    plantLedgerRow(m.I, m.startedAtMs);
+    researchDb._reset();
+
+    const r = holdingResearchWriteLock(() => act(m.pid));
+    expect(r).toEqual({ status: 'skipped', reason: 'withdrawn' });
+    expect(losses()).toEqual([]);
+    expect(startRow(live(), m.I).withdrawn_at_ms).not.toBeNull(); // the open did reapply
+  });
+
+  it('negative control: id reuse: same id as a ledger row, a different start: captures normally under its own key', () => {
+    const m = member();
+    plantLedgerRow(m.I, m.startedAtMs - 1000); // an earlier interval that had this id before a restore
+    researchDb._reset();
+
+    expect(act(m.pid).status).toBe('written');
+    expect(keyOf(m.I)).not.toBeNull();
+    expect(eventCount()).toBe(1);
+    expect(startRow(live(), m.I).withdrawn_at_ms).toBeNull();
+  });
+
+  it('ticks: openSession for a ledgered interval refuses, and ingestTicks writes nothing', () => {
+    const m = member();
+    const T = Date.now();
+    const opened = researchTicks.openSession({
+      providerId: m.pid,
+      page: 'segment-editor',
+      book: 'efnafraedi-2e',
+      prevSessions: [],
+      nowMs: T,
+    });
+    expect(opened.capture).toBe(true); // the control: a session before the ledger row
+    // The handle stays open with no reapply since: only the guard can stop these writes.
+    plantLedgerRow(m.I, m.startedAtMs);
+    expect(
+      researchTicks.openSession({
+        providerId: m.pid,
+        page: 'segment-editor',
+        book: 'efnafraedi-2e',
+        prevSessions: [],
+        nowMs: T,
+      }).capture
+    ).toBe(false);
+    const tick = {
+      seq: 1,
+      kind: 'tick',
+      durMs: 5000,
+      idleMs: 1200,
+      acts: 3,
+      awayMs: null,
+      sameSegment: null,
+      modal: null,
+      chapter: 1,
+      moduleId: 'm98001',
+      segmentId: 'm98001:para:a',
+      occurrence: 0,
+      wallMs: T + 5000,
+    };
+    expect(
+      researchTicks.ingestTicks({
+        providerId: m.pid,
+        sessionId: opened.sessionId,
+        ticks: [tick],
+        nowMs: T + 6000,
+      })
+    ).toEqual({ capture: false });
+    expect(
+      withResearch((db) => Number(db.prepare('SELECT COUNT(*) FROM research_ticks').pluck().get()))
+    ).toBe(0);
+    expect(
+      withResearch((db) =>
+        Number(db.prepare('SELECT COUNT(*) FROM research_sessions').pluck().get())
+      )
+    ).toBe(1);
+  });
+});
+
+describe("[USER]'s ruling B: losses unattributed until the research file has opened once since start (§C252 §6)", () => {
+  it('with the research file unopenable since start, a loss is a consent-unknown row with interval_id NULL, and the consent flag stays clear', () => {
+    const m = member();
+    researchDb._setTestPaths({
+      researchPath: path.join(tmpRoot, 'nowhere', 'research.db'),
+      editorialPath: process.env.SESSIONS_DB_PATH,
+    });
+    try {
+      const r = act(m.pid);
+      expect(r).toMatchObject({ status: 'lost', reason: 'consent-unknown', ledgered: true });
+      expect(losses()).toEqual([
+        expect.objectContaining({ interval_id: null, error_class: 'consent-unknown' }),
+      ]);
+      expect(researchLog.consentLookupFailing()).toBe(false);
+    } finally {
+      researchDb._setTestPaths(null);
+    }
+  });
+
+  it('control: after one successful open, the same kind of loss is attributed to the interval', () => {
+    const m = member(); // beforeEach opened the file
+    const r = holdingResearchWriteLock(() => act(m.pid));
+    expect(r).toMatchObject({ status: 'lost', reason: 'busy' });
+    expect(losses()).toEqual([expect.objectContaining({ interval_id: m.I, error_class: 'busy' })]);
   });
 });

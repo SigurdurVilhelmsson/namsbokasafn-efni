@@ -170,6 +170,22 @@ function withdrawalOf(intervalId) {
 }
 
 /**
+ * Whether an interval is still live: its starting row exists and is not withdrawn (§C252: researchLog's loss
+ * re-check, after an open in the same request may have re-applied a withdrawal). THROWS when the read fails.
+ * @param {number} intervalId
+ * @returns {boolean}
+ */
+function isIntervalLive(intervalId) {
+  const row = getSessionsDb()
+    .prepare(
+      `SELECT withdrawn_at_ms FROM research_consent
+        WHERE id = ? AND decision = 'consented' AND interval_id = id`
+    )
+    .get(intervalId);
+  return Boolean(row) && row.withdrawn_at_ms === null;
+}
+
+/**
  * Whether capture is on for the user. THROWS when the read fails (record turns that into
  * consent-unknown).
  * @param {number} userId
@@ -241,6 +257,7 @@ module.exports = {
   recordDecision,
   withdraw,
   withdrawalOf,
+  isIntervalLive,
   captureStateFor,
   anyConsentedRow,
   recordLoss,

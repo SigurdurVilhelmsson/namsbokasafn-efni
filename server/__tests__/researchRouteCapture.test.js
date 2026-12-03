@@ -146,17 +146,22 @@ const rejectEdit = (user, editId) =>
 let actSeq = 0;
 const act = () => `rc-act-${++actSeq}`;
 
-/** The file gone: no handle, and none of its three files left. */
+/**
+ * The file gone while the server runs: none of its three files left, and the open handle finds that at its next use.
+ * No restart (§C252): after one, a loss is unattributed until the first open ([USER]'s ruling B), and that case is
+ * pinned in researchLedgerRestore.test.js; this file is about the editor never feeling the outage.
+ */
 function removeResearchFile() {
-  researchDb._reset();
   for (const p of [researchPath, `${researchPath}-wal`, `${researchPath}-shm`]) {
     rmSync(p, { force: true });
   }
 }
-/** The golden file back, with no stale WAL or shm; the handle opens lazily on the next write. */
+/** The golden file back, with no stale WAL or shm, and a restart with its boot open (as every real start does). */
 function restoreGolden() {
   removeResearchFile();
   copyFileSync(golden, researchPath);
+  researchDb._reset();
+  researchDb.openAtBoot();
 }
 
 /** What `user`'s page shows for segment x of module m: the served hash and the row it displays. */

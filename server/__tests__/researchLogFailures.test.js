@@ -50,14 +50,18 @@ const added = (fn) => {
 const removeFiles = () => {
   for (const s of ['', '-wal', '-shm']) fs.rmSync(researchPath + s, { force: true });
 };
+// §C252: up() is a restart WITH the boot open (openAtBoot runs at every real start), and down() takes the file away
+// while that server runs, so its next use finds it gone. A restart with the file already down is a different case
+// since [USER]'s ruling B (losses unattributed until the first open since start): researchLedgerRestore.test.js
+// pins it.
 const down = () => {
-  researchDb._reset();
   removeFiles();
 };
 const up = () => {
   for (const s of ['-wal', '-shm']) fs.rmSync(researchPath + s, { force: true });
   fs.copyFileSync(goldenPath, researchPath);
   researchDb._reset();
+  researchDb.openAtBoot();
 };
 const eventIds = () => {
   const r = readResearch();
@@ -217,7 +221,8 @@ describe('retry once a minute, and the corrupt file (spec §5.1)', () => {
 
   it('a file corrupted mid-run is noted and stays unavailable', () => {
     researchDb.getHandle();
-    researchDb._reset();
+    // No _reset(): mid-run, so the handle finds the file replaced at its next use (§C252: a restart would make the
+    // loss unattributed until the first open, ruling B).
     removeFiles();
     fs.writeFileSync(researchPath, 'this is not a database '.repeat(200));
     expect(record(saveEvent({ clientActionId: act('cr') }))).toMatchObject({
