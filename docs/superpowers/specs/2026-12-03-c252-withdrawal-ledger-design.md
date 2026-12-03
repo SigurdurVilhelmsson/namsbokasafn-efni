@@ -1,6 +1,6 @@
 # §C252: the withdrawal ledger — design
 
-> **Status:** DRAFT, 2026-12-03. It becomes a frozen design record once [USER] approves it. Open work and its
+> **Status:** DRAFT, 2026-12-03; §6 ruled B by [USER] the same day. It becomes a frozen design record once [USER] approves it. Open work and its
 > status live in the active register (§C252), never here.
 >
 > **Ruling it builds:** [USER], 2026-12-02 (register ⏭ 2026-12-02, the seven findings ruled; choice "ledger"):
@@ -300,7 +300,7 @@ one `sessions.db` read by primary key, only on the loss path.
 - **`research-withdrawal.js`'s JSON report** gains `filled` and `reapplied` (interval ids, as `due` already lists),
   never a count of rows and never a key.
 
-## 6. The open question for [USER]
+## 6. The research file down after a restore: RULED B ([USER], 2026-12-03)
 
 **After a `sessions.db` restore, if the research file cannot be opened at start, what happens to a withdrawn
 editor's activity until it opens?**
@@ -312,20 +312,23 @@ the book, chapter, module, event type and day of an editor who withdrew.
 - When the file returns, the reapply makes the interval due, and the withdrawal script deletes those loss rows.
 - The model counts such a row as capture after withdrawal (its `Lose` action).
 
-- **A. Accept it, as a stated window (NARROWED).** The loss rows exist only while the research file is down after a
-  restore, and they are deleted when it returns. No code beyond the design above. Cost: for that window the promise
-  is kept late, not at once.
-- **B. Until the research file has been opened once since the server started, a loss is recorded without an
-  interval.** It uses today's `consent-unknown` class: the act cannot be told from a withdrawn editor's, as that
-  class's acts cannot be told from a decliner's.
-  - It is written through `recordLoss` directly, not `consentUnknown()`, so `/api/health`'s consent-lookup flag is
-    not raised. The check sits in `lose()`, against a flag `researchDb` sets on its first successful open.
-  - **It needs no `sessions.db` migration.** Migration 055's CHECKs fix the error classes and tie
-    `consent-unknown` to `interval_id IS NULL`, so `consent-unknown` fits as it is. A new class would need a table
-    rebuild, plus vocabulary and status changes.
-  - This closes the window: no row is ever attributed to a possibly withdrawn interval.
-  - Cost: during any research outage that starts at boot, restore or not, lost events are counted unattributed, so
-    per-interval loss counts undercount for that time.
+**[USER] ruled B** (2026-12-03, asked after the builder check). The option not taken:
+
+- **A. Accept it, as a stated window.** The loss rows would exist only while the research file is down after a
+  restore, and be deleted when it returns. For that window the promise would be kept late, not at once.
+
+**B, as built: until the research file has been opened once since the server started, a loss is recorded without
+an interval.** It uses today's `consent-unknown` class: the act cannot be told from a withdrawn editor's, as that
+class's acts cannot be told from a decliner's.
+
+- It is written through `recordLoss` directly, not `consentUnknown()`, so `/api/health`'s consent-lookup flag is
+  not raised. The check sits in `lose()`, against a flag `researchDb` sets on its first successful open.
+- **It needs no `sessions.db` migration.** Migration 055's CHECKs fix the error classes and tie
+  `consent-unknown` to `interval_id IS NULL`, so `consent-unknown` fits as it is. A new class would need a table
+  rebuild, plus vocabulary and status changes.
+- This closes the window: no row is ever attributed to a possibly withdrawn interval.
+- Cost: during any research outage that starts at boot, restore or not, lost events are counted unattributed, so
+  per-interval loss counts undercount for that time.
 
 **How often it matters.** The runbook's main `sessions.db` restore is onto a fresh box. There the research file is
 absent at first start unless it is restored first, and a missing file with a consent on record stays `missing`
@@ -333,8 +336,8 @@ absent at first start unless it is restored first, and a missing file with a con
 the first start (§9). With that order, the window is an unplanned research outage at the start after a restore, not
 the default path.
 
-**My pick: B.** It keeps the promise without exception, it costs a little loss accounting only during a rare
-outage, and the model can then hold `NoCaptureAfterWithdrawal` with the `sessions.db` restore on.
+The model can then hold `NoCaptureAfterWithdrawal` with the `sessions.db` restore on and the research file
+unreadable at the restart.
 
 ## 7. Verification
 
@@ -347,20 +350,20 @@ A new test file restores a pre-withdrawal copy and runs the new steps on real fi
 
 It asserts values (the starting row's `withdrawn_at_ms`, the due list, the key row's absence), not just a status.
 
-| Case                           | What it shows                                                                                                                                                                                               |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **At start**                   | Live `sessions.db` = pre-withdrawal copy; research file holds the ledger row. After `openAtBoot`, `captureStateFor` is not capturing, the row carries the ledger's withdrawal time, and the interval is due |
-| **In the cycle**               | The same copy with no server start. `runWithdrawal --write` reports it reapplied, deletes the key, and records done                                                                                         |
-| **Gap fill**                   | A withdrawal made with the research file absent leaves no ledger row; the next `runWithdrawal --write` writes it                                                                                            |
-| **Negative control: id reuse** | After the restore, a new interval with the same id and a different start still captures. The reapply does not touch it, and its key is its own                                                              |
-| **Id floor**                   | After the reconcile, the next consent's id is above every id the research file knows                                                                                                                        |
-| **Ledger-only due**            | The copy predates the consent; withdrawal not done. The key row is deleted, and a second run finds nothing due                                                                                              |
-| **Write guard**                | Capture decided before the open that reapplies: `writeEvent` writes nothing and records no loss                                                                                                             |
-| **Loss re-check**              | The open that reapplies happens in `buildEvent`, and the build then fails: no loss row is written for the withdrawn interval                                                                                |
-| **Gap fill at open**           | A withdrawal whose ledger write failed busy: the next `attemptOpen` writes its ledger row                                                                                                                   |
-| **Consent retention**          | Once `CONSENT_RECORDS` takes effect, `runWithdrawal --write` deletes every ledger row; the day before, none                                                                                                 |
-| **Nothing to do**              | Empty ledger, no withdrawn row: `runWithdrawal --write` changes no byte of either file, and the server's reconcile issues no write                                                                          |
-| **Open question**              | Whichever way §6 is ruled, its behaviour                                                                                                                                                                    |
+| Case                           | What it shows                                                                                                                                                                                                                                         |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **At start**                   | Live `sessions.db` = pre-withdrawal copy; research file holds the ledger row. After `openAtBoot`, `captureStateFor` is not capturing, the row carries the ledger's withdrawal time, and the interval is due                                           |
+| **In the cycle**               | The same copy with no server start. `runWithdrawal --write` reports it reapplied, deletes the key, and records done                                                                                                                                   |
+| **Gap fill**                   | A withdrawal made with the research file absent leaves no ledger row; the next `runWithdrawal --write` writes it                                                                                                                                      |
+| **Negative control: id reuse** | After the restore, a new interval with the same id and a different start still captures. The reapply does not touch it, and its key is its own                                                                                                        |
+| **Id floor**                   | After the reconcile, the next consent's id is above every id the research file knows                                                                                                                                                                  |
+| **Ledger-only due**            | The copy predates the consent; withdrawal not done. The key row is deleted, and a second run finds nothing due                                                                                                                                        |
+| **Write guard**                | Capture decided before the open that reapplies: `writeEvent` writes nothing and records no loss                                                                                                                                                       |
+| **Loss re-check**              | The open that reapplies happens in `buildEvent`, and the build then fails: no loss row is written for the withdrawn interval                                                                                                                          |
+| **Gap fill at open**           | A withdrawal whose ledger write failed busy: the next `attemptOpen` writes its ledger row                                                                                                                                                             |
+| **Consent retention**          | Once `CONSENT_RECORDS` takes effect, `runWithdrawal --write` deletes every ledger row; the day before, none                                                                                                                                           |
+| **Nothing to do**              | Empty ledger, no withdrawn row: `runWithdrawal --write` changes no byte of either file, and the server's reconcile issues no write                                                                                                                    |
+| **Ruled B (§6)**               | A `sessions.db` restore, then a start with the research file unreadable: a loss by the restored interval is a `consent-unknown` row with no interval, and `/api/health`'s consent flag stays clear. After the first open, losses are attributed again |
 
 `researchSessionsRestore.test.js` is retired in the same PR: its header says a fix must bring its own test, and
 then it goes.
@@ -382,16 +385,16 @@ then it goes.
   after a restore to `"none"`, so the model already contains id reuse and would report a reused id as capture
   after withdrawal. Green means nothing until the ghost tells a withdrawn interval from a later one with its id.
 - **The new passing config: the `sessions.db` restore on, the research restore off.** It sits beside
-  `NoSessionsRestore.cfg`, and all four rules hold in it. Two stated assumptions stand for the residuals:
-  - `SessionsRestore` fires only once the ledger holds every withdrawal (§8.2);
-  - under B, the research file may be unreadable at the restart.
+  `NoSessionsRestore.cfg`, and all four rules hold in it.
+  - It includes a restart with the research file unreadable (§6, ruled B).
+  - One stated assumption stands for a residual: `SessionsRestore` fires only once the ledger holds every
+    withdrawal (§8.2).
 - **`QuiescentClean` is restated.** It applies "and the research file has been reconciled since the last start".
   Before that the server cannot know of a withdrawal the restore removed, by design, and the reconcile then makes
   it due. That is a change to a rule, so the skill says so in words.
 - **Each residual is pinned, not dropped.** Each has its own config, and `check.sh` asserts its trace's shape:
   - **both files:** the trace names both `SessionsRestore` and `ResearchRestore`;
-  - **the gap (§8.2):** `WithdrawCommit` and `SessionsRestore` with no ledger write between them;
-  - **under A only:** the research file unreadable at the restart, failing `NoCaptureAfterWithdrawal`.
+  - **the gap (§8.2):** `WithdrawCommit` and `SessionsRestore` with no ledger write between them.
 
   The skill calls the item **NARROWED**, never fixed.
 
@@ -424,7 +427,6 @@ changes), but the PR waits for it.
    consents before it opens. That new interval can take an id the research file has seen. If that id's key row
    still exists (a consent made after the copy, §2's non-goal), the two would share a key. The ledger-only clause
    holds off. Rare, and named here.
-4. Whatever §6 leaves, if [USER] rules A.
 
 ## 9. Documents changed in the same PR
 
