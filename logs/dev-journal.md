@@ -1205,3 +1205,48 @@ a079e8d17 docs(register): §C244 — the test minors closed (a8cb03f87, 078de526
 **Why:** —
 
 ---
+
+## 2026-11-28 22:28 - §C262 editor fixes (#838) merged, deployed and checked live; register PR #839 waiting on CI; c262 worktree cleaned up
+
+**Branch:** docs/register-c262-merged
+**Modified:**
+(clean)
+
+**Recent commits:**
+8d78479e3 docs(register): write [USER] for the person named in the 2026-11-26 entry
+c05185a96 docs(register): deploy of #837 and #838 checked live; §C262's fixes in production
+44b78a070 docs(register): §C262's editor fixes merged as #838, not deployed
+
+**Why:** —
+
+---
+
+## 2026-12-01 11:35 - B1 PR 3 deployed, §C272 before-freeze items and §C273 merged and deployed, dashboard rolled to v154/v53; next is my stopwatch check
+
+**Branch:** main
+**Modified:**
+ M logs/dev-journal.md
+
+**Recent commits:**
+e7b9a384e Merge pull request #866 from SigurdurVilhelmsson/docs/register-deploy-861-865
+8be618ae5 docs(register): deploy of #861, #862, #864 and #865 checked live
+fa11ab6b0 Merge pull request #865 from SigurdurVilhelmsson/fix/c272-before-freeze
+
+**Why:** —
+
+---
+
+## 2026-12-03 08:50 UTC - §C252 withdrawal ledger shipped and deployed (#882); #879/#881 deployed; dashboard in line
+
+**Branch:** docs/register-2026-12-03-c252-deployed
+**Modified:**
+ M logs/dev-journal.md
+
+**Recent commits:**
+09efd72a5 docs(register): #882 (§C252 withdrawal ledger) deployed 2026-12-03; prod = main
+b8b1f04fc Merge pull request #882 from SigurdurVilhelmsson/fix/c252-withdrawal-ledger
+0b7180ff1 docs(register): #879 and #881 deployed 2026-12-03 (two deploys; the second ran the new deploy.sh); prod = main
+
+**Why:** [USER]'s 2026-12-02 ruling: a sessions.db restore must not undo a withdrawal. A name-free ledger in the research file is re-applied at the server's open and each research cycle (NARROWED, two residuals pinned). The #882 deploy record sits on this branch so the next PR carries it and main stays put (the content backup is not stranded). Left for [USER]: o13's optional ruling, o14's confirmation.
+
+---

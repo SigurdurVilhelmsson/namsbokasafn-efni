@@ -4,6 +4,35 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-03 (#882, §C252's withdrawal ledger, DEPLOYED by [USER] at 08:38–08:39Z; recorded on branch `docs/register-2026-12-03-c252-deployed`, which the next PR carries) — ADVANCES §C252 (o12): THE LEDGER IS LIVE, STILL NARROWED; PROD = MAIN (`b8b1f04fc`); IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+
+- **The evidence** (a read-only, non-sudo read of prod, 2026-12-03 ~08:40Z; journal counts only, no raw lines; the
+  research file read for its schema only, no row):
+  - **The code:** HEAD `b8b1f04fc` (#882's merge, which is `main`). The reflog shows `rebase (start)` and
+    `rebase (finish)` onto FETCH_HEAD at 08:38:55Z. `pipeline-output/.deployed-commit` says `upstream` = `head` =
+    `b8b1f04fc`. No dirty file, no unresolved conflict, no stash from today.
+  - **One start:** the service journal since 08:36Z counts `Server started` 1, `Migrations applied` 1 and
+    `research file unavailable` 0. `ritstjorn` has been active since 08:39:03Z, with `NRestarts=0`.
+  - **The ledger exists:** `research.db` reads `user_version` 4. Its tables are the six it had plus
+    `withdrawal_ledger`, whose columns are `interval_id`, `interval_started_at_ms` and `withdrawn_at_ms`, as the design
+    specifies. The boot's open created it.
+  - **`/api/health`:** `ok`, every check ok, `research_db` included.
+- **What this makes live:**
+  - every withdrawal is now recorded in the research file;
+  - the server's open of that file and each research cycle re-apply it after a `sessions.db` restore;
+  - the id floor and the write guard;
+  - losses carry no interval until the file's first open (ruling B).
+
+  No consent text is approved yet, so nothing changes for anyone today.
+- **Still NARROWED (design §8):** both files restored from copies older than a withdrawal; a `sessions.db` restore
+  before the withdrawal's ledger row was written; a consent recorded while the research file is unreadable after a
+  restore.
+- **Prod is no longer behind `main`.**
+- **To watch:** the 10:00Z content-backup tick should push normally now, and it is the first run of the new
+  `git-backup.sh` under the shared lock.
+- **Dashboard (rolled the same day):** o12 is done, so it leaves the board, as finished items do. The register keeps
+  it.
+
 ### ⏭ 2026-12-03 (#879 and #881 DEPLOYED by [USER], twice, ending at 08:18Z; recorded on the #882 branch, which carries this entry) — ADVANCES §C253 (o13: #879'S F2 IS LIVE) AND §C254 (o14: D1 AND D2 ARE LIVE, THE SECOND DEPLOY RAN THE NEW SCRIPT); PROD = MAIN (`8677deddb`); IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
 - **The evidence** (a read-only, non-sudo read of prod, 2026-12-03 ~08:20Z; journal counts only, no raw lines):
@@ -2229,6 +2258,7 @@
 **📦 The model, its skill and the precondition test are MERGED 2026-11-23 as [#782](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/782) (`1aaf9adf8`). The finding itself is NOT fixed and waits for [USER]'s ruling, before the study opens.**
 **⚖️ RULED 2026-12-02 by [USER] (register ⏭ 2026-12-02, the seven logged findings ruled), as recommended: keep a name-free record of each withdrawal (the interval and its time) in the research file, and re-apply it after a restore, at server start and in each research cycle. A design comes first; the fix brings its own test. Not built.**
 **🔨 BUILT 2026-12-03 in [PR #882](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/882) (register ⏭ 2026-12-03), NARROWED: the withdrawal ledger, re-applied at the server's open of the research file and in each research cycle, with the id floor and the write guard; the model holds every rule with the sessions.db restore on and the research restore off. Residuals pinned: both files restored from older copies; a sessions.db restore before the ledger row was written. Not deployed.**
+**🚀 MERGED as `b8b1f04fc` and DEPLOYED 2026-12-03 (register ⏭ 2026-12-03, #882 deployed): prod pulled `b8b1f04fc` at 08:38:55Z; `research.db` is at schema 4 with `withdrawal_ledger`; `/api/health` ok. Still NARROWED (the residuals above).**
 - **What:** the consent rows live in `sessions.db`. `docs/technical/backup-and-restore.md`'s restore runbook copies the newest `sessions.db` copy into place; nothing reconciles `research_consent` with a withdrawal made after that copy. So the restored row is live again: `captureStateFor` captures for someone who withdrew, and the interval is no longer due, so its key stays in the research file. The research-file restore re-purges withdrawn intervals (spec §5.15 "A restore"); nothing does the same for `sessions.db`.
 - **Found by** `server/verification/research-withdrawal/check.sh` (TLA+, TLC): one editor, two intervals, every order of consent, the withdraw route's two commits, capture and loss, the withdrawal script's commits with crashes, both copies and both restores. Shortest path: consent → `backup-db.sh` copy → withdraw → restore. **With the sessions.db restore left out, every rule holds** (the research copy modelled as the code takes it: copy, then re-check; `check.sh` prints the state count). Four model mutants are each caught. `server/__tests__/researchSessionsRestore.test.js` proves the precondition on the real functions (each beside its control: on a pre-withdrawal copy capture resumes, and the interval stops being due so its key row stays). It cannot detect a fix: the restore is a manual runbook step with no code to run.
 - **Not live today:** no consent text is approved in the repo, so no one can consent yet. It becomes live when the study opens.
