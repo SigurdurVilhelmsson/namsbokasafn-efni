@@ -55,7 +55,8 @@ describe('loadGlossary skip reporting', () => {
   });
 
   it('still works when called with the old two-argument signature', () => {
-    // b1-glossary-probe.mjs and test-glossary-comparison.js call it this way.
+    // b1-glossary-probe.mjs calls it this way (test-glossary-comparison.js did too,
+    // until its removal on 2026-12-03; see docs/archive/removed-paths.md).
     const g = writeGlossary([{ english: 'water', icelandic: 'vatn', status: 'approved' }]);
     const glossary = loadGlossary(g, 'chemistry');
     expect(glossary.terms).toEqual([{ sourceWord: 'water', targetWord: 'vatn' }]);
