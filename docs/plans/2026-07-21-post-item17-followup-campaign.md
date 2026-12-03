@@ -45,15 +45,26 @@
     restarts that never ran the boot open. Now `up()`/`restoreGolden()` restart WITH `openAtBoot`, and
     `down()`/`removeResearchFile()` take the file away mid-run. Four `researchWithdrawal` report assertions gain the
     new fields. The "every research table" helper skips the ledger by name (`NOT_RESEARCH_ROW_TABLES`).
-- **The check (`verify-research-withdrawal`, sync commit `1be1fb131`):**
+- **The check (`verify-research-withdrawal`, sync commit `ae4c72280`):**
   - The model gains (id, generation) identity, the reconcile at open and in the cycle, the guard, the re-check,
     ruling B, the floor and the ledger-only clause. Two new rules: `NoKeyShared`, `NoWithdrawalOfOthers`.
     `QuiescentClean` now applies once a reconcile has run since the last restart.
   - `check.sh` (about a minute): the rules hold with no `sessions.db` restore (37,561 states) and with it on and the
     research restore off (64,941). The reuse window keeps `NoWithdrawalOfOthers` (2.67 M). Two residuals are pinned
-    by trace shape. Fourteen mutants are caught, ten of them new, each path read by hand.
+    by trace shape. Sixteen mutants are caught, twelve of them new (one pins a stated assumption), each path read by
+    hand.
   - **One more stated assumption:** a `sessions.db` restore does not land in the seconds between a cycle's withdrawal
-    run and its copy.
+    run and its copy. The runbook now makes it true, by pausing the research job for that restore.
+- **Final whole-branch review** (a fresh reviewer): no critical findings. Four fixes, each red first:
+  - the server's open no longer refills the ledger after `CONSENT_RECORDS`, since it now asks the same rule as the
+    cycle;
+  - an empty ledger is never written;
+  - ruling B gets its mutant;
+  - the runbook pause and its mutant.
+  - Eight minors deferred: the id-reuse residual is not pinned by trace shape; reuse could be detected at `started`;
+    the floor's sequence read sits outside its transaction; `INSERT OR IGNORE` hides the time CHECKs; a corrupt-class
+    `sessions.db` error marks the research file sticky; a pending reapply can block an open up to 5 s; the re-check
+    test takes the busy path; the §5.22 scan cannot see `server/lib`.
 - **What is left (NARROWED, design §8):**
   - **both files restored from copies older than a withdrawal;**
   - **the gap:** a `sessions.db` restore before the withdrawal's ledger row was written (the research file down or busy
@@ -63,6 +74,8 @@
 - **Runbook** (`docs/technical/backup-and-restore.md`):
   - it says what brings a withdrawal back and the two cases that still lose one;
   - a disaster restore puts the research file in place before the first start;
+  - a `sessions.db` restore pauses the research job, and runs `research-withdrawal.js --write` first while the live
+    file still opens;
   - the "no tool does that for you" sentence is gone;
   - "only the newest copy" stays [USER]'s rule.
 - **Spec 2026-11-03** gains `✏️ AMENDED 2026-12-03` notes at §5.15 and §5.22.
