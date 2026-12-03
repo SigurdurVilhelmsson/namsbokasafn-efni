@@ -78,7 +78,7 @@ has opened since a restart; the reuse-window config checks the start-time match 
 ## Does your change touch the verified code?
 
 ```sh
-git diff --stat 888c6a681 -- server/services/researchConsent.js server/services/researchDeletion.js \
+git diff --stat ae4c72280 -- server/services/researchConsent.js server/services/researchDeletion.js \
   server/services/researchLog.js server/services/researchTicks.js server/services/researchDb.js \
   server/lib/withdrawalLedger.js server/lib/researchSchema.js server/scripts/research-withdrawal.js \
   server/scripts/research-restore.js server/scripts/research-backup.js server/scripts/lib/researchPurge.js \
@@ -107,7 +107,7 @@ A clean run ends `OK: rules hold, residuals pinned (NARROWED), every mutant caug
     below.
 - **Each residual** (must still fail on `NoCaptureAfterWithdrawal`, with the trace shape above).
 - **The reuse window:** `NoWithdrawalOfOthers` must hold there.
-- **Fourteen mutants**, each removing one guard the model credits to the code. Each must fail on that guard's rule,
+- **Sixteen mutants**, each removing one guard the model credits to the code (or, for the last, a stated assumption). Each must fail on that guard's rule,
   in a config where nothing else covers it.
   - **The four from before:** the key-row clause of `dueIntervals`, the research delete before the record, the
     copy's re-check, and capture only for a live interval.
@@ -120,7 +120,10 @@ A clean run ends `OK: rules hold, residuals pinned (NARROWED), every mutant caug
     - the loss re-check;
     - the id floor;
     - the ledger-only clause;
-    - the start-time match.
+    - the start-time match;
+    - ruling B's attribution (`Attributed`);
+    - the copy-window assumption: not a code guard; it shows the assumption is load-bearing, so the runbook's
+      pause of the research job matters.
 
 `ResearchWithdrawal.cfg` puts both restores in the model: TLC finds the both-files residual on it.
 
@@ -173,12 +176,14 @@ restore path needs its own action and a rule that it keeps the promise.
     - Otherwise the copy's re-check reads the restored file before any reconcile, and could keep a copy holding a
       withdrawn interval's rows.
     - A research restore still purges those rows before they go live.
+    - The `sessions.db` restore runbook pauses the research job for the restore, which makes this true. The
+      `copy-window-assumption-off` mutant shows TLC finds the dirty copy without it.
   - **the gap and the reuse window** (residuals 2 and 3) are assumed closed in `SessionsRestoreOnly.cfg`
     (`GapAssumption`, `ReuseWindowOn = FALSE`). `check.sh` runs each one open as its own config.
 
 ## Coverage record
 
-**Sync commit: `888c6a681`** (§C252, 2026-12-03: the build at `1be1fb131`, then the runbook it describes).
+**Sync commit: `ae4c72280`** (§C252, 2026-12-03: the build at `1be1fb131`, the runbook at `888c6a681`, then the final review's fixes).
 - **What changed:** the withdrawal ledger was built, and the model gained:
   - (id, generation) identity, the reconcile at open and in the cycle, and the write guard;
   - the loss re-check and ruling B, the id floor, and the ledger-only due clause;
@@ -186,11 +191,16 @@ restore path needs its own action and a rule that it keeps the promise.
 - **Results:**
   - `check.sh` passes;
   - every residual is pinned with its trace shape;
-  - fourteen mutants are caught, and each path was read by hand (`VERBOSE=1`);
+  - sixteen mutants are caught, and each path was read by hand (`VERBOSE=1`);
   - the action table names the code;
   - the runbook's new steps fit the table: the pre-restore `research-withdrawal.js --write` run is a `ScriptStart`
     before `SessionsRestore`, which is what makes `GapAssumption` true in practice, and restoring the research file
     before the first start is `ResearchRestore`, then `OpenResearch`.
+- **The final review's fixes:**
+  - the server's open asks the same `ledgerRetired` rule as the cycle;
+  - an empty ledger is never written;
+  - two mutants added: ruling B, and the copy-window assumption;
+  - the runbook pauses the research job.
 - **Before it:** `a32ff553c` (§C271, 2026-11-30).
 
 | Model part | Code (open it to check) |
@@ -199,7 +209,7 @@ restore path needs its own action and a rule that it keeps the promise.
 | `RouteDelete` | `server/routes/research.js` consent handlers; `server/scripts/research-paper-consent.js`; `server/services/researchDeletion.js` `deleteIntervalRowsNow` (+ `researchConsent.withdrawalOf`) |
 | `GapFill`, `Reapply*`, `Floor`, `Guard`, `LedgerOnly` | `server/lib/withdrawalLedger.js` `reconcileLedger`, `ledgerHolds`, `ledgerOnlyIntervals`; the table: `server/lib/researchSchema.js` step 4 |
 | `OpenResearch`, `opened` | `server/services/researchDb.js` `attemptOpen`, `openAtBoot`, `openedSinceStart` |
-| `Capture*`, `Lose*`, `ReCheck` | `server/services/researchLog.js` `recordInner`, `writeEvent`, `lose`; `researchConsent.recordLoss`, `isIntervalLive`; `server/services/researchTicks.js` `openSession` / `writeSession`, `ingestTicks` / `writeBatch` |
+| `Capture*`, `Lose*`, `ReCheck`, `Attributed` | `server/services/researchLog.js` `recordInner`, `writeEvent`, `lose`; `researchConsent.recordLoss`, `isIntervalLive`; `researchDb.openedSinceStart` (`Attributed`); `server/services/researchTicks.js` `openSession` / `writeSession`, `ingestTicks` / `writeBatch` |
 | `Script*`, `DueFor` | `server/scripts/research-withdrawal.js` `dueIntervals`, `runWithdrawal` (`ledgerSteps`) |
 | `ResearchCopyTake`/`Keep`/`Discard` | `scripts/research-backup.sh` (order: prune, withdrawal + retention, copy); `server/scripts/research-backup.js` `takeCopy`, `verifyCopy` |
 | `SessionsCopy`, `SessionsRestore` | `scripts/backup-db.sh`; `docs/technical/backup-and-restore.md` "Restore runbook" |
