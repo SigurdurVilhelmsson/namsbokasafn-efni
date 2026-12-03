@@ -27,9 +27,10 @@ code, tests, config, CLAUDE.md or unfrozen documents are fixed in the same chang
   `reverseInlineMarkup` twice, as shipped and with the `hasApiMarkers` guard forced, and diffed the
   output. The audit itself stays where it is.
 - **Why it went:** the scripts no longer ran. They patch the guard's multi-line shape, which became a
-  single line on 2026-11-21 (§C248), and both refused with "PATCH TARGET NOT FOUND" on 2026-12-03.
+  single line on 2026-11-21 (§C248). Run on 2026-12-03, `audit-guard-firings.mjs` stopped with "PATCH
+  TARGET NOT FOUND"; `audit-guard-flip.mjs` looks for the same pattern.
   Restoring them means updating that patch pattern before they can measure anything.
 - **Restore the whole folder:** `git checkout 4fa38cf36 -- experiments/c16-legacy-audit`
 - **Live reference fixed in the same change:** the comment above the C16 (a′) tests in
   `tools/__tests__/cnxml-inject.test.js` now gives that restore command instead of the folder path.
-- **Register:** §C16 stays open; removing its harness changes nothing in the register.
+- **Register:** this removal changed no register entry.
