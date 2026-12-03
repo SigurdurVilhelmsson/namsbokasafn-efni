@@ -389,7 +389,10 @@ describe('reverseInlineMarkup legacy marker backward compat', () => {
 //
 // Strings below are the VERBATIM segment text from the four affected production
 // segments (orverufraedi m58782 x2 / m58805, liffraedi-2e m66440), not fixtures
-// invented for the test. Re-derive with experiments/c16-legacy-audit/.
+// invented for the test. They were found by the C16 audit scripts, removed on
+// 2026-12-03 (docs/archive/removed-paths.md); restore them with
+// `git checkout 4fa38cf36 -- experiments/c16-legacy-audit`. They patch inject's
+// pre-§C248 `hasApiMarkers` shape, so they need updating before they run again.
 describe("reverseInlineMarkup fill-in-the-blank underscores (C16 a')", () => {
   const emptyEq = {};
 
