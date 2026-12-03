@@ -56,7 +56,7 @@ const { isDue } = require('./research-retention');
 
 const USAGE =
   'usage: research-backup.js prune-local | expired-names | copy | heartbeat | where | verify <file>';
-// Every table verifyCopy requires in a copy at RESEARCH_SCHEMA_VERSION (B1 spec §7.10 adds the tick tables).
+// Every table verifyCopy requires in a copy at version 3 or later (B1 spec §7.10 adds the tick tables).
 const RESEARCH_TABLES = [
   'editor_keys',
   'research_events',
@@ -65,6 +65,8 @@ const RESEARCH_TABLES = [
   'research_session_ends',
   'research_ticks',
 ];
+// Required from schema version 4 on (§C252: the withdrawal ledger).
+const LEDGER_TABLE = 'withdrawal_ledger';
 
 /**
  * @param {{ files: ReturnType<typeof researchFilesFor>, nowMs: number }} opts
@@ -170,7 +172,10 @@ function writeHeartbeat(files) {
 }
 
 /**
- * Read-only: integrity, schema version and the research tables.
+ * Read-only: integrity, schema version and the research tables. A copy from version 3 up to the current one verifies
+ * (§C252, design §5.8): a copy taken before the withdrawal ledger existed stays restorable, and research-restore.js's
+ * staged purge (runWithdrawal --write) brings it to the current schema before it goes live. Version 4 on must hold
+ * the ledger table.
  * @returns {{ ok: true } | { ok: false, reason: string }}
  */
 function verifyCopy(file) {
@@ -180,11 +185,11 @@ function verifyCopy(file) {
     if (db.pragma('integrity_check', { simple: true }) !== 'ok') {
       return { ok: false, reason: 'integrity' };
     }
-    if (Number(db.pragma('user_version', { simple: true })) !== RESEARCH_SCHEMA_VERSION) {
-      return { ok: false, reason: 'schema' };
-    }
+    const version = Number(db.pragma('user_version', { simple: true }));
+    if (version < 3 || version > RESEARCH_SCHEMA_VERSION) return { ok: false, reason: 'schema' };
     const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").pluck().all();
-    if (!RESEARCH_TABLES.every((t) => tables.includes(t))) return { ok: false, reason: 'tables' };
+    const required = version >= 4 ? [...RESEARCH_TABLES, LEDGER_TABLE] : RESEARCH_TABLES;
+    if (!required.every((t) => tables.includes(t))) return { ok: false, reason: 'tables' };
     return { ok: true };
   } catch (err) {
     return { ok: false, reason: err.code || err.name };
