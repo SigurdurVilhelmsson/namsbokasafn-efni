@@ -78,7 +78,7 @@ has opened since a restart; the reuse-window config checks the start-time match 
 ## Does your change touch the verified code?
 
 ```sh
-git diff --stat 1be1fb131 -- server/services/researchConsent.js server/services/researchDeletion.js \
+git diff --stat 888c6a681 -- server/services/researchConsent.js server/services/researchDeletion.js \
   server/services/researchLog.js server/services/researchTicks.js server/services/researchDb.js \
   server/lib/withdrawalLedger.js server/lib/researchSchema.js server/scripts/research-withdrawal.js \
   server/scripts/research-restore.js server/scripts/research-backup.js server/scripts/lib/researchPurge.js \
@@ -178,7 +178,7 @@ restore path needs its own action and a rule that it keeps the promise.
 
 ## Coverage record
 
-**Sync commit: `1be1fb131`** (§C252, 2026-12-03).
+**Sync commit: `888c6a681`** (§C252, 2026-12-03: the build at `1be1fb131`, then the runbook it describes).
 - **What changed:** the withdrawal ledger was built, and the model gained:
   - (id, generation) identity, the reconcile at open and in the cycle, and the write guard;
   - the loss re-check and ruling B, the id floor, and the ledger-only due clause;
@@ -187,7 +187,10 @@ restore path needs its own action and a rule that it keeps the promise.
   - `check.sh` passes;
   - every residual is pinned with its trace shape;
   - fourteen mutants are caught, and each path was read by hand (`VERBOSE=1`);
-  - the action table names the code.
+  - the action table names the code;
+  - the runbook's new steps fit the table: the pre-restore `research-withdrawal.js --write` run is a `ScriptStart`
+    before `SessionsRestore`, which is what makes `GapAssumption` true in practice, and restoring the research file
+    before the first start is `ResearchRestore`, then `OpenResearch`.
 - **Before it:** `a32ff553c` (§C271, 2026-11-30).
 
 | Model part | Code (open it to check) |
