@@ -1,7 +1,8 @@
 # §C252: the withdrawal ledger — design
 
-> **Status:** DRAFT, 2026-12-03; §6 ruled B by [USER] the same day. It becomes a frozen design record once [USER] approves it. Open work and its
-> status live in the active register (§C252), never here.
+> **Status:** APPROVED by [USER], 2026-12-03 (§6 ruled B the same day). A frozen design record from here on: a
+> later change is an `✏️ AMENDED` note, never an edit. Open work and its status live in the active register (§C252),
+> never here.
 >
 > **Ruling it builds:** [USER], 2026-12-02 (register ⏭ 2026-12-02, the seven findings ruled; choice "ledger"):
 > _"Keep a name-free record of each withdrawal (interval and time) in the research file, and re-apply it after a
