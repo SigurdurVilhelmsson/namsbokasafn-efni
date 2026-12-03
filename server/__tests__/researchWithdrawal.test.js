@@ -176,6 +176,7 @@ beforeEach(() => {
   );
   withResearchWrite((db) => {
     wipeResearchRows(db);
+    db.exec('DELETE FROM withdrawal_ledger'); // §C252: each case's first --write fills its own withdrawals
     db.exec('VACUUM');
     db.pragma('wal_checkpoint(TRUNCATE)');
   });
@@ -214,7 +215,16 @@ describe('research-withdrawal.js', () => {
       db.prepare('DELETE FROM editor_keys WHERE editor_key = ?').run(keyR); // only then the key
     });
 
-    expect(run(true)).toEqual({ script: 'research-withdrawal', write: true, due: [], ok: true });
+    // §C252: R's withdrawal was made without the route's deletion, so the cycle's gap fill writes its ledger row.
+    expect(run(true)).toEqual({
+      script: 'research-withdrawal',
+      write: true,
+      due: [],
+      filled: [R],
+      reapplied: [],
+      ledger: 'kept',
+      ok: true,
+    });
     expect(deletions()).toEqual([]);
     expect(fs.existsSync(path.join(files.exportsDir, 'x.jsonl'))).toBe(true);
     expect(holds('SENTINEL-KEEP-1')).toBe(true); // control
@@ -304,6 +314,9 @@ describe('research-withdrawal.js', () => {
       script: 'research-withdrawal',
       write: true,
       due: [A, R].sort(byId),
+      filled: [A, R].sort(byId),
+      reapplied: [],
+      ledger: 'kept',
       compact: 'ok',
       scan: 'clean',
       exports: 'emptied',
@@ -359,6 +372,9 @@ describe('research-withdrawal.js', () => {
       script: 'research-withdrawal',
       write: true,
       due: [A, R].sort(byId),
+      filled: [A, R].sort(byId),
+      reapplied: [],
+      ledger: 'kept',
       compact: 'ok',
       scan: 'clean',
       exports: 'emptied',
@@ -527,6 +543,9 @@ describe('research-withdrawal.js', () => {
           script: 'research-withdrawal',
           write: true,
           due: [K, R].sort(byId),
+          filled: [K, R].sort(byId),
+          reapplied: [],
+          ledger: 'kept',
           ok: false,
           failed: 'checkpoint-preflight',
         });

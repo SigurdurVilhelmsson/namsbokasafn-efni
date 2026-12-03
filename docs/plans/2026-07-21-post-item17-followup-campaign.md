@@ -4,6 +4,121 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-03 (#879 and #881 DEPLOYED by [USER], twice, ending at 08:18Z; recorded on the #882 branch, which carries this entry) — ADVANCES §C253 (o13: #879'S F2 IS LIVE) AND §C254 (o14: D1 AND D2 ARE LIVE, THE SECOND DEPLOY RAN THE NEW SCRIPT); PROD = MAIN (`8677deddb`); IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+
+- **The evidence** (a read-only, non-sudo read of prod, 2026-12-03 ~08:20Z; journal counts only, no raw lines):
+  - **The code:** HEAD `8677deddb` (#881's merge, which is `main`). The reflog holds one pull, `rebase (start)` and
+    `rebase (finish)` onto FETCH_HEAD at 08:17:45Z. The second deploy had nothing to pull, and a rebase with nothing to
+    do writes no reflog line. `pipeline-output/.deployed-commit` (08:18:02Z) says `upstream` = `head` = `8677deddb`.
+  - **Two starts:** the service journal since 08:00Z counts `Server started` 2, `Migrations applied` 2 and
+    `research file unavailable` 0. `ritstjorn` has been active since 08:18:09Z, with `NRestarts=0`.
+  - **The second deploy ran the new `deploy.sh`.** The writers' lock file `pipeline-output/.deploy-backup.lock` was
+    created at 08:18:00Z. The old script never makes it, and `git-backup.sh` last ran at 08:00Z, before the pull. So
+    the first deploy (which pulled #881) still ran the old script, as the `main()` wrapper predicts, and the second
+    was the first to run the new one.
+  - **The tree:** no dirty file, no unresolved conflict, and no stash from today. The 17 stashes on the box all date
+    from March.
+  - **`/api/health`:** `ok`, every check ok (migrations 61, `research_db` ok, content backup and glossary export from
+    the 08:00Z tick, off-box backup 2 h old).
+- **What this makes live:**
+  - **§C253:** #879's F2 (`writeMtLock`'s exclusive create). Its F1 and F3, and #880's F4, run on dev boxes and in CI,
+    so they needed no deploy.
+  - **§C254:** #881's D1 and D2, meaning one writers' lock for `deploy.sh` and the backup cron, the service stopped for
+    the git steps, and a failed pop stopping the deploy.
+- **Still open:**
+  - **For [USER]:** confirm or change Claude's reading where D1 and D2 meet: the service is never started while a
+    deploy's stash is out.
+  - **To watch:** the 10:00Z content-backup tick is the first run of the new `git-backup.sh` under the shared lock. Its
+    heartbeat moving is the receipt.
+- **Prod is no longer behind `main`.** #882 (§C252) is open and will need its own deploy.
+- **Dashboard (rolled the same day):**
+  - o13: #879's F2 deployed; what is left is the optional ruling on a lock made after the fetch.
+  - o14: deployed, the second deploy on the new script; what is left is the confirmation, and D3's markers stay
+    unruled.
+
+### ⏭ 2026-12-03 (§C252 built, in [PR #882](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/882), which carries this entry: a name-free withdrawal ledger in the research file, re-applied to sessions.db at the server's open of that file and in each research cycle) — ADVANCES §C252 (o12): BUILT AS RULED, NARROWED (TWO RESIDUALS PINNED); [USER] RULED THE ONE OPEN DESIGN QUESTION (B); NEW §C275; NEEDS A DEPLOY BEFORE THE STUDY OPENS
+
+- **What this builds** of [USER]'s 2026-12-02 ruling on §C252. Design, approved by [USER] 2026-12-03:
+  [2026-12-03-c252-withdrawal-ledger-design.md](../superpowers/specs/2026-12-03-c252-withdrawal-ledger-design.md);
+  plan: [2026-12-03-c252-withdrawal-ledger.md](../superpowers/plans/2026-12-03-c252-withdrawal-ledger.md).
+  - **The ledger:** research schema step 4, `withdrawal_ledger` (interval id, its start time, its withdrawal time; no
+    user id, no key). `deleteIntervalRowsNow` writes the row first in its research transaction, so a no-key interval
+    gets one too. It reads the times itself (`researchConsent.withdrawalOf`), so none of its three callers can drop
+    them.
+  - **The reconcile** (`server/lib/withdrawalLedger.js`): gap fill (`sessions.db` → ledger), reapply (ledger →
+    `sessions.db`, only on the same id AND start, because a restore rolls back the AUTOINCREMENT sequence and issues
+    ids again), and the id floor (the sequence raised past every interval id the research file knows, so a restored
+    file never gives a new editor an old interval's key). It writes only when something changes.
+  - **Where it runs:**
+    - **`researchDb.attemptOpen`** (boot, before the server listens; every reopen). A failed reconcile fails the open.
+    - **`research-withdrawal.js --write`** every cycle. It also brings the schema up to date, adds the ledger-only due
+      clause (a ledgered interval with no consent row whose key row stays), and empties the ledger once
+      `CONSENT_RECORDS` takes effect.
+    - **`research-restore.js`'s staged purge.** A v3 copy verifies and is upgraded.
+  - **The write guard:** `writeEvent`, `writeSession` and `writeBatch` refuse a ledgered interval in their own
+    transaction. `lose()` re-reads the interval, so an interval this request's own open just withdrew gets no loss
+    row.
+- **[USER]'s ruling B** (2026-12-03, asked after the builder check): until the research file has opened once since
+  the start, a loss is recorded as `consent-unknown` with no interval, without raising the health flag. Built in
+  `lose()` against `researchDb.openedSinceStart()`. No `sessions.db` migration: migration 055's CHECK already ties
+  `consent-unknown` to a NULL interval.
+- **Tests, red first:**
+  - `researchLedgerRestore.test.js` is the fix's own test on a pre-withdrawal copy (`VACUUM INTO`, withdraw, the copy
+    put in place, a restart). It covers:
+    - at start, a renewed interval, the id floor, the gap fill at open, a failed reconcile, nothing to do, the flag;
+    - the write guard, the loss re-check, the id-reuse negative control, the ticks, ruling B and its control;
+    - the cycle, the gap fill in the cycle, ledger-only due, a dry run, nothing to do twice;
+    - `CONSENT_RECORDS` both sides, a v3 file.
+  - `withdrawalLedger.test.js`: the reconcile's units, including a BigInt research handle and a missing
+    `sqlite_sequence` row.
+  - `researchRestore.test.js`: v3 copies. `researchRetentionScript.test.js`: ledger rows alone are not research rows.
+  - `researchSessionsRestore.test.js` is retired, as its header asked.
+  - **Existing tests changed** (assertions kept): `researchLogFailures` and `researchRouteCapture` had simulated
+    restarts that never ran the boot open. Now `up()`/`restoreGolden()` restart WITH `openAtBoot`, and
+    `down()`/`removeResearchFile()` take the file away mid-run. Four `researchWithdrawal` report assertions gain the
+    new fields. The "every research table" helper skips the ledger by name (`NOT_RESEARCH_ROW_TABLES`).
+- **The check (`verify-research-withdrawal`, sync commit `ae4c72280`):**
+  - The model gains (id, generation) identity, the reconcile at open and in the cycle, the guard, the re-check,
+    ruling B, the floor and the ledger-only clause. Two new rules: `NoKeyShared`, `NoWithdrawalOfOthers`.
+    `QuiescentClean` now applies once a reconcile has run since the last restart.
+  - `check.sh` (about a minute): the rules hold with no `sessions.db` restore (37,561 states) and with it on and the
+    research restore off (64,941). The reuse window keeps `NoWithdrawalOfOthers` (2.67 M). Two residuals are pinned
+    by trace shape. Sixteen mutants are caught, twelve of them new (one pins a stated assumption), each path read by
+    hand.
+  - **One more stated assumption:** a `sessions.db` restore does not land in the seconds between a cycle's withdrawal
+    run and its copy. The runbook now makes it true, by pausing the research job for that restore.
+- **Final whole-branch review** (a fresh reviewer): no critical findings. Four fixes, each red first:
+  - the server's open no longer refills the ledger after `CONSENT_RECORDS`, since it now asks the same rule as the
+    cycle;
+  - an empty ledger is never written;
+  - ruling B gets its mutant;
+  - the runbook pause and its mutant.
+  - Eight minors deferred: the id-reuse residual is not pinned by trace shape; reuse could be detected at `started`;
+    the floor's sequence read sits outside its transaction; `INSERT OR IGNORE` hides the time CHECKs; a corrupt-class
+    `sessions.db` error marks the research file sticky; a pending reapply can block an open up to 5 s; the re-check
+    test takes the busy path; the §5.22 scan cannot see `server/lib`.
+- **What is left (NARROWED, design §8):**
+  - **both files restored from copies older than a withdrawal;**
+  - **the gap:** a `sessions.db` restore before the withdrawal's ledger row was written (the research file down or busy
+    at that moment, or a crash between the route's two commits). It is filled at the next open or cycle, and the
+    runbook's new pre-restore `research-withdrawal.js --write` run closes it when the live file still opens;
+  - **the id-reuse window:** a consent recorded while the research file is unreadable after a restore.
+- **Runbook** (`docs/technical/backup-and-restore.md`):
+  - it says what brings a withdrawal back and the two cases that still lose one;
+  - a disaster restore puts the research file in place before the first start;
+  - a `sessions.db` restore pauses the research job, and runs `research-withdrawal.js --write` first while the live
+    file still opens;
+  - the "no tool does that for you" sentence is gone;
+  - "only the newest copy" stays [USER]'s rule.
+- **Spec 2026-11-03** gains `✏️ AMENDED 2026-12-03` notes at §5.15 and §5.22.
+- **New §C275** (the design's non-goal): research rows of an interval consented after a `sessions.db` copy and never
+  withdrawn outlive a restore with no consent row on record. **⚖️ Ruled the same day by [USER]: keep them, since
+  consent was given;** closed with nothing to build (see §C275 for what keeping them means).
+- **Deploy:** server code, so it reaches prod only with a deploy, which is [USER]'s call. It must be live before the
+  study opens; no consent text is approved yet, so nothing changes for anyone today. The deploy's boot creates the
+  ledger table on the live research file, if one exists.
+- **Dashboard, when this merges:** o12 → §C252 built (#882, merged, not deployed), NARROWED; the deploy is [USER]'s.
+
 ### ⏭ 2026-12-02 (§C254 D1 and D2 built, in [PR #881](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/881), which carries this entry: deploy.sh and the backup cron share one lock, the server is stopped for the git steps, and a pop that still fails stops the deploy) — ADVANCES §C254 (o14): D1 AND D2 BUILT AS RULED; D3'S MARKERS STILL LAND IN PROD'S TREE (NOT RULED FURTHER); NEEDS A DEPLOY, AND THE DEPLOY THAT INSTALLS IT STILL RUNS THE OLD SCRIPT
 
 - **What this builds** of [USER]'s D1 and D2 rulings (the entry three below):
@@ -373,6 +488,24 @@
 - **Merge #873 first:** this branch starts from #873's head.
 - **Not deployed.** Merging puts prod further behind `main`.
 - **Dashboard, when this merges:** o09 becomes [USER]'s screen-reader check; a new row for §C274.
+
+#### §C275 (NEW, 2026-12-03) — research rows of an interval consented after a sessions.db copy, and never withdrawn, outlive a restore of that copy with no consent row on record
+**⚖️ RULED 2026-12-03 by [USER]: keep the rows — consent was given. Nothing to build; the item is closed by the ruling.**
+- **What keeping them means, as the code stands:** they stay in the research file under their interval's key until
+  research retention deletes every research row (`RESEARCH_RAW_ROWS`, `server/lib/retentionDates.js`), like any
+  other interval's. Nothing deletes or re-attaches them before that.
+- **A consequence to know, not ruled:** with the consent row gone, nothing in the live files links those rows to the
+  editor any more (key → interval id → no consent row), so a later withdrawal by that editor does not reach them: the
+  withdraw route and `research-withdrawal.js` find only the editor's current interval. An older `sessions.db` copy
+  that still holds the consent row would show whose they are.
+- **What:** restoring `sessions.db` from a copy older than a consent loses that consent row, while the interval's key
+  and research rows stay in the research file. The editor shows as undecided. The data was captured with consent,
+  but no consent row backs it any more.
+- **Found** while designing §C252 (its design §2 names it a non-goal). §C252's id floor stops the id being issued
+  again, so these rows can never mix with another editor's, but nothing deletes or re-attaches them.
+- **Not live today:** no consent text is approved, so no one can consent yet.
+- **The question put to [USER]** (ruled above): what such rows should become: kept (consent was given), deleted (no
+  record backs them), or the consent re-asked.
 
 #### §C274 (NEW, 2026-12-01) — the status page's velocity and weekly-progress figures read 200 rows per type where they ask for 500
 **✅ FIXED 2026-12-02 by [PR #875](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/875)** (the newest entry above says how), with the dashboard's own 7-day velocity, which had the same cap and which this entry did not name.
@@ -2064,6 +2197,7 @@
 **📦 The check, its skill and the pinned table are MERGED 2026-11-23 as [#790](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/790) (`14b69ff4b`). The findings are NOT fixed and wait for [USER]'s ruling, except D3's commit-and-push half and D4/D5, fixed, MERGED as [#792](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/792) (`dc62eb5a4`) and [#793](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/793) (`27791aa2c`) and DEPLOYED 2026-11-23 20:34Z (below); the follow-up that wraps `deploy.sh` in `main()` is MERGED as [#796](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/796) (`fbc3b3fa1`) and DEPLOYED 2026-11-23 21:26Z.** `scripts/verification/deploy-stash/check.mjs` runs the verbatim text of `scripts/deploy.sh` steps 2–4 with real git in throwaway repos (a bare origin, a dev clone, a prod clone), over 54 scenarios (every kind of dev push crossed with a server write between the steps and an untracked prod page, plus every kind of dev push with a cron's `.git/index.lock` at each step boundary on its own; a lock is not combined with the other two), each followed by one cron tick (since the D3 fix, the real `git-backup.sh`; first a stand-in for its add/commit/push) and one more deploy. The outcome of each scenario is pinned in `expected.json`; `mutate.mjs` applies mutants to temp copies of deploy.sh. Skill: `.claude/skills/verify-deploy-stash/`. Sync commit `fbc3b3fa1` (`check.mjs` and `mutate.mjs` both run there, 2026-11-23). Pinned with git 2.53.0; prod runs git 2.43.0 (read-only read, 2026-11-23), not run.
 **⚖️ RULED 2026-12-02 by [USER] (register ⏭ 2026-12-02, the seven logged findings ruled), as recommended: D1, keep both writers out of steps 2–4 (a lock shared by `deploy.sh` and `git-backup.sh`, and the server stopped before the stash, the exit trap restarting it on failure); D2, when the pop fails, retry a few times, then stop before the restart and print the stash and the command that restores it. Not built.**
 **✅ 2026-12-02, in [PR #881](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/881): D1 and D2 BUILT as ruled (register ⏭ 2026-12-02, §C254 D1 and D2 built):** `deploy.sh` and `git-backup.sh` share one lock (`pipeline-output/.deploy-backup.lock`); the service is stopped from just before the stash until step 6; a pop refused outright is retried, and a pop that still fails stops the deploy in step 4 with the stash named and the service left stopped (Claude's reading where the two rulings meet: never start the service while this deploy's stash is out). In the check no row is left with changes in a stash except D3's 9 `same-file` rows, where the deploy now stops. Not deployed; the deploy that installs it runs the old script. The check's sync commit is `26432d476`.
+**🚀 DEPLOYED 2026-12-03 (register ⏭ 2026-12-03, #879 and #881 deployed): D1 and D2 are live on prod (`8677deddb`). [USER] deployed twice: the first pulled #881 on the old script, and the second was the first run of the new one (the writers' lock file was created at 08:18:00Z). Still open: [USER]'s confirmation of the stop-while-stashed reading; D3's markers in prod's tree, not ruled further.**
 - **Promise:** every uncommitted change on prod, and every file the running server writes during the deploy, is back in the tree (or committed) when steps 2–4 finish; no conflict marker is committed; the repo is not left mid-operation. **Holds** when nothing else touches the tree during the deploy and dev changed other files.
 - **D1:** a server write between the stash and the pull makes `git pull --rebase` refuse a dirty tree (exit 128); `set -euo pipefail` stops the script with every change in the stash.
 - **D2:** a server write, or a cron's index lock, between the pull and the pop makes the pop refuse; step 4 only warns and the deploy carries on to the restart, with every stashed change (not only the clashing file) left in the stash.
@@ -2082,6 +2216,7 @@
 **⚖️ RULED 2026-12-02 by [USER] (register ⏭ 2026-12-02, the seven logged findings ruled), as recommended: F1, re-read the lock just before each write and skip a unit locked since the plan, naming it in the summary; F2, an exclusive create in `writeMtLock`; F3, the e2e clean-up keeps any marker whose bytes are `FREEZE_LOCK_BODY`; F4, before a live paid run, fetch and refuse when `origin/main` holds markers the tree lacks (the fix also changes the model). Not built.**
 **✅ 2026-12-02, in [PR #879](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/879): F2 and F3 FIXED; F1 NARROWED (a re-read before each write closes the paid-call window; a marker written between the re-read and the write stays pinned as `F1-residual-*`); F4 not built.** The check's sync commit is `6afcb9a56`.
 **✅ 2026-12-02, in [PR #880](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/880): F4 NARROWED (register ⏭ 2026-12-02, §C253 F4 built):** before a live paid run, api-translate fetches origin/main and refuses on a marker it holds, for a unit the run would write, that the tree lacks. Still unseen and pinned: a marker on prod not yet pushed by the content backup (`F4-residual-marker-not-yet-backed-up`, accepted by the ruling) and one made after the fetch (`F4-residual-lock-after-fetch`, the path TLC first reported; no ruling covers it). The check's sync commit is `03bd44a49`.
+**🚀 DEPLOYED 2026-12-03 (register ⏭ 2026-12-03, #879 and #881 deployed): #879's F2 (`writeMtLock`'s exclusive create) is live on prod (`8677deddb`). F1, F3 and F4 run on dev boxes and in CI and needed no deploy.**
 - **Promise:** once a `<module>-segments.locked` marker exists, the unit's served MT (`02-mt-output` plus the `02-mt-selected` overlay) never changes; a freeze marker is never replaced or removed; an edited module always has a marker. **With no two writers overlapping, every rule holds** (one tree, every writer).
 - **F1, the lock is sampled once:** `api-translate` reads `isMtLocked` when it builds its work list and writes after the paid call with no re-read (`translateModule`, `topUpModule`; `--rerequest` the same into `02-mt-selected`). A marker written during the run (an editor's first save, or `study-freeze markers --write`) is followed by an MT overwrite. Replayed: the MT file changed with the marker present. Needs a marker to reach api-translate's tree during a run: a writer on that tree, or a `git pull` that brings one.
 - **F2, a freeze marker replaced:** `writeMtLock` is `existsSync`, then a plain write (flag `'w'`), so a freeze marker written in that gap is replaced by an editing marker while study-freeze reports `written`. `writeFreezeLock` guards the mirror case with an exclusive create; `writeMtLock` does not. Replayed. Both writers run on prod; the window is between two syscalls, so rare, and `study-freeze check` would then flag the unit.
@@ -2093,6 +2228,7 @@
 #### §C252 (NEW, 2026-11-23) — restoring sessions.db from a copy older than a withdrawal undoes the withdrawal; found by the new research-withdrawal model, logged, not fixed ([USER]'s ruling)
 **📦 The model, its skill and the precondition test are MERGED 2026-11-23 as [#782](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/782) (`1aaf9adf8`). The finding itself is NOT fixed and waits for [USER]'s ruling, before the study opens.**
 **⚖️ RULED 2026-12-02 by [USER] (register ⏭ 2026-12-02, the seven logged findings ruled), as recommended: keep a name-free record of each withdrawal (the interval and its time) in the research file, and re-apply it after a restore, at server start and in each research cycle. A design comes first; the fix brings its own test. Not built.**
+**🔨 BUILT 2026-12-03 in [PR #882](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/882) (register ⏭ 2026-12-03), NARROWED: the withdrawal ledger, re-applied at the server's open of the research file and in each research cycle, with the id floor and the write guard; the model holds every rule with the sessions.db restore on and the research restore off. Residuals pinned: both files restored from older copies; a sessions.db restore before the ledger row was written. Not deployed.**
 - **What:** the consent rows live in `sessions.db`. `docs/technical/backup-and-restore.md`'s restore runbook copies the newest `sessions.db` copy into place; nothing reconciles `research_consent` with a withdrawal made after that copy. So the restored row is live again: `captureStateFor` captures for someone who withdrew, and the interval is no longer due, so its key stays in the research file. The research-file restore re-purges withdrawn intervals (spec §5.15 "A restore"); nothing does the same for `sessions.db`.
 - **Found by** `server/verification/research-withdrawal/check.sh` (TLA+, TLC): one editor, two intervals, every order of consent, the withdraw route's two commits, capture and loss, the withdrawal script's commits with crashes, both copies and both restores. Shortest path: consent → `backup-db.sh` copy → withdraw → restore. **With the sessions.db restore left out, every rule holds** (the research copy modelled as the code takes it: copy, then re-check; `check.sh` prints the state count). Four model mutants are each caught. `server/__tests__/researchSessionsRestore.test.js` proves the precondition on the real functions (each beside its control: on a pre-withdrawal copy capture resumes, and the interval stops being due so its key row stays). It cannot detect a fix: the restore is a manual runbook step with no code to run.
 - **Not live today:** no consent text is approved in the repo, so no one can consent yet. It becomes live when the study opens.

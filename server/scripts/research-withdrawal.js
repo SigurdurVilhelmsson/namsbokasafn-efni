@@ -8,10 +8,24 @@
  *
  * WHAT IS DUE (decision 4): every interval's starting row (decision 'consented', interval_id = id)
  * with withdrawn_at_ms set, and either deletion_done_at_ms empty, or a key row for the interval in
- * the research file (a restore brought it back, spec §5.15 "A restore"). Nothing due: the run
- * changes nothing at all (no compaction, no export removal, no row) and exits 0.
+ * the research file (a restore brought it back, spec §5.15 "A restore"). §C252 adds one clause: an
+ * interval in the withdrawal ledger that NO research_consent row carries at all, while its key row is
+ * still in the research file (a sessions.db copy older than the consent itself was restored; the id
+ * floor means no later interval can have taken that id, so the key can only be the withdrawn one's).
+ * Nothing to do: the run changes nothing at all (no compaction, no export removal, no row) and exits 0.
  *
- * THE ORDER, on --write:
+ * THE LEDGER STEPS (§C252; design docs/superpowers/specs/2026-12-03-c252-withdrawal-ledger-design.md),
+ * on --write, before what is due is computed:
+ *   a. the research file's schema is brought up to date (a v3 file, or a staged restore copy, gains
+ *      withdrawal_ledger);
+ *   b. from CONSENT_RECORDS on (server/lib/retentionDates.js), every ledger row is deleted and the
+ *      reconcile is skipped: the consent record it mirrors is being deleted, so nothing is left to
+ *      protect, and a reconcile would only grow it back from consent rows not yet deleted;
+ *   c. otherwise the reconcile (server/lib/withdrawalLedger.js): gap fill (a withdrawal the immediate
+ *      deletion could not record), reapply (a sessions.db restored from an older copy), id floor.
+ * A dry run computes the same and writes nothing; on a file with no ledger table it reports none.
+ *
+ * THE ORDER, on --write, after the ledger steps:
  *   1. pre-flight: one WAL frame, then a TRUNCATE checkpoint (decision 5). A reader holding the
  *      file stops the run before anything is deleted, so the next run still holds the key to scan
  *      for (the scan needs the key, so only the run that deleted it can do it).
@@ -30,11 +44,13 @@
  *      and records verified 0 (decision 8).
  *
  * §5.22: this is the one research-* script allowed to name the consent table. It reads it to find
- * withdrawn intervals and writes it only to set deletion_done_at_ms. It reads nothing of the
- * editing record and computes no figure.
+ * withdrawn intervals, and writes it to set deletion_done_at_ms and, through the shared reconcile
+ * (§C252), to put back a withdrawal the ledger holds and raise the interval sequence. It reads
+ * nothing of the editing record and computes no figure.
  *
  * It prints one JSON report of interval ids and step outcomes: never a key, never a row count
- * (how many rows an editor had is a measure of their volume), never a checkpoint frame count.
+ * (how many rows an editor had is a measure of their volume), never a checkpoint frame count. The
+ * ledger steps add `filled` and `reapplied` (interval ids) and `ledger` ('kept' or 'emptied').
  *
  * Exit codes: 0 done, nothing due, or a clean dry run; 1 a step failed, or a file is absent (the
  * research file is opened with fileMustExist and is never created, §5.1); 2 usage (an unknown
@@ -46,19 +62,33 @@ const { resolveResearchDbPath } = require('../lib/researchDbPath');
 const { researchFilesFor } = require('../lib/researchFiles');
 const { openResearch, keyForInterval, SCRIPT_BUSY_TIMEOUT_MS } = require('./lib/researchAdmin');
 const researchPurge = require('./lib/researchPurge');
+const { ensureResearchSchema } = require('../lib/researchSchema');
+const {
+  reconcileLedger,
+  ledgerOnlyIntervals,
+  emptyLedger,
+  ledgerRetired,
+} = require('../lib/withdrawalLedger');
 
 const SCRIPT = 'research-withdrawal';
 const USAGE = 'usage: research-withdrawal.js [--write]';
 
+/** @returns {boolean} whether the research file has the withdrawal ledger (schema 4 on) */
+const hasLedger = (research) =>
+  research
+    .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'withdrawal_ledger'")
+    .get() !== undefined;
+
 /**
- * Withdrawn intervals still due (spec §5.15): deletion not done yet, or the key row back after a restore.
+ * Withdrawn intervals still due (spec §5.15): deletion not done yet, or the key row back after a restore; and
+ * (§C252) a ledger interval no consent row carries whose key row is still there.
  * @param {import('better-sqlite3').Database} sessions sessions.db
  * @param {import('better-sqlite3').Database} research the research file
  * @returns {number[]} interval ids, ascending
  */
 function dueIntervals(sessions, research) {
   const hasKey = research.prepare('SELECT 1 FROM editor_keys WHERE interval_id = ?');
-  return sessions
+  const withdrawn = sessions
     .prepare(
       `SELECT id, deletion_done_at_ms FROM research_consent
         WHERE decision = 'consented' AND interval_id = id AND withdrawn_at_ms IS NOT NULL
@@ -67,6 +97,27 @@ function dueIntervals(sessions, research) {
     .all()
     .filter((r) => r.deletion_done_at_ms === null || Boolean(hasKey.get(r.id)))
     .map((r) => r.id);
+  const ledgerOnly = hasLedger(research)
+    ? ledgerOnlyIntervals({ sessions, research }).filter((id) => Boolean(hasKey.get(id)))
+    : [];
+  return [...new Set([...withdrawn, ...ledgerOnly])].sort((a, b) => a - b);
+}
+
+/**
+ * The ledger steps (header, a–c). With write false, computes the same and changes nothing.
+ * @returns {{ ok: true, filled: number[], reapplied: number[], ledger: 'kept' | 'emptied' } | { ok: false }}
+ */
+function ledgerSteps(sessions, research, write, nowMs) {
+  const none = { ok: true, filled: [], reapplied: [], ledger: 'kept' };
+  const afterConsent = ledgerRetired(nowMs); // the one rule the server's open asks too
+  if (write) {
+    if (!ensureResearchSchema(research).ok) return { ok: false };
+    if (afterConsent) return { ...none, ledger: emptyLedger(research) ? 'emptied' : 'kept' };
+  } else if (afterConsent || !hasLedger(research)) {
+    return none;
+  }
+  const { filled, reapplied } = reconcileLedger({ sessions, research, write });
+  return { ...none, filled, reapplied };
 }
 
 /**
@@ -92,8 +143,18 @@ function runWithdrawal({
       fileMustExist: true,
       timeout: busyTimeoutMs,
     });
+    const ledger = ledgerSteps(sessions, research, write, nowMs);
+    if (!ledger.ok) return { script: SCRIPT, write, due: [], ok: false, failed: 'schema' };
     const due = dueIntervals(sessions, research);
-    const report = { script: SCRIPT, write, due, ok: true };
+    const report = {
+      script: SCRIPT,
+      write,
+      due,
+      filled: ledger.filled,
+      reapplied: ledger.reapplied,
+      ledger: ledger.ledger,
+      ok: true,
+    };
     if (due.length === 0 || !write) return report;
     // Stop before deleting anything while a reader holds the file: the next run then still holds the key to scan for.
     if (steps.checkpointBusy(research)) {

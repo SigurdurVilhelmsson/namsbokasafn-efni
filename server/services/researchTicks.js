@@ -21,6 +21,7 @@ const userService = require('./userService');
 const { isStudyBook } = require('../lib/researchScope');
 const { B1_PARAMS } = require('../lib/b1Params');
 const { providerIdOf } = require('../lib/researchProviderId');
+const { ledgerHolds } = require('../lib/withdrawalLedger');
 
 /** The pages that tick (§7.2), as research_sessions.page's CHECK allows them. */
 const PAGES = Object.freeze(['segment-editor', 'book-glossary']);
@@ -55,7 +56,9 @@ function consentingCaller(sub) {
   const user = userService.findByProviderId(providerId);
   if (!user) return null;
   const capture = researchConsent.captureStateFor(user.id);
-  return capture.capturing ? { userId: user.id, intervalId: capture.intervalId } : null;
+  return capture.capturing
+    ? { userId: user.id, intervalId: capture.intervalId, startedAtMs: capture.startedAtMs }
+    : null;
 }
 
 /**
@@ -134,10 +137,12 @@ function statementsFor(db) {
  * its end is inserted once, and it is acknowledged whether the end was inserted now or was already held.
  * @returns {{ sessionId: string, ack: string[] }}
  */
-function writeSession(db, intervalId, { page, book, entries, nowMs }) {
+function writeSession(db, intervalId, startedAtMs, { page, book, entries, nowMs }) {
   const s = statementsFor(db);
   return db
     .transaction(() => {
+      // §C252 design §5.7: an interval the withdrawal ledger holds opens no session. null: the caller refuses.
+      if (ledgerHolds(db, intervalId, startedAtMs)) return null;
       let key = s.selectKey.get(intervalId)?.editor_key;
       if (!key) {
         key = randomHex();
@@ -175,11 +180,17 @@ function openSession(args) {
     const entries = prevEntries(prevSessions);
     let written;
     try {
-      written = writeSession(db, caller.intervalId, { page, book, entries, nowMs });
+      written = writeSession(db, caller.intervalId, caller.startedAtMs, {
+        page,
+        book,
+        entries,
+        nowMs,
+      });
     } catch (err) {
       researchDb.noteFailure(err); // a busy write starts the cool-off (§5.1)
       return refusal();
     }
+    if (written === null) return refusal(); // the ledger holds the interval (§C252)
     return {
       capture: true,
       sessionId: written.sessionId,
@@ -323,38 +334,47 @@ function stampedRows(ticks, session, userId) {
  * plan call 1). A record whose seq is already stored, or came earlier in this batch, is skipped: a resend after a
  * timeout overlaps what is stored, and one duplicate must not roll the batch back.
  */
-function writeBatch(db, s, { sessionId, key, book, rows, finalSeq, nowMs }) {
-  db.transaction(() => {
-    // Number(): the handle reads integers as BigInt, and a Set of BigInts never has a number (Review Focus 1).
-    const seen = new Set(s.selectSeqs.all(sessionId).map((r) => Number(r.seq)));
-    for (const r of rows) {
-      if (seen.has(r.seq)) continue;
-      seen.add(r.seq);
-      s.insertTick.run(
-        sessionId,
-        r.seq,
-        key,
-        r.kind,
-        r.mode,
-        book,
-        r.chapter,
-        r.moduleId,
-        r.segmentId,
-        r.occurrence,
-        r.durMs,
-        r.idleMs,
-        r.acts,
-        r.awayMs,
-        r.sameSegment,
-        r.modal,
-        r.wallMs,
-        nowMs
-      );
-    }
-    if (isFinalSeq(finalSeq) && !s.selectEnd.get(sessionId)) {
-      s.insertEnd.run(sessionId, key, finalSeq, nowMs);
-    }
-  }).immediate();
+function writeBatch(
+  db,
+  s,
+  { intervalId, startedAtMs, sessionId, key, book, rows, finalSeq, nowMs }
+) {
+  return db
+    .transaction(() => {
+      // §C252 design §5.7: an interval the withdrawal ledger holds writes nothing. false: the caller stops the page.
+      if (ledgerHolds(db, intervalId, startedAtMs)) return false;
+      // Number(): the handle reads integers as BigInt, and a Set of BigInts never has a number (Review Focus 1).
+      const seen = new Set(s.selectSeqs.all(sessionId).map((r) => Number(r.seq)));
+      for (const r of rows) {
+        if (seen.has(r.seq)) continue;
+        seen.add(r.seq);
+        s.insertTick.run(
+          sessionId,
+          r.seq,
+          key,
+          r.kind,
+          r.mode,
+          book,
+          r.chapter,
+          r.moduleId,
+          r.segmentId,
+          r.occurrence,
+          r.durMs,
+          r.idleMs,
+          r.acts,
+          r.awayMs,
+          r.sameSegment,
+          r.modal,
+          r.wallMs,
+          nowMs
+        );
+      }
+      if (isFinalSeq(finalSeq) && !s.selectEnd.get(sessionId)) {
+        s.insertEnd.run(sessionId, key, finalSeq, nowMs);
+      }
+      return true;
+    })
+    .immediate();
 }
 
 /**
@@ -389,12 +409,22 @@ function ingestTicks(args) {
     // All three must hold: an unknown session and a caller with no key yet would otherwise compare equal.
     if (!session || typeof key !== 'string' || session.editor_key !== key) return notCapturing();
     const rows = stampedRows(ticks, session, caller.userId); // sessions.db reads only; never noted
+    let wrote = true;
     try {
-      writeBatch(db, s, { sessionId, key, book: session.book, rows, finalSeq, nowMs });
+      wrote = writeBatch(db, s, {
+        intervalId: caller.intervalId,
+        startedAtMs: caller.startedAtMs,
+        sessionId,
+        key,
+        book: session.book,
+        rows,
+        finalSeq,
+        nowMs,
+      });
     } catch (err) {
       researchDb.noteFailure(err);
     }
-    return capturing();
+    return wrote ? capturing() : notCapturing(); // false: the ledger holds the interval (§C252)
   } catch {
     return notCapturing();
   }

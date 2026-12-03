@@ -23,6 +23,11 @@
  * place. A failed purge removes the staged file (it may hold withdrawn rows) and leaves the live
  * file as it was.
  *
+ * THE LEDGER (§C252, docs/superpowers/specs/2026-12-03-c252-withdrawal-ledger-design.md §5.3, §5.8):
+ * the staged withdrawal run also brings the copy to the current schema (a version-3 copy, taken before
+ * the withdrawal ledger existed, verifies and gains it) and fills its ledger from the live sessions.db,
+ * so every withdrawal made since the copy is in the restored file's ledger before it goes live.
+ *
  * WHY THE CURRENT FILE IS DELETED, NEVER SET ASIDE: the purge has just recorded every interval due
  * at restore time as deleted, and the usual reason for a restore (a corrupt live file, during which
  * the route's immediate deletion and the job's deletion step both failed) is exactly when that file

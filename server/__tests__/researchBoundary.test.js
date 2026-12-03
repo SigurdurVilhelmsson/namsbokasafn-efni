@@ -498,7 +498,8 @@ const RESEARCH_SCRIPT_EXCEPTIONS = Object.freeze({
   'research-withdrawal.js': {
     allowed: ['research_consent'],
     reason:
-      'finds withdrawn intervals and sets deletion_done_at_ms (spec §5.15); computes no figure',
+      'finds withdrawn intervals, sets deletion_done_at_ms, re-applies ledgered withdrawals and raises the ' +
+      'interval sequence (spec §5.15, §C252); computes no figure',
   },
   // The paper-consent script records through researchConsent's functions and names no forbidden table (PR4 decision 18).
 });

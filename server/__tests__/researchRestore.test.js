@@ -26,7 +26,7 @@ const researchConsentText = require('../lib/researchConsentText');
 const serverCommit = require('../lib/serverCommit');
 const { runWithdrawal } = require('../scripts/research-withdrawal');
 const { runRetention } = require('../scripts/research-retention');
-const { takeCopy } = require('../scripts/research-backup');
+const { takeCopy, verifyCopy } = require('../scripts/research-backup');
 const { restoreResearch } = require('../scripts/research-restore');
 const {
   APPROVED,
@@ -291,6 +291,52 @@ describe('research-restore.js', () => {
     for (const word of ['inactive', 'failed', 'unknown']) {
       const stopped = () => ({ ran: true, code: 3, stdout: `${word}\n`, stderr: '' });
       expect(restore({ from: C, exec: stopped, write: false }).ok, word).toBe(true);
+    }
+  });
+
+  // §C252 (design §5.8): schema 4 adds withdrawal_ledger. A copy taken before that stays restorable, and the restore
+  // brings it to version 4 (the staged purge, runWithdrawal --write, updates the schema first) with its ledger filled
+  // from the live sessions.db.
+  /** A copy of C at version 3: the ledger table dropped, user_version set back. @returns {string} its path */
+  function asVersion3(C, keepVersion = false) {
+    const p3 = path.join(files.backupsDir, copyName(Date.now() - 120_000));
+    fs.copyFileSync(C, p3);
+    const db = new Database(p3);
+    try {
+      db.exec('DROP TABLE withdrawal_ledger');
+      if (!keepVersion) db.pragma('user_version = 3');
+    } finally {
+      db.close();
+    }
+    return p3;
+  }
+
+  it('a v3 copy verifies (§C252)', async () => {
+    expect(verifyCopy(asVersion3(await freshCopy()))).toEqual({ ok: true });
+  });
+
+  it("a v4 copy without withdrawal_ledger is refused 'tables' (§C252)", async () => {
+    expect(verifyCopy(asVersion3(await freshCopy(), true))).toEqual({
+      ok: false,
+      reason: 'tables',
+    });
+  });
+
+  it('restoring a v3 copy yields a live file at version 4 whose ledger holds every withdrawal in the live sessions.db (§C252)', async () => {
+    const interval = consent(uid['p-s']);
+    const C3 = asVersion3(await freshCopy());
+    researchConsent.withdraw({ userId: uid['p-s'], nowMs: Date.now() });
+
+    const r = restore({ from: C3 });
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+    const live = new Database(researchPath, { readonly: true });
+    try {
+      expect(Number(live.pragma('user_version', { simple: true }))).toBe(4);
+      expect(
+        live.prepare('SELECT interval_id FROM withdrawal_ledger').pluck().all().map(Number)
+      ).toEqual([interval]);
+    } finally {
+      live.close();
     }
   });
 

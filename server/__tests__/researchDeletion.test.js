@@ -295,3 +295,96 @@ describe('researchDeletion.deleteIntervalRowsNow', () => {
     expect(Object.keys(require('../services/researchDeletion'))).toEqual(['deleteIntervalRowsNow']);
   });
 });
+
+// §C252 (design docs/superpowers/specs/2026-12-03-c252-withdrawal-ledger-design.md §5.2): the immediate deletion
+// also writes the withdrawal's ledger row, first in its research transaction, so a sessions.db restore from an older
+// copy cannot bring the interval back once this row exists.
+describe('the withdrawal ledger row (§C252)', () => {
+  const ledgerOf = (id) =>
+    withResearch((db) =>
+      db
+        .prepare(
+          `SELECT interval_id, interval_started_at_ms, withdrawn_at_ms FROM withdrawal_ledger
+            WHERE interval_id = ? ORDER BY interval_started_at_ms`
+        )
+        .all(id)
+        .map((r) => ({
+          interval_id: Number(r.interval_id),
+          interval_started_at_ms: Number(r.interval_started_at_ms),
+          withdrawn_at_ms: Number(r.withdrawn_at_ms),
+        }))
+    );
+  const givenAt = (id) =>
+    researchConsent
+      .getSessionsDb()
+      .prepare('SELECT given_at_ms FROM research_consent WHERE id = ?')
+      .get(id).given_at_ms;
+
+  beforeEach(() => {
+    const w = new Database(researchPath, { timeout: 1000 });
+    try {
+      w.exec('DELETE FROM withdrawal_ledger');
+    } finally {
+      w.close();
+    }
+  });
+
+  it("the withdraw route's deletion writes a ledger row with the start row's given_at_ms and withdrawn_at_ms", () => {
+    const wd = Date.now() + 1000;
+    expect(researchConsent.withdraw({ userId: uid['p-a'], nowMs: wd }).withdrawn).toBe(true);
+    deleteIntervalRowsNow(A);
+    expect(ledgerOf(A)).toEqual([
+      { interval_id: A, interval_started_at_ms: givenAt(A), withdrawn_at_ms: wd },
+    ]);
+  });
+
+  it('a decline during a live interval writes the ledger row too', () => {
+    const wd = Date.now() + 2000;
+    const r = researchConsent.recordDecision({
+      userId: uid['p-b'],
+      decision: 'declined',
+      text: APPROVED[0],
+      nowMs: wd,
+    });
+    expect(r).toEqual({ outcome: 'withdrew', intervalId: B });
+    deleteIntervalRowsNow(B);
+    expect(ledgerOf(B)).toEqual([
+      { interval_id: B, interval_started_at_ms: givenAt(B), withdrawn_at_ms: wd },
+    ]);
+  });
+
+  it("no key row: result.research is 'no-key' and the ledger row is still written", () => {
+    uid['p-c'] ??= makeUser('p-c');
+    const C = consent(uid['p-c']); // no event, so no key was ever minted
+    expect(keyOf(C)).toBeNull();
+    const wd = Date.now() + 3000;
+    expect(researchConsent.withdraw({ userId: uid['p-c'], nowMs: wd }).withdrawn).toBe(true);
+    expect(deleteIntervalRowsNow(C)).toEqual({ research: 'no-key', losses: 'deleted' });
+    expect(ledgerOf(C)).toEqual([
+      { interval_id: C, interval_started_at_ms: givenAt(C), withdrawn_at_ms: wd },
+    ]);
+  });
+
+  it('called twice: one ledger row', () => {
+    researchConsent.withdraw({ userId: uid['p-a'], nowMs: Date.now() + 1000 });
+    deleteIntervalRowsNow(A);
+    deleteIntervalRowsNow(A);
+    expect(ledgerOf(A)).toHaveLength(1);
+  });
+
+  it('an interval still live writes no ledger row (the control)', () => {
+    expect(deleteIntervalRowsNow(A).research).toBe('deleted');
+    expect(ledgerOf(A)).toEqual([]);
+  });
+
+  it('research file unavailable: nothing thrown, no ledger row, losses still deleted', () => {
+    researchConsent.withdraw({ userId: uid['p-a'], nowMs: Date.now() + 1000 });
+    researchDb._setTestPaths({
+      researchPath: path.join(tmpRoot, 'nowhere', 'r.db'),
+      editorialPath,
+    });
+    expect(deleteIntervalRowsNow(A)).toEqual({ research: 'failed', losses: 'deleted' });
+    researchDb._setTestPaths(null);
+    expect(ledgerOf(A)).toEqual([]);
+  });
+});
