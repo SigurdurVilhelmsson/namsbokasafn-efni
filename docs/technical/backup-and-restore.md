@@ -482,7 +482,7 @@ To recover `sessions.db` onto a fresh box (the Paris remote; London's `secret:` 
 1. Install `rclone` + `sqlite3`.
 2. As the service user, `rclone config` the same two remotes, over the same bucket, with a limited key for this bucket (the `locked-server` credentials you kept on your computer from step 4, or a new limited key made in Cloud Manager): a plain s3 remote `locked-s3` (endpoint `fr-par-1.linodeobjects.com`) and a crypt remote `locked-secret` with `remote = locked-s3:<bucket>`. **The crypt remote needs BOTH escrowed secrets from the password manager**, the passphrase (`password`) and the salt (`password2`): answer "type my own" at both prompts. Without both, nothing decrypts. Leave the crypt remote's filename-encryption options at the defaults step 5 used: they must match the original, or the listing shows nothing decodable.
 3. Confirm the off-box backup is intact: `BACKUP_REMOTE=locked-secret: scripts/verify-db-backup.sh` → expect `RESTORE VERIFY: PASS`.
-4. Stop the service. **If the live `sessions.db` still opens and the research file is healthy**, first run `node server/scripts/research-withdrawal.js --write` once: it writes the withdrawal-ledger row of any withdrawal still missing from it, from the file you are about to replace (§C252; see below). Then restore the **newest** copy into place:
+4. Stop the service, and pause the research job (comment out its line in the service user's crontab, as the research runbook's step 2 does): a cycle that ran while the restored file is in place but not yet reconciled could keep a research copy holding a withdrawn interval's rows. **If the live `sessions.db` still opens and the research file is healthy**, first run `node server/scripts/research-withdrawal.js --write` once: it writes the withdrawal-ledger row of any withdrawal still missing from it, from the file you are about to replace (§C252; see below). Then restore the **newest** copy into place:
 
    ```bash
    T="$(mktemp -d -p pipeline-output)"            # on the same filesystem as the live file (/tmp may be a small RAM disk)
@@ -505,7 +505,7 @@ To recover `sessions.db` onto a fresh box (the Paris remote; London's `secret:` 
 
    `lsf` lists current copies only. If the newest copy you expect is not there (a delete marker may hide it), or the block prints `FAILED`, **stop**: reading an older or hidden copy is for the recovery tool, and putting an older whole copy in place is the owner's decision (below).
 5. If the research file is lost too, restore it now with the [research runbook](#restore-runbook-research-file), before the restart.
-6. Restart the server; `/api/health` should return `"ok"` once the next backup writes a fresh heartbeat. On start the server re-applies every withdrawal its research file's ledger holds (below).
+6. Restart the server, then put the research job's crontab line back; `/api/health` should return `"ok"` once the next backup writes a fresh heartbeat. On start the server re-applies every withdrawal its research file's ledger holds (below).
 
 `verify-db-backup.sh` fails loud on every bad outcome — no off-box backup found, download error, `PRAGMA integrity_check` non-ok (openable-but-corrupt *and* structurally corrupt), or a missing core table — each prints a grep-able `RESTORE VERIFY: FAIL (...)` line and exits non-zero. Wire its monthly run into monitoring so a silently-rotting backup is caught before you need it.
 

@@ -63,8 +63,12 @@ const { researchFilesFor } = require('../lib/researchFiles');
 const { openResearch, keyForInterval, SCRIPT_BUSY_TIMEOUT_MS } = require('./lib/researchAdmin');
 const researchPurge = require('./lib/researchPurge');
 const { ensureResearchSchema } = require('../lib/researchSchema');
-const { CONSENT_RECORDS, effectiveMs } = require('../lib/retentionDates');
-const { reconcileLedger, ledgerOnlyIntervals, emptyLedger } = require('../lib/withdrawalLedger');
+const {
+  reconcileLedger,
+  ledgerOnlyIntervals,
+  emptyLedger,
+  ledgerRetired,
+} = require('../lib/withdrawalLedger');
 
 const SCRIPT = 'research-withdrawal';
 const USAGE = 'usage: research-withdrawal.js [--write]';
@@ -105,7 +109,7 @@ function dueIntervals(sessions, research) {
  */
 function ledgerSteps(sessions, research, write, nowMs) {
   const none = { ok: true, filled: [], reapplied: [], ledger: 'kept' };
-  const afterConsent = nowMs >= effectiveMs(CONSENT_RECORDS);
+  const afterConsent = ledgerRetired(nowMs); // the one rule the server's open asks too
   if (write) {
     if (!ensureResearchSchema(research).ok) return { ok: false };
     if (afterConsent) return { ...none, ledger: emptyLedger(research) ? 'emptied' : 'kept' };

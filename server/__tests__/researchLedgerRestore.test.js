@@ -583,6 +583,43 @@ describe('research-withdrawal.js, the ledger steps (§C252 §5.4, §5.8, §5.9)'
     expect(ledgerIds()).toEqual([]);
   });
 
+  it('after CONSENT_RECORDS a second --write with the ledger already empty changes no byte (final review M7)', () => {
+    plantLedgerRow(43, 1000, 2000);
+    const at = effectiveMs(CONSENT_RECORDS);
+    expect(cycle(sessionsFile(), { nowMs: at })).toMatchObject({ ledger: 'emptied', ok: true });
+    researchDb._reset();
+    checkpointBoth();
+    // Another connection stays open, as the server's handle does in production: otherwise the run's close is the
+    // last one, SQLite checkpoints and deletes the -wal, and an empty write would leave no trace to measure.
+    const holder = new Database(researchPath, { readonly: true });
+    try {
+      holder.prepare('SELECT 1').get();
+      const before = [bytesOf(sessionsFile()), bytesOf(researchPath)];
+      expect(cycle(sessionsFile(), { nowMs: at })).toMatchObject({ ledger: 'kept', ok: true });
+      expect(bytesOf(sessionsFile()).equals(before[0])).toBe(true);
+      expect(bytesOf(researchPath).equals(before[1])).toBe(true);
+    } finally {
+      holder.close();
+    }
+  });
+
+  it("after CONSENT_RECORDS the server's open reconciles nothing either: no ledger regrows at a start (final review I1)", () => {
+    const user = newUser();
+    const I = start(user);
+    live()
+      .prepare('UPDATE research_consent SET withdrawn_at_ms = ? WHERE id = ?')
+      .run(Date.now(), I);
+    researchDb._reset();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(effectiveMs(CONSENT_RECORDS));
+      expect(researchDb.openAtBoot()).toEqual({ ok: true });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(ledgerIds()).toEqual([]);
+  });
+
   it('a v3 research file: a dry run creates nothing; --write brings it to version 4 before reconciling', () => {
     const v3 = path.join(tmpRoot, `research-v3-${++copySeq}.db`);
     const db = new Database(v3);

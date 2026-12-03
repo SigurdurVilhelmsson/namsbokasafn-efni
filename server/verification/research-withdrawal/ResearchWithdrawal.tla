@@ -112,6 +112,9 @@ WrongWithdrawals(c, c2) == \E i \in Intervals : c[i] = "live" /\ c2[i] = "withdr
 Guard(i, l) == <<i, gen[i]>> \notin l
 \* the loss re-check (researchLog.lose): no loss for an interval this request's open just withdrew
 ReCheck(c, i) == c[i] = "live"
+\* [USER]'s ruling B (researchLog.lose against researchDb.openedSinceStart): a loss names its interval only once the
+\* file has opened since the restart
+Attributed == opened
 
 Init ==
   /\ consent = [i \in Intervals |-> "none"]
@@ -206,7 +209,7 @@ CaptureWithOpen ==
 \* interval is written, and that branch changes nothing modelled.
 Lose ==
   /\ \E i \in Live :
-       IF opened
+       IF Attributed
          THEN /\ losses' = losses \cup {<<i, gen[i]>>}
               /\ capturedAfter' = (capturedAfter \/ <<i, gen[i]>> \in withdrew)
          ELSE UNCHANGED <<losses, capturedAfter>>

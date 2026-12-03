@@ -34,7 +34,7 @@ const fs = require('fs');
 const log = require('../lib/logger');
 const { resolveResearchDbPath } = require('../lib/researchDbPath');
 const { ensureResearchSchema } = require('../lib/researchSchema');
-const { reconcileLedger } = require('../lib/withdrawalLedger');
+const { reconcileLedger, ledgerRetired } = require('../lib/withdrawalLedger');
 const researchConsent = require('./researchConsent');
 
 const BUSY_TIMEOUT_MS = 100;
@@ -117,8 +117,11 @@ function attemptOpen() {
       return fail(isCorrupt(schema.code) ? 'corrupt' : 'unavailable', schema.code);
     }
     // §C252: the withdrawal ledger and sessions.db agree before any write can use this handle. A throw leaves through
-    // the catch below as `unavailable`, with the handle never set.
-    reconcileLedger({ sessions: researchConsent.getSessionsDb(), research: db, write: true });
+    // the catch below as `unavailable`, with the handle never set. From CONSENT_RECORDS on the ledger is retired and
+    // nothing reconciles, as in research-withdrawal.js (one rule, withdrawalLedger.ledgerRetired).
+    if (!ledgerRetired(Date.now())) {
+      reconcileLedger({ sessions: researchConsent.getSessionsDb(), research: db, write: true });
+    }
     // WAL sidecars exist only now; keep them as private as the main file.
     for (const p of [`${researchPath}-wal`, `${researchPath}-shm`]) {
       if (fs.existsSync(p)) fs.chmodSync(p, 0o600);

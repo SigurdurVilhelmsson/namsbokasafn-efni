@@ -166,6 +166,11 @@ mutant loss-recheck-off "$SRONLY" NoCaptureAfterWithdrawal 'ReCheck(c, i) == c[i
 mutant id-floor-off "$SRONLY" NoKeyShared \
   'Floor(s, k, l) == MaxOf({s} \cup {i \in Intervals : k[i] # 0} \cup {p[1] : p \in l})' 'Floor(s, k, l) == s'
 mutant ledger-only-off "$SRONLY" QuiescentClean ' \cup LedgerOnly(c, k, l)' ''
+mutant ruling-b-off "$SRONLY" NoCaptureAfterWithdrawal 'Attributed == opened' 'Attributed == TRUE'
+# A stated ASSUMPTION, not a guard in the code (the runbook makes it true: the research job is paused for a sessions.db
+# restore): without it, the copy's re-check reads the restored file before any reconcile.
+mutant copy-window-assumption-off "$SRONLY" CopyAfterWithdrawalClean \
+  '/\ scopy.has /\ spc = "idle" /\ ~scriptOk /\ ~partial.has' '/\ scopy.has /\ spc = "idle"'
 mutant start-time-match-off "$REUSE" NoWithdrawalOfOthers \
   'IF c[i] = "live" /\ <<i, g[i]>> \in l THEN' 'IF c[i] = "live" /\ \E x \in Gens : <<i, x>> \in l THEN'
 

@@ -24,6 +24,8 @@
  * This module writes no log line (§C269: a line would say a withdrawal exists, and inside a request it would date it).
  */
 
+const { CONSENT_RECORDS, effectiveMs } = require('./retentionDates');
+
 const STARTING_WITHDRAWN = `
   SELECT id, given_at_ms, withdrawn_at_ms FROM research_consent
    WHERE decision = 'consented' AND interval_id = id AND withdrawn_at_ms IS NOT NULL
@@ -154,12 +156,25 @@ function ledgerOnlyIntervals({ sessions, research }) {
 }
 
 /**
+ * Whether the ledger is retired: from CONSENT_RECORDS on (server/lib/retentionDates.js), when editorial retention
+ * deletes the consent record it mirrors (design §5.8). Then nothing reconciles (the server's open and the withdrawal
+ * run both ask this one rule), and research-withdrawal.js empties the ledger.
+ * @param {number} nowMs
+ * @returns {boolean}
+ */
+function ledgerRetired(nowMs) {
+  return nowMs >= effectiveMs(CONSENT_RECORDS);
+}
+
+/**
  * Deletes every ledger row, once the consent record itself is gone (design §5.8; research-withdrawal.js calls it
- * from CONSENT_RECORDS on).
+ * from CONSENT_RECORDS on). An empty ledger is not written at all: a DELETE of nothing still appends WAL frames, and
+ * the every-cycle run must change nothing when there is nothing to do.
  * @returns {boolean} whether any row was deleted
  */
 function emptyLedger(research) {
+  if (research.prepare('SELECT 1 FROM withdrawal_ledger LIMIT 1').get() === undefined) return false;
   return research.prepare('DELETE FROM withdrawal_ledger').run().changes > 0;
 }
 
-module.exports = { ledgerHolds, reconcileLedger, ledgerOnlyIntervals, emptyLedger };
+module.exports = { ledgerHolds, reconcileLedger, ledgerOnlyIntervals, emptyLedger, ledgerRetired };
