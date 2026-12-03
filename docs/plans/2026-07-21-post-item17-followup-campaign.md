@@ -4,6 +4,75 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-03 (§C252 built, in [PR #PRNUM](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/PRNUM), which carries this entry: a name-free withdrawal ledger in the research file, re-applied to sessions.db at the server's open of that file and in each research cycle) — ADVANCES §C252 (o12): BUILT AS RULED, NARROWED (TWO RESIDUALS PINNED); [USER] RULED THE ONE OPEN DESIGN QUESTION (B); NEW §C275; NEEDS A DEPLOY BEFORE THE STUDY OPENS
+
+- **What this builds** of [USER]'s 2026-12-02 ruling on §C252. Design, approved by [USER] 2026-12-03:
+  [2026-12-03-c252-withdrawal-ledger-design.md](../superpowers/specs/2026-12-03-c252-withdrawal-ledger-design.md);
+  plan: [2026-12-03-c252-withdrawal-ledger.md](../superpowers/plans/2026-12-03-c252-withdrawal-ledger.md).
+  - **The ledger:** research schema step 4, `withdrawal_ledger` (interval id, its start time, its withdrawal time; no
+    user id, no key). `deleteIntervalRowsNow` writes the row first in its research transaction, so a no-key interval
+    gets one too. It reads the times itself (`researchConsent.withdrawalOf`), so none of its three callers can drop
+    them.
+  - **The reconcile** (`server/lib/withdrawalLedger.js`): gap fill (`sessions.db` → ledger), reapply (ledger →
+    `sessions.db`, only on the same id AND start, because a restore rolls back the AUTOINCREMENT sequence and issues
+    ids again), and the id floor (the sequence raised past every interval id the research file knows, so a restored
+    file never gives a new editor an old interval's key). It writes only when something changes.
+  - **Where it runs:**
+    - **`researchDb.attemptOpen`** (boot, before the server listens; every reopen). A failed reconcile fails the open.
+    - **`research-withdrawal.js --write`** every cycle. It also brings the schema up to date, adds the ledger-only due
+      clause (a ledgered interval with no consent row whose key row stays), and empties the ledger once
+      `CONSENT_RECORDS` takes effect.
+    - **`research-restore.js`'s staged purge.** A v3 copy verifies and is upgraded.
+  - **The write guard:** `writeEvent`, `writeSession` and `writeBatch` refuse a ledgered interval in their own
+    transaction. `lose()` re-reads the interval, so an interval this request's own open just withdrew gets no loss
+    row.
+- **[USER]'s ruling B** (2026-12-03, asked after the builder check): until the research file has opened once since
+  the start, a loss is recorded as `consent-unknown` with no interval, without raising the health flag. Built in
+  `lose()` against `researchDb.openedSinceStart()`. No `sessions.db` migration: migration 055's CHECK already ties
+  `consent-unknown` to a NULL interval.
+- **Tests, red first:**
+  - `researchLedgerRestore.test.js` is the fix's own test on a pre-withdrawal copy (`VACUUM INTO`, withdraw, the copy
+    put in place, a restart). It covers:
+    - at start, a renewed interval, the id floor, the gap fill at open, a failed reconcile, nothing to do, the flag;
+    - the write guard, the loss re-check, the id-reuse negative control, the ticks, ruling B and its control;
+    - the cycle, the gap fill in the cycle, ledger-only due, a dry run, nothing to do twice;
+    - `CONSENT_RECORDS` both sides, a v3 file.
+  - `withdrawalLedger.test.js`: the reconcile's units, including a BigInt research handle and a missing
+    `sqlite_sequence` row.
+  - `researchRestore.test.js`: v3 copies. `researchRetentionScript.test.js`: ledger rows alone are not research rows.
+  - `researchSessionsRestore.test.js` is retired, as its header asked.
+  - **Existing tests changed** (assertions kept): `researchLogFailures` and `researchRouteCapture` had simulated
+    restarts that never ran the boot open. Now `up()`/`restoreGolden()` restart WITH `openAtBoot`, and
+    `down()`/`removeResearchFile()` take the file away mid-run. Four `researchWithdrawal` report assertions gain the
+    new fields. The "every research table" helper skips the ledger by name (`NOT_RESEARCH_ROW_TABLES`).
+- **The check (`verify-research-withdrawal`, sync commit `1be1fb131`):**
+  - The model gains (id, generation) identity, the reconcile at open and in the cycle, the guard, the re-check,
+    ruling B, the floor and the ledger-only clause. Two new rules: `NoKeyShared`, `NoWithdrawalOfOthers`.
+    `QuiescentClean` now applies once a reconcile has run since the last restart.
+  - `check.sh` (about a minute): the rules hold with no `sessions.db` restore (37,561 states) and with it on and the
+    research restore off (64,941). The reuse window keeps `NoWithdrawalOfOthers` (2.67 M). Two residuals are pinned
+    by trace shape. Fourteen mutants are caught, ten of them new, each path read by hand.
+  - **One more stated assumption:** a `sessions.db` restore does not land in the seconds between a cycle's withdrawal
+    run and its copy.
+- **What is left (NARROWED, design §8):**
+  - **both files restored from copies older than a withdrawal;**
+  - **the gap:** a `sessions.db` restore before the withdrawal's ledger row was written (the research file down or busy
+    at that moment, or a crash between the route's two commits). It is filled at the next open or cycle, and the
+    runbook's new pre-restore `research-withdrawal.js --write` run closes it when the live file still opens;
+  - **the id-reuse window:** a consent recorded while the research file is unreadable after a restore.
+- **Runbook** (`docs/technical/backup-and-restore.md`):
+  - it says what brings a withdrawal back and the two cases that still lose one;
+  - a disaster restore puts the research file in place before the first start;
+  - the "no tool does that for you" sentence is gone;
+  - "only the newest copy" stays [USER]'s rule.
+- **Spec 2026-11-03** gains `✏️ AMENDED 2026-12-03` notes at §5.15 and §5.22.
+- **New §C275** (the design's non-goal): research rows of an interval consented after a `sessions.db` copy and never
+  withdrawn outlive a restore with no consent row on record.
+- **Deploy:** server code, so it reaches prod only with a deploy, which is [USER]'s call. It must be live before the
+  study opens; no consent text is approved yet, so nothing changes for anyone today. The deploy's boot creates the
+  ledger table on the live research file, if one exists.
+- **Dashboard, when this merges:** o12 → §C252 built (#PRNUM, merged, not deployed), NARROWED; the deploy is [USER]'s.
+
 ### ⏭ 2026-12-02 (§C254 D1 and D2 built, in [PR #881](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/881), which carries this entry: deploy.sh and the backup cron share one lock, the server is stopped for the git steps, and a pop that still fails stops the deploy) — ADVANCES §C254 (o14): D1 AND D2 BUILT AS RULED; D3'S MARKERS STILL LAND IN PROD'S TREE (NOT RULED FURTHER); NEEDS A DEPLOY, AND THE DEPLOY THAT INSTALLS IT STILL RUNS THE OLD SCRIPT
 
 - **What this builds** of [USER]'s D1 and D2 rulings (the entry three below):
@@ -373,6 +442,16 @@
 - **Merge #873 first:** this branch starts from #873's head.
 - **Not deployed.** Merging puts prod further behind `main`.
 - **Dashboard, when this merges:** o09 becomes [USER]'s screen-reader check; a new row for §C274.
+
+#### §C275 (NEW, 2026-12-03) — research rows of an interval consented after a sessions.db copy, and never withdrawn, outlive a restore of that copy with no consent row on record
+- **What:** restoring `sessions.db` from a copy older than a consent loses that consent row, while the interval's key
+  and research rows stay in the research file. The editor shows as undecided. The data was captured with consent,
+  but no consent row backs it any more.
+- **Found** while designing §C252 (its design §2 names it a non-goal). §C252's id floor stops the id being issued
+  again, so these rows can never mix with another editor's, but nothing deletes or re-attaches them.
+- **Not live today:** no consent text is approved, so no one can consent yet.
+- **Open for [USER]:** what such rows should become: kept (consent was given), deleted (no record backs them), or the
+  consent re-asked. A design question before anything is built.
 
 #### §C274 (NEW, 2026-12-01) — the status page's velocity and weekly-progress figures read 200 rows per type where they ask for 500
 **✅ FIXED 2026-12-02 by [PR #875](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/875)** (the newest entry above says how), with the dashboard's own 7-day velocity, which had the same cap and which this entry did not name.
@@ -2093,6 +2172,7 @@
 #### §C252 (NEW, 2026-11-23) — restoring sessions.db from a copy older than a withdrawal undoes the withdrawal; found by the new research-withdrawal model, logged, not fixed ([USER]'s ruling)
 **📦 The model, its skill and the precondition test are MERGED 2026-11-23 as [#782](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/782) (`1aaf9adf8`). The finding itself is NOT fixed and waits for [USER]'s ruling, before the study opens.**
 **⚖️ RULED 2026-12-02 by [USER] (register ⏭ 2026-12-02, the seven logged findings ruled), as recommended: keep a name-free record of each withdrawal (the interval and its time) in the research file, and re-apply it after a restore, at server start and in each research cycle. A design comes first; the fix brings its own test. Not built.**
+**🔨 BUILT 2026-12-03 in [PR #PRNUM](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/PRNUM) (register ⏭ 2026-12-03), NARROWED: the withdrawal ledger, re-applied at the server's open of the research file and in each research cycle, with the id floor and the write guard; the model holds every rule with the sessions.db restore on and the research restore off. Residuals pinned: both files restored from older copies; a sessions.db restore before the ledger row was written. Not deployed.**
 - **What:** the consent rows live in `sessions.db`. `docs/technical/backup-and-restore.md`'s restore runbook copies the newest `sessions.db` copy into place; nothing reconciles `research_consent` with a withdrawal made after that copy. So the restored row is live again: `captureStateFor` captures for someone who withdrew, and the interval is no longer due, so its key stays in the research file. The research-file restore re-purges withdrawn intervals (spec §5.15 "A restore"); nothing does the same for `sessions.db`.
 - **Found by** `server/verification/research-withdrawal/check.sh` (TLA+, TLC): one editor, two intervals, every order of consent, the withdraw route's two commits, capture and loss, the withdrawal script's commits with crashes, both copies and both restores. Shortest path: consent → `backup-db.sh` copy → withdraw → restore. **With the sessions.db restore left out, every rule holds** (the research copy modelled as the code takes it: copy, then re-check; `check.sh` prints the state count). Four model mutants are each caught. `server/__tests__/researchSessionsRestore.test.js` proves the precondition on the real functions (each beside its control: on a pre-withdrawal copy capture resumes, and the interval stops being due so its key row stays). It cannot detect a fix: the restore is a manual runbook step with no code to run.
 - **Not live today:** no consent text is approved in the repo, so no one can consent yet. It becomes live when the study opens.

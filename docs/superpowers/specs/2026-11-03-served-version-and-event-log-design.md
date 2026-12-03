@@ -1188,6 +1188,17 @@ Two scripts in `server/scripts/`, beside the other database scripts (better-sqli
 - **The editing record is untouched.** A test compares every editing table and the module JSON by value before and
   after (§10, T9).
 
+> **✏️ AMENDED 2026-12-03: a withdrawal also survives a `sessions.db` restore (§C252, [USER]'s ruling of 2026-12-02).**
+> The text above does not change; it gains a mechanism. The research file keeps a name-free withdrawal ledger (the
+> interval id, its start time, its withdrawal time). The immediate deletion writes it. The server's open of the research
+> file and each withdrawal run re-apply it to `sessions.db`, and fill it from `sessions.db`. They also raise
+> `research_consent`'s id sequence past every id the research file knows. `research-withdrawal.js` counts as due a
+> ledgered interval that no consent row carries while its key row stays. The ledger is not a research row, so retention
+> leaves it, and it is emptied once `CONSENT_RECORDS` takes effect. NARROWED, not fixed: restoring both files from older
+> copies, or `sessions.db` before the ledger row was written, still loses a withdrawal. Design:
+> [2026-12-03-c252-withdrawal-ledger-design.md](2026-12-03-c252-withdrawal-ledger-design.md); status: the register,
+> §C252.
+
 ### 5.16 The editor-key map
 
 **`editor_keys` (`research.db`):** `interval_id` (unique), `editor_key` (128 random bits as hex, unique), `stratum`
@@ -1391,6 +1402,12 @@ to find withdrawn intervals and set `deletion_done_at_ms` (§5.15), and the pape
 is given a `research-` name, to record a decision or a withdrawal. Neither uses it to compute a figure. The test lists
 each exception with its reason. The end-of-editing export (§5.19) and the contract figure (R1) are not research
 figures.
+
+> **✏️ AMENDED 2026-12-03: `research-withdrawal.js`'s exception now also writes `research_consent` for two more ends
+> (§C252).** Through the shared reconcile (`server/lib/withdrawalLedger.js`) it puts back `withdrawn_at_ms` from the
+> withdrawal ledger after a `sessions.db` restore, and raises the table's AUTOINCREMENT sequence. It still names no
+> other forbidden table and computes no figure; the test's listed reason says so. Design:
+> [2026-12-03-c252-withdrawal-ledger-design.md](2026-12-03-c252-withdrawal-ledger-design.md).
 
 ## 6. What the consent text must name
 
