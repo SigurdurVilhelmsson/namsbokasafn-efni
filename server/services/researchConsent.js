@@ -152,6 +152,24 @@ function withdraw({ userId, nowMs }) {
 }
 
 /**
+ * The withdrawal of an interval, from its starting row (§C252: the ledger row researchDeletion writes). THROWS when
+ * the read fails.
+ * @param {number} intervalId
+ * @returns {{ startedAtMs: number, withdrawnAtMs: number } | null} null when there is no such starting row, or it is
+ *   not withdrawn
+ */
+function withdrawalOf(intervalId) {
+  const row = getSessionsDb()
+    .prepare(
+      `SELECT given_at_ms, withdrawn_at_ms FROM research_consent
+        WHERE id = ? AND decision = 'consented' AND interval_id = id`
+    )
+    .get(intervalId);
+  if (!row || row.withdrawn_at_ms === null) return null;
+  return { startedAtMs: row.given_at_ms, withdrawnAtMs: row.withdrawn_at_ms };
+}
+
+/**
  * Whether capture is on for the user. THROWS when the read fails (record turns that into
  * consent-unknown).
  * @param {number} userId
@@ -222,6 +240,7 @@ module.exports = {
   decisionStateFor,
   recordDecision,
   withdraw,
+  withdrawalOf,
   captureStateFor,
   anyConsentedRow,
   recordLoss,
