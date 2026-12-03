@@ -4,6 +4,38 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-03 (#879 and #881 DEPLOYED by [USER], twice, ending at 08:18Z; recorded on the #882 branch, which carries this entry) — ADVANCES §C253 (o13: #879'S F2 IS LIVE) AND §C254 (o14: D1 AND D2 ARE LIVE, THE SECOND DEPLOY RAN THE NEW SCRIPT); PROD = MAIN (`8677deddb`); IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
+
+- **The evidence** (a read-only, non-sudo read of prod, 2026-12-03 ~08:20Z; journal counts only, no raw lines):
+  - **The code:** HEAD `8677deddb` (#881's merge, which is `main`). The reflog holds one pull, `rebase (start)` and
+    `rebase (finish)` onto FETCH_HEAD at 08:17:45Z. The second deploy had nothing to pull, and a rebase with nothing to
+    do writes no reflog line. `pipeline-output/.deployed-commit` (08:18:02Z) says `upstream` = `head` = `8677deddb`.
+  - **Two starts:** the service journal since 08:00Z counts `Server started` 2, `Migrations applied` 2 and
+    `research file unavailable` 0. `ritstjorn` has been active since 08:18:09Z, with `NRestarts=0`.
+  - **The second deploy ran the new `deploy.sh`.** The writers' lock file `pipeline-output/.deploy-backup.lock` was
+    created at 08:18:00Z. The old script never makes it, and `git-backup.sh` last ran at 08:00Z, before the pull. So
+    the first deploy (which pulled #881) still ran the old script, as the `main()` wrapper predicts, and the second
+    was the first to run the new one.
+  - **The tree:** no dirty file, no unresolved conflict, and no stash from today. The 17 stashes on the box all date
+    from March.
+  - **`/api/health`:** `ok`, every check ok (migrations 61, `research_db` ok, content backup and glossary export from
+    the 08:00Z tick, off-box backup 2 h old).
+- **What this makes live:**
+  - **§C253:** #879's F2 (`writeMtLock`'s exclusive create). Its F1 and F3, and #880's F4, run on dev boxes and in CI,
+    so they needed no deploy.
+  - **§C254:** #881's D1 and D2, meaning one writers' lock for `deploy.sh` and the backup cron, the service stopped for
+    the git steps, and a failed pop stopping the deploy.
+- **Still open:**
+  - **For [USER]:** confirm or change Claude's reading where D1 and D2 meet: the service is never started while a
+    deploy's stash is out.
+  - **To watch:** the 10:00Z content-backup tick is the first run of the new `git-backup.sh` under the shared lock. Its
+    heartbeat moving is the receipt.
+- **Prod is no longer behind `main`.** #882 (§C252) is open and will need its own deploy.
+- **Dashboard (rolled the same day):**
+  - o13: #879's F2 deployed; what is left is the optional ruling on a lock made after the fetch.
+  - o14: deployed, the second deploy on the new script; what is left is the confirmation, and D3's markers stay
+    unruled.
+
 ### ⏭ 2026-12-03 (§C252 built, in [PR #882](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/882), which carries this entry: a name-free withdrawal ledger in the research file, re-applied to sessions.db at the server's open of that file and in each research cycle) — ADVANCES §C252 (o12): BUILT AS RULED, NARROWED (TWO RESIDUALS PINNED); [USER] RULED THE ONE OPEN DESIGN QUESTION (B); NEW §C275; NEEDS A DEPLOY BEFORE THE STUDY OPENS
 
 - **What this builds** of [USER]'s 2026-12-02 ruling on §C252. Design, approved by [USER] 2026-12-03:
@@ -2165,6 +2197,7 @@
 **📦 The check, its skill and the pinned table are MERGED 2026-11-23 as [#790](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/790) (`14b69ff4b`). The findings are NOT fixed and wait for [USER]'s ruling, except D3's commit-and-push half and D4/D5, fixed, MERGED as [#792](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/792) (`dc62eb5a4`) and [#793](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/793) (`27791aa2c`) and DEPLOYED 2026-11-23 20:34Z (below); the follow-up that wraps `deploy.sh` in `main()` is MERGED as [#796](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/796) (`fbc3b3fa1`) and DEPLOYED 2026-11-23 21:26Z.** `scripts/verification/deploy-stash/check.mjs` runs the verbatim text of `scripts/deploy.sh` steps 2–4 with real git in throwaway repos (a bare origin, a dev clone, a prod clone), over 54 scenarios (every kind of dev push crossed with a server write between the steps and an untracked prod page, plus every kind of dev push with a cron's `.git/index.lock` at each step boundary on its own; a lock is not combined with the other two), each followed by one cron tick (since the D3 fix, the real `git-backup.sh`; first a stand-in for its add/commit/push) and one more deploy. The outcome of each scenario is pinned in `expected.json`; `mutate.mjs` applies mutants to temp copies of deploy.sh. Skill: `.claude/skills/verify-deploy-stash/`. Sync commit `fbc3b3fa1` (`check.mjs` and `mutate.mjs` both run there, 2026-11-23). Pinned with git 2.53.0; prod runs git 2.43.0 (read-only read, 2026-11-23), not run.
 **⚖️ RULED 2026-12-02 by [USER] (register ⏭ 2026-12-02, the seven logged findings ruled), as recommended: D1, keep both writers out of steps 2–4 (a lock shared by `deploy.sh` and `git-backup.sh`, and the server stopped before the stash, the exit trap restarting it on failure); D2, when the pop fails, retry a few times, then stop before the restart and print the stash and the command that restores it. Not built.**
 **✅ 2026-12-02, in [PR #881](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/881): D1 and D2 BUILT as ruled (register ⏭ 2026-12-02, §C254 D1 and D2 built):** `deploy.sh` and `git-backup.sh` share one lock (`pipeline-output/.deploy-backup.lock`); the service is stopped from just before the stash until step 6; a pop refused outright is retried, and a pop that still fails stops the deploy in step 4 with the stash named and the service left stopped (Claude's reading where the two rulings meet: never start the service while this deploy's stash is out). In the check no row is left with changes in a stash except D3's 9 `same-file` rows, where the deploy now stops. Not deployed; the deploy that installs it runs the old script. The check's sync commit is `26432d476`.
+**🚀 DEPLOYED 2026-12-03 (register ⏭ 2026-12-03, #879 and #881 deployed): D1 and D2 are live on prod (`8677deddb`). [USER] deployed twice: the first pulled #881 on the old script, and the second was the first run of the new one (the writers' lock file was created at 08:18:00Z). Still open: [USER]'s confirmation of the stop-while-stashed reading; D3's markers in prod's tree, not ruled further.**
 - **Promise:** every uncommitted change on prod, and every file the running server writes during the deploy, is back in the tree (or committed) when steps 2–4 finish; no conflict marker is committed; the repo is not left mid-operation. **Holds** when nothing else touches the tree during the deploy and dev changed other files.
 - **D1:** a server write between the stash and the pull makes `git pull --rebase` refuse a dirty tree (exit 128); `set -euo pipefail` stops the script with every change in the stash.
 - **D2:** a server write, or a cron's index lock, between the pull and the pop makes the pop refuse; step 4 only warns and the deploy carries on to the restart, with every stashed change (not only the clashing file) left in the stash.
@@ -2183,6 +2216,7 @@
 **⚖️ RULED 2026-12-02 by [USER] (register ⏭ 2026-12-02, the seven logged findings ruled), as recommended: F1, re-read the lock just before each write and skip a unit locked since the plan, naming it in the summary; F2, an exclusive create in `writeMtLock`; F3, the e2e clean-up keeps any marker whose bytes are `FREEZE_LOCK_BODY`; F4, before a live paid run, fetch and refuse when `origin/main` holds markers the tree lacks (the fix also changes the model). Not built.**
 **✅ 2026-12-02, in [PR #879](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/879): F2 and F3 FIXED; F1 NARROWED (a re-read before each write closes the paid-call window; a marker written between the re-read and the write stays pinned as `F1-residual-*`); F4 not built.** The check's sync commit is `6afcb9a56`.
 **✅ 2026-12-02, in [PR #880](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/880): F4 NARROWED (register ⏭ 2026-12-02, §C253 F4 built):** before a live paid run, api-translate fetches origin/main and refuses on a marker it holds, for a unit the run would write, that the tree lacks. Still unseen and pinned: a marker on prod not yet pushed by the content backup (`F4-residual-marker-not-yet-backed-up`, accepted by the ruling) and one made after the fetch (`F4-residual-lock-after-fetch`, the path TLC first reported; no ruling covers it). The check's sync commit is `03bd44a49`.
+**🚀 DEPLOYED 2026-12-03 (register ⏭ 2026-12-03, #879 and #881 deployed): #879's F2 (`writeMtLock`'s exclusive create) is live on prod (`8677deddb`). F1, F3 and F4 run on dev boxes and in CI and needed no deploy.**
 - **Promise:** once a `<module>-segments.locked` marker exists, the unit's served MT (`02-mt-output` plus the `02-mt-selected` overlay) never changes; a freeze marker is never replaced or removed; an edited module always has a marker. **With no two writers overlapping, every rule holds** (one tree, every writer).
 - **F1, the lock is sampled once:** `api-translate` reads `isMtLocked` when it builds its work list and writes after the paid call with no re-read (`translateModule`, `topUpModule`; `--rerequest` the same into `02-mt-selected`). A marker written during the run (an editor's first save, or `study-freeze markers --write`) is followed by an MT overwrite. Replayed: the MT file changed with the marker present. Needs a marker to reach api-translate's tree during a run: a writer on that tree, or a `git pull` that brings one.
 - **F2, a freeze marker replaced:** `writeMtLock` is `existsSync`, then a plain write (flag `'w'`), so a freeze marker written in that gap is replaced by an editing marker while study-freeze reports `written`. `writeFreezeLock` guards the mirror case with an exclusive create; `writeMtLock` does not. Replayed. Both writers run on prod; the window is between two syscalls, so rare, and `study-freeze check` would then flag the unit.
