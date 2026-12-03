@@ -1,6 +1,12 @@
 /**
  * chapter-zero-cli-guards.test.js — the two remaining §C82 L65 sites.
  *
+ * ⚠️ 2026-12-03: `auto-insert-placeholders.js` was removed (ruled FINISHED in the
+ * simplification sorting list; restore it per docs/archive/removed-paths.md), and its
+ * six tests went with it. The text below still describes both tools as they stood
+ * on 2026-08-26, because docx-import's treatment is explained by contrast; only the
+ * docx-import tests remain.
+ *
  * 🔴 THE CLASS: "is a chapter argument treated as absent when it is 0?"
  *
  * `--chapter 0` parses to the NUMBER 0, which is falsy, so the idiomatic
@@ -104,73 +110,7 @@ function runTool(relPath, args) {
 // The usage banner each tool prints when it decides no chapter was supplied. These
 // are the strings that must NOT appear for `--chapter 0`, and that MUST appear for
 // every genuinely-absent or unparseable chapter.
-const PLACEHOLDERS_USAGE = 'Auto-insert placeholders into translated segments';
 const DOCX_REQUIRED = '--docx and --chapter are required';
-
-describe('auto-insert-placeholders.js — chapter 0 is a chapter, not a missing argument', () => {
-  const TOOL = 'tools/auto-insert-placeholders.js';
-  // A book slug that cannot exist, so the run stops at the missing-directory check
-  // having written nothing. `--dry-run` is belt-and-braces: every write in this tool
-  // sits behind `!dryRun`.
-  const SAFE = ['--book', '__no-such-book__', '--dry-run'];
-
-  it('accepts --chapter 0 and reaches the chapter it was given', () => {
-    const r = runTool(TOOL, [...SAFE, '--chapter', '0']);
-    expect(r.stdout).not.toContain(PLACEHOLDERS_USAGE);
-  });
-
-  it('builds ch00 for chapter 0 — not ch0, and not the whole book', () => {
-    // 🔴 THIS IS THE ASSERTION THAT BINDS WHAT DISTINGUISHES. "Did not print the
-    // usage banner" is satisfied by any number of wrong behaviours — a crash, a
-    // silent widening to all 149 chemistry modules, a `ch0` path. Naming the
-    // zero-padded directory in the tool's own error message is what separates
-    // "accepted chapter 0" from "accepted something".
-    const r = runTool(TOOL, [...SAFE, '--chapter', '0']);
-    expect(r.stderr).toContain('ch00');
-    expect(r.stderr).not.toContain('ch0/');
-  });
-
-  it('a missing chapter directory still exits non-zero — the flip must not buy a false green', () => {
-    // 🔴 THE REGRESSION GUARD, AND IT IS THE REASON THIS FIX TOUCHES TWO LINES.
-    // The missing-directory branch reported to stderr and `return`ed, so the process
-    // exited 0. That was unreachable for chapter 0 while the guard rejected it; the
-    // fix ROUTES chapter 0 into it, and organic genuinely has no `02-for-mt/ch00`.
-    // So without the `process.exitCode = 1` in that branch, this exact invocation
-    // goes from a correct exit 1 (argument refused) to a silent exit 0.
-    // ⚠️ THIS ASSERTION IS GREEN BOTH BEFORE AND AFTER THE FIX, AND RED FOR THE
-    // HALF-FIX — which is the whole point, and is measured, not asserted. Mutation
-    // run: reverting the guard alone (`!chapterProvided` → `!args.chapter`) kills the
-    // two chapter-0 tests and leaves THIS one green, because the guard then supplies
-    // the exit 1. Deleting `process.exitCode = 1` alone — the state a fix that
-    // stopped at the guard would ship — kills THIS one and nothing else. Neither
-    // mutant is visible to the other's assertions, which is why both exist.
-    const r = runTool(TOOL, [...SAFE, '--chapter', '0']);
-    expect(r.code).toBe(1);
-  });
-
-  it('still refuses a genuinely absent --chapter', () => {
-    const r = runTool(TOOL, SAFE);
-    expect(r.stdout).toContain(PLACEHOLDERS_USAGE);
-    expect(r.code).toBe(1);
-  });
-
-  it('still refuses an unparseable --chapter', () => {
-    const r = runTool(TOOL, [...SAFE, '--chapter', 'abc']);
-    expect(r.stdout).toContain(PLACEHOLDERS_USAGE);
-    expect(r.code).toBe(1);
-  });
-
-  it('still refuses --chapter appendices, which would build chappendices', () => {
-    // §C82 L77. The refusal is the CORRECT behaviour for this tool as written: its
-    // only chapter-directory builder is `ch${padStart(2,'0')}`, so accepting
-    // 'appendices' would proceed into `chappendices`, which exists nowhere. Making
-    // appendices work here is a different change with its own measurement.
-    const r = runTool(TOOL, [...SAFE, '--chapter', 'appendices']);
-    expect(r.stdout).toContain(PLACEHOLDERS_USAGE);
-    expect(r.all).not.toContain('chappendices');
-    expect(r.code).toBe(1);
-  });
-});
 
 describe('docx-import.js — chapter 0 is a chapter, not a missing argument', () => {
   const TOOL = 'tools/docx-import.js';

@@ -20,7 +20,6 @@
 | `audit-equation-notation` | Pre-publication validator that compares source equation numbers (US format) |
 | `audit-equation-text` | Scan equation structure files and report untranslated English text |
 | `audit-render-output` | Post-render audit: compares source CNXML against rendered HTML output |
-| `auto-insert-placeholders` | Automatically insert [[MEDIA:n]] and [[TABLE:id]] placeholders into Icelandic se |
 | `backfill-provenance` | Stamp producer provenance onto pre-existing 02-mt-output content. |
 | `chapter-term-check` | Per-chapter review of glossary-subset candidates and short math labels (free, re |
 | `check-openstax-errata` | Track and manage OpenStax errata for Chemistry 2e. |
@@ -43,7 +42,6 @@
 | `inventory-math-labels` | generate (default): scan a book's 01-source math text nodes → write a ranked |
 | `merge-glossary` | Three-source glossary merge tool. Combines: |
 | `migrate-pipeline-status` | and populates the chapter_pipeline_status table in the database. |
-| `normalize-svg-dimensions` | Make translated figure SVGs render at full figure size in the reader. |
 | `preintake-probe` | Scans a candidate book's raw CNXML and prints a go/no-go fitness checklist: |
 | `promote-fable-layer` | Writes the chemistry Fable layer (02-mt-fable) from the committed trial runs. |
 | `publish-figure-svg` | ⑰ — publish a composed figure into the tree readers actually load. |
@@ -52,13 +50,11 @@
 | `remt-sweep` | Runs every registered check over the EXISTING corpus and reports, per check: |
 | `render-oracle-check` | published HTML, matched 1:1 by CNXML element id. |
 | `repair-emphasis` | Compares EN and IS segment files to find segments where the MT API dropped |
-| `repair-invented-markers` | from an MT output file, but ONLY where the document proves them separable. |
 | `resolve-embeds` | Scans a book's 01-source CNXML for <iframe src="...openstax.org/l/..."> embeds, |
 | `resolve-os-embed` | Resolves <link class="os-embed" url="#exercise/{nickname}"/> references |
 | `retire-translated-figure` | Retire a figure's translated copy, then prune published copies nothing reference |
 | `scan-residue` | Read-only EN-residue scanner. Walks a book's 02-for-mt × 02-mt-output segment |
 | `source-roundtrip-check` | WHAT IT DOES. Extracts a module, injects its OWN ENGLISH straight back, and diff |
-| `test-glossary-comparison` | Tests whether the server-side glossary (activated in the Málstaður web UI) |
 | `test-malstadur-api` | Sends carefully crafted test strings to the Málstaður translation API and |
 | `translate-chapter-titles` | Translate chapter titles for a book via the Málstaður API. |
 | `validate-chapter` | Validate chapter structure and status |
@@ -77,6 +73,6 @@ These tools are deprecated and replaced by Matecat Align in the simplified workf
 
 ---
 
-*56 tools total (56 active, 0 deprecated)*
+*52 tools total (52 active, 0 deprecated)*
 
 See [cli-reference.md](../technical/cli-reference.md) for detailed usage instructions.

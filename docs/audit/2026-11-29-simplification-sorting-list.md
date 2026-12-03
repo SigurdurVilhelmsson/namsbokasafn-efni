@@ -7,6 +7,7 @@
 > **Nothing is removed until the Ruling column says FINISHED.** Open-work status stays in the
 > active register; this file holds only the sorting.
 > **Ruled 2026-12-03.** [USER] ruled all 41 cells on the rulings page: 24 FINISHED, 8 KEEP, 6 PAPER and 3 SKERFUR. Five were first ruled `?`; [USER] ruled them the same day, in a second round after Claude's answers (the questions are in the notes under §1 and §3).
+> **Re-ruled 2026-12-03 (tools step).** [USER] changed three §3 tools from FINISHED to KEEP when the removal check found live uses (notes under §3). Totals now: 21 FINISHED, 11 KEEP, 6 PAPER and 3 SKERFUR.
 > A ruling is not a removal: each group ruled FINISHED is removed in its own step.
 
 ## How to rule
@@ -119,10 +120,10 @@ None is wired into `package.json`, `server/`, `scripts/` or another tool.
 | `test-malstadur-api.js` | 987 | 2026-09-02 | 0 | 8 | **PAPER?** | Phase T1 marker-survival test; its results file is cited. Keep if the paper may re-run it. | PAPER |
 | `test-glossary-comparison.js` | 286 | 2026-03-19 | 1 | 2 | **FINISHED** | March glossary-arm experiment. | FINISHED |
 | `analyze-order-causes.js` | 248 | 2026-07-03 | 3 | 14 | **FINISHED?** | July diagnostic; 3 tests and 14 docs name it. | KEEP |
-| `audit-equation-notation.js` | 377 | 2026-03-02 | 0 | 7 | **FINISHED?** | March validator, never wired in. | FINISHED |
-| `audit-equation-text.js` | 202 | 2026-03-02 | 0 | 2 | **FINISHED** | March scan. | FINISHED |
+| `audit-equation-notation.js` | 377 | 2026-03-02 | 0 | 7 | **FINISHED?** | March validator, never wired in. | KEEP |
+| `audit-equation-text.js` | 202 | 2026-03-02 | 0 | 2 | **FINISHED** | March scan. | KEEP |
 | `check-openstax-errata.js` | 626 | 2026-03-02 | 0 | 2 | **FINISHED?** | Errata tracker for chemistry, unused since March. | SKERFUR |
-| `apply-glossary-supplement.js` | 226 | 2026-06-25 | 1 | 2 | **FINISHED?** | Curation layer for `generate-glossary`; the book glossary layer (2026-11-19) may replace it. | FINISHED |
+| `apply-glossary-supplement.js` | 226 | 2026-06-25 | 1 | 2 | **FINISHED?** | Curation layer for `generate-glossary`; the book glossary layer (2026-11-19) may replace it. | KEEP |
 | `normalize-svg-dimensions.js` | 187 | 2026-06-26 | 1 | 2 | **FINISHED?** | Figure SVG sizing; check the figure pipeline does not need it. | FINISHED |
 | `auto-insert-placeholders.js` | 372 | 2026-08-27 | 1 | 10 | **?** | Edits Icelandic segment files; check what it writes before ruling. | FINISHED |
 | `check-source-updates.js` | 718 | 2026-09-04 | 1 | 10 | **KEEP** | Compares local source with upstream, read-only; useful for licence provenance. | KEEP |
@@ -134,6 +135,12 @@ None is wired into `package.json`, `server/`, `scripts/` or another tool.
 - `check-openstax-errata.js` (`?`, then SKERFUR in round 2): "I think the purpose of this was to keep track of the official openstax errata list and update the Icelandic book when necessary. Might be useful."
 - `normalize-svg-dimensions.js` (`?`, then FINISHED in round 2): "Can you check if the figure pipeline needs it? This might be necessary for publication to Vefur, so a cross check on that repo might be in order."
 - `auto-insert-placeholders.js` (`?`, then FINISHED in round 2): "You inspect further to determine what this is and if it has a purpose."
+
+**Re-ruled FINISHED → KEEP during the tools step (2026-12-03),** after the removal check found a live use of each:
+
+- `audit-equation-notation.js`: one of the five "checks that count" toward the chemistry sync's "pass" in [USER]'s 2026-11-08 sync-path answers, a list carried by open register item §C206.
+- `audit-equation-text.js`: the live dictionary `books/efnafraedi-2e/glossary/equation-text.json`, which `cnxml-render` loads, names it as its audit ("Run: node tools/audit-equation-text.js"). It still finds gaps (on ch05, 61% coverage).
+- `apply-glossary-supplement.js`: the only thing that applies `books/efnafraedi-2e/glossary-supplement.json`, whose 6 hand-authored terms are in the published glossary. Nothing else applies the supplement, and `generate-glossary.js` does not read it.
 
 ## 4. `tools/archived/` (16 files, 156 KB) and `scripts/archived/`
 
