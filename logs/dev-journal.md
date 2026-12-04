@@ -1304,3 +1304,18 @@ fb436031c Merge pull request #897 from SigurdurVilhelmsson/docs/register-2026-12
 **Why:** —
 
 ---
+
+## 2026-12-04 22:01 UTC - C283 + C12 shipped and deployed, verify-deploy-stash synced to c05a40ca3 (#905), 22:00Z tick clean at cc7fda272
+
+**Branch:** main
+**Modified:**
+(clean)
+
+**Recent commits:**
+cc7fda272 Merge pull request #905 from SigurdurVilhelmsson/docs/verify-deploy-stash-sync-c05a40ca3
+13f38bbef docs(verify-deploy-stash): move the sync commit to c05a40ca3
+c05a40ca3 Merge pull request #904 from SigurdurVilhelmsson/docs/register-2026-12-04-c283-deployed
+
+**Why:** —
+
+---

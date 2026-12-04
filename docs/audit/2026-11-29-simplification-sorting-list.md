@@ -198,30 +198,30 @@ keeps it.
 
 | Item | Register line at `6af96c4ed` | Title (cut) | Ruling | Done |
 |---|---|---|---|---|
-| C92 | 12211 | ✅ CLOSED — NO REFRESH. `lifraen-efnafraedi`'s `01-source` STAYS AT `2a1f8284`, AND THE … | MOVE |  |
+| C92 | 12211 | ✅ CLOSED — NO REFRESH. `lifraen-efnafraedi`'s `01-source` STAYS AT `2a1f8284`, AND THE … | MOVE | moved in slice 3 |
 | C80 | 12833 | ✅ [LEAD] SCOPE RULING FOR THE RE-MT — CHEMISTRY AND ORGANIC, BOTH IN FULL; EARLIER … | STAY |  |
 | C59 | 13103 | ✅ EVERY KNOWN CONSUMER IS FIXED · ⚠️ THE CONDITION STANDS: `chapter-metadata` IS THE ONE … | STAY |  |
 | C1 | 13160 | Appendices support batch — CODE-COMPLETE 2026-07-28 (PR-1 #323 · PR-2 #324 · PR-3 #325 · … | LIFT |  |
 | C3 | 13201 | Corpus/TM durability gap — FIXED 2026-08-06 on `fix/c3-tm-backup-pathspec`. Root … | LIFT |  |
 | C13 | 13306 | `<figure>`-in-`<para>`-in-`<note>` inject bug — reader-visible — [CODE] — P1 — ✅ MERGED … | LIFT |  |
 | C14 | 13328 | The glossary bridge — SHIPPED 2026-07-27, PR #343 MERGED, main `b09ede00` (branch … | STAY |  |
-| C15 | 13501 | Two status/dashboard reporting defects found while doing C10 (both pre-existing, neither … | MOVE |  |
-| C17 | 13781 | 🟠 The held biology re-MT would have orphaned 12 editorial edits that existed ONLY in … | MOVE |  |
+| C15 | 13501 | Two status/dashboard reporting defects found while doing C10 (both pre-existing, neither … | MOVE | moved in slice 3 |
+| C17 | 13781 | 🟠 The held biology re-MT would have orphaned 12 editorial edits that existed ONLY in … | MOVE | moved in slice 3 |
 | C23 | 13883 | ✅ A production request that ran past nginx's timeout left NO server-side trace — there … | LIFT |  |
-| C20 | 14035 | ✅ MERGED AND DEPLOYED 2026-08-07 — PR #368 → `main` `12fe0743`, live on prod since … | MOVE |  |
-| C30 | 14112 | ✅ DONE 2026-08-07 — 6 of 7 cleared, the 7th is §C29 and cannot be. `orverufraedi`'s … | MOVE |  |
+| C20 | 14035 | ✅ MERGED AND DEPLOYED 2026-08-07 — PR #368 → `main` `12fe0743`, live on prod since … | MOVE | held — see below |
+| C30 | 14112 | ✅ DONE 2026-08-07 — 6 of 7 cleared, the 7th is §C29 and cannot be. `orverufraedi`'s … | MOVE | moved in slice 3 |
 | C36 | 14126 | Terminology concept model, Part A — SHIPPED, inert by construction; eight findings … | STAY |  |
-| C169 | 14344 | ✅ SHIPPED 2026-09-21 (`8a0ff45cb`) — THE MT INVENTS REAL MARKUP INSIDE A FIGURE `alt`, … | MOVE |  |
-| C174 | 14361 | ✅ CLASS CLOSED 2026-09-22 (`repairSegTags` digit strategy; status → the 2026-09-22 … | MOVE |  |
-| C197 | 14395 | ✅ CLOSED 2026-10-01 — MERGED AS PR #528 (`60dd70540`) AND DEPLOYED, VERIFIED ON PROD — … | MOVE |  |
-| C179 | 14586 | ✅ §C173's FIX SET ② SHIPPED 2026-09-22 — `<quote>` NOW SURVIVES AS A CALLOUT. THE LOSS … | MOVE |  |
+| C169 | 14344 | ✅ SHIPPED 2026-09-21 (`8a0ff45cb`) — THE MT INVENTS REAL MARKUP INSIDE A FIGURE `alt`, … | MOVE | moved in slice 3 |
+| C174 | 14361 | ✅ CLASS CLOSED 2026-09-22 (`repairSegTags` digit strategy; status → the 2026-09-22 … | MOVE | moved in slice 3 |
+| C197 | 14395 | ✅ CLOSED 2026-10-01 — MERGED AS PR #528 (`60dd70540`) AND DEPLOYED, VERIFIED ON PROD — … | MOVE | moved in slice 3 |
+| C179 | 14586 | ✅ §C173's FIX SET ② SHIPPED 2026-09-22 — `<quote>` NOW SURVIVES AS A CALLOUT. THE LOSS … | MOVE | moved in slice 3 |
 | C177 | 14599 | ✅ §C173's FIX SET ③ SHIPPED 2026-09-22 — THE MODULE TITLE. IT WAS NOT "UNREACHABLE", IT … | LIFT |  |
-| C173 | 14620 | ✅ THE FREE CORPUS-WIDE ROUND-TRIP CENSUS §C126 ASKED FOR, RUN 2026-09-21 — 10 SECONDS, 0 … | MOVE |  |
-| C52 | 14669 | ✅ FIXED SAME DAY — ORDINARY ENGLISH PROSE GENERATED ~7 FALSE TERMINOLOGY WARNINGS PER … | MOVE |  |
-| C141 | 14743 | ✅ ALL THREE FIXED: THE RETIRED MANUAL-MT PIPELINE WAS STILL LIVE IN THREE PLACES IN … | MOVE |  |
+| C173 | 14620 | ✅ THE FREE CORPUS-WIDE ROUND-TRIP CENSUS §C126 ASKED FOR, RUN 2026-09-21 — 10 SECONDS, 0 … | MOVE | held — see below |
+| C52 | 14669 | ✅ FIXED SAME DAY — ORDINARY ENGLISH PROSE GENERATED ~7 FALSE TERMINOLOGY WARNINGS PER … | MOVE | moved in slice 3 |
+| C141 | 14743 | ✅ ALL THREE FIXED: THE RETIRED MANUAL-MT PIPELINE WAS STILL LIVE IN THREE PLACES IN … | MOVE | moved in slice 3 |
 | C145 | 14783 | 🔴 A RED FIDELITY MANIFEST WAS COMMITTED PAST, AND NO LATER STAGE CAN SEE A LOST `<term>` … | LIFT |  |
-| C163 | 14945 | two chemistry ch07 vectors are SUPERSEDED by the published figure; refused, ✅ [USER] … | MOVE |  |
-| C167 | 14967 | the PRE-BUY term scan — built, and it paid for itself on ch08 before a króna moved — … | MOVE |  |
+| C163 | 14945 | two chemistry ch07 vectors are SUPERSEDED by the published figure; refused, ✅ [USER] … | MOVE | moved in slice 3 |
+| C167 | 14967 | the PRE-BUY term scan — built, and it paid for itself on ch08 before a króna moved — … | MOVE | moved in slice 3 |
 
 - **MOVE (14):** C15, C17, C20, C30, C52, C92, C141, C163, C167, C169, C173, C174, C179, C197.
 - **LIFT (6):** C1, C3, C13, C23, C145, C177. The open part Claude's report named in each, quoted from the register; each is re-read in full before its rider is lifted: ✏️ *Re-read in full on 2026-12-04. Five bullets below are corrected; the LIFT rulings stand, because each item still has an open part.*
@@ -236,3 +236,8 @@ keeps it.
   - **What it is.** The 2026-09-22 defect where the paid MT rewrote digits inside a segment id (`fs-idm364999968-alt` came back as `fs-idm36499968-alt`). The segment count never moved, so no gate saw it; inject could not find the bought Icelandic and two chemistry pages published an English `alt`.
   - **The options its ⏸ line presented.** (1) Hand-repair the id in `02-mt-output`, which this repo keeps read-only. (2) Re-buy the two modules with `--force`, which could corrupt the ids again. (3) Close the class first with a new `repairSegTags` strategy.
   - **What happened.** [USER] chose option 3 on 2026-09-22, and it shipped that day (the 2026-09-22 afternoon ⏩ RESUME). The re-buy made under it exposed a double-escaped `alt` on one page, fixed the same day as §C176. Measured on `main` at `6af96c4ed`: the two pages now have 0 of 17 and 0 of 4 alts without an Icelandic letter, where the item counted 1 of 17 and 1 of 4. Its four other instances are in organic exercise bundles, which were never published, and the organic translation is stopped. No open part was found. [USER] then ruled MOVE, on 2026-12-04.
+- **Slice 3, 2026-12-04: 12 of the 14 MOVE ids moved** (C15, C17, C30, C52, C92, C141, C163, C167, C169, C174, C179, C197). Each was read in full first. Every open line in them is one the rulings page named when [USER] ruled, or has a live home elsewhere in the register.
+  - **Held back at build time: C20 and C173.** Both were ruled MOVE on the page's reasons. Reading each in full found open lines those reasons did not name, with no other home in the register:
+    - **C20** records two download-route residuals as "logged, not fixed", and the route's code still has the shape of both: a file removed during the walk makes the browser save a `.zip` holding a JSON error, and a client that disconnects before the handler runs is not detected.
+    - **C173** has five organic emphasis losses with "no named mechanism"; 229 nested emphasis elements of different effects left unhandled in organic (the same shape occurs 13 times in 4 chemistry modules); `mark-prefix` and `mark-suffix` dropped at inject, which it said to log in `docs/pipeline/cnxml-fidelity-gaps.md` (not done); and three organic-only notes (T3's manifest covers ch03 only; `group → flokkur` is wrong for organic; `enthalpy change → vermibreyting`).
+  - **[USER] ruled on 2026-12-04, in chat: lift both, then propose them for slice 4.** Their open lines are lifted on their own branch (`docs/register-2026-12-04-lift-c20-c173`), the way C125's and C178's were before slice 2: C20's two residuals into §C288, and C173's into §C289 (the render check's id manifest, which limits chemistry too: it covers ch01 and ch03 only) and §C290 (three organic leftovers). C173's fidelity-gaps line is written in `docs/pipeline/cnxml-fidelity-gaps.md` as Gap 9 instead, and `enthalpy change → vermibreyting` needs no ruling (a correction dated 2026-09-23 found chemistry's MT already uses it). Their Done cells stay `held — see below` until slice 4, which is built from `main` after that branch merges, with a fresh full read.
