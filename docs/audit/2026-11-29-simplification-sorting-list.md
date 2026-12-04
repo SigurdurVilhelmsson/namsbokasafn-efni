@@ -190,11 +190,11 @@ keeps it.
   - **[USER] ruled again on 2026-12-04:** both stay held. Their open riders are lifted into register items of their own, and C125 and C178 are then proposed for the next slice.
 - **Slice 2, 2026-12-04: C125 and C178 moved.** Their open riders were lifted first into §C278, §C279 and §C280 ([#897](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/897)); C125's bracket-marker rider was found fixed by §C248, and C125 carries a note saying so. [USER] ruled that C178's two other flagged lines move with it: "the editor highlighter (cosmetic, untested — stated, not implied)" and "the other 6 … were not chased, since findings are 0 either way".
 - **C19's open rider has a live home.** C19 says its route is "Still NOT proven end-to-end". §C22 carries that ("blocks: §C19 end-to-end proof"), and §C22 stays in the register. [USER] confirmed the move on 2026-12-04.
-- **Not ruled, so not moved:** C174 (asked; see the second round below), the 143 ids proposed to stay, and all 91 superseded ⏩ RESUME blocks. The other 23 flagged ids were ruled on 2026-12-04, in the second round below.
+- **Not ruled, so not moved:** the 143 ids proposed to stay, and all 91 superseded ⏩ RESUME blocks. The 24 flagged ids were ruled on 2026-12-04, in the second round below.
 
 ### Second round: the 24 flagged ids (ruled 2026-12-04)
 
-> **Ruled 2026-12-04.** [USER] ruled 23 of the 24 ids on the register-split rulings page: 13 MOVE, 6 LIFT and 4 STAY, each the label Claude proposed. One, C174, was asked and is not ruled (below). **LIFT** means the item's open part first becomes a register item of its own, as C125's and C178's did in slice 2, and then the item moves. A ruling is not a move: each id is read in full when its slice is built, and that read can still hold one back, as it held C125 and C178.
+> **Ruled 2026-12-04.** [USER] ruled all 24 ids: 14 MOVE, 6 LIFT and 4 STAY, each the label Claude proposed. 23 were ruled on the register-split rulings page; C174 was first asked (`?`) and ruled MOVE the same day, in chat, after Claude's answer (below). **LIFT** means the item's open part first becomes a register item of its own, as C125's and C178's did in slice 2, and then the item moves. A ruling is not a move: each id is read in full when its slice is built, and that read can still hold one back, as it held C125 and C178.
 
 | Item | Register line at `6af96c4ed` | Title (cut) | Ruling | Done |
 |---|---|---|---|---|
@@ -212,7 +212,7 @@ keeps it.
 | C30 | 14112 | ✅ DONE 2026-08-07 — 6 of 7 cleared, the 7th is §C29 and cannot be. `orverufraedi`'s … | MOVE |  |
 | C36 | 14126 | Terminology concept model, Part A — SHIPPED, inert by construction; eight findings … | STAY |  |
 | C169 | 14344 | ✅ SHIPPED 2026-09-21 (`8a0ff45cb`) — THE MT INVENTS REAL MARKUP INSIDE A FIGURE `alt`, … | MOVE |  |
-| C174 | 14361 | ✅ CLASS CLOSED 2026-09-22 (`repairSegTags` digit strategy; status → the 2026-09-22 … |  |  |
+| C174 | 14361 | ✅ CLASS CLOSED 2026-09-22 (`repairSegTags` digit strategy; status → the 2026-09-22 … | MOVE |  |
 | C197 | 14395 | ✅ CLOSED 2026-10-01 — MERGED AS PR #528 (`60dd70540`) AND DEPLOYED, VERIFIED ON PROD — … | MOVE |  |
 | C179 | 14586 | ✅ §C173's FIX SET ② SHIPPED 2026-09-22 — `<quote>` NOW SURVIVES AS A CALLOUT. THE LOSS … | MOVE |  |
 | C177 | 14599 | ✅ §C173's FIX SET ③ SHIPPED 2026-09-22 — THE MODULE TITLE. IT WAS NOT "UNREACHABLE", IT … | LIFT |  |
@@ -223,7 +223,7 @@ keeps it.
 | C163 | 14945 | two chemistry ch07 vectors are SUPERSEDED by the published figure; refused, ✅ [USER] … | MOVE |  |
 | C167 | 14967 | the PRE-BUY term scan — built, and it paid for itself on ch08 before a króna moved — … | MOVE |  |
 
-- **MOVE (13):** C15, C17, C20, C30, C52, C92, C141, C163, C167, C169, C173, C179, C197.
+- **MOVE (14):** C15, C17, C20, C30, C52, C92, C141, C163, C167, C169, C173, C174, C179, C197.
 - **LIFT (6):** C1, C3, C13, C23, C145, C177. The open part Claude's report named in each, quoted from the register; each is re-read in full before its rider is lifted:
   - **C1:** "only the U3b backlog item remains (low value, no UI caller)"; "C1d follow-ups logged (all pre-existing / out-of-scope, none blocking):"
   - **C3:** "Left unlogged as its own item pending a lead call"; "What remains: the TMX reaches git only by a manual commit"
@@ -232,7 +232,7 @@ keeps it.
   - **C145:** "Not built here: it is server-side UX, not marker handling."; "This does NOT fix ⑰."; "The corruption is still produced"
   - **C177:** "ONE NAMED EXCEPTION, LOGGED NOT TOLERATED"; "DEFERRED, WITH ITS GATE NAMED: the `<h1>` still FLATTENS markup"
 - **STAY (4):** C14, C36, C59, C80.
-- **C174 was asked, not ruled.** [USER]'s question: "I need more info. What is this and what options were presented?" Claude's answer, 2026-12-04:
+- **C174 was asked first, then ruled MOVE.** [USER]'s question: "I need more info. What is this and what options were presented?" Claude's answer, 2026-12-04:
   - **What it is.** The 2026-09-22 defect where the paid MT rewrote digits inside a segment id (`fs-idm364999968-alt` came back as `fs-idm36499968-alt`). The segment count never moved, so no gate saw it; inject could not find the bought Icelandic and two chemistry pages published an English `alt`.
   - **The options its ⏸ line presented.** (1) Hand-repair the id in `02-mt-output`, which this repo keeps read-only. (2) Re-buy the two modules with `--force`, which could corrupt the ids again. (3) Close the class first with a new `repairSegTags` strategy.
-  - **What happened.** [USER] chose option 3 on 2026-09-22, and it shipped that day (the 2026-09-22 afternoon ⏩ RESUME). The re-buy made under it exposed a double-escaped `alt` on one page, fixed the same day as §C176. Measured on `main` at `6af96c4ed`: the two pages now have 0 of 17 and 0 of 4 alts without an Icelandic letter, where the item counted 1 of 17 and 1 of 4. Its four other instances are in organic exercise bundles, which were never published, and the organic translation is stopped. No open part was found, so the lean stays MOVE; C174 waits for a ruling.
+  - **What happened.** [USER] chose option 3 on 2026-09-22, and it shipped that day (the 2026-09-22 afternoon ⏩ RESUME). The re-buy made under it exposed a double-escaped `alt` on one page, fixed the same day as §C176. Measured on `main` at `6af96c4ed`: the two pages now have 0 of 17 and 0 of 4 alts without an Icelandic letter, where the item counted 1 of 17 and 1 of 4. Its four other instances are in organic exercise bundles, which were never published, and the organic translation is stopped. No open part was found. [USER] then ruled MOVE, on 2026-12-04.
