@@ -4,6 +4,23 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-04 (#904 merged and deployed; the `verify-deploy-stash` sync commit moved to `c05a40ca3`; carried by branch `docs/verify-deploy-stash-sync-c05a40ca3`) — UPDATES §C283; CHANGES NO OTHER ENTRY
+
+- **[#904](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/904) merged** as `c05a40ca3` at 21:01:52Z, after all five checks passed on its head. [USER] deployed it; prod read at 21:04Z: checkout at `c05a40ca3`, service active, health `ok`. That merge updated `main` under ruleset 28782942 and went through, as a fast-forward should. **The cron's first push under the ruleset is still not observed.**
+- **§C283's last open item is closed: the `verify-deploy-stash` skill's sync commit is now `c05a40ca3`.** Both of the skill's runs passed on `main`:
+  - `check.mjs`: 57 of 57 rows match `expected.json`, with the same label counts as before (9 D3 / 1 refused / 22 failed-back-in-tree / 25 restored) and 0 lost changes;
+  - `mutate.mjs`: 16 of 16 mutants `seen`; the drop mutant's lost-change count is 34 (the control).
+
+  The tree was clean afterwards, and `scripts/` was unchanged against `HEAD`.
+- **What the check does not reach, measured:** a copy of `check.mjs` that logged each cron tick's `backup-status.json` found that no tick takes the quiet run's backlog push. Every tick has something to commit or refuses first:
+  - 25 pushes accepted;
+  - 13 refused as not a fast-forward (`diverged`, `adds-path` with an untracked page, one foreign-lock row);
+  - 9 failed against an unreachable origin;
+  - 10 refused before committing.
+
+  So the check covers `push_main`'s refspec and post-push check on the commit path, and the quiet-run push stays pinned only by `git-backup.test.mjs`. The skill now says so in its text and its scope.
+- **Dashboard:** no row tracks the sync commit, so nothing changes for it. The 'other' card was already rolled for #904 (tracks v31).
+
 ### ⏭ 2026-12-04 (C12's force-push and deletion blocking turned on for `main`, on [USER]'s instruction; carried by branch `docs/register-2026-12-04-c283-deployed`) — UPDATES C12 AND §C283; CHANGES NO OTHER ENTRY
 
 - **Done, as C12 decided on 2026-07-26 and nothing more.** The mechanism is repository ruleset **28782942**, "main: no force push, no deletion (register C12)":
@@ -646,7 +663,7 @@
   - **A push counts only if it leaves nothing unpushed.** The refspec names `refs/heads/main`, not `HEAD`, so with the checkout on any other branch git answers *Everything up-to-date* and exits 0 having pushed nothing (measured 2026-12-04). Without a check, the quiet run would then report a backlog push it never made, where before this change it raised the alarm. So `push_main` re-reads the backlog after the push and fails with `… still not on origin/main (is HEAD on main?)` unless it is 0. The same check covers the content push, which already reported success in that state. Production's checkout is on `main`, so this guards a state that should not occur. Two tests, red first.
   - **`docs/technical/backup-and-restore.md`** (the content-backup section) now describes the quiet-run push and the refspec, and says a deploy plus the next tick release a stranded commit; it used to say to resolve a rejected push by hand.
   - **CLAUDE.md § Content delivery** now says the next cron tick pushes the stranded commit; it used to say a human pushes it.
-  - **Open, small: the `verify-deploy-stash` skill's sync commit is not moved forward.** `check.mjs` passes on this change (57 of 57, unchanged), but the skill's rule is to move the sync commit only after `mutate.mjs` (about eight minutes) has also run. Until someone does, the skill's `git diff --stat 26432d476 -- … scripts/git-backup.sh …` lists this change and asks for the check again.
+  - **Open, small: the `verify-deploy-stash` skill's sync commit is not moved forward.** `check.mjs` passes on this change (57 of 57, unchanged), but the skill's rule is to move the sync commit only after `mutate.mjs` (about eight minutes) has also run. Until someone does, the skill's `git diff --stat 26432d476 -- … scripts/git-backup.sh …` lists this change and asks for the check again. ✏️ *2026-12-04, later: done. Both runs passed on `main` and the sync commit is now `c05a40ca3`; see the ⏭ block of that date.*
 
 #### §C284 (NEW, 2026-12-04) — four leftovers of C13's figure-in-note fix: one is live in chemistry (an empty `<p>`), three are in withheld or stopped books; lifted from C13, not built
 - **Lifted from C13's "C13 follow-ups logged", items 1, 3, 4 and 6**, so they survive C13's move to the closed-items archive. Item 2 went to §C148 and §C149; item 5 is fixed (`node tools/cnxml-render.js --help` exits 0).
