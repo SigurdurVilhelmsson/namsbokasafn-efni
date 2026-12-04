@@ -54,9 +54,10 @@ write_status() {
 EOF
 }
 
-# Heartbeat: written ONLY on a healthy terminal path — a successful push, or
-# a run that found nothing to commit AND nothing unpushed. A run that failed
-# to stage, commit or push must leave it untouched.
+# Heartbeat: written ONLY on a healthy terminal path — a successful push (of a
+# fresh commit, or of a quiet run's backlog, §C283), or a run that found
+# nothing to commit AND nothing unpushed. A run that failed to stage, commit
+# or push must leave it untouched.
 #
 # Why not just read backup-status.json? That file is written on EVERY
 # outcome, so once the cron stops entirely it keeps reading "success"
@@ -82,6 +83,56 @@ write_heartbeat() {
 # a detector must not report healthy about something it cannot see.
 unpushed_backlog() {
   git rev-list --count origin/main..HEAD 2>/dev/null || true
+}
+
+# Push main to origin, or log the failure, write status `error` and exit 1.
+# $1 is put in front of the failure message: the quiet run passes its backlog
+# ("unpushed backlog: N commit(s); "), so a refused retry still names it.
+#
+# FAST-FORWARD ONLY (register §C283, [USER] ruling 2026-12-04). The refspec is
+# spelled out in full and carries no `+`, so git refuses any push that is not
+# a fast-forward, whatever this box's config says. A bare `git push origin
+# main` is FORCED where config sets `remote.origin.push` with a `+` (measured
+# 2026-12-04), and nothing on GitHub blocks a force push to main, so the
+# refspec is the only guard. A refused push is the failure path below.
+push_main() {
+  local prefix="$1"
+  if ! git push origin refs/heads/main:refs/heads/main 2>&1 9>&- | tee -a "$LOG_FILE"; then
+    PUSH_MSG="git push failed"
+    # Read-only diagnosis, on the already-failed path only. It distinguishes
+    # "GitHub unreachable" from "non-fast-forward — production has diverged",
+    # which matters because this script deliberately never fetches before
+    # pushing: `merge.ours.driver` for the perpetually-dirty
+    # books/*/translation-errors.json is registered by deploy.sh, not by cron,
+    # so an unattended rebase here would turn a visible push failure into a
+    # repo wedged mid-rebase on production.
+    #
+    # `timeout` guards the likely case that the network is what failed. If the
+    # fetch fails for any reason the counts are simply omitted — a diagnostic
+    # must never turn one failure into a different one.
+    if timeout 30 git fetch --quiet origin main 2>/dev/null 9>&-; then
+      AHEAD="$(git rev-list --count FETCH_HEAD..HEAD 2>/dev/null || true)"
+      BEHIND="$(git rev-list --count HEAD..FETCH_HEAD 2>/dev/null || true)"
+      if [ -n "$AHEAD" ] && [ -n "$BEHIND" ]; then
+        PUSH_MSG="git push failed (local ahead ${AHEAD}, behind ${BEHIND})"
+      fi
+    fi
+    log "ERROR: ${prefix}${PUSH_MSG}"
+    write_status "error" "${prefix}${PUSH_MSG}"
+    exit 1
+  fi
+  # The push names refs/heads/main, not HEAD. With HEAD on any other branch git
+  # answers "Everything up-to-date" and exits 0 having pushed nothing (measured
+  # 2026-12-04), so the exit code alone may not clear the alarm: a push counts
+  # only if it leaves nothing unpushed. An empty count (undeterminable) fails too.
+  local left
+  left="$(unpushed_backlog)"
+  if [ "$left" != "0" ]; then
+    PUSH_MSG="git push succeeded but ${left:-an unknown number of} commit(s) are still not on origin/main (is HEAD on main?)"
+    log "ERROR: ${prefix}${PUSH_MSG}"
+    write_status "error" "${prefix}${PUSH_MSG}"
+    exit 1
+  fi
 }
 
 cd "$PROJECT_ROOT"
@@ -269,6 +320,12 @@ if git diff --cached --quiet; then
   # committed has actually reached origin. A run that quietly refreshed the
   # heartbeat here would clear the alarm two hours after a rejected push,
   # before the staleness threshold could ever fire.
+  #
+  # Register §C283 ([USER] ruling 2026-12-04): a backlog is PUSHED here, not
+  # only reported. After a deploy's `git pull --rebase` the stranded commit
+  # sits on top of origin/main, so the push is a fast-forward and nothing
+  # waits for a human. push_main refuses anything else, so a remote that has
+  # moved since keeps the error and the alarm, as before. No fetch first.
   BACKLOG="$(unpushed_backlog)"
   if [ -z "$BACKLOG" ]; then
     log "ERROR: could not determine unpushed backlog (no origin/main ref)"
@@ -276,9 +333,13 @@ if git diff --cached --quiet; then
     exit 1
   fi
   if [ "$BACKLOG" -gt 0 ]; then
-    log "ERROR: unpushed backlog: ${BACKLOG} commit(s) not on origin/main"
-    write_status "error" "unpushed backlog: ${BACKLOG} commit(s)"
-    exit 1
+    log "INFO: unpushed backlog: ${BACKLOG} commit(s) not on origin/main — pushing it"
+    push_main "unpushed backlog: ${BACKLOG} commit(s); "
+    COMMIT_HASH="$(git rev-parse --short HEAD)"
+    log "Backlog pushed: ${BACKLOG} commit(s), ${COMMIT_HASH}"
+    write_status "success" "Pushed backlog of ${BACKLOG} commit(s): ${COMMIT_HASH}"
+    write_heartbeat
+    exit 0
   fi
   log "No changes to back up"
   write_status "no_changes" "Nothing to commit"
@@ -314,30 +375,7 @@ if ! git commit -m "auto-backup: ${TIMESTAMP}" 9>&-; then
 fi
 
 # Push
-if ! git push origin main 2>&1 9>&- | tee -a "$LOG_FILE"; then
-  PUSH_MSG="git push failed"
-  # Read-only diagnosis, on the already-failed path only. It distinguishes
-  # "GitHub unreachable" from "non-fast-forward — production has diverged",
-  # which matters because this script deliberately never fetches before
-  # pushing: `merge.ours.driver` for the perpetually-dirty
-  # books/*/translation-errors.json is registered by deploy.sh, not by cron,
-  # so an unattended rebase here would turn a visible push failure into a
-  # repo wedged mid-rebase on production.
-  #
-  # `timeout` guards the likely case that the network is what failed. If the
-  # fetch fails for any reason the counts are simply omitted — a diagnostic
-  # must never turn one failure into a different one.
-  if timeout 30 git fetch --quiet origin main 2>/dev/null 9>&-; then
-    AHEAD="$(git rev-list --count FETCH_HEAD..HEAD 2>/dev/null || true)"
-    BEHIND="$(git rev-list --count HEAD..FETCH_HEAD 2>/dev/null || true)"
-    if [ -n "$AHEAD" ] && [ -n "$BEHIND" ]; then
-      PUSH_MSG="git push failed (local ahead ${AHEAD}, behind ${BEHIND})"
-    fi
-  fi
-  log "ERROR: ${PUSH_MSG}"
-  write_status "error" "${PUSH_MSG}"
-  exit 1
-fi
+push_main ""
 
 COMMIT_HASH="$(git rev-parse --short HEAD)"
 log "Backup complete: ${COMMIT_HASH} (auto-backup: ${TIMESTAMP})"
