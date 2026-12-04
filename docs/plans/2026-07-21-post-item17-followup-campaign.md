@@ -4,6 +4,24 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-04 (CLAUDE.md slimming DONE at 134,058 bytes; stopped on [USER]'s word after four slices) — RECORDS A FINISHED SIMPLIFICATION STEP; CHANGES NO OTHER ENTRY
+
+- **CLAUDE.md is 134,058 bytes on `main` (`869aba617`), down from 143,998 at `b220302f5` (−9,940, −6.9%).** Four
+  slices, each its own PR, each merged as a merge commit:
+  - [#891](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/891) the npm advisories (`71445eedb`);
+  - [#892](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/892) the glossary rules (`f2ff72a51`);
+  - [#893](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/893) the extraction and reach rules (`3c6e1313e`);
+  - [#894](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/894) the Commands traps (`869aba617`).
+- **What moved:** dated incident evidence only, word for word, into `docs/lessons/claude-md-evidence.md` (21,108
+  bytes), each passage replaced by an `[evidence → <id>]` link. Every rule heading and instruction sentence stayed:
+  all 206 marker headings (68 🔴, 138 ⚠) are still in CLAUDE.md. CLAUDE.md § One source of truth names the evidence
+  file in its owner table (#891).
+- **Stopped on [USER]'s word, 2026-12-04:** a fifth slice would have moved about 1–2 KB. The evidence left is mostly
+  woven into the instructions that use it, or spread thinly across six sections.
+- **Proof:** each PR body holds its before/after list of rule headings, its rebuild proof and its controls (four for
+  #891, five for the rest). The scripts stay off-repo in `~/.cache/namsbokasafn-audit/2026-12-04-claude-md-slimming/`.
+- **Dashboard:** no change. It has never tracked the simplification work: tasks v171 and tracks v27 hold no row for it.
+
 ### ⏭ 2026-12-04 (§C277 logged, not built, under [USER]'s standing instruction to log out-of-scope findings; carried by [PR #891](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/891), the CLAUDE.md slimming pilot) — ADDS §C277; CHANGES NO OTHER ENTRY
 
 - **New §C277:** a wall-clock assertion in `server/__tests__/researchPropagationEvents.test.js` failed once in a local
