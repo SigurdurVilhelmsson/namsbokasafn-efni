@@ -162,7 +162,8 @@ keeps it.
 ## 5. Not in this list (on purpose)
 
 - `books/` — never part of this clean-up (source licence rules, the pure-MT rule, freeze markers).
-- CLAUDE.md and the register — later steps of the same prompt, done in their own quiet gaps.
+- CLAUDE.md and the register — later steps of the same prompt, done in their own quiet gaps. The register
+  split's rulings are in §6.
 - `test-results/` (198 files) and `docs/superpowers/` (247 files) — candidates for the follow-up
   plan's documentation step, since most are frozen evidence that reports cite.
 
@@ -184,7 +185,7 @@ keeps it.
 | C37 | 14815 | ✅ FIXED 2026-08-08 — `main` was RED on the `audit` gate, and no commit caused it — [CODE] … | MOVE | moved |
 
 - **Held back at build time: C125 and C178.** [USER] ruled ten ids on Claude's report that none carried an open rider. Reading each in full before moving it found two that do:
-  - **C125** closes with "📌 WHAT SURVIVES AS REAL WORK" and two items. One of them, "THE BRACKET-MARKER FAMILY HAS NO CONSERVATION RULE", appears nowhere else in the register. The other, re-extraction from the web app, was settled by §C226.
+  - **C125** closes with "📌 WHAT SURVIVES AS REAL WORK" and two items, both still open. One, "THE BRACKET-MARKER FAMILY HAS NO CONSERVATION RULE", appears nowhere else in the register. The other says re-extraction is unreachable from the web app; its 2026-11-16 note says it "is still unreachable from the web app; offering it would now need a new job", and §C226 points back to §C125 for it.
   - **C178** carries two "⏸ LOGGED" findings: `effect="italic"` (singular) is still flattened, and `renderCnxmlToHtml` drops 6 of 63 paras in m00328. Their only other copy is in the superseded 2026-09-22 evening block.
   - Both stay in the register until [USER] rules again.
 - **C19's open rider has a live home.** C19 says its route is "Still NOT proven end-to-end". §C22 carries that ("blocks: §C19 end-to-end proof"), and §C22 stays in the register.
