@@ -190,7 +190,7 @@ keeps it.
   - **[USER] ruled again on 2026-12-04:** both stay held. Their open riders are lifted into register items of their own, and C125 and C178 are then proposed for the next slice.
 - **Slice 2, 2026-12-04: C125 and C178 moved.** Their open riders were lifted first into §C278, §C279 and §C280 ([#897](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/897)); C125's bracket-marker rider was found fixed by §C248, and C125 carries a note saying so. [USER] ruled that C178's two other flagged lines move with it: "the editor highlighter (cosmetic, untested — stated, not implied)" and "the other 6 … were not chased, since findings are 0 either way".
 - **C19's open rider has a live home.** C19 says its route is "Still NOT proven end-to-end". §C22 carries that ("blocks: §C19 end-to-end proof"), and §C22 stays in the register. [USER] confirmed the move on 2026-12-04.
-- **Not ruled, so not moved:** the 143 ids proposed to stay, and all 91 superseded ⏩ RESUME blocks. The 24 flagged ids were ruled on 2026-12-04, in the second round below.
+- **Not ruled, so not moved:** the 143 ids proposed to stay, and all 91 superseded ⏩ RESUME blocks. ✏️ *2026-12-04: the 91 blocks were ruled in the third round, below.* The 24 flagged ids were ruled on 2026-12-04, in the second round below.
 
 ### Second round: the 24 flagged ids (ruled 2026-12-04)
 
@@ -241,3 +241,28 @@ keeps it.
     - **C20** records two download-route residuals as "logged, not fixed", and the route's code still has the shape of both: a file removed during the walk makes the browser save a `.zip` holding a JSON error, and a client that disconnects before the handler runs is not detected.
     - **C173** has five organic emphasis losses with "no named mechanism"; 229 nested emphasis elements of different effects left unhandled in organic (the same shape occurs 13 times in 4 chemistry modules); `mark-prefix` and `mark-suffix` dropped at inject, which it said to log in `docs/pipeline/cnxml-fidelity-gaps.md` (not done); and three organic-only notes (T3's manifest covers ch03 only; `group → flokkur` is wrong for organic; `enthalpy change → vermibreyting`).
   - **[USER] ruled on 2026-12-04, in chat: lift both, then propose them for slice 4.** Their open lines are lifted on their own branch (`docs/register-2026-12-04-lift-c20-c173`), the way C125's and C178's were before slice 2: C20's two residuals into §C288, and C173's into §C289 (the render check's id manifest, which limits chemistry too: it covers ch01 and ch03 only) and §C290 (three organic leftovers). C173's fidelity-gaps line is written in `docs/pipeline/cnxml-fidelity-gaps.md` as Gap 9 instead, and `enthalpy change → vermibreyting` needs no ruling (a correction dated 2026-09-23 found chemistry's MT already uses it). Their Done cells stay `held — see below` until slice 4, which is built from `main` after that branch merges, with a fresh full read.
+
+### Third round: the 91 superseded ⏩ RESUME blocks (ruled 2026-12-04)
+
+> **Ruled 2026-12-04.** [USER] ruled 8 questions and confirmed 3 block lists on the RESUME-block rulings page, each the option Claude proposed. The page was built from the register at `f65728899` (blob `ba3d85203d8e`). The answers were saved before Claude corrected some of the page's wording; only R5's correction changed what an option does, and [USER] confirmed R5 as reworded, in chat, the same day. A ruling is not a move: each block is read in full when its slice is built, and that read can still hold one back.
+
+The three lists, by the line of each block's heading at `f65728899`:
+
+- **Group 1, 70 blocks (382 KB): superseded in full, and cited nowhere as an owner.** Every block from line 7997 through line 10265 except line 8247, and the blocks at lines 11110 and 11139. All are from September.
+- **Group 2, 20 blocks (179 KB): kept current by a newer heading, or cited as the home of open work.** Every block from line 6979 (2026-10-07) through line 7984 (2026-09-23 evening), and the 2026-09-21 night block at line 8247.
+- **Group 3, 1 block (479 KB): the 2026-09-02 block at line 11435.** Its heading says the §C118 deferred-work ledger in it "owns EVERY open item from the QC campaign".
+
+| | Question | Ruling |
+|---|---|---|
+| K1–K3 | Are the three lists right? | All three confirmed as listed. |
+| R1 | Do it, and what goes first? | Group 1, as one slice. Groups 2 and 3 wait. |
+| R2 | Group 2: lift first, or leave it? | Leave it in place. It goes when the live ⏩ RESUME block is rewritten or its owned work closes. |
+| R3 | The 2026-09-02 block | Read it in full first: a read-only report of every open line in it, with its other home or none. No move until that report is ruled on. |
+| R4 | How much to read before a block moves | A full read of every block that moves. |
+| R5 | Ids whose register record is only inside a block | C121 stays an item: its section leaves the 2026-09-05 block and gets its own `## §C121` heading beside `## §C122`; only the heading level changes. C176, whose fix record is in the 2026-09-21 late-night block, gets a one-line stub linking to its archived record. (C199, C88 and C117 have such records only in Group 2 or Group 3 blocks, which are not moving.) |
+| R6 | What stays in place of a moved block | One stub per block: its heading, cut after the label, then "· superseded, moved to the archive" with a link. |
+| R7 | Which archive file | A new file, `docs/history/<date>-register-superseded-resume-blocks.md`: banner-frozen and append-only, with each block word for word in register order behind a provenance line. |
+| R8 | Order against slice 4 | Slice 4 first (C20, C173, C1, C3, C13, C23, C145, C177). Then the verifier's id check is tightened, as the pilot's PR (#896) promised before any slice that moves blocks. Then the Group 1 slice. |
+
+- **Found while the page was built, and fixed here:** a sub-bullet of the register's §C82 L138 entry said action ⓪ of the 2026-08-30 RESUME bullet "is NOT yet done". That bullet records ⓪ as done on 2026-08-31, and `main` agrees (`E9` is version 3 with `locked` and `handEdits` in `E9_ADVISORY_LEGS`; `K3` is advisory). The line carries a ✏️ note saying so.
+- **Found, not fixed:** item line 10715 cites "the 2026-09-29 RESUME entry", and no ⏩ RESUME heading carries that date today. The Group 1 slice's full read will meet it.
