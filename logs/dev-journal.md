@@ -1289,3 +1289,18 @@ fb436031c Merge pull request #897 from SigurdurVilhelmsson/docs/register-2026-12
 **Why:** —
 
 ---
+
+## 2026-12-04 18:31 UTC - register split merged, #899 journal merged and deployed, 18:00Z backup tick clean (no_changes, prod = GitHub at 80c0b3bd3)
+
+**Branch:** main
+**Modified:**
+(clean)
+
+**Recent commits:**
+80c0b3bd3 Merge pull request #899 from SigurdurVilhelmsson/docs/journal
+060de9826 docs(journal): snapshot — register split done (#896, #897, #898 merged)
+05479e9b5 Merge pull request #898 from SigurdurVilhelmsson/chore/simplify-register-split-slice2
+
+**Why:** —
+
+---
