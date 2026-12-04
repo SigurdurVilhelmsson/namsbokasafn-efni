@@ -636,21 +636,13 @@ read them there. Listed below are only the tool invocations whose **flags are no
 | `node tools/resolve-embeds.js --book <book>` | Resolve `<iframe>` embed `/l/` redirects → committed `embed-mapping.json` (networked; run at intake) |
 
 **⚠️ DURABLE — `tools/lib/parseArgs.js` SILENTLY DROPS UNKNOWN FLAGS. A misremembered flag is a
-no-op, not an error.** Measured 2026-08-07: passing `--output-dir /tmp/scratch` to a parser that
-does not declare it returns cleanly, with the flag absent from the result and **no warning on
-stderr**. The tool then runs at full strength with its defaults. This is how a "safe rehearsal into
-a scratch directory" becomes a **full-strength run over the real, READ-ONLY `02-mt-output` tree** —
-`api-translate.js` has no `--output-dir` option at all, and never had one, though a register entry
-described it as "parsed but never read". **Before relying on any flag, read its consumer in the tool's source** — being declared in the
+no-op, not an error.** [evidence → cm-1](docs/lessons/claude-md-evidence.md#cm-1) **Before relying on any flag, read its consumer in the tool's source** — being declared in the
 `parseArgs` spec, or printed by `--help`, is necessary but not sufficient (next paragraph). Do not infer
 it from prose, from another tool, or from what the flag would sensibly be called. `--dry-run` is
 real on the CNXML/MT tools; most other "safety" flags you might reach for are not.
 
 🔴 **A FLAG THAT `--help` LISTS CAN STILL BE UNIMPLEMENTED — MEASURED (§C83). `cnxml-extract.js --output-dir` IS IN `--help`, IS ACCEPTED SILENTLY, AND IS IGNORED:
-the run writes into the real `books/` tree and exits 0.** Verified by running
-`node tools/cnxml-extract.js --book orverufraedi --chapter 1 --module m58781 --output-dir <scratch>`
-— exit **0**, scratch directory **empty**, stdout printing `→ books/orverufraedi/02-for-mt/…`,
-and `git status` showing **3 modified files** in the tracked tree. ▶ **So "confirm it is in
+the run writes into the real `books/` tree and exits 0.** [evidence → cm-2](docs/lessons/claude-md-evidence.md#cm-2) ▶ **So "confirm it is in
 `--help`" is NOT sufficient; a declared-but-unimplemented flag is indistinguishable from a working
 one, because the tool reports success and prints its real output paths in the same breath.**
 ⚠️ **This is worse than the unknown-flag case above, and it bites hardest where it matters most:
@@ -662,9 +654,7 @@ share the idiom and have not been checked.
 
 🔴 **DURABLE — NEVER `process.exit()` WITH OUTPUT IN FLIGHT. NODE WRITES STDOUT TO A **PIPE**
 ASYNCHRONOUSLY, SO `process.exit()` DISCARDS WHATEVER IS STILL QUEUED — SILENTLY, AND WITH THE
-EXIT CODE STILL CORRECT.** Measured 2026-08-24 on `tools/remt-battery.js`: a `--json` payload came
-back as **150,342 valid bytes** through a `>` redirect and **exactly 65,536** (the pipe buffer)
-through `| cat`, 3 runs of 3, `JSON.parse` → `Unterminated string`. ▶ **A `>` redirect is
+EXIT CODE STILL CORRECT.** [evidence → cm-3](docs/lessons/claude-md-evidence.md#cm-3) ▶ **A `>` redirect is
 SYNCHRONOUS and stays clean, which is why a hand check misses this entirely** — and why it
 surfaces only once a payload outgrows 64 KB, i.e. on the real corpus rather than in a smoke test.
 **Use `process.exitCode = n` and let the process end naturally**, or await a flush first.
@@ -693,10 +683,7 @@ function settles it.** Instances live in the active register, never here.
 
 🔴 **DURABLE — `git checkout -- <file>` IS NOT A MUTATION-TEST RESTORE. IT RESTORES TO `HEAD`,
 SO IT SILENTLY DISCARDS UNCOMMITTED WORK ON THAT FILE — AND THE ROUNDS THAT FOLLOW STILL PRINT
-PLAUSIBLE NUMBERS.** Measured 2026-08-24 while mutation-testing `tools/lib/remt-checks-extract.js`:
-a guard written and verified but **not yet committed** was deleted by the harness's own restore
-step after round 1; rounds 2–4 then asserted their anchors successfully, ran, and reported red
-counts **against a file that had reverted underneath them**. The output looked like evidence.
+PLAUSIBLE NUMBERS.** [evidence → cm-4](docs/lessons/claude-md-evidence.md#cm-4)
 ⚠️ **AND A TIMEOUT LEAVES A LIVE MUTANT IN THE TREE** — the loop is *mutate → run → restore*, so a
 cap that fires between the run and the restore leaves the mutation in place; here it left
 `filter(() => true)` inside a blocking gate, found only by an explicit `cmp`. ▶ **THE RULE:
@@ -719,11 +706,7 @@ copy anywhere, which is what made the loss total rather than recoverable.
   stranded in this repo by an agent rather than a timeout** (the first was committed; see
   memory `engineering-lessons`, two agents on one tree).
 - 🔴 **AMENDED 2026-09-22 — THE SAME RULE GOVERNS A BEFORE/AFTER MEASUREMENT, AND THERE
-  `git stash` IS THE UNSAFE RESTORE.** Measured while sizing §C177: a run had left four
-  tracked `books/*/02-structure/*-manifest.json` files dirty on nothing but their
-  `extractedAt` timestamp. `git stash` swept them in with the two source files, and the
-  pop came back **`UU` conflicted**, stranding the tree mid-measurement — the source
-  files survived only because golden copies existed. ▶ **For the before-arm use
+  `git stash` IS THE UNSAFE RESTORE.** [evidence → cm-5](docs/lessons/claude-md-evidence.md#cm-5) ▶ **For the before-arm use
   `git show HEAD:<file> > <file>`, restore from the golden `cp`, and `cmp`** — it touches
   exactly the files you name, which `stash` does not. ⚠️ **And a generated artifact under
   `books/` can be dirty without you having written it**, so `git status --porcelain`
@@ -764,11 +747,7 @@ grep -rlaUP '\x00' --include='*.js' --include='*.md' --include='*.json' \
 list. Verified 2026-08-10: the `-P` form agrees exactly with an independent byte-count census
 in Python; the `$'\0'` form named files that contain no NUL at all.
 🔴 **AND `-a` IS EQUALLY LOAD-BEARING — WITHOUT IT THE NUL DETECTOR IS DISABLED BY THE VERY
-BYTE IT LOOKS FOR, AND RETURNS A CLEAN, CONFIDENT, EMPTY LIST.** Measured 2026-09-02, after a
-sister session ran `git ls-files -z docs/ | xargs -0 grep -lUP '\x00'` and reported **ZERO**
-hits — concluding this rule's own enumeration was stale. It is not; the command is. On one
-known-NUL file: `grep -lUP '\x00' <file>` → **no match**, `grep -laUP '\x00' <file>` → the
-filename. Same file, same pattern, one flag apart. ▶ **This is the rule above applied to its
+BYTE IT LOOKS FOR, AND RETURNS A CLEAN, CONFIDENT, EMPTY LIST.** [evidence → cm-6](docs/lessons/claude-md-evidence.md#cm-6) ▶ **This is the rule above applied to its
 own detector**: grep treats the NUL-bearing file as binary and suppresses the match, so the
 search FOR NUL bytes is silenced BY NUL bytes. `-l` does not rescue it and neither does `-P`.
 ⚠️ **A null from any NUL census is worthless unless the command carried `-a`** — and pair it
