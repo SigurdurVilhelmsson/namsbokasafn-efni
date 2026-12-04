@@ -106,3 +106,148 @@ Measured 2026-09-30 (§C197): the log died on root's
       more — one high (`nodemailer`) that no in-range version cleared, forcing a major.** The failing
       step hid them, and a lookup can only find what you already know to look for.
 <!-- evidence:npm-8 end -->
+
+## Glossary
+Moved on 2026-12-04 from CLAUDE.md § Extract-Inject-Render Pipeline, the glossary rules (headword matching; `glossary-unified.json`'s producers and gates; math labels; the concept model; adding and deleting terms; computed subsets), at base commit `71445eedb`.
+
+### gl-1
+
+*`As → arsen` and the substring matcher (2026-08-30)*
+
+<!-- evidence:gl-1 begin -->
+Measured 2026-08-30 on `filterGlossaryForText` (`tools/api-translate.js`, literally `lowerText.includes(t.sourceWord.toLowerCase())`): `As → arsen` selects wherever the letters *as* appear at all — wherever the letters *as* appear at all, so a word-boundary count understates the exposure several-fold.
+<!-- evidence:gl-1 end -->
+
+### gl-2
+
+*What the short-headword fix changed on the paid wire (§C116)*
+
+<!-- evidence:gl-2 begin -->
+Measured effect: term-file pairs on the paid wire **37,311 → 27,549 (−26.2%)**, `Ti → títan` from 218 of 219 files to 9, with no long headword changing.
+<!-- evidence:gl-2 end -->
+
+### gl-3
+
+*`at` withheld from the MT yet reaching 21 math labels; biology's `missing` (§C71/§C72, 2026-08-12)*
+
+<!-- evidence:gl-3 begin -->
+Measured 2026-08-12 (§C71/§C72): `at → astat | marsnákaætt` was correctly withheld from the MT while reaching **21 leaf math labels** in chemistry; the same day, the biology comma-list `missing → "skemmdar, horfnar og viðgerðar tennur"` was withheld from the MT and was in the render map, harmless only because the word never appears in `<m:mtext>`.
+<!-- evidence:gl-3 end -->
+
+### gl-4
+
+*`cell → ker` turned `E°cell` into `Eker°` in published chemistry*
+
+<!-- evidence:gl-4 begin -->
+a *curated overlay* entry, `cell → ker`, rendered `E°cell` as `Eker°` in published chemistry (`17-key-terms.html`; ruled and fixed in `94ad869e`) — correct for the WORD, wrong in a formula subscript. That is the wrong-REGISTER class above, reached through the overlay instead of the glossary — and `cell` is a *word* by the guard's own test, so the guard could never have caught it.
+<!-- evidence:gl-4 end -->
+
+### gl-5
+
+*Why the symbol guard is subsumed by the short-label default (2026-09-17)*
+
+<!-- evidence:gl-5 begin -->
+Measured 2026-09-17: every `DEFAULT_STOPLIST` entry is within `SHORT_LABEL_MAX`, and no allowlist entry is a symbol by the guard's test, so every token the guard would stop is already stopped by the short-label default and removing the guard changes no result.
+<!-- evidence:gl-5 end -->
+
+### gl-6
+
+*`magnesium→magnesín` obeyed and propagated into compounds (§C73, 2026-08-12)*
+
+<!-- evidence:gl-6 begin -->
+Measured 2026-08-12 (§C73) on real corpus text: Málstaður renders `sodium → natríum` and `magnesium → magnesíum` **correctly with no glossary at all**; supplied with our own entries it **obeyed** `magnesium→magnesín` — and the wrong stem then propagated into every compound (`magnesíumklóríð` → `magnesínklóríð`).
+<!-- evidence:gl-6 end -->
+
+### gl-7
+
+*`sodium→natrín` obeyed on 2 of 5 tokens (the committed probe)*
+
+<!-- evidence:gl-7 begin -->
+Measured from the committed artifact (`test-results/c73-sodium-probe-2026-08-12.json`): **bare arm `natrín` ×0 / `natríum` ×5; with-glossary arm `natrín` ×2 / `natríum` ×3.** So the bad entry was **obeyed on 2 of 5 tokens** — compliance is partial **within a single segment set**, not merely partial across terms.
+<!-- evidence:gl-7 end -->
+
+### gl-8
+
+*The first production export wrote a wholesale producer swap*
+
+<!-- evidence:gl-8 begin -->
+The first prod run **wrote and pushed**: the guard (`server/lib/glossaryExportDecision.js`, `SHRINK_RATIO = 0.5`) measures **size**, so a −36.5% wholesale producer swap passed and pure growth was structurally invisible.
+<!-- evidence:gl-8 end -->
+
+### gl-9
+
+*A committed file holding `null` walked past all three gates*
+
+<!-- evidence:gl-9 begin -->
+A committed `glossary-unified.json` holding the four bytes `null` **parsed**, so `readExisting` returned `{kind:'ok', payload:null}` — `kind` was not `'absent'`, so §C21's gate never fired, while `null` is the exact sentinel `producerVerdict` uses for *"no previous producer"*. Measured: all three gates stood down and the cron **wrote**. Only `null` slipped; `[]`, numbers and strings parse non-null and refuse. Closed by classifying a non-object payload as `corrupt`.
+<!-- evidence:gl-9 end -->
+
+### gl-10
+
+*Migration 047's docstring predicted the reverted DELETE (2026-08-08)*
+
+<!-- evidence:gl-10 begin -->
+— its own docstring opens *"THIS IS ENFORCEMENT, NOT A ONE-TIME SEED — and that is deliberate"* — and it predicted this incident in writing on 2026-08-08 (*"if the table is ever made user-writable, this must be revisited"*). A hand-run `DELETE` is that write.
+<!-- evidence:gl-10 end -->
+
+### gl-11
+
+*What chemistry-only domain scoping would have dropped*
+
+<!-- evidence:gl-11 begin -->
+measured, chemistry-only drops **1,632 of 2,021 terms** (114 of them multi-word chemistry, `acetic acid`, `amino acid`, `aqueous solution`) to fix **67**
+<!-- evidence:gl-11 end -->
+
+### gl-12
+
+*The model already compounds and inflects correctly unprompted (2026-08-30)*
+
+<!-- evidence:gl-12 begin -->
+Measured 2026-08-30 against the committed MT output, which was produced under an older glossary and is therefore §C73's unprompted control: the model already compounds **and inflects** correctly (`mólmassa`, `eðlisvarmi/-varma`, `jafngildispunktur`, `rannsóknarstofubúnaði`), while several proposed bound stems appear **0 times** in 3.4M characters of its own output.
+<!-- evidence:gl-12 end -->
+
+### gl-13
+
+*Five bought chapters drifted from house terminology under a curated subset (2026-09-21)*
+
+<!-- evidence:gl-13 begin -->
+Measured 2026-09-21 across five already-bought chapters:
+`buffer → stuðpúði` became *jafnalausn*, `catalysis → hvötun` became *hvörf* (= **reactions**),
+`polyprotic acid → fjölvirk sýra` became *fjölróteindasýra*, `conjugate → samoka` became *samtengd*,
+and `unit cell → grindareining` became **two invented terms at once** (*einingarfruma* 67 ×,
+*einingarhólf* 10 ×).
+<!-- evidence:gl-13 end -->
+
+### gl-14
+
+*The ch10 curation's false premise about `grindareining`*
+
+<!-- evidence:gl-14 begin -->
+— the
+handoff excluded `cell` from ch10 saying *"118× unit cell (already `grindareining`)"*, and that
+chapter's MT contains **zero** `grindareining`.
+<!-- evidence:gl-14 end -->
+
+### gl-15
+
+*Audited subsets dropped ruled terms in all six remaining chemistry units*
+
+<!-- evidence:gl-15 begin -->
+Measured on all six remaining chemistry units, and it happened in **every one**. ch17's audited subset excluded `cell` as *already-handled*; the chapter's own MT split **`ker` 268 / `rafhlað-` 98**, and the control behind that verdict was a **2026-06-30 full-glossary-era** file with no `arm` recorded — the audit's own defect ①, *rule 3 reads a glossary-ON output as an unprompted control*. **ch20 was the extreme: a NINE-term audited subset omitted SIX of its own chapter-scoped rulings**, including `hydrocarbon` at 105 EN with `vetniskolefni` **3** against `kolvetni` **45**.
+<!-- evidence:gl-15 end -->
+
+### gl-16
+
+*The two counter-examples: `hydroxide` in ch18, `group` in ch20*
+
+<!-- evidence:gl-16 begin -->
+`hydroxide` was rightly omitted from ch18 — 83 EN → `hýdroxíð` **83**, already 100%, and its own entry says the row *pins* a choice the model makes. `group` was rightly omitted from ch20 — its entry says **"SEND IT IN ch02's SUBSET ONLY … in ch20 the same English word means a FUNCTIONAL group, where hópur is right"**.
+<!-- evidence:gl-16 end -->
+
+### gl-17
+
+*`rafhlöð-` after ch17's buy came from `battery`, not `cell`*
+
+<!-- evidence:gl-17 begin -->
+After ch17's buy `rafhlöð-` still stood at 68 and that is **correct**: ch17 is the batteries chapter and its English carries **116** `battery`/`batteries`. Reading those as `cell` leakage is the wrong unit, and it would have read as a failed ruling.
+<!-- evidence:gl-17 end -->
