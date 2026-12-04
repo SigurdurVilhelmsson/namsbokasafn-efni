@@ -162,6 +162,31 @@ keeps it.
 ## 5. Not in this list (on purpose)
 
 - `books/` — never part of this clean-up (source licence rules, the pure-MT rule, freeze markers).
-- CLAUDE.md and the register — later steps of the same prompt, done in their own quiet gaps.
+- CLAUDE.md and the register — later steps of the same prompt, done in their own quiet gaps. The register
+  split's rulings are in §6.
 - `test-results/` (198 files) and `docs/superpowers/` (247 files) — candidates for the follow-up
   plan's documentation step, since most are frozen evidence that reports cite.
+
+## 6. Register split
+
+> **Ruled 2026-12-04.** [USER] chose option A: a pilot that moves closed items only, and no superseded ⏩ RESUME block. A moved item is not removed: it goes word for word to [`docs/history/2026-12-04-register-closed-items.md`](../history/2026-12-04-register-closed-items.md) and leaves a one-line stub in the register. The proposal and its verification are in the pilot's PR.
+
+| Item | Register line at `0fe157ca9` | Title (cut) | Ruling | Done |
+|---|---|---|---|---|
+| C137 | 10318 | THE M5 PLAN FAILED ITS BLIND REVIEW: 16 CONFIRMED, 4 PARTIAL, 0 REFUTED. … | MOVE | moved |
+| C125 | 10863 | ✅ RESOLVED, NO RULING NEEDED: "ADD SEGMENT" IS NOT REQUIRED, BECAUSE THE PIPELINE ALREADY … | MOVE | held — see below |
+| C65 | 13112 | ✅ NOTHING IS LOST IN MT, AND NO RENDER OR INJECT BUG CAN EVER FORCE A RE-MT — the answer … | MOVE | moved |
+| C61 | 13133 | ✅ FIXED 2026-08-12 (`8f0d76db`) · `cnxml-render.js` HAD §C58's BLIND SPOT TOO — A … | MOVE | moved |
+| C4 | 13264 | ✅ FIXED 2026-10-09 (`e3825c331`, inject-side; status → the ② bullet in the 2026-09-26 … | MOVE | moved |
+| C19 | 13885 | ✅ MERGED 2026-08-05 — `GET /api/books/:bookId/download` threw on every call; `archiver` 8 … | MOVE | moved |
+| C175 | 14439 | ✅ CLOSED 2026-09-22 (status → that day's afternoon ⏩ RESUME) — was: 📋 OPEN — THE SUITE'S … | MOVE | moved |
+| C178 | 14675 | ✅ §C173's FIX SET ① SHIPPED 2026-09-22 — SMALLCAPS IS THE D/L NOTATION AND IT WAS TWO … | MOVE | held — see below |
+| C55 | 14757 | ✅ MEASURED — "WIDENING CI LINT TO `server/` MAY SURFACE A LARGE BACKLOG" IS FALSE, AND … | MOVE | moved |
+| C37 | 14815 | ✅ FIXED 2026-08-08 — `main` was RED on the `audit` gate, and no commit caused it — [CODE] … | MOVE | moved |
+
+- **Held back at build time: C125 and C178.** [USER] ruled ten ids on Claude's report that none carried an open rider. Reading each in full before moving it found two that do:
+  - **C125** closes with "📌 WHAT SURVIVES AS REAL WORK" and two items. One, "THE BRACKET-MARKER FAMILY HAS NO CONSERVATION RULE", is fixed, though the register never recorded it: G1.11's save-gate rules (§C248, merged in #770 on 2026-11-22) block a dropped `[[term:]]`, `[[span:]]` or `[[fn:]]` and the spaced `[[i: x]]`, and warn on a dropped `[[i:]]`. The other says re-extraction is unreachable from the web app; its 2026-11-16 note says it "is still unreachable from the web app; offering it would now need a new job", and §C226 points back to §C125 for it.
+  - **C178** carries two "⏸ LOGGED" findings: `effect="italic"` (singular) is still flattened, and `renderCnxmlToHtml` drops 6 of 63 paras in m00328. Their only other copy is in the superseded 2026-09-22 evening block.
+  - **[USER] ruled again on 2026-12-04:** both stay held. Their open riders are lifted into register items of their own, and C125 and C178 are then proposed for the next slice.
+- **C19's open rider has a live home.** C19 says its route is "Still NOT proven end-to-end". §C22 carries that ("blocks: §C19 end-to-end proof"), and §C22 stays in the register. [USER] confirmed the move on 2026-12-04.
+- **Not ruled, so not moved:** the other 24 ids flagged for a ruling, the 143 ids proposed to stay, and all 91 superseded ⏩ RESUME blocks.
