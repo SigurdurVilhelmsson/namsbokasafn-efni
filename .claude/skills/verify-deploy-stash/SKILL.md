@@ -120,7 +120,7 @@ is there now (one could have been dropped by hand): the findings are possible, n
 ## Does your change touch the verified code?
 
 ```sh
-git diff --stat 26432d476 -- scripts/deploy.sh .gitattributes scripts/git-backup.sh scripts/record-deployed-commit.sh
+git diff --stat c05a40ca3 -- scripts/deploy.sh .gitattributes scripts/git-backup.sh scripts/record-deployed-commit.sh
 ```
 
 Empty: the check still describes the code. Any output: run the check. A change to deploy.sh outside steps 2–4 does
@@ -160,6 +160,15 @@ it gives up with an error after `WRITERS_LOCK_WAIT_SECONDS`, touching nothing, n
 and then backs up when the lock is let go; and it holds the lock during its commit while a process its commit leaves
 behind does not keep it (`9>&-`).
 
+**The cron's quiet-run push (§C283) is not reached here either.** Every tick in the check has something to commit,
+or refuses before committing, so none takes the branch that pushes an unpushed backlog when there is nothing new to
+commit. Measured at `c05a40ca3` with a copy of `check.mjs` that logged each tick's `backup-status.json`, by origin:
+25 pushes accepted (`clean`, `manifest`, `adds-path` without an untracked page); 13 refused as not a fast-forward
+(every `diverged` row, `adds-path` with an untracked page, `clean|…|lock:B1-foreign`); 9 failed (`unreachable`); 10
+refused before committing (`same-file`, `mid-rebase`). None carried the quiet run's `unpushed backlog:` prefix or
+`no_changes`. So the check does reach `push_main`'s fast-forward-only refspec and its post-push backlog check, on the
+commit path. The quiet run's push is pinned by `scripts/__tests__/git-backup.test.mjs` (its §C283 tests).
+
 It never touches this repository's tree or stash: every git command runs in a temp clone whose toplevel and origin
 are asserted first, with `GIT_*` variables removed and global and system git config disabled.
 
@@ -185,7 +194,7 @@ are asserted first, with `GIT_*` variables removed and global and system git con
   resolution and an uncommitted edit). **A lock is varied only on its
   own** (no server write, no untracked page): the full product of the four dimensions would be 144.
 - **Not covered:** a lock combined with a server write or an untracked page; overlap inside a single git command; steps 0, 1, 5–7; `git-backup.sh`'s glossary exporter (absent in the
-  clone); more than one dev commit or more than three prod files; prod's git
+  clone) and its quiet-run push (§C283, see above); more than one dev commit or more than three prod files; prod's git
   version (2.43.0, not run); the real `systemctl` (the service is a stub). **Since §C254 D1 the service is down from
   step 2 through the install**, so a failed `npm ci` (not run here) leaves it down until the trap starts it on the
   new code, where the old process used to keep running; and a deploy killed without its trap leaves it down.
@@ -198,7 +207,7 @@ are asserted first, with `GIT_*` variables removed and global and system git con
 
 ## Coverage record
 
-**Sync commit: `26432d476`.** The check was last confirmed to describe the code below at this commit. Move it forward
+**Sync commit: `c05a40ca3`.** The check was last confirmed to describe the code below at this commit. Move it forward
 only after reading the change and running `check.mjs` and `mutate.mjs`.
 
 | Part                   | Code                                                                                                                                                                                                                                                                                                              |
