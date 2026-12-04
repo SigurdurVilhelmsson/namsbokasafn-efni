@@ -174,13 +174,13 @@ keeps it.
 | Item | Register line at `0fe157ca9` | Title (cut) | Ruling | Done |
 |---|---|---|---|---|
 | C137 | 10318 | THE M5 PLAN FAILED ITS BLIND REVIEW: 16 CONFIRMED, 4 PARTIAL, 0 REFUTED. … | MOVE | moved |
-| C125 | 10863 | ✅ RESOLVED, NO RULING NEEDED: "ADD SEGMENT" IS NOT REQUIRED, BECAUSE THE PIPELINE ALREADY … | MOVE | held — see below |
+| C125 | 10863 | ✅ RESOLVED, NO RULING NEEDED: "ADD SEGMENT" IS NOT REQUIRED, BECAUSE THE PIPELINE ALREADY … | MOVE | moved in slice 2 |
 | C65 | 13112 | ✅ NOTHING IS LOST IN MT, AND NO RENDER OR INJECT BUG CAN EVER FORCE A RE-MT — the answer … | MOVE | moved |
 | C61 | 13133 | ✅ FIXED 2026-08-12 (`8f0d76db`) · `cnxml-render.js` HAD §C58's BLIND SPOT TOO — A … | MOVE | moved |
 | C4 | 13264 | ✅ FIXED 2026-10-09 (`e3825c331`, inject-side; status → the ② bullet in the 2026-09-26 … | MOVE | moved |
 | C19 | 13885 | ✅ MERGED 2026-08-05 — `GET /api/books/:bookId/download` threw on every call; `archiver` 8 … | MOVE | moved |
 | C175 | 14439 | ✅ CLOSED 2026-09-22 (status → that day's afternoon ⏩ RESUME) — was: 📋 OPEN — THE SUITE'S … | MOVE | moved |
-| C178 | 14675 | ✅ §C173's FIX SET ① SHIPPED 2026-09-22 — SMALLCAPS IS THE D/L NOTATION AND IT WAS TWO … | MOVE | held — see below |
+| C178 | 14675 | ✅ §C173's FIX SET ① SHIPPED 2026-09-22 — SMALLCAPS IS THE D/L NOTATION AND IT WAS TWO … | MOVE | moved in slice 2 |
 | C55 | 14757 | ✅ MEASURED — "WIDENING CI LINT TO `server/` MAY SURFACE A LARGE BACKLOG" IS FALSE, AND … | MOVE | moved |
 | C37 | 14815 | ✅ FIXED 2026-08-08 — `main` was RED on the `audit` gate, and no commit caused it — [CODE] … | MOVE | moved |
 
@@ -188,5 +188,6 @@ keeps it.
   - **C125** closes with "📌 WHAT SURVIVES AS REAL WORK" and two items. One, "THE BRACKET-MARKER FAMILY HAS NO CONSERVATION RULE", is fixed, though the register never recorded it: G1.11's save-gate rules (§C248, merged in #770 on 2026-11-22) block a dropped `[[term:]]`, `[[span:]]` or `[[fn:]]` and the spaced `[[i: x]]`, and warn on a dropped `[[i:]]`. The other says re-extraction is unreachable from the web app; its 2026-11-16 note says it "is still unreachable from the web app; offering it would now need a new job", and §C226 points back to §C125 for it.
   - **C178** carries two "⏸ LOGGED" findings: `effect="italic"` (singular) is still flattened, and `renderCnxmlToHtml` drops 6 of 63 paras in m00328. Their only other copy is in the superseded 2026-09-22 evening block.
   - **[USER] ruled again on 2026-12-04:** both stay held. Their open riders are lifted into register items of their own, and C125 and C178 are then proposed for the next slice.
+- **Slice 2, 2026-12-04: C125 and C178 moved.** Their open riders were lifted first into §C278, §C279 and §C280 ([#897](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/897)); C125's bracket-marker rider was found fixed by §C248, and C125 carries a note saying so. [USER] ruled that C178's two other flagged lines move with it: "the editor highlighter (cosmetic, untested — stated, not implied)" and "the other 6 … were not chased, since findings are 0 either way".
 - **C19's open rider has a live home.** C19 says its route is "Still NOT proven end-to-end". §C22 carries that ("blocks: §C19 end-to-end proof"), and §C22 stays in the register. [USER] confirmed the move on 2026-12-04.
 - **Not ruled, so not moved:** the other 24 ids flagged for a ruling, the 143 ids proposed to stay, and all 91 superseded ⏩ RESUME blocks.
