@@ -1274,3 +1274,18 @@ a5bbc12c5 Merge pull request #887 from SigurdurVilhelmsson/chore/simplify-server
 **Why:** —
 
 ---
+
+## 2026-12-04 16:31 UTC - register split done: pilot #896, lift #897, slice 2 #898 merged; 24 flagged ids, 143 stay and 91 superseded blocks unruled
+
+**Branch:** main
+**Modified:**
+(clean)
+
+**Recent commits:**
+05479e9b5 Merge pull request #898 from SigurdurVilhelmsson/chore/simplify-register-split-slice2
+576867c09 chore(simplify): register split slice 2 — C125 and C178 moved to the archive
+fb436031c Merge pull request #897 from SigurdurVilhelmsson/docs/register-2026-12-04-lift-c125-c178-riders
+
+**Why:** —
+
+---
