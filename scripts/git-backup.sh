@@ -93,8 +93,10 @@ unpushed_backlog() {
 # spelled out in full and carries no `+`, so git refuses any push that is not
 # a fast-forward, whatever this box's config says. A bare `git push origin
 # main` is FORCED where config sets `remote.origin.push` with a `+` (measured
-# 2026-12-04), and nothing on GitHub blocks a force push to main, so the
-# refspec is the only guard. A refused push is the failure path below.
+# 2026-12-04). This guard does not rely on GitHub: a repository ruleset on
+# main (register C12) also refuses a force push, but settings can change and
+# this script must stay safe without them. A refused push is the failure path
+# below.
 push_main() {
   local prefix="$1"
   if ! git push origin refs/heads/main:refs/heads/main 2>&1 9>&- | tee -a "$LOG_FILE"; then
