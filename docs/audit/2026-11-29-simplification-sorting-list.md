@@ -224,13 +224,13 @@ keeps it.
 | C167 | 14967 | the PRE-BUY term scan — built, and it paid for itself on ch08 before a króna moved — … | MOVE |  |
 
 - **MOVE (14):** C15, C17, C20, C30, C52, C92, C141, C163, C167, C169, C173, C174, C179, C197.
-- **LIFT (6):** C1, C3, C13, C23, C145, C177. The open part Claude's report named in each, quoted from the register; each is re-read in full before its rider is lifted:
+- **LIFT (6):** C1, C3, C13, C23, C145, C177. The open part Claude's report named in each, quoted from the register; each is re-read in full before its rider is lifted: ✏️ *Re-read in full on 2026-12-04. Five bullets below are corrected; the LIFT rulings stand, because each item still has an open part.*
   - **C1:** "only the U3b backlog item remains (low value, no UI caller)"; "C1d follow-ups logged (all pre-existing / out-of-scope, none blocking):"
-  - **C3:** "Left unlogged as its own item pending a lead call"; "What remains: the TMX reaches git only by a manual commit"
-  - **C13:** "C13 follow-ups logged (all out-of-scope, none blocking):"; "Kept-in-container figures bypass buildFigure's image localization."; "Every fixed para now renders as an empty"
-  - **C23:** "That spike is real and remains unexplained."
-  - **C145:** "Not built here: it is server-side UX, not marker handling."; "This does NOT fix ⑰."; "The corruption is still produced"
-  - **C177:** "ONE NAMED EXCEPTION, LOGGED NOT TOLERATED"; "DEFERRED, WITH ITS GATE NAMED: the `<h1>` still FLATTENS markup"
+  - **C3:** "Left unlogged as its own item pending a lead call"; ~~"What remains: the TMX reaches git only by a manual commit"~~ ✏️ *2026-12-04, at the full read: that quote is from C3's retained original entry, and C3's own fix answered it (the `books/*/tm/` pathspec); both June TMX files are on GitHub's `main`. The first quote is the open part.*
+  - **C13:** "C13 follow-ups logged (all out-of-scope, none blocking):"; "Kept-in-container figures bypass buildFigure's image localization."; "Every fixed para now renders as an empty" ✏️ *2026-12-04, at the full read: the figure half is closed for chemistry (44 of 44 kept figures with a mapped image carry the translated file in `03-translated`) and still open for biology (its 3 named figures carry the English image).*
+  - **C23:** ~~"That spike is real and remains unexplained."~~ ✏️ *2026-12-04, at the full read: §C24 explained it (one production call peaked at 1,167 MB). The open part is another C23 line: "a client disconnect also emits the pre-existing `Unhandled request error` at level 50 (ERROR)".*
+  - **C145:** "Not built here: it is server-side UX, not marker handling."; ~~"This does NOT fix ⑰."; "The corruption is still produced"~~ ✏️ *2026-12-04, at the full read: the first quote is §C153, which is defined inside C145, as §C152 is, so both are lifted. The struck two belong to ⑰, whose home is §C118's deferred-work ledger. Also open: "③ The render's `terms: n/n <dfn id> carry data-en` line cannot see a lost term".*
+  - **C177:** ~~"ONE NAMED EXCEPTION, LOGGED NOT TOLERATED"~~ (✏️ *2026-12-04, at the full read: it discharged itself when §C178's fix set ① landed; the test now asserts an empty list*); "DEFERRED, WITH ITS GATE NAMED: the `<h1>` still FLATTENS markup"
 - **STAY (4):** C14, C36, C59, C80.
 - **C174 was asked first, then ruled MOVE.** [USER]'s question: "I need more info. What is this and what options were presented?" Claude's answer, 2026-12-04:
   - **What it is.** The 2026-09-22 defect where the paid MT rewrote digits inside a segment id (`fs-idm364999968-alt` came back as `fs-idm36499968-alt`). The segment count never moved, so no gate saw it; inject could not find the bought Icelandic and two chemistry pages published an English `alt`.
