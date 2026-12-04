@@ -1965,7 +1965,8 @@ describe('findTermsInSegments() — the IS-side check (B4b-1)', () => {
   // domain wins (efnafraedi-2e's chain is chemistry@1, physics@2 — same chain
   // the item-18 fallback test above relies on), but the loser's head term is
   // still a real, offerable answer via alsoInScope — the same mechanism
-  // verify-b4a-gates.js gate 3 exercises on the real corpus.
+  // verify-b4a-gates.js gate 3 exercised on the real corpus (that script was
+  // removed on 2026-12-04; see docs/archive/removed-paths.md).
   it('reports `alternative` when the editor used a losing CROSS-concept synonym', () => {
     const a = addConceptIn(cdb, 'chemistry');
     addTermIn(cdb, a, 'en', 'atom');

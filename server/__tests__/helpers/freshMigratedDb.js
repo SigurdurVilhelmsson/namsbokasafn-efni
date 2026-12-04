@@ -112,7 +112,8 @@ function freshMigratedDb(migrationsDir) {
   // nobody has written yet — the alternative was ~30 `expect(errors).toEqual([])`
   // lines, each of which a future test can forget.
   //
-  // `errors` is STILL RETURNED, unchanged, for compatibility: verify-b4a-gates.js
+  // `errors` is STILL RETURNED, unchanged, for compatibility: scratchCorpus.js's
+  // buildCorpusDb (moved there from verify-b4a-gates.js, removed 2026-12-04)
   // checks `built.errors.length` itself and freshMigratedDb.test.js asserts the
   // shape. Those checks are now unreachable-but-harmless, and they document the
   // contract at their own call sites.

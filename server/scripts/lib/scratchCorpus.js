@@ -9,6 +9,10 @@
  * databases and neither notices. The §C35 and migration-048 comments below
  * travel WITH the code — they are the reason each line is shaped as it is.
  *
+ * ✏️ 2026-12-04: those three gate scripts, and verify-resolve-gates.js named
+ * below, were removed (docs/archive/removed-paths.md restores them). Today
+ * bench-c24.js calls buildCorpusDb, and five server tests call seedBooks.
+ *
  * ⚠️ NEVER pipeline-output/sessions.db, NEVER production. The local dev DB holds
  * 6 terminology rows and no concept model at all, so it cannot host these gates.
  *

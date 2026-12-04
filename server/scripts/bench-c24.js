@@ -16,7 +16,8 @@
  * ⚠️ `--expose-gc` IS MANDATORY, and the reason is a recorded defect rather than
  * a preference. A bare RSS delta between two arms in one process understates the
  * second arm — RSS does not shrink when the first arm's garbage is collected —
- * and `bench-prepare-arms.js` prints a ratio computed from exactly that. Every
+ * and `bench-prepare-arms.js` (removed 2026-12-04) printed a ratio computed from
+ * exactly that. Every
  * memory figure here is `heapUsed` after a forced `gc()`; the RSS delta is
  * printed BESIDE it for the same arm, so the two instruments disagreeing is
  * shown rather than asserted.
@@ -61,7 +62,8 @@ const DEFAULT_CORPUS = path.join(os.homedir(), 'idordabanki-raw-2026-08-07');
 
 /**
  * Recorded figures from §C36 B2 — numbers to REPRODUCE, not constants to update.
- * The same admissibility control verify-b4b1-gates.js gate 1 applies: a
+ * The same admissibility control verify-b4b1-gates.js gate 1 applied (that
+ * script was removed on 2026-12-04): a
  * reconstruction that does not reproduce them makes every number below
  * ambiguous between "the code moved" and "the corpus moved".
  */
@@ -214,7 +216,7 @@ function main(argv = process.argv.slice(2)) {
     console.error(
       'Error: run with --expose-gc. Every memory figure here is heapUsed after a forced\n' +
         'collection; a bare RSS delta understates the second of two arms in one process\n' +
-        '(the defect bench-prepare-arms.js prints a ratio from).'
+        '(the defect the removed bench-prepare-arms.js printed a ratio from).'
     );
     return 2;
   }
@@ -331,7 +333,7 @@ function main(argv = process.argv.slice(2)) {
   // in ONE process: heapUsed reports each one's real size, while the RSS delta
   // collapses toward zero from the second build onward — the process has already
   // grown, and it does not give the pages back. That is precisely the shape
-  // bench-prepare-arms.js computes its ratio from.
+  // bench-prepare-arms.js (removed 2026-12-04) computed its ratio from.
   //
   // ⚠️ THE SAMPLER IS `Math.round(i * len / n)`, AND THE OBVIOUS FORM IS WRONG IN
   // A WAY THAT HIDES INSIDE A CORRECT-LOOKING CAPTION. This loop first read

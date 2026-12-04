@@ -3,7 +3,8 @@
  *
  * ── THE ONLY QUESTION THAT MATTERS HERE ──────────────────────────────────────
  * 🔴 A SELF-TEST THAT CANNOT GO RED IS WORSE THAN NO SELF-TEST, because it
- * prints reassurance. `server/scripts/verify-b4b0-gates.js:289-301` records the
+ * prints reassurance. `server/scripts/verify-b4b0-gates.js:289-301` (removed
+ * 2026-12-04; read it with `git show 20f7418af:server/scripts/verify-b4b0-gates.js`) records the
  * live instance: deleting gate 1's assertion left it reporting PASS on a real
  * violation while the self-test still printed DETECTED. So this file does not
  * ask "does selfTest() pass?" — it NEUTERS gates and asks whether it notices.

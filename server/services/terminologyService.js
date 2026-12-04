@@ -1571,8 +1571,9 @@ function findTermsInSegments(segments, bookSlug = null, chapter) {
   // concept, then excludes the winner's own conceptId — so a concept's own
   // rank-2+ sibling can never appear there. This query is the only way to
   // reach it, and conceptResolver.js is NOT touched: its alsoInScope contract
-  // is depended on elsewhere (verify-b4a-gates.js gate 3's cross-concept
-  // assertion) exactly as-is.
+  // is depended on elsewhere exactly as-is (the cross-concept `alternative`
+  // test in terminologyService.test.js; verify-b4a-gates.js gate 3 also asserted
+  // it on the real corpus until that script was removed on 2026-12-04).
   //
   // ⚠️ BOUNDED TO THE ISSUE PATH ON PURPOSE, not the hit path. It runs only
   // after matchesForm(winner) has already failed AND alts did not answer —

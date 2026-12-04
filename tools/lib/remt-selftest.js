@@ -5,7 +5,8 @@
  * `detect` predicate beside the planted defect.
  *
  * ── WHY, AND IT IS A RECORDED FAILURE, NOT A PRINCIPLE ───────────────────────
- * `server/scripts/verify-b4b0-gates.js:289-301` records what happened when a
+ * `server/scripts/verify-b4b0-gates.js:289-301` (removed 2026-12-04; read it with
+ * `git show 20f7418af:server/scripts/verify-b4b0-gates.js`) records what happened when a
  * self-test was given its own predicate: "deleting gate 1's assertion left it
  * reporting PASS on a D4 violation while the self-test still printed DETECTED,
  * because the self-test was checking its own predicate, not the gate. Its GATE 2
@@ -218,7 +219,8 @@ export const SELF_TEST_FIXTURES = Object.freeze({
    * SYNTHETIC. Measured: with the REALISTIC pairing ({kind:'corrupt',producer:'unknown'}, what
    * the real spawn returns for these bytes) deleting the `payload === null ||` clause STILL
    * leaves the bad arm FAIL via the producer leg — the weakening goes UNDETECTED, which is
-   * verify-b4b0-gates.js:289-301's blind-gate failure exactly. Isolated, the same deletion
+   * exactly the blind-gate failure verify-b4b0-gates.js:289-301 recorded (the file
+   * header says where to read it now). Isolated, the same deletion
    * flips it to PASS. A realistic fixture was measurably WORSE. ALSO: G5's `examined` is a
    * hard-coded 1, so runCheck's PASS+0->SKIPPED backstop can NEVER fire for it (a §C82 L6
    * survivor) — the verdicts are the whole discriminator.

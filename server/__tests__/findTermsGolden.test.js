@@ -249,8 +249,11 @@ describe('the C24 fixture is actually seeded into the concept model', () => {
 // regenerated: c24-golden.json was captured from the UNMODIFIED matcher at
 // commit c991e2b8, after the ORDER BY tie-breaks and before any Aho-Corasick
 // code existed. Re-capturing post-swap certifies the new implementation against
-// itself. capture-c24-golden.js's own header forbids it and its refusal guard
-// measures magnitude, not provenance, so it would NOT stop you.
+// itself. capture-c24-golden.js's own header forbade it, and its refusal guard
+// measured magnitude, not provenance, so it would NOT have stopped you. That
+// script was removed on 2026-12-04 (docs/archive/removed-paths.md restores it),
+// so its header's rule lives here now: if the golden ever needs regenerating, do
+// it from a checkout at the pre-swap commit c991e2b8, never from HEAD.
 // ─────────────────────────────────────────────────────────────────────────────
 //
 // ⚠️ ORDER IS DELIBERATELY NOT PINNED. The assertion below is an ORDER-INSENSITIVE

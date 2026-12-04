@@ -811,7 +811,7 @@ search FOR NUL bytes is silenced BY NUL bytes. `-l` does not rescue it and neith
 with an independent byte-scan (a 10-line Python read of `git ls-files -z`), which is what
 adjudicated here: two instruments, same answer, against one confident false negative.
 `books/` is excluded on purpose — thousands of images legitimately hold NULs and would bury
-the six that matter.
+the few that matter.
 Sources are legitimate (a NUL separator in a hash input is deliberate and load-bearing at
 `server/lib/conceptMatcher.js`'s `fingerprintEntries`, whose comment warns that a *raw* NUL
 byte there would be a regression) — so the fix is `-a` at the search, not stripping the bytes.
@@ -838,8 +838,9 @@ git ls-files -z | xargs -0 grep -lUP '[\x01-\x08\x0b\x0c\x0e-\x1f]' | grep -v '^
 ```
 ⚠️ **Expect PNGs in the result and do not "fix" them** — screenshots under `docs/` are
 legitimate binaries, the same carve-out `books/` gets above. ⚠️ **And do not strip the bytes
-you find in source**: a raw NUL *and* a raw `U+0001` are deliberate and load-bearing in
-`verify-b4b0-gates.js`'s hash input, where the second is the sentinel for a NULL column.
+you find in source**: a raw NUL *and* a raw `U+0001` were deliberate and load-bearing in
+`verify-b4b0-gates.js`'s hash input, where the second was the sentinel for a NULL column (that
+script was removed on 2026-12-04; `docs/archive/removed-paths.md` gives its restore command).
 **Do not trust this enumeration either — re-derive it**; it was four non-image files the day
 it was written.
 
