@@ -440,7 +440,7 @@ in-house — no content leaves the box for alignment.)*
 | `compile-chapter.js` | End-of-chapter extraction handled by `cnxml-render.js` |
 | `pipeline-runner.js` | Replaced by `cnxml-extract.js` for extraction |
 | `cnxml-to-md.js` | Replaced by `cnxml-extract.js` |
-| `split-for-erlendur.js` | Replaced by `protect-segments-for-mt.js` (splits + protects) |
+| `split-for-erlendur.js` | Replaced by `protect-segments-for-mt.js` (splits + protects), itself removed on 2026-12-04 |
 | `create-bilingual-xliff.js` | Matecat Align handles segmentation |
 | `md-to-xliff.js` | No longer generating XLIFF |
 | `xliff-to-md.js` | No longer processing XLIFF |

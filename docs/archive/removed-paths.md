@@ -166,6 +166,11 @@ The other references follow the scope rule widened on 2026-12-03 (the tools grou
 So do `docs/workflow/editor-improvements-jan2026.md` (a January 2026 plan) and
 `docs/workflow/development-plan-phases-9-13.md` (a plan created 2026-02-05), although CLAUDE.md
 lists both: their mentions are a removed endpoint table, a stage mapping and past plan items.
+Three more count as history by date, my own call: `docs/audit/findings/1a-dead-code.md` (an audit
+dated 2026-03-13), `docs/openstax-expansion-feasibility-study.md` (a study dated 2026-02-11) and
+`docs/pipeline/mt-file-splitting-fix.md` (a fix note dated 2026-02-08 in its title). The last has
+no banner and still shows `node tools/protect-segments-for-mt.js` as the command its fix was
+checked with, the same shape as the editor guide [USER] ruled history; it was not edited.
 
 | Removed path | Last existed at | Last changed in | Ruling | Still cited by (frozen, history or evidence JSON) |
 |---|---|---|---|---|
@@ -212,9 +217,12 @@ lists both: their mentions are a removed endpoint table, a stage mapping and pas
 - **What they wrote, and what writes it now:**
   - The `gen-*-json.js` generators wrote `server/data/{college-physics-2e,microbiology,organic-chemistry}.json`,
     which stay committed. They ordered sections alphabetically by filename, the defect §C108
-    records. What still writes a catalogue: `bookRegistration.registerBook` (only when
-    `server/data/<slug>.json` is missing, from OpenStax's book structure) and
-    `tools/translate-chapter-titles.js` (titles only).
+    records. What still writes a catalogue: `server/services/bookDataGenerator.js`
+    (`generateBookData`, from OpenStax's book structure plus the database's Icelandic titles;
+    reached from the admin route and `tools/generate-book-data.cjs`), which the folder README
+    already named as the generators' successor; `bookRegistration.registerBook` (only when
+    `server/data/<slug>.json` is missing); and `tools/translate-chapter-titles.js` (titles only).
+    Whether `bookDataGenerator` shares the alphabetical defect was not checked.
   - `protect-segments-for-mt.js` wrote the `-links.json` files above; nothing writes them now.
     `api-translate.js` and `tools/lib/mt-layers.js` only copy one that exists.
   - Three of the others wrote into `02-mt-output/` (`repair-mt-document-links.js`,
@@ -248,7 +256,7 @@ lists both: their mentions are a removed endpoint table, a stage mapping and pas
   - `server/__tests__/pipelineServiceNoProtectJobs.test.js`,
     `tools/__tests__/catalogue-section-order-corpus.test.js` and
     `tools/__tests__/source-write-guard.test.js` (comments);
-  - `docs/workflow/simplified-workflow.md` (seven places; each warning that the old command fails
+  - `docs/workflow/simplified-workflow.md` (eight places; each warning that the old command fails
     is kept), `docs/technical/cli-reference.md` (its "Archived Tools" section is now "Removed
     Tools") and `docs/technical/architecture.md`.
 - **Left in place:** `vitest.config.js`'s `**/archived/**` excludes and
