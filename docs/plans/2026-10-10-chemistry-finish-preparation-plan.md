@@ -318,6 +318,9 @@ category of AI suggestions that fails the short look is not shown
     layer 2 stays out of it until the next chemistry sync decision (register, 2026-10-28). Fixes scoped to ride this
     re-render keep that route: register §C201's H1–H4
     ([rule layer](../decisions/2026-10-28-rule-layer-edits-as-editor-suggestions.md)).*
+  - ✏️ *2026-12-04: the preview publishes the Fable layer (`02-mt-fable`), the text chemistry's editors are served,
+    and its source follows the book's served layer ([record](../decisions/2026-12-04-chemistry-preview-publishes-fable-layer.md)).
+    Pure MT stays frozen underneath. The re-inject reads the Fable layer once register §C291 lands.*
 - **4.6 Reader publication is separate from editing.** [USER] syncs by book when the 1.8 criterion is met. When that happens, and what it counts as, is D14.
 
 ### Stage 5: timing capture, freeze, edit

@@ -72,6 +72,13 @@
 > for byte with the MT wording beside it as a control. The admin page's explanation of the suggestion-view switch
 > still names "Staðfesta MT"; it describes that switch on MT books and is seen only by admins.
 
+> ✏️ **AMENDED 2026-12-04: amendment 2 of the first 2026-11-24 note is superseded** ([USER]'s ruling,
+> [record](../../decisions/2026-12-04-chemistry-preview-publishes-fable-layer.md)). Chemistry's `mt-preview` track
+> publishes the Fable layer. The preview's source follows the same book-to-layer setting as the editor (§6.3's
+> `servedLayerFor`), so §6.3's "nothing else decides the layer" now covers rendering and publishing too. The code
+> change that makes `pipelineService`, `publicationService` and the command-line inject follow the setting is
+> register §C291. Pure MT stays frozen underneath.
+
 ## 1. What this is for
 
 [USER] ruled on 2026-11-24 that chemistry's editors start from Fable's edit of the frozen MT, that pure MT stays
