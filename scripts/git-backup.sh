@@ -121,6 +121,18 @@ push_main() {
     write_status "error" "${prefix}${PUSH_MSG}"
     exit 1
   fi
+  # The push names refs/heads/main, not HEAD. With HEAD on any other branch git
+  # answers "Everything up-to-date" and exits 0 having pushed nothing (measured
+  # 2026-12-04), so the exit code alone may not clear the alarm: a push counts
+  # only if it leaves nothing unpushed. An empty count (undeterminable) fails too.
+  local left
+  left="$(unpushed_backlog)"
+  if [ "$left" != "0" ]; then
+    PUSH_MSG="git push succeeded but ${left:-an unknown number of} commit(s) are still not on origin/main (is HEAD on main?)"
+    log "ERROR: ${prefix}${PUSH_MSG}"
+    write_status "error" "${prefix}${PUSH_MSG}"
+    exit 1
+  fi
 }
 
 cd "$PROJECT_ROOT"

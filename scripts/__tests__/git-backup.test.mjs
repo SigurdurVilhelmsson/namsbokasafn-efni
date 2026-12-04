@@ -548,6 +548,40 @@ describe('git-backup.sh pushes a stranded backlog on a quiet run, fast-forward o
     expect(result.status).toBe(1);
     expect(remoteMainSubject()).toBe('other side');
   });
+
+  // The push names refs/heads/main, not HEAD. With HEAD on another branch,
+  // git answers "Everything up-to-date" and exits 0 having pushed nothing
+  // (measured 2026-12-04), so a push's exit code alone cannot clear the alarm:
+  // success requires that the backlog is actually gone.
+  it('a quiet run on a checkout that is not on main does not report a push it did not make', () => {
+    git(['checkout', '--quiet', '-b', 'side']);
+    git(['commit', '--quiet', '--allow-empty', '-m', 'side work']);
+    const remoteBefore = remoteMain();
+
+    const result = runBackup(true);
+
+    expect(result.status).toBe(1);
+    expect(readStatus().status).toBe('error');
+    expect(readStatus().message).toMatch(
+      /^unpushed backlog: 1 commit\(s\); .*still not on origin\/main/
+    );
+    expect(existsSync(heartbeatPath())).toBe(false);
+    expect(remoteMain()).toBe(remoteBefore);
+  });
+
+  it('a content run on a checkout that is not on main does not report a push it did not make', () => {
+    git(['checkout', '--quiet', '-b', 'side']);
+    dirtyContent(11);
+    const remoteBefore = remoteMain();
+
+    const result = runBackup(true);
+
+    expect(result.status).toBe(1);
+    expect(readStatus().status).toBe('error');
+    expect(readStatus().message).toMatch(/still not on origin\/main/);
+    expect(existsSync(heartbeatPath())).toBe(false);
+    expect(remoteMain()).toBe(remoteBefore);
+  });
 });
 
 describe('git-backup.sh glossary export (register C14)', () => {
