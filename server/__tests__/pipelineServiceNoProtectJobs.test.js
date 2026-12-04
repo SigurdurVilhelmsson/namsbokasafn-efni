@@ -4,8 +4,8 @@
  *
  * Both spawned a tool from `<root>/tools/` (`protect-segments-for-mt.js`,
  * `unprotect-segments.js`). Those tools belong to the archived protect step and
- * live in `tools/archived/`, so either job could only fail to start. Nothing
- * called them: no route, no service, no script, no test.
+ * lived in `tools/archived/` (removed 2026-12-04), so either job could only fail
+ * to start. Nothing called them: no route, no service, no script, no test.
  *
  * The first block is red before the removal. The second block is the reason the
  * removal is safe, and holds before and after it: outside the service file, no

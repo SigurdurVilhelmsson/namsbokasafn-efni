@@ -215,9 +215,10 @@ published.)*
 >      cannot run at all without `server/routes` present. This is the one class 3
 >      entry that reads source rather than data.
 >
->    Retired scripts under `tools/archived/` also write JSON into
->    `server/data/`. They are not enumerated here: they are out of the pipeline,
->    and they depend on the path rather than on anything in `server/`.
+>    *(A note that retired scripts under `tools/archived/` also wrote JSON into
+>    `server/data/` sat here until 2026-12-04, when that folder was removed;
+>    `docs/archive/removed-paths.md` gives the restore command. They depended on
+>    the path, not on anything in `server/`, and were never enumerated here.)*
 >
 >    *(A `tools/openstax-fetch.cjs:70` → `server/data/chemistry-2e.json` entry
 >    sat here until 2026-09-07. The file was deleted on 2026-09-04 in `b593916d`

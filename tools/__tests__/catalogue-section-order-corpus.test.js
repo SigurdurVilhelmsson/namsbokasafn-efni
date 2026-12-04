@@ -11,8 +11,9 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
  * not in alphabetical FILENAME order.
  *
  * WHY THIS EXISTS. The archived one-time generators
- * (`tools/archived/gen-<book>-json.js`) build the catalogue from
- * `readdirSync(chapterDir).filter('.cnxml').sort()` and crown the
+ * (`tools/archived/gen-<book>-json.js`, removed 2026-12-04; see
+ * `docs/archive/removed-paths.md`) built the catalogue from
+ * `readdirSync(chapterDir).filter('.cnxml').sort()` and crowned the
  * alphabetically-FIRST file `intro`. Module ids do not sort into reading order,
  * so the catalogue silently disagrees with the book. Measured: replicating that
  * ordering reproduces the committed `organic-chemistry.json` across all 337

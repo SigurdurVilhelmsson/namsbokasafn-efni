@@ -12,7 +12,6 @@ books/*/02-mt-output/
 books/*/tm/
 
 # Archives and backups
-tools/archived/
 *.bak
 *.backup
 

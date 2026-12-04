@@ -497,7 +497,7 @@ CNXML → Extract → EN Segments → MT → Initialize → Review → Inject �
 | 5a | Inject translations | `cnxml-inject.js` | `03-translated/` |
 | 5b | Render to HTML | `cnxml-render.js` | `05-publication/` |
 
-Legacy protect/unprotect steps (1b, 2b) are archived in `tools/archived/` — not needed with API translation.
+Legacy protect/unprotect steps (1b, 2b) are retired — not needed with API translation. Their tools were removed on 2026-12-04 with the rest of `tools/archived/`; `docs/archive/removed-paths.md` gives the restore command.
 
 ★ = Human-verified asset
 
@@ -858,7 +858,8 @@ npm run validate
 ```
 
 No command-line tool sets or advances a stage's status: there is no `update-status` npm script
-(the old one is archived at `scripts/archived/update-status.js`), and
+(the old one, `scripts/archived/update-status.js`, was removed on 2026-12-04; `docs/archive/removed-paths.md`
+gives its restore command), and
 `api-translate --update-status` refuses.
 
 **Stages (Extract-Inject-Render pipeline):**

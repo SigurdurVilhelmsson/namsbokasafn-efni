@@ -91,7 +91,7 @@ The pipeline uses an Extract-Inject-Render architecture:
 | `cnxml-extract.js` | Extract translatable segments from CNXML | CNXML | Segments markdown + structure JSON + equations JSON |
 | `api-translate.js` | Translate segments via Málstaður API | EN segments | IS segments in `02-mt-output/` |
 
-> **Note:** `protect-segments-for-mt.js` and `unprotect-segments.js` are archived in `tools/archived/` — superseded by `api-translate.js` which handles marker protection internally.
+> **Note:** `protect-segments-for-mt.js` and `unprotect-segments.js` were removed on 2026-12-04 (they had been archived in `tools/archived/`) — superseded by `api-translate.js` which handles marker protection internally.
 
 #### TM Creation
 | Tool | Purpose | Input | Output |
