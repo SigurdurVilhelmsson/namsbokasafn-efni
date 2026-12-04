@@ -349,3 +349,75 @@ Measured on §C140 ㉟: a prepared page carried a literal `[[term:`. For chemist
 <!-- evidence:ex-11 begin -->
 In the `<span>` fix the marker was emitted, the marker was resolved, `assertNoMarkerResidue` passed and tag counts matched — and a later pass escaped the `<` that had just been written, so readers would still have seen `(X=F)`.
 <!-- evidence:ex-11 end -->
+
+## Commands traps
+Moved on 2026-12-04 from CLAUDE.md § Commands, the tooling traps (unknown and unimplemented flags; `process.exit` with output in flight; mutation-test restores; NUL bytes and `grep`), at base commit `3c6e1313e`.
+
+### cm-1
+
+*An undeclared `--output-dir` was dropped with no warning; `api-translate.js` never had that flag (2026-08-07)*
+
+<!-- evidence:cm-1 begin -->
+Measured 2026-08-07: passing `--output-dir /tmp/scratch` to a parser that
+does not declare it returns cleanly, with the flag absent from the result and **no warning on
+stderr**. The tool then runs at full strength with its defaults. This is how a "safe rehearsal into
+a scratch directory" becomes a **full-strength run over the real, READ-ONLY `02-mt-output` tree** —
+`api-translate.js` has no `--output-dir` option at all, and never had one, though a register entry
+described it as "parsed but never read".
+<!-- evidence:cm-1 end -->
+
+### cm-2
+
+*The `--output-dir` run of `cnxml-extract.js`: exit 0, scratch directory empty, 3 files modified in the tracked tree*
+
+<!-- evidence:cm-2 begin -->
+Verified by running
+`node tools/cnxml-extract.js --book orverufraedi --chapter 1 --module m58781 --output-dir <scratch>`
+— exit **0**, scratch directory **empty**, stdout printing `→ books/orverufraedi/02-for-mt/…`,
+and `git status` showing **3 modified files** in the tracked tree.
+<!-- evidence:cm-2 end -->
+
+### cm-3
+
+*A `--json` payload cut to exactly 65,536 bytes through a pipe (`tools/remt-battery.js`, 2026-08-24)*
+
+<!-- evidence:cm-3 begin -->
+Measured 2026-08-24 on `tools/remt-battery.js`: a `--json` payload came
+back as **150,342 valid bytes** through a `>` redirect and **exactly 65,536** (the pipe buffer)
+through `| cat`, 3 runs of 3, `JSON.parse` → `Unterminated string`.
+<!-- evidence:cm-3 end -->
+
+### cm-4
+
+*A mutation-test harness's own restore step deleted an uncommitted guard (`tools/lib/remt-checks-extract.js`, 2026-08-24)*
+
+<!-- evidence:cm-4 begin -->
+Measured 2026-08-24 while mutation-testing `tools/lib/remt-checks-extract.js`:
+a guard written and verified but **not yet committed** was deleted by the harness's own restore
+step after round 1; rounds 2–4 then asserted their anchors successfully, ran, and reported red
+counts **against a file that had reverted underneath them**. The output looked like evidence.
+<!-- evidence:cm-4 end -->
+
+### cm-5
+
+*`git stash` swept in four timestamp-dirty manifests, and the pop came back conflicted (§C177)*
+
+<!-- evidence:cm-5 begin -->
+Measured while sizing §C177: a run had left four
+  tracked `books/*/02-structure/*-manifest.json` files dirty on nothing but their
+  `extractedAt` timestamp. `git stash` swept them in with the two source files, and the
+  pop came back **`UU` conflicted**, stranding the tree mid-measurement — the source
+  files survived only because golden copies existed.
+<!-- evidence:cm-5 end -->
+
+### cm-6
+
+*A sister session's NUL census reported zero hits; one flag apart, `grep -laUP` found the file (2026-09-02)*
+
+<!-- evidence:cm-6 begin -->
+Measured 2026-09-02, after a
+sister session ran `git ls-files -z docs/ | xargs -0 grep -lUP '\x00'` and reported **ZERO**
+hits — concluding this rule's own enumeration was stale. It is not; the command is. On one
+known-NUL file: `grep -lUP '\x00' <file>` → **no match**, `grep -laUP '\x00' <file>` → the
+filename. Same file, same pattern, one flag apart.
+<!-- evidence:cm-6 end -->
