@@ -47,12 +47,12 @@ The pipeline preserves **most** CNXML structure with high fidelity. Structural e
 | `<newline/>` | `[[BR]]` | — | Reversed | ✅ |
 | `<space count="N"/>` | `[[SPACE:N]]` | — | Reversed | ✅ |
 | `<figure id="..." class="...">` | Structure | structure.json | Rebuilt | ✅ |
-| `<media id="..." alt="...">` | Structure | structure.json (id, alt, src, mimeType) | Rebuilt | ✅ |
+| `<media id="..." alt="...">` | Structure | structure.json (id, alt, src, mimeType) | Rebuilt | ✅ · ⚠️ `display="inline"` lost (Gap 8; organic only) |
 | `<caption>` text | Segments | structure.json | Rebuilt | ✅ |
 | `<table>` with `id`, `class`, `summary` | Structure | structure.json | Rebuilt | ✅ |
 | `<entry namest="" nameend="" align="" valign="">` | Structure | structure.json (all attrs) | Rebuilt | ✅ |
 | `<colspec>` | Structure | structure.json | Rebuilt | ✅ |
-| `<list>` with `list-type`, `number-style`, `bullet-style` | Items segmented | structure.json | Rebuilt | ✅ |
+| `<list>` with `list-type`, `number-style`, `bullet-style` | Items segmented | structure.json | Rebuilt | ✅ · ⚠️ `mark-prefix` / `mark-suffix` lost (Gap 9) |
 | `<exercise>` / `<problem>` / `<solution>` | Nested | structure.json | Rebuilt | ✅ |
 | `<note id="..." class="...">` | Content segmented | structure.json | Rebuilt | ✅ |
 | `<example>` | Content segmented | structure.json | Rebuilt | ✅ |
@@ -156,6 +156,27 @@ non-inline ones) — so chemistry is untouched by both the defect and the fix.
 **To close it:** capture `display` when building the inline-media map in
 `cnxml-extract.js` and re-emit it in `buildMediaElement`. Not done here — it is a
 separate change with its own pins, and nothing reader-facing depends on it.
+
+### Gap 9: `mark-prefix` / `mark-suffix` dropped from `<list>` (found 2026-09-21, §C173; written here 2026-12-04)
+**Severity:** Real for a remerge. For readers, the renderer never honoured them anyway.
+**What:** A `<list>` that carries `mark-prefix` or `mark-suffix` round-trips without
+them. Measured 2026-12-04 with `tools/source-roundtrip-check.js efnafraedi-2e ch04`:
+`m68710`'s list `fs-idp48488192` (`number-style="lower-alpha" mark-prefix="("
+mark-suffix=")"`) comes back with both attributes `undefined`. §C173's free census of
+2026-09-21 found 64 such rows in organic.
+
+**How common, in `01-source` on 2026-12-04 (attributes):** physics 600 on 300 lists
+in 116 modules, organic 64 in 13 modules, chemistry 2 (the one list above), microbiology 1.
+
+**Not read anywhere.** No file in `tools/`, `server/` or `scripts/` outside the tests
+names either attribute, so `cnxml-render.js` does not print the `(`…`)` the source asks
+for, before or after inject. How the list marker then looks is up to the reader's
+stylesheet (vefur), not checked here.
+
+**Not fixed, by decision.** §C173: "Log in `docs/pipeline/cnxml-fidelity-gaps.md`; do
+not spend a fix." The same census found `list-type` written out as its default
+(`undefined` → `"bulleted"`, 68 rows in organic), which is inert: the injector writes the
+default the code already assumes.
 
 ---
 
