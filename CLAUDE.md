@@ -811,7 +811,7 @@ search FOR NUL bytes is silenced BY NUL bytes. `-l` does not rescue it and neith
 with an independent byte-scan (a 10-line Python read of `git ls-files -z`), which is what
 adjudicated here: two instruments, same answer, against one confident false negative.
 `books/` is excluded on purpose — thousands of images legitimately hold NULs and would bury
-the six that matter.
+the few that matter.
 Sources are legitimate (a NUL separator in a hash input is deliberate and load-bearing at
 `server/lib/conceptMatcher.js`'s `fingerprintEntries`, whose comment warns that a *raw* NUL
 byte there would be a regression) — so the fix is `-a` at the search, not stripping the bytes.

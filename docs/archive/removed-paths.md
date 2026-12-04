@@ -108,7 +108,8 @@ The scope rule is the one widened on 2026-12-03 (the tools group, above). Here, 
   workflow, cron or `package.json` script runs any of them, and no file `require`s one.
 - **Two of them made test inputs, and neither is a live regenerator:**
   - `build-c24-fixture.js` wrote `server/__tests__/fixtures/c24-terms.json` and
-    `c24-segments.json`, which four server tests read. Run on 2026-12-04 against today's
+    `c24-segments.json`, which three server test files and the test helper
+    `seedC24Concepts.js` read. Run on 2026-12-04 against today's
     `books/efnafraedi-2e/glossary/glossary-unified.json`, it wrote different files (72,405 and
     4,295 bytes against the committed 74,465 and 4,398). Run against that glossary as it stood at
     `1b5662ecd`, the fixtures' own commit, it reproduced both byte for byte. Regenerating the
@@ -118,11 +119,13 @@ The scope rule is the one widened on 2026-12-03 (the tools group, above). Here, 
     a checkout at the pre-swap commit `c991e2b8`.
 - **Restore any one of them:** `git checkout 20f7418af -- <path>`. At that commit each file's blob
   equals its blob at its last-changed commit.
-- **Live references fixed in the same change** (comments, one runtime message and one sentence of
+- **Live references fixed in the same change** (comments, one runtime message and two sentences of
   CLAUDE.md; each now names the removal or a remaining caller):
   - `CLAUDE.md` § Commands: the rule "do not strip the bytes you find in source" is unchanged. Its
     example, the raw NUL and `U+0001` in `verify-b4b0-gates.js`'s hash input, is now in the past
     tense and points here. That script was the only tracked source file holding a raw `U+0001`.
+  - `CLAUDE.md` § Commands, the NUL census: "the six that matter" became "the few that matter",
+    because `verify-b4b0-gates.js` was one of the six;
   - `server/__tests__/findTermsGolden.test.js` (the regeneration rule above);
   - `server/__tests__/helpers/freshMigratedDb.js` (the `built.errors` check is now
     `scratchCorpus.js`'s);
