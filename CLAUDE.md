@@ -9,6 +9,7 @@ Adopted 2026-07-26, after a closure audit found the work register had been built
 | Kind of fact | The ONE owner | Everyone else says |
 |---|---|---|
 | **Durable rule** — an instruction to obey (never restore `Strict`; check provenance before `--force`) | **this file** | `→ see CLAUDE.md § <name>` |
+| **Evidence moved out of a durable rule** — the measured incident a rule here cites, once a slimming slice has moved it | `docs/lessons/claude-md-evidence.md`, word for word | the rule links to its entry as `[evidence → <id>]`; cite it, never restate the rule from it |
 | **Enforceable value** — a version, enum, role, licence code, count | the file the code reads (`.nvmrc`, `server/constants.js`, `schemas/`, `book-config.json`) + its test | `→ see <file>` — no number, no list |
 | **Open work** — is X next / blocked / shipped / deferred | **the active register** in `docs/plans/` (currently `2026-07-21-post-item17-followup-campaign.md`), specifically its ⏩ RESUME block | `→ active plan; read its RESUME block`. **No status verbs anywhere else.** |
 | **Design record** — why a decision was made, **owned by one item** | that item's spec/audit doc in `docs/superpowers/specs/`, **frozen and banner-dated** | cite as evidence, never as status |
@@ -369,28 +370,16 @@ Translation workflow for Icelandic OpenStax textbooks. Produces three assets:
 - **⚠️ DURABLE — npm advisories: TWO trees, and NEVER `npm audit fix`.** `server/` is the prod,
   internet-facing tree and is audited separately; keep its `cdn.sheetjs.com` xlsx entries.
   - **⚠️ `npm ls` reads `node_modules`; `npm audit` and `npm ci` read `package-lock.json`. When
-    they disagree, THE LOCKFILE IS WHAT GATES.** Measured 2026-08-08: `npm ls nanoid` reported a
-    version *newer* than the advisory — i.e. safe — while `npm audit` reported the vulnerability,
-    because the working tree had drifted ahead of the committed lockfile. Reading `npm ls` as the
-    answer concludes a real red is spurious.
+    they disagree, THE LOCKFILE IS WHAT GATES.** [evidence → npm-1](docs/lessons/claude-md-evidence.md#npm-1)
   - 🔴 **AN ADVISORY'S RANGE NAMES A BOUNDARY, AND A BOUNDARY IMPLIES SOMETHING ON THE OTHER SIDE
-    OF IT. `npm view <pkg> versions` BEFORE YOU CLASSIFY AN ADVISORY AS FORCING A MAJOR.** Measured
-    2026-09-10 (§P0): four nodemailer advisories scoped **`<=9.1.0`** against a declared `^9.0.5`.
-    A register entry read that as *"`^9.0.5` does not admit `10.x`, so the major bump is the
-    route"* — and Dependabot's PR, proposing exactly `10.0.0`, **corroborated the misreading**.
-    **9.1.1 exists.** The caret already admitted the fix, and the whole P0 was a 4-line lockfile
-    diff. ▶ **The question is never "what did the tool offer"; it is "what is the LOWEST version
+    OF IT. `npm view <pkg> versions` BEFORE YOU CLASSIFY AN ADVISORY AS FORCING A MAJOR.** [evidence → npm-2](docs/lessons/claude-md-evidence.md#npm-2) ▶ **The question is never "what did the tool offer"; it is "what is the LOWEST version
     that clears the range".** The bot proposes latest-major by design, so its PR is evidence about
     the bot's policy, not about what the advisory requires. ⚠️ **And the entry that got it wrong
     quoted the rule below, one bullet after applying it correctly to a different package** — so
     knowing the rule is not the same as executing it.
   - 🔴 **A GREEN CI ON A DEPENDENCY BUMP PROVES IT INSTALLS. IT PROVES IT *WORKS* ONLY IF THE
     CONSUMING PATH ACTUALLY EXECUTES IN CI — CHECK THAT BEFORE TREATING GREEN AS VALIDATION.**
-    Measured on the same nodemailer bump: the sole consumer is `sendEmail`, which returns early
-    unless `isEmailConfigured()` finds `SMTP_HOST`/`USER`/`PASS`, **no `SMTP_*` variable is set in
-    any workflow**, and the `require('nodemailer')` is **lazy — inside the function**. So the
-    module is never even loaded by a CI run, no test references `sendEmail` at all, and a green
-    suite on a major bump would have been worth nothing. ▶ **The tell is the pair: a lazy
+    [evidence → npm-3](docs/lessons/claude-md-evidence.md#npm-3) ▶ **The tell is the pair: a lazy
     `require`/dynamic `import` inside a config-gated branch. Grep the symbol for references outside
     its own module, and grep the workflows for the env var that gates it** — two greps, and they
     decide whether CI can speak to the change at all. ⚠️ **This cuts both ways: it is also the
@@ -404,34 +393,22 @@ Translation workflow for Icelandic OpenStax textbooks. Produces three assets:
     `overrides`.** If it does, `npm update <pkg>` re-resolves within it and the diff is three
     lines. An override is a permanent pin to maintain, and **an `overrides` pin can BECOME the
     vulnerability** (a `>=X` entry can resolve to exactly X, and the transitive dependency beneath
-    it still moves). Both were live in the same incident: an override pinned the *parent* package
-    while the vulnerable one sat underneath it, and the parent's caret range already permitted the
-    fix. **Read the ranges out of `package-lock.json` — no version belongs in this file.**
+    it still moves). [evidence → npm-4](docs/lessons/claude-md-evidence.md#npm-4) **Read the ranges out of `package-lock.json` — no version belongs in this file.**
     - 🔴 **AND `>=X` FAILS THE OTHER WAY TOO — MEASURED, and this is the dangerous direction.
       npm resolves an override to the HIGHEST matching version, so a bare `>=` CROSSES MAJORS
-      SILENTLY.** Applying a prescribed `">=3.3.17"` for nanoid and regenerating produced
-      **`nanoid@6.0.1`** in the lockfile — three majors up. postcss declares `^3.3.16` and does
-      `require('nanoid/non-secure')`, while nanoid ≥5 is ESM-only. **Use `^` unless a major jump
+      SILENTLY.** [evidence → npm-5](docs/lessons/claude-md-evidence.md#npm-5) **Use `^` unless a major jump
       is intended and verified.**
     - 🔴 **AND IT WOULD NOT HAVE CRASHED, WHICH IS WHAT MAKES IT DANGEROUS.** Node ≥22.12 supports
       `require(esm)`, so the mis-resolution is silent on this runtime and would surface only on an
-      older box. **`npm audit` reported `found 0 vulnerabilities` on that tree** — the gate the
-      override existed to turn green went green while the tree was wrong. `npm ls <pkg>` caught it
-      (`invalid: nanoid@3.3.16 … ">=3.3.17"`, exit `ELSPROBLEMS`). **A green `audit` is not
+      older box. [evidence → npm-6](docs/lessons/claude-md-evidence.md#npm-6) **A green `audit` is not
       evidence an override resolved sanely — pair it with `npm ls <pkg>` every time.**
-      *(Measured 2026-08-08 on `fix/c37-nanoid-audit-override`, a branch whose own approach `main`
-      then superseded by overriding `postcss` instead. The lesson was rescued here on 2026-08-11
-      before that branch was deleted — it existed nowhere else.)*
+      [evidence → npm-7](docs/lessons/claude-md-evidence.md#npm-7)
   - **⚠️ `npm audit` in one tree ≠ the Security Audit job.** `security.yml` is four steps — `npm ci`
     (root), `npm ci` (`server/`), then `npm audit --audit-level=high` in each. A failing log names
     only the tree it died in. Re-derive in both, and remember `--audit-level=high` hides everything
     below it.
     - 🔴 **"RE-DERIVE IN BOTH" MEANS *RUN* `npm audit` IN BOTH, NOT *LOOK UP* THE ADVISORY THE LOG
-      NAMED IN THE OTHER LOCKFILE.** Measured 2026-09-30 (§C197): the log died on root's
-      `brace-expansion`; checking that one package in `server/package-lock.json` confirmed it there
-      too, and filed the item as a small two-tree fix. **Running the audit in `server/` found three
-      more — one high (`nodemailer`) that no in-range version cleared, forcing a major.** The failing
-      step hid them, and a lookup can only find what you already know to look for.
+      NAMED IN THE OTHER LOCKFILE.** [evidence → npm-8](docs/lessons/claude-md-evidence.md#npm-8)
 - **Fresh-clone bootstrap:** the server builds its full SQLite schema from scratch on first start — `migrationRunner` creates `pipeline-output/sessions.db` and runs all migrations when the file is missing (fixed 2026-06-10; previously a fresh checkout silently skipped all migrations and write endpoints 500'd)
 
 **⚠️ DURABLE — resolve resource paths against something intrinsic, never `process.cwd()`.** Use `import.meta.url`/`__dirname` for files and `resolveDbPath()` for the DB. The server runs with **cwd=`server/`** (`cd server && npm start`), so a `books/`-relative path resolved against cwd silently points at the wrong tree — this shipped three times in `tools/lib` (`embed-mapping`, `book-rendering-config`, `parseArgs`; #213). Corollary: **run `npm test` from the repo root.**

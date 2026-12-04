@@ -4,6 +4,14 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-04 (§C277 logged, not built, under [USER]'s standing instruction to log out-of-scope findings; carried by [PR #891](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/891), the CLAUDE.md slimming pilot) — ADDS §C277; CHANGES NO OTHER ENTRY
+
+- **New §C277:** a wall-clock assertion in `server/__tests__/researchPropagationEvents.test.js` failed once in a local
+  `npm test` run (1,866.8 ms against a limit of 1,700 ms) and passed 3 of 3 re-runs. Found while running the full
+  suite for PR #891, which changes no code.
+- **Exposure:** a spurious red on a busy or just-resumed machine. CI passed on the same commit.
+- **Dashboard:** no row, like the other logged-not-built items (§C266, §C267, §C224, §C276).
+
 ### ⏭ 2026-12-04 (§C276 logged, not built, on [USER]'s word; carried by [PR #890](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/890), which also adds a §C108 line) — ADDS §C276; CHANGES NO OTHER ENTRY
 
 - **New §C276:** `openstaxFetcher`'s collection parser gives the first chapter of each unit the unit's title. Found
@@ -527,6 +535,13 @@
 - **Merge #873 first:** this branch starts from #873's head.
 - **Not deployed.** Merging puts prod further behind `main`.
 - **Dashboard, when this merges:** o09 becomes [USER]'s screen-reader check; a new row for §C274.
+
+#### §C277 (NEW, 2026-12-04) — `researchPropagationEvents.test.js`'s one-busy-wait timing assertion failed once under local load; logged, not built
+- **Measured 2026-12-04, on `chore/simplify-claude-md-npm` (`b4a194b20`, which changes no code).** In a full local `npm test` (756 files; the laptop was put to sleep partway, and lint, `format:check` and an off-repo verifier ran alongside), the test *"N targets: about one BUSY_TIMEOUT_MS, every target a busy loss, the response unchanged"* failed at its last assertion: `elapsed` was **1,866.8 ms** against `BUSY_TIMEOUT_MS * 2 + 1500` = **1,700 ms**. Its other assertions passed, and so did the rest of the suite (15,724 passed, 1 expected fail, 3 skipped).
+- **Not reproduced.** The file alone passed 3 of 3 re-runs on the idle machine (13 of 13 each), and CI's `test` job passed on the same commit. Neither the register nor project memory held an earlier record of it.
+- **Why the limit is tighter than the test needs.** With `N = 40` and `BUSY_TIMEOUT_MS = 100`, the defect it guards against (one busy wait per target) costs at least 4,000 ms of waiting, against about one wait for the fixed behaviour. The 1,500 ms allowance for everything else is what ran out under load, while at least 2,300 ms of the gap to the defect is unused.
+- **Not built.** Fix direction, if it recurs: widen the allowance while keeping the limit well under `N * BUSY_TIMEOUT_MS`, so the test can still fail on the per-target defect.
+- **Instrument:** `npx vitest run server/__tests__/researchPropagationEvents.test.js`, repeated; the same under CPU load is the control that should reproduce the failure.
 
 #### §C276 (NEW, 2026-12-04) — `openstaxFetcher`'s collection parser gives each unit's first chapter the unit's title (biology 8 of 47); logged, not built
 - **Measured 2026-12-04, read-only, on `main` (`a5bbc12c5`).** `parseCollectionXml` in `server/services/openstaxFetcher.js`, and its identical copy exported by `tools/download-source.js`, find chapters with a non-greedy `<col:subcollection[^>]*>([\s\S]*?)<\/col:subcollection>` and take the first `<md:title>` inside the match. Where a collection nests chapter subcollections inside unit subcollections, the match for each unit's first chapter opens at the unit's tag and closes at that chapter's end, so the first title it finds is the unit's. Modules, chapter numbers and section numbers come out right; only those chapters' titles are wrong.
