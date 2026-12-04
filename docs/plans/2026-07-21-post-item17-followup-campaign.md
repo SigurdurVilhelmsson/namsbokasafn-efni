@@ -4,6 +4,16 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-04 (§C276 logged, not built, on [USER]'s word; carried by [PR #890](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/890), which also adds a §C108 line) — ADDS §C276; CHANGES NO OTHER ENTRY
+
+- **New §C276:** `openstaxFetcher`'s collection parser gives the first chapter of each unit the unit's title. Found
+  on 2026-12-04 while checking, read-only, whether `bookDataGenerator.js` carries §C108's defect (it does not; see
+  the dated line under §C108). Biology is the one local book with units: **8 of 47** chapter titles, and the committed
+  catalogue's Icelandic titles for those 8 already translate the unit titles.
+- **Exposure:** no reader sees it: biology is withdrawn (§C109), and chemistry has no units.
+- **Dashboard:** no row, like the other logged-not-built items (§C266, §C267, §C224). Nobody acts on it until a book
+  with units is taken up.
+
 ### ⏭ 2026-12-03 (#882, §C252's withdrawal ledger, DEPLOYED by [USER] at 08:38–08:39Z; recorded on branch `docs/register-2026-12-03-c252-deployed`, which the next PR carries) — ADVANCES §C252 (o12): THE LEDGER IS LIVE, STILL NARROWED; PROD = MAIN (`b8b1f04fc`); IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
 - **The evidence** (a read-only, non-sudo read of prod, 2026-12-03 ~08:40Z; journal counts only, no raw lines; the
@@ -517,6 +527,15 @@
 - **Merge #873 first:** this branch starts from #873's head.
 - **Not deployed.** Merging puts prod further behind `main`.
 - **Dashboard, when this merges:** o09 becomes [USER]'s screen-reader check; a new row for §C274.
+
+#### §C276 (NEW, 2026-12-04) — `openstaxFetcher`'s collection parser gives each unit's first chapter the unit's title (biology 8 of 47); logged, not built
+- **Measured 2026-12-04, read-only, on `main` (`a5bbc12c5`).** `parseCollectionXml` in `server/services/openstaxFetcher.js`, and its identical copy exported by `tools/download-source.js`, find chapters with a non-greedy `<col:subcollection[^>]*>([\s\S]*?)<\/col:subcollection>` and take the first `<md:title>` inside the match. Where a collection nests chapter subcollections inside unit subcollections, the match for each unit's first chapter opens at the unit's tag and closes at that chapter's end, so the first title it finds is the unit's. Modules, chapter numbers and section numbers come out right; only those chapters' titles are wrong.
+- **Reach on the five local books.** Only biology groups chapters into units. Its `01-source/collection-order.json`, which `download-source.js` writes through the same parser, carries a unit title for **8 of 47** chapters: ch01, ch04, ch11, ch18, ch21, ch30, ch33 and ch44 (ch01 `The Chemistry of Life` for "The Study of Life"; ch21 `Biological Diversity` for "Viruses"). Chemistry, organic and microbiology: no differences between the parsed titles and their committed catalogues. Physics: the parsed titles are the real chapter titles; its catalogue's differences are §C108's.
+- **Where it has already landed.** `server/data/biology-2e.json`'s English titles are right, but its Icelandic `titleIs` for all 8 translate the unit titles (ch01 `Efnafræði lífsins`, ch21 `Líffræðilegur fjölbreytileiki`). They came in with `706f875ff` (2026-03-30, "translate all chapter titles"), three days after that `collection-order.json` (`7f541e3e3`); `tools/translate-chapter-titles.js` translates `collection-order.json`'s titles, which fits, but the route was not traced further.
+- **Latent.** `tools/cnxml-extract.js` extracts the chapter title from `collection-order.json` as a translatable segment. None of the 8 chapters has been extracted (biology's `02-for-mt/` holds ch03 and ch05), so no segment carries a unit title yet. `bookDataGenerator.generateBookData` and `bookRegistration.registerBook` would write the unit titles into any catalogue they generate.
+- **Exposure:** none for readers (biology is withdrawn, §C109; chemistry has no units). The editorial server reads the catalogue.
+- **Not built ([USER], 2026-12-04).** Fix direction, for when a book with units is taken up: parse `collection.xml` as XML and take each chapter subcollection's own direct-child `md:title` (the depth-aware rule CLAUDE.md states for container titles), in both copies of the parser. Then biology's 8 `titleIs` values and its `collection-order.json` need correcting. The latter sits under the read-only `01-source/`, and `download-source.js` cannot refresh a CC BY book (§C93's G1), so any change there is [USER]'s call.
+- **Instrument:** compare each chapter's title in `collection-order.json` with the committed catalogue's English title, then read `titleIs` for the chapters that differ.
 
 #### §C275 (NEW, 2026-12-03) — research rows of an interval consented after a sessions.db copy, and never withdrawn, outlive a restore of that copy with no consent row on record
 **⚖️ RULED 2026-12-03 by [USER]: keep the rows — consent was given. Nothing to build; the item is closed by the ruling.**
