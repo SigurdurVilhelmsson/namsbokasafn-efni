@@ -1250,3 +1250,27 @@ b8b1f04fc Merge pull request #882 from SigurdurVilhelmsson/fix/c252-withdrawal-l
 **Why:** [USER]'s 2026-12-02 ruling: a sessions.db restore must not undo a withdrawal. A name-free ledger in the research file is re-applied at the server's open and each research cycle (NARROWED, two residuals pinned). The #882 deploy record sits on this branch so the next PR carries it and main stays put (the content backup is not stranded). Left for [USER]: o13's optional ruling, o14's confirmation.
 
 ---
+
+## 2026-12-04 07:01 UTC - simplification clean-up: §4 archived tools done, next is CLAUDE.md slimming
+
+**Branch:** chore/simplify-archived
+**Modified:**
+ M .gitignore
+ M .prettierignore
+ M CLAUDE.md
+ M LICENSE
+ M docs/archive/removed-paths.md
+ M docs/plans/2026-07-21-post-item17-followup-campaign.md
+ M docs/technical/architecture.md
+ M docs/technical/cli-reference.md
+ M docs/workflow/simplified-workflow.md
+ M eslint.config.js
+
+**Recent commits:**
+a5bbc12c5 Merge pull request #887 from SigurdurVilhelmsson/chore/simplify-server-scripts
+7e7419bd5 docs(simplify): a stale count in CLAUDE.md and the c24 fixture readers
+4683144de chore(simplify): remove twelve §2a server scripts ruled FINISHED; re-rule three
+
+**Why:** —
+
+---
