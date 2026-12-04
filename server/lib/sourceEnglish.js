@@ -55,7 +55,8 @@
  *
  * Quiet by design: it reports `filesRead` and lets the CALLER decide what an
  * empty census means. buildResolvedGlossary throws; verify-resolve-gates.js
- * prints and continues.
+ * printed and continued (it was removed on 2026-12-04; see
+ * docs/archive/removed-paths.md).
  */
 const fs = require('fs');
 const path = require('path');

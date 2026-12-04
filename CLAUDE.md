@@ -838,8 +838,9 @@ git ls-files -z | xargs -0 grep -lUP '[\x01-\x08\x0b\x0c\x0e-\x1f]' | grep -v '^
 ```
 ⚠️ **Expect PNGs in the result and do not "fix" them** — screenshots under `docs/` are
 legitimate binaries, the same carve-out `books/` gets above. ⚠️ **And do not strip the bytes
-you find in source**: a raw NUL *and* a raw `U+0001` are deliberate and load-bearing in
-`verify-b4b0-gates.js`'s hash input, where the second is the sentinel for a NULL column.
+you find in source**: a raw NUL *and* a raw `U+0001` were deliberate and load-bearing in
+`verify-b4b0-gates.js`'s hash input, where the second was the sentinel for a NULL column (that
+script was removed on 2026-12-04; `docs/archive/removed-paths.md` gives its restore command).
 **Do not trust this enumeration either — re-derive it**; it was four non-image files the day
 it was written.
 

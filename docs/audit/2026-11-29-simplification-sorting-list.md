@@ -8,6 +8,7 @@
 > active register; this file holds only the sorting.
 > **Ruled 2026-12-03.** [USER] ruled all 41 cells on the rulings page: 24 FINISHED, 8 KEEP, 6 PAPER and 3 SKERFUR. Five were first ruled `?`; [USER] ruled them the same day, in a second round after Claude's answers (the questions are in the notes under §1 and §3).
 > **Re-ruled 2026-12-03 (tools step).** [USER] changed three §3 tools from FINISHED to KEEP when the removal check found live uses (notes under §3). Totals now: 21 FINISHED, 11 KEEP, 6 PAPER and 3 SKERFUR.
+> **Re-ruled 2026-12-04 (server-scripts step).** [USER] changed three §2a scripts from FINISHED, `bench-c24.js` and `bench-resolve.js` to SKERFUR and `read-term-resolutions.js` to KEEP, when the removal check found live uses (notes under §2a). Totals now: 18 FINISHED, 12 KEEP, 6 PAPER and 5 SKERFUR.
 > A ruling is not a removal: each group ruled FINISHED is removed in its own step.
 
 ## How to rule
@@ -73,19 +74,26 @@ Grouped. "§C36 B4" scripts are the August 2026 concept-model gate work (closed)
 | `b4b-measure.js` | 131 | 2026-08-10 | 0 | 0 | B4b | | FINISHED |
 | `b4b-measure2.js` | 123 | 2026-08-10 | 0 | 0 | B4b | | FINISHED |
 | `b4b-shape.js` | 90 | 2026-08-10 | 0 | 0 | B4b | | FINISHED |
-| `bench-c24.js` | 589 | 2026-08-11 | 0 | 7 | §C36 B4b-1 | benchmark | FINISHED |
+| `bench-c24.js` | 589 | 2026-08-11 | 0 | 7 | §C36 B4b-1 | benchmark | SKERFUR |
 | `bench-prepare-arms.js` | 162 | 2026-08-08 | 0 | 3 | B1 | benchmark | FINISHED |
-| `bench-resolve.js` | 93 | 2026-08-08 | 0 | 6 | B4 | benchmark | FINISHED |
+| `bench-resolve.js` | 93 | 2026-08-08 | 0 | 6 | B4 | benchmark | SKERFUR |
 | `build-c24-fixture.js` | 236 | 2026-08-06 | 0 | 1 | C24 | fixture builder | FINISHED |
 | `capture-c24-golden.js` | 66 | 2026-08-06 | 1 | 8 | C24 | one test names it: check | FINISHED |
 | `verify-b4a-gates.js` | 1,069 | 2026-08-10 | 2 | 4 | §C36 B4a | has tests | FINISHED |
 | `verify-b4b0-gates.js` | 804 | 2026-08-11 | 1 | 12 | §C36 B4b-0b | CLAUDE.md cites its hash input as a worked example | FINISHED |
 | `verify-b4b1-gates.js` | 1,448 | 2026-08-11 | 0 | 4 | §C36 B4b-1 | | FINISHED |
 | `verify-resolve-gates.js` | 362 | 2026-08-08 | 0 | 4 | B1 | | FINISHED |
-| `read-term-resolutions.js` | 62 | 2026-10-11 | 0 | 3 | | one-off read | FINISHED |
+| `read-term-resolutions.js` | 62 | 2026-10-11 | 0 | 3 | | one-off read | KEEP |
 
 About 5,400 lines. `server/scripts/lib/scratchCorpus.js` serves several of these; it goes too if
 nothing else uses it.
+
+**Re-ruled during the server-scripts step (2026-12-04),** after the removal check found a live use of each:
+
+- `bench-c24.js` and `bench-resolve.js` (FINISHED → SKERFUR): open register item §C238 is about `bench-c24.js`, which stops at its own corpus control, and its trigger is the next performance check of the resolver. `bench-resolve.js` was run in its place on 2026-11-19, in the book glossary layer's stage-1 build. Without the two, the resolver has no performance bench.
+- `read-term-resolutions.js` (FINISHED → KEEP): the README of `experiments/terminology-consistency` (KEEP) names it as the producer of the input `prod-term-resolutions-2026-10-11.json`, and says its header shows how to run it on production without copying a file there.
+
+`server/scripts/lib/scratchCorpus.js` has no ruling of its own, and it stays: five server tests import `seedBooks` from it, and `bench-c24.js` calls `buildCorpusDb`.
 
 ### 2b. Proposed KEEP — regenerators, cron and operational tools
 
