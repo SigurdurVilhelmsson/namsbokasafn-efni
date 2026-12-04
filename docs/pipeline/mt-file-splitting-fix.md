@@ -1,5 +1,17 @@
 # MT File Splitting Fix - 2026-02-08
 
+> # ⛔ RETIRED — HISTORICAL RECORD, NOT INSTRUCTIONS (banner added 2026-12-04)
+>
+> This note records a February 2026 fix to `protect-segments-for-mt.js`, a tool of the retired
+> manual malstadur.is upload route (step 1b). **That tool was removed on 2026-12-04** with the
+> rest of `tools/archived/`, so the `node tools/protect-segments-for-mt.js` command below will
+> fail. Do not run it. Machine translation now goes through `api-translate.js` and the
+> `[[type:content]]` bracket markers, which need no protect or split step.
+>
+> To read the tool as it was, see [`docs/archive/removed-paths.md`](../archive/removed-paths.md),
+> which gives its restore command:
+> `git checkout a5bbc12c5 -- tools/archived/protect-segments-for-mt.js`.
+
 ## Problem Summary
 
 The `protect-segments-for-mt.js` tool was producing files that exceeded Miðeind's 20,000 character hard limit, causing MT failures.
