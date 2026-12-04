@@ -526,7 +526,7 @@ describe('git-backup.sh pushes a stranded backlog on a quiet run, fast-forward o
 
   it('a quiet run never FORCES its push, even where git config would (a + push refspec)', () => {
     // Measured 2026-12-04: with this config a bare `git push origin main`
-    // overwrites a diverged remote. Nothing on GitHub blocks a force push to main.
+    // overwrites a diverged remote. The script must not rely on GitHub's settings.
     pushFromElsewhere();
     dirtyContent(9);
     expect(runBackup(true).status).toBe(1);
