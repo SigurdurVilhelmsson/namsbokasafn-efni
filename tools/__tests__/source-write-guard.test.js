@@ -17,7 +17,7 @@ describe('01-source overwrite path removed (PROV-1)', () => {
   // (2) Durable tripwire: which tools reference 01-source at all. A new one trips
   // this test, forcing a reviewer to classify it read-only vs writer.
   // SCOPE: top-level tools/*.js only — 01-source touchers under tools/lib/,
-  // tools/archived/, scripts/, or server/ are NOT seen by this net (e.g.
+  // scripts/, or server/ are NOT seen by this net (e.g.
   // server/services/bookRegistration.js scaffolds an empty 01-source/ + README).
   it('only known tools reference 01-source (new touchers must be reviewed)', () => {
     const ALLOW = new Set([

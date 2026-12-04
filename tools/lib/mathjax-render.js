@@ -92,15 +92,16 @@ export function renderMathML(mml, displayMode = true) {
 
 /**
  * Render LaTeX to self-contained SVG string.
- * Note: Only used by archived tools. Requires input/tex loader.
+ * Note: nothing imports it (checked 2026-12-04, when `tools/archived/` was
+ * removed; no archived tool imported it either). Requires input/tex loader.
  * @param {string} latex - LaTeX string
  * @param {boolean} displayMode - True for block equations
  * @returns {string} SVG HTML string
  */
 export function renderLatex(latex, displayMode = true) {
   // LaTeX rendering requires input/tex which is not loaded by default.
-  // This function is only used by archived tools and will throw if called
-  // without loading the tex input jax.
+  // Nothing calls this function, and it will throw if called without loading
+  // the tex input jax.
   const node = doc.convert(latex, { display: displayMode });
   let svg = adaptor.outerHTML(node);
 

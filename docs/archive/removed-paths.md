@@ -142,3 +142,127 @@ The scope rule is the one widened on 2026-12-03 (the tools group, above). Here, 
   `nocaseKey` export, which nothing outside that file imports any more.
 - **Register:** one line under §C239's `verify-b4a-gates.js:386` minor, which no longer applies,
   and one under §C49, whose `U+0001` count `verify-b4b1-gates.js` gate 4 used to report.
+
+## 2026-12-04 — archived tools group (§4)
+
+All of §4 was removed: the 16 files of `tools/archived/` and the one file of `scripts/archived/`,
+ruled FINISHED as a group with no exceptions. They are the retired Matecat / manual-MT pipeline
+(steps 1b and 2b, Matecat Align) and one-time generators and migrations from January to June 2026.
+No test, workflow, cron or `package.json` script runs any of them, and no live file imports one.
+
+[USER] answered three questions before the removal (2026-12-04):
+- **`protect-segments-for-mt.js` goes with the rest.** It was the only writer of the
+  `02-for-mt/*-links.json` files that the server's `mtReady` detector still checks for (register
+  §C224, whose detector was never repointed). The link files stay (chemistry 84, microbiology 3,
+  all tracked), so the detector's answers do not change.
+- **`docs/guides/mt-guide-for-editors.md` counts as history.** The docs index labels it as the
+  retired manual upload route, and open item §C210 logs it. Its instruction to run
+  `node tools/unprotect-segments.js` has failed since the tool was archived. Not edited.
+- **Every file in `docs/_archived/` counts as frozen** through that folder's README, which says
+  it holds documentation that is no longer current. Not edited.
+
+The other references follow the scope rule widened on 2026-12-03 (the tools group, above).
+`CHANGELOG.md` and `logs/dev-journal.md` count as history: both are records of what happened.
+So do `docs/workflow/editor-improvements-jan2026.md` (a January 2026 plan) and
+`docs/workflow/development-plan-phases-9-13.md` (a plan created 2026-02-05), although CLAUDE.md
+lists both: their mentions are a removed endpoint table, a stage mapping and past plan items.
+Three more count as history by date, my own call: `docs/audit/findings/1a-dead-code.md` (an audit
+dated 2026-03-13), `docs/openstax-expansion-feasibility-study.md` (a study dated 2026-02-11) and
+`docs/pipeline/mt-file-splitting-fix.md` (a fix note dated 2026-02-08 in its title). The last has
+no banner and still shows `node tools/protect-segments-for-mt.js` as the command its fix was
+checked with, the same shape as the editor guide [USER] ruled history; it was not edited.
+
+| Removed path | Last existed at | Last changed in | Ruling | Still cited by (frozen, history or evidence JSON) |
+|---|---|---|---|---|
+| `scripts/archived/update-status.js` | `a5bbc12c5eeb1ea40402f621b1a11fbb5514cf1b` | `c9145f2fb` (2026-03-13) | §4, FINISHED (2026-12-03) | `CHANGELOG.md`; `logs/dev-journal.md`; `docs/_archived/cli-manual.md`; `docs/audit/2026-07-11-{editorial-workflow-review,server-review-joint-summary}.md`; `docs/audit/2026-07-26-closure-audit{,-evidence,-runB-fable}.md`; `docs/audit/findings/1a-dead-code.md`; `docs/superpowers/plans/2026-03-13-editing-system-audit.md`; `docs/superpowers/specs/2026-03-13-editing-system-audit-design.md`; `docs/superpowers/plans/2026-11-08-e2-sever-update-status.md`; the register's 2026-11-08 block. `.claude/commands/chapter-status.md` and `docs/workflow/config-and-rerun-guide.md` say the npm script was archived on 2026-03-13, which stays true; neither names the path |
+| `tools/archived/README.md` | `a5bbc12c5eeb1ea40402f621b1a11fbb5514cf1b` | `79c4a4455` (2026-11-08) | §4, FINISHED (2026-12-03) | (the folder; see below) |
+| `tools/archived/apply-chemistry-tags.py` | `a5bbc12c5eeb1ea40402f621b1a11fbb5514cf1b` | `713d445c7` (2026-07-29) | §4, FINISHED (2026-12-03) | none |
+| `tools/archived/compare-markers.js` | `a5bbc12c5eeb1ea40402f621b1a11fbb5514cf1b` | `5baa2208e` (2026-03-02) | §4, FINISHED (2026-12-03) | none |
+| `tools/archived/fix-figure-captions.js` | `a5bbc12c5eeb1ea40402f621b1a11fbb5514cf1b` | `9ecd82e6d` (2026-01-21) | §4, FINISHED (2026-12-03) | none |
+| `tools/archived/gen-college-physics-json.js` | `a5bbc12c5eeb1ea40402f621b1a11fbb5514cf1b` | `7aca8fd02` (2026-03-23) | §4, FINISHED (2026-12-03) | the register's §C108 |
+| `tools/archived/gen-microbiology-json.js` | `a5bbc12c5eeb1ea40402f621b1a11fbb5514cf1b` | `9106075d0` (2026-03-09) | §4, FINISHED (2026-12-03) | the register's §C108 |
+| `tools/archived/gen-organic-chemistry-json.js` | `a5bbc12c5eeb1ea40402f621b1a11fbb5514cf1b` | `7aca8fd02` (2026-03-23) | §4, FINISHED (2026-12-03) | the register's §C108 and its superseded 2026-09-02 RESUME block |
+| `tools/archived/init-faithful-review.js` | `a5bbc12c5eeb1ea40402f621b1a11fbb5514cf1b` | `5baa2208e` (2026-03-02) | §4, FINISHED (2026-12-03) | `docs/decisions/2026-08-22-editorial-work-survives-the-clean-break.md`; `docs/openstax-expansion-feasibility-study.md` |
+| `tools/archived/join-mt-output.js` | `a5bbc12c5eeb1ea40402f621b1a11fbb5514cf1b` | `5baa2208e` (2026-03-02) | §4, FINISHED (2026-12-03) | `docs/audit/2026-06-28-audit-findings.json`; `docs/plans/2026-07-30-target-architecture-assessment-legacy-inventory.md`; `docs/workflow/corrected-directory-structure.md`; the register's §C227 |
+| `tools/archived/migrate-status-schema.js` | `a5bbc12c5eeb1ea40402f621b1a11fbb5514cf1b` | `5baa2208e` (2026-03-02) | §4, FINISHED (2026-12-03) | `docs/plans/2026-02-16-phase11-{implementation,status-modernization-design}.md`; `docs/workflow/development-plan-phases-9-13.md` |
+| `tools/archived/prepare-for-align.js` | `a5bbc12c5eeb1ea40402f621b1a11fbb5514cf1b` | `4d8bcbfe9` (2026-06-13) | §4, FINISHED (2026-12-03) | `CHANGELOG.md`; `ROADMAP.md`; `docs/_archived/{cli-manual,master-pipeline,tools}.md`; `docs/audit/2026-06-28-audit-findings.json`; `docs/audit/2026-07-11-editorial-workflow-review.md`; `docs/audit/2026-07-26-closure-audit-evidence.md`; `docs/audit/2026-08-07-c16-partially-live-legacy-audit.md`; `docs/openstax-expansion-feasibility-study.md`; `docs/plans/2026-02-16-{phase11-implementation,validation-tm-reviewqueue-design,validation-tm-reviewqueue-implementation}.md`; `docs/plans/2026-06-12-editorial-throughput-roadmap.md`; `docs/plans/2026-07-30-target-architecture-assessment-legacy-inventory.md`; `docs/workflow/development-plan-phases-9-13.md`; the register's closed §C16(f) record |
+| `tools/archived/protect-segments-for-mt.js` | `a5bbc12c5eeb1ea40402f621b1a11fbb5514cf1b` | `f22154f04` (2026-03-24) | §4, FINISHED (2026-12-03) | `ROADMAP.md`; `docs/_archived/{MT-SPLITTING-FIX-SUMMARY,master-pipeline}.md`; `docs/audit/2026-07-11-editorial-workflow-review.md`; `docs/audit/2026-07-26-closure-audit-evidence.md`; `docs/guides/mt-guide-for-editors.md`; `docs/openstax-expansion-feasibility-study.md`; `docs/pipeline/mt-file-splitting-fix.md`; `docs/plans/2026-02-04-ch01-cnxml-pipeline.md`; `docs/plans/2026-02-16-phase11-{implementation,status-modernization-design}.md`; `docs/plans/2026-07-30-target-architecture-assessment-legacy-inventory.md`; `docs/superpowers/plans/2026-03-18-api-translate-followup.md`; `docs/superpowers/specs/2026-03-18-api-translate-design.md`; `docs/workflow/{corrected-directory-structure,directory-structure,editor-improvements-jan2026,mt-process}.md`; the register's closed §C16(f) and §C141 records, and §C224 |
+| `tools/archived/repair-mt-document-links.js` | `a5bbc12c5eeb1ea40402f621b1a11fbb5514cf1b` | `97f417353` (2026-03-06) | §4, FINISHED (2026-12-03) | none |
+| `tools/archived/restore-segments-from-mt.js` | `a5bbc12c5eeb1ea40402f621b1a11fbb5514cf1b` | `5baa2208e` (2026-03-02) | §4, FINISHED (2026-12-03) | `docs/_archived/master-pipeline.md`; `docs/audit/2026-07-11-editorial-workflow-review.md`; `docs/audit/2026-07-26-closure-audit-evidence.md`; `docs/plans/2026-02-04-ch01-cnxml-pipeline.md`; `docs/workflow/{editor-improvements-jan2026,mt-process}.md` |
+| `tools/archived/translate-markdown.js` | `a5bbc12c5eeb1ea40402f621b1a11fbb5514cf1b` | `c195fd902` (2026-06-23) | §4, FINISHED (2026-12-03) | `docs/audit/2026-06-28-audit-findings.json`; `docs/plans/2026-07-30-target-architecture-assessment-legacy-inventory.md` |
+| `tools/archived/unprotect-segments.js` | `a5bbc12c5eeb1ea40402f621b1a11fbb5514cf1b` | `f22154f04` (2026-03-24) | §4, FINISHED (2026-12-03) | `ROADMAP.md`; `docs/audit/2026-07-11-editorial-workflow-review.md`; `docs/audit/2026-07-26-closure-audit-evidence.md`; `docs/guides/mt-guide-for-editors.md`; `docs/openstax-expansion-feasibility-study.md`; `docs/plans/2026-02-16-phase11-implementation.md`; `docs/superpowers/plans/2026-03-18-api-translate-followup.md`; `docs/superpowers/specs/2026-03-18-api-translate-design.md`; `docs/workflow/{corrected-directory-structure,directory-structure,mt-process}.md`; the register's closed §C16(f) and §C141 records |
+
+- **The folders themselves** (`tools/archived/`, `scripts/archived/`) are named by `ROADMAP.md`;
+  `docs/_archived/{README,master-pipeline}.md`; `docs/audit/2026-06-28-audit-findings.json`;
+  `docs/audit/2026-07-11-editorial-workflow-review.md`;
+  `docs/audit/2026-07-26-closure-audit{,-evidence,-runB-fable}.md`;
+  `docs/audit/2026-08-07-c16-partially-live-legacy-audit.md`;
+  `docs/decisions/2026-08-06-mideind-toolchain-evaluation.md`;
+  `docs/decisions/2026-08-22-editorial-work-survives-the-clean-break.md`;
+  `docs/plans/2026-06-12-editorial-throughput-roadmap.md`;
+  `docs/plans/2026-06-28-pipeline-architecture-implementation-plan.md`;
+  `docs/plans/2026-06-29-audit14-seg-markers-unification-design.md`;
+  `docs/plans/2026-07-30-target-architecture-assessment{,-legacy-inventory}.md`;
+  `docs/superpowers/plans/2026-11-08-e2-sever-update-status.md`;
+  `docs/superpowers/specs/2026-03-13-editing-system-audit-design.md`;
+  `docs/workflow/mt-process.md`; the register's closed entries (§C16(f), C55, C115, §C141,
+  §C227); and the sorting list.
+- **Restore any one of them:** `git checkout a5bbc12c5 -- <path>`. At that commit each file's blob
+  equals its blob at its last-changed commit (checked for all 17).
+- **A restored file is now linted and format-checked.** `eslint.config.js` and `.prettierignore`
+  no longer ignore `tools/archived/`. Measured at `a5bbc12c5` with the ignores off: `npm run lint`
+  would report one error (`repair-mt-document-links.js`, an unused `segId`) and
+  `npm run format:check` would flag `fix-figure-captions.js`, `gen-college-physics-json.js` and
+  `gen-organic-chemistry-json.js`. Restore the two ignore entries too, or fix those files.
+- **What they wrote, and what writes it now:**
+  - The `gen-*-json.js` generators wrote `server/data/{college-physics-2e,microbiology,organic-chemistry}.json`,
+    which stay committed. They ordered sections alphabetically by filename, the defect §C108
+    records. What still writes a catalogue: `server/services/bookDataGenerator.js`
+    (`generateBookData`, from OpenStax's book structure plus the database's Icelandic titles;
+    reached from the admin route and `tools/generate-book-data.cjs`), which the folder README
+    already named as the generators' successor; `bookRegistration.registerBook` (only when
+    `server/data/<slug>.json` is missing); and `tools/translate-chapter-titles.js` (titles only).
+    Whether `bookDataGenerator` shares the alphabetical defect was not checked.
+  - `protect-segments-for-mt.js` wrote the `-links.json` files above; nothing writes them now.
+    `api-translate.js` and `tools/lib/mt-layers.js` only copy one that exists.
+  - Three of the others wrote into `02-mt-output/` (`repair-mt-document-links.js`,
+    `restore-segments-from-mt.js`, `unprotect-segments.js`), which the 2026-11-05 ruling against
+    hand repairs to pure MT now forbids. `init-faithful-review.js` copied MT output into
+    `03-faithful-translation/`, `prepare-for-align.js` wrote the alignment staging folder, the two
+    status scripts wrote `status.json`, and `apply-chemistry-tags.py`, `fix-figure-captions.js` and
+    `translate-markdown.js` rewrote markdown files they were given, and `join-mt-output.js` joined
+    MT segments into whole modules in a folder that no longer exists. `compare-markers.js` only
+    reported.
+- **What they imported from `tools/lib/`:** `malstadur-api.js` and `parseArgs.js`, both still
+  imported by live tools. `tools/lib/mathjax-render.js`'s `renderLatex` said it was "only used by
+  archived tools"; nothing imports it, archived tools included. Its comment now says so; the
+  function stays (not ruled).
+- **The folder README's one rule-like note,** that `terminologyService.importFromKeyTerms` still
+  parses `:::definition`, is owned by the register's §C16(b), so nothing is lost. Its entry for
+  `clean-markdown.js` said that file was deleted outright in `89b86d22`; restore it from that
+  commit's parent.
+- **Live references fixed in the same change** (each now names the removal):
+  - `CLAUDE.md`, two sentences. § Extract-Inject-Render Pipeline: "Legacy protect/unprotect steps
+    (1b, 2b) are archived in `tools/archived/`" now says their tools were removed and points here.
+    § Status Updates: "the old one is archived at `scripts/archived/update-status.js`" likewise.
+  - `LICENSE` (the E-2 enumeration): the sentence about retired scripts under `tools/archived/`
+    writing into `server/data/` became a dated italic note, in the form that file already uses for
+    a deleted edge.
+  - `.gitignore` (a commented-out `tools/archived/` line), `.prettierignore` and
+    `eslint.config.js` (their `tools/archived/` ignore entries);
+  - `scripts/generate-tool-inventory.js`: dead `protect-segments-for-mt` and `prepare-for-align`
+    entries in three lists. It reads only `tools/*.js`, so they never matched, and
+    `npm run docs:generate` writes the same files with or without them;
+  - `server/__tests__/pipelineServiceNoProtectJobs.test.js`,
+    `tools/__tests__/catalogue-section-order-corpus.test.js` and
+    `tools/__tests__/source-write-guard.test.js` (comments);
+  - `docs/workflow/simplified-workflow.md` (eight places; each warning that the old command fails
+    is kept), `docs/technical/cli-reference.md` (its "Archived Tools" section is now "Removed
+    Tools") and `docs/technical/architecture.md`.
+- **Left in place:** `vitest.config.js`'s `**/archived/**` excludes and
+  `server/__tests__/envExampleCensus.test.js`'s skip of directories named `archived` name no path
+  and match nothing now (no tracked directory of that name remains). `books/efnafraedi-2e/for-align/.gitkeep`,
+  which the 2026-07-30 legacy inventory said to delete with `prepare-for-align.js`, is under
+  `books/` and was not touched.
+- **Register:** a dated line under §C224 (the `-links.json` writer is gone) and one under §C108
+  (its generators are no longer in the tree).

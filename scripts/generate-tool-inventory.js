@@ -21,21 +21,13 @@ const DEPRECATED_TOOLS = new Set([
 ]);
 
 // Core tools for extract-inject-render pipeline
-const CORE_TOOLS = new Set([
-  'cnxml-extract',
-  'protect-segments-for-mt',
-  'cnxml-inject',
-  'cnxml-render',
-  'prepare-for-align',
-]);
+const CORE_TOOLS = new Set(['cnxml-extract', 'cnxml-inject', 'cnxml-render']);
 
 // Manual descriptions for tools without proper JSDoc
 const MANUAL_DESCRIPTIONS = {
   'cnxml-extract': 'Extract EN segments and structure from CNXML source',
   'cnxml-inject': 'Inject translated segments back into CNXML',
   'cnxml-render': 'Render translated CNXML to semantic HTML',
-  'prepare-for-align': 'Prepare markdown files for Matecat Align',
-  'protect-segments-for-mt': 'Protect segments for machine translation',
   'validate-chapter': 'Validate chapter structure and status',
   'cnxml-to-xliff': 'Convert CNXML to XLIFF format (DEPRECATED)',
   'create-bilingual-xliff': 'Create bilingual XLIFF from EN/IS pairs (DEPRECATED)',
@@ -122,10 +114,8 @@ let output = `# CLI Tools
 // Add core tools with step info
 const stepInfo = {
   'cnxml-extract': '1a',
-  'protect-segments-for-mt': '1b',
   'cnxml-inject': '5a',
   'cnxml-render': '5b',
-  'prepare-for-align': '4',
 };
 
 for (const tool of coreTools) {

@@ -17,7 +17,6 @@ export default [
       // eslint error in our own code. ⚠️ Without it, widening `lint` to cover server/
       // turns the Lint job red on a directory that is not even in git.
       'server/.venv/',
-      'tools/archived/',
       '**/_archived/',
       '*.bak',
       '*.backup',

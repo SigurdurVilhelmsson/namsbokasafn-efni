@@ -81,7 +81,8 @@ matecat.com.
 > is done in-house by `generate-tm.js`, which pairs the already-aligned EN
 > (`02-for-mt/`) and faithful IS (`03-faithful-translation/`) segments by their
 > `<!-- SEG: -->` id — no upload, no external alignment. `prepare-for-align.js`
-> moved to `tools/archived/`.
+> moved to `tools/archived/`. *(That folder was removed on 2026-12-04;
+> `docs/archive/removed-paths.md` gives the restore command.)*
 
 ---
 
@@ -140,7 +141,8 @@ node tools/api-translate.js --book efnafraedi-2e --no-glossary
 #### Method B: Manual via malstadur.is Web UI (RETIRED)
 
 ⚠️ **This route no longer works.** Both tools it depended on
-(`protect-segments-for-mt.js`, `unprotect-segments.js`) are in `tools/archived/`, and the
+(`protect-segments-for-mt.js`, `unprotect-segments.js`) were removed on 2026-12-04 (they had
+been in `tools/archived/`), and the
 server buttons that drove them have been removed. The
 [Legacy MT Workflow](#legacy-mt-workflow-web-ui) section at the end of this document is kept
 as a record of how it worked, **not** as a fallback. The API method above is the only live
@@ -174,12 +176,13 @@ Use the segment editor at `/editor` for module-by-module review
 
 For editing in VS Code or another text editor.
 
-> ⚠️ **No initialization step is needed, and `init-faithful-review.js` is archived.**
+> ⚠️ **No initialization step is needed, and `init-faithful-review.js` is removed.**
 > This section used to begin by running it to copy MT output into
 > `03-faithful-translation/`. That is obsolete: `loadModuleForEditing` reads
 > `03-faithful-translation/` as the baseline **once it exists, and falls back to
-> `02-mt-output/` when it does not** — so pre-seeding buys nothing, and the tool now
-> lives in `tools/archived/` (running the old command fails with a missing module).
+> `02-mt-output/` when it does not** — so pre-seeding buys nothing, and the tool was
+> removed on 2026-12-04 with the rest of `tools/archived/` (running the old command fails
+> with a missing module).
 
 Edit the segment files directly:
 1. Open `03-faithful-translation/ch05/m68724-segments.is.md` in your editor
@@ -206,8 +209,8 @@ Edit the segment files directly:
 
 **Goal:** Create human-verified Translation Memory from reviewed content.
 
-> ⚠️ **Matecat Align was retired 2026-06-13.** `prepare-for-align.js` now lives in
-> `tools/archived/` and `books/*/for-align/` is dead staging. If you are reading an older
+> ⚠️ **Matecat Align was retired 2026-06-13.** `prepare-for-align.js` was removed on
+> 2026-12-04 (it had lived in `tools/archived/`) and `books/*/for-align/` is dead staging. If you are reading an older
 > copy of this document that instructs you to upload markdown pairs to matecat.com,
 > **that step no longer exists** — nothing is uploaded and no external alignment is performed.
 
@@ -413,13 +416,13 @@ books/efnafraedi-2e/
 | `cnxml-inject.js` | Inject translations back into CNXML structure | 5a |
 | `cnxml-render.js` | Render translated CNXML to semantic HTML | 5b |
 
-### Archived (retired — no longer runnable from `tools/`)
+### Removed (retired; `tools/archived/` was removed on 2026-12-04, and `docs/archive/removed-paths.md` gives the restore command)
 | Tool | Purpose | Status |
 |------|---------|--------|
-| `protect-segments-for-mt.js` | Protected tags & links, split for web UI upload | In `tools/archived/` — the bracket markers made it unnecessary |
-| `unprotect-segments.js` | Restored tags & links in web UI MT output | In `tools/archived/` |
-| `prepare-for-align.js` | Produced clean EN/IS pairs for Matecat Align | In `tools/archived/` — TM is generated in-house |
-| `init-faithful-review.js` | Pre-seeded `03-faithful-translation/` from MT output | In `tools/archived/` — the editor falls back to `02-mt-output/` |
+| `protect-segments-for-mt.js` | Protected tags & links, split for web UI upload | Removed — the bracket markers made it unnecessary |
+| `unprotect-segments.js` | Restored tags & links in web UI MT output | Removed |
+| `prepare-for-align.js` | Produced clean EN/IS pairs for Matecat Align | Removed — TM is generated in-house |
+| `init-faithful-review.js` | Pre-seeded `03-faithful-translation/` from MT output | Removed — the editor falls back to `02-mt-output/` |
 
 ### External Services
 | Service | Purpose | Step |
@@ -437,7 +440,7 @@ in-house — no content leaves the box for alignment.)*
 | `compile-chapter.js` | End-of-chapter extraction handled by `cnxml-render.js` |
 | `pipeline-runner.js` | Replaced by `cnxml-extract.js` for extraction |
 | `cnxml-to-md.js` | Replaced by `cnxml-extract.js` |
-| `split-for-erlendur.js` | Replaced by `protect-segments-for-mt.js` (splits + protects) |
+| `split-for-erlendur.js` | Replaced by `protect-segments-for-mt.js` (splits + protects), itself removed on 2026-12-04 |
 | `create-bilingual-xliff.js` | Matecat Align handles segmentation |
 | `md-to-xliff.js` | No longer generating XLIFF |
 | `xliff-to-md.js` | No longer processing XLIFF |
@@ -532,8 +535,8 @@ curl -X POST http://localhost:3000/api/publication/efnafraedi-2e/5/mt-preview
 > manual malstadur.is web-UI route, not as instructions.** Translation now goes through
 > `api-translate.js` (Málstaður API) with `[[type:content]]` bracket markers, which survive
 > the API intact and need no protect/unprotect pass. **All three tools below moved to
-> `tools/archived/`** — the `node tools/…` paths shown are as they were then and will fail
-> today. Do not run them.
+> `tools/archived/` and were removed on 2026-12-04** — the `node tools/…` paths shown are as
+> they were then and will fail today. Do not run them.
 
 ### Step 1b (Legacy): Protect & Split for Web UI
 

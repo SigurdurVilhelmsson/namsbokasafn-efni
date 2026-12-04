@@ -196,9 +196,10 @@ npm run validate
 
 ---
 
-## Archived Tools
+## Removed Tools
 
-**`tools/archived/`** — Recently archived tools from the CNXML pipeline:
+**`tools/archived/`** was removed on 2026-12-04; `docs/archive/removed-paths.md` gives the
+restore command. It held these tools from the CNXML pipeline:
 
 | Tool | Reason Archived |
 |------|----------------|
