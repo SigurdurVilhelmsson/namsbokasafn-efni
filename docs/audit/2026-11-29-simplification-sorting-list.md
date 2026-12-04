@@ -185,8 +185,8 @@ keeps it.
 | C37 | 14815 | ✅ FIXED 2026-08-08 — `main` was RED on the `audit` gate, and no commit caused it — [CODE] … | MOVE | moved |
 
 - **Held back at build time: C125 and C178.** [USER] ruled ten ids on Claude's report that none carried an open rider. Reading each in full before moving it found two that do:
-  - **C125** closes with "📌 WHAT SURVIVES AS REAL WORK" and two items, both still open. One, "THE BRACKET-MARKER FAMILY HAS NO CONSERVATION RULE", appears nowhere else in the register. The other says re-extraction is unreachable from the web app; its 2026-11-16 note says it "is still unreachable from the web app; offering it would now need a new job", and §C226 points back to §C125 for it.
+  - **C125** closes with "📌 WHAT SURVIVES AS REAL WORK" and two items. One, "THE BRACKET-MARKER FAMILY HAS NO CONSERVATION RULE", is fixed, though the register never recorded it: G1.11's save-gate rules (§C248, merged in #770 on 2026-11-22) block a dropped `[[term:]]`, `[[span:]]` or `[[fn:]]` and the spaced `[[i: x]]`, and warn on a dropped `[[i:]]`. The other says re-extraction is unreachable from the web app; its 2026-11-16 note says it "is still unreachable from the web app; offering it would now need a new job", and §C226 points back to §C125 for it.
   - **C178** carries two "⏸ LOGGED" findings: `effect="italic"` (singular) is still flattened, and `renderCnxmlToHtml` drops 6 of 63 paras in m00328. Their only other copy is in the superseded 2026-09-22 evening block.
-  - Both stay in the register until [USER] rules again.
-- **C19's open rider has a live home.** C19 says its route is "Still NOT proven end-to-end". §C22 carries that ("blocks: §C19 end-to-end proof"), and §C22 stays in the register.
+  - **[USER] ruled again on 2026-12-04:** both stay held. Their open riders are lifted into register items of their own, and C125 and C178 are then proposed for the next slice.
+- **C19's open rider has a live home.** C19 says its route is "Still NOT proven end-to-end". §C22 carries that ("blocks: §C19 end-to-end proof"), and §C22 stays in the register. [USER] confirmed the move on 2026-12-04.
 - **Not ruled, so not moved:** the other 24 ids flagged for a ruling, the 143 ids proposed to stay, and all 91 superseded ⏩ RESUME blocks.
