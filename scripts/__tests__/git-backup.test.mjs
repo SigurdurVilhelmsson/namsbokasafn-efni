@@ -359,13 +359,18 @@ describe('git-backup.sh content-backup heartbeat (register C11(b))', () => {
     expect(existsSync(heartbeatPath())).toBe(false);
 
     // 2. The next cycle: nothing new to commit, but the stranded commit is
-    //    still unpushed. This must NOT read as healthy.
+    //    still unpushed. Since §C283 the quiet run pushes its backlog, and git
+    //    refuses it here because the remote has diverged (not a fast-forward).
+    //    This must NOT read as healthy, and the message must show that the
+    //    push was TRIED and refused, not that the script declined to try.
     const result = runBackup(true);
 
     expect(result.status).toBe(1);
     expect(existsSync(heartbeatPath())).toBe(false);
     expect(readStatus().status).toBe('error');
-    expect(readStatus().message).toMatch(/unpushed backlog: 1 commit/);
+    expect(readStatus().message).toMatch(
+      /^unpushed backlog: 1 commit\(s\); git push failed \(local ahead 1, behind 1\)$/
+    );
     expect(readLog()).toMatch(/ERROR: unpushed backlog: 1 commit/);
   });
 
@@ -414,6 +419,134 @@ describe('git-backup.sh content-backup heartbeat (register C11(b))', () => {
     expect(readStatus().status).toBe('error');
     expect(readLog()).toMatch(/ERROR: Not a git repository/);
     expect(existsSync(heartbeatPath())).toBe(false);
+  });
+});
+
+describe('git-backup.sh pushes a stranded backlog on a quiet run, fast-forward only (register §C283)', () => {
+  // [USER] ruled 2026-12-04: "yes, the quiet run should push its backlog when
+  // it's a fast-forward." The case it is for: a dev push to main rejects a
+  // content tick's push; a deploy's `git pull --rebase` then puts the stranded
+  // commit back on top of origin/main; the next tick has nothing new to commit.
+
+  // A second clone pushes to main, as a dev push would. The cron never fetches
+  // before pushing, so this checkout does not see it until a push is refused.
+  function pushFromElsewhere() {
+    const other = mkdtempSync(path.join(tmpdir(), 'gitbackup-other-'));
+    execFileSync('git', ['clone', '--quiet', bare, other]);
+    execFileSync('git', ['config', 'user.email', 'annar@example.is'], { cwd: other });
+    execFileSync('git', ['config', 'user.name', 'Annar'], { cwd: other });
+    writeFileSync(path.join(other, 'other.txt'), 'from elsewhere\n');
+    execFileSync('git', ['add', '-A'], { cwd: other });
+    execFileSync('git', ['commit', '--quiet', '-m', 'other side'], { cwd: other });
+    execFileSync('git', ['push', '--quiet', 'origin', 'main'], { cwd: other });
+    rmSync(other, { recursive: true, force: true });
+  }
+
+  function dirtyContent(x) {
+    writeFileSync(
+      path.join(work, 'books/prufubok/chapters/ch01/status.json'),
+      `{"chapter":1,"x":${x}}\n`
+    );
+  }
+
+  function remoteMainSubject() {
+    return execFileSync('git', ['log', '-1', '--format=%s', 'main'], {
+      cwd: bare,
+      encoding: 'utf8',
+    }).trim();
+  }
+
+  function remoteMain() {
+    return execFileSync('git', ['rev-parse', 'main'], { cwd: bare, encoding: 'utf8' }).trim();
+  }
+
+  // A content tick whose push is refused, then a deploy's rebase. Leaves one
+  // stranded commit that is now a fast-forward of origin/main.
+  function strandThenRebase() {
+    pushFromElsewhere();
+    dirtyContent(7);
+    expect(runBackup(true).status).toBe(1);
+    git(['pull', '--rebase', '--quiet', 'origin', 'main']);
+    expect(git(['rev-list', '--count', 'origin/main..HEAD']).trim()).toBe('1');
+  }
+
+  it('after a deploy rebase, a quiet run pushes the stranded commit and reports success', () => {
+    strandThenRebase();
+    const headBefore = git(['rev-parse', 'HEAD']).trim();
+
+    const result = runBackup();
+
+    expect(result.status).toBe(0);
+    expect(readStatus().status).toBe('success');
+    expect(readStatus().message).toMatch(/^Pushed backlog of 1 commit\(s\): [0-9a-f]+$/);
+    expect(existsSync(heartbeatPath())).toBe(true);
+    // The push came from the quiet path: no new commit was made.
+    expect(git(['rev-parse', 'HEAD']).trim()).toBe(headBefore);
+    expect(remoteMain()).toBe(headBefore);
+  });
+
+  it('after the backlog push, the next quiet run reads no_changes (origin/main moved with the push)', () => {
+    strandThenRebase();
+    runBackup();
+
+    const result = runBackup();
+
+    expect(result.status).toBe(0);
+    expect(readStatus().status).toBe('no_changes');
+  });
+
+  it('a backlog left by an unreachable remote stays an error while it is down, then is pushed once it is back', () => {
+    const url = git(['remote', 'get-url', 'origin']).trim();
+    git(['remote', 'set-url', 'origin', path.join(work, 'no-such-remote')]);
+    dirtyContent(8);
+    expect(runBackup(true).status).toBe(1);
+
+    // Still down: the quiet run's push fails, and an old heartbeat stays as it was.
+    writeFileSync(heartbeatPath(), '2020-01-01T00:00:00Z\n');
+    const old = new Date('2020-01-01T00:00:00Z');
+    utimesSync(heartbeatPath(), old, old);
+    const beforeMs = statSync(heartbeatPath()).mtimeMs;
+
+    const down = runBackup(true);
+
+    expect(down.status).toBe(1);
+    expect(readStatus().message).toBe('unpushed backlog: 1 commit(s); git push failed');
+    expect(statSync(heartbeatPath()).mtimeMs).toBe(beforeMs);
+
+    // Back: the same quiet run now pushes it.
+    git(['remote', 'set-url', 'origin', url]);
+    const head = git(['rev-parse', 'HEAD']).trim();
+
+    const up = runBackup();
+
+    expect(up.status).toBe(0);
+    expect(readStatus().status).toBe('success');
+    expect(remoteMain()).toBe(head);
+  });
+
+  it('a quiet run never FORCES its push, even where git config would (a + push refspec)', () => {
+    // Measured 2026-12-04: with this config a bare `git push origin main`
+    // overwrites a diverged remote. Nothing on GitHub blocks a force push to main.
+    pushFromElsewhere();
+    dirtyContent(9);
+    expect(runBackup(true).status).toBe(1);
+    git(['config', 'remote.origin.push', '+refs/heads/main:refs/heads/main']);
+
+    const result = runBackup(true);
+
+    expect(result.status).toBe(1);
+    expect(remoteMainSubject()).toBe('other side');
+  });
+
+  it('a content push never FORCES either, even where git config would (a + push refspec)', () => {
+    git(['config', 'remote.origin.push', '+refs/heads/main:refs/heads/main']);
+    pushFromElsewhere();
+    dirtyContent(10);
+
+    const result = runBackup(true);
+
+    expect(result.status).toBe(1);
+    expect(remoteMainSubject()).toBe('other side');
   });
 });
 
