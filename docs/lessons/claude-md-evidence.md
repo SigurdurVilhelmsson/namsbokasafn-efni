@@ -251,3 +251,101 @@ Measured on all six remaining chemistry units, and it happened in **every one**.
 <!-- evidence:gl-17 begin -->
 After ch17's buy `rafhlöð-` still stood at 68 and that is **correct**: ch17 is the batteries chapter and its English carries **116** `battery`/`batteries`. Reading those as `cell` leakage is the wrong unit, and it would have read as a failed ruling.
 <!-- evidence:gl-17 end -->
+
+## Extraction and reach
+Moved on 2026-12-04 from CLAUDE.md § Extract-Inject-Render Pipeline, the extraction and reach rules (proving reach with a sentinel; censusing and parsing CNXML; container titles; `book-config.json`; the SEG marker; correctness references), at base commit `f2ff72a51`.
+
+### ex-1
+
+*§C81's figure alts discarded at inject on merged `main` (§C89, 2026-08-16)*
+
+<!-- evidence:ex-1 begin -->
+Measured 2026-08-16 (§C89): §C81's figure `alt` translations were extracted, sent to the paid MT and then **discarded at inject** — **627 of 951 chemistry alt segments (65.9%), across 130 of 149 modules**, on merged `main`. `buildFigure`'s id-bearing path returned the source figure block **verbatim**, English `alt` included, and `readAlt(…, getSeg)` sat only in a fallback branch.
+<!-- evidence:ex-1 end -->
+
+### ex-2
+
+*Three wrong numbers from regex counts in one C13 session*
+
+<!-- evidence:ex-2 begin -->
+Regex counts over `<para>`/`<figure>` nesting produced three wrong numbers in one C13 session (an over-generalised book attribution, a glob silently scoped to one book, and a miscount that included an empty `<caption>`).
+<!-- evidence:ex-2 end -->
+
+### ex-3
+
+*The injector's half of §C115 was `indexOf('>')`, which the rule's `[^>]*` wording missed*
+
+<!-- evidence:ex-3 begin -->
+The rule above named `[^>]*`. The
+  injector's half of §C115 was **`mediaBlock.indexOf('>')`**, under a comment stating *"The `<media>`
+  opening tag is everything up to the first `'>'`"* — the same false premise in **imperative** form,
+  invisible to every `[^>]*` sweep, and found only by a sentinel that compared VALUES end to end.
+<!-- evidence:ex-3 end -->
+
+### ex-4
+
+*Fixing extraction alone manufactured a §C89 drop on m68727*
+
+<!-- evidence:ex-4 begin -->
+Measured on m68727: with extraction fixed and injection not,
+  the alt was extracted, sent to the paid MT and **discarded at inject** — emitted 1149, reached
+  1148 — i.e. a fresh §C89 drop manufactured by a partial fix.
+<!-- evidence:ex-4 end -->
+
+### ex-5
+
+*The quote-aware span checked over the two kept books: 457 of 491 modules byte-identical*
+
+<!-- evidence:ex-5 begin -->
+Over the two kept books: same match count (3,312 `<media>` open tags), same speed,
+  and full-corpus extraction output **457 of 491 modules byte-identical** with the 34 changed ones
+  individually accounted for.
+<!-- evidence:ex-5 end -->
+
+### ex-6
+
+*The two title primitives disagreed on a self-closing `<title/>`*
+
+<!-- evidence:ex-6 begin -->
+The raw-source and DOM primitives above disagreed on a **self-closing `<title/>`** across 5 real organic containers (organic source carries 20; chemistry carries none, so chemistry was safe **by luck**).
+<!-- evidence:ex-6 end -->
+
+### ex-7
+
+*The item-17 licence key broke a golden `toEqual` migration oracle*
+
+<!-- evidence:ex-7 begin -->
+The item-17 licence key leaked through `book-rendering-config.js` `mergeWithShared()`'s lossless passthrough into `getBookRenderConfig()`'s object and broke a golden `toEqual` migration oracle.
+<!-- evidence:ex-7 end -->
+
+### ex-8
+
+*Ids with a dot and a slash: `parseSegments` kept all three, `countModuleSegments` matched 1 of 3*
+
+<!-- evidence:ex-8 begin -->
+Measured on a 3-marker document whose 2nd and 3rd ids carry a dot and a slash: `parseSegments` returned all three records, ids intact (`good`, `fs.id`, `a/b`); `countModuleSegments` matched **1 of 3**.
+<!-- evidence:ex-8 end -->
+
+### ex-9
+
+*94 of 149 chemistry modules could not be re-injected while `translation-errors.json` read green (§C118, 2026-09-01)*
+
+<!-- evidence:ex-9 begin -->
+Measured 2026-09-01 (§C118): **94 of 149 chemistry modules cannot be re-injected at all** — their committed MT predates the re-extraction — while `translation-errors.json` reports `totalChecked: 149 … green: true` over their stale output, because it measures the committed tree rather than what the run wrote.
+<!-- evidence:ex-9 end -->
+
+### ex-10
+
+*A literal `[[term:` on a prepared page that neither check could show (§C140 ㉟)*
+
+<!-- evidence:ex-10 begin -->
+Measured on §C140 ㉟: a prepared page carried a literal `[[term:`. For chemistry ch03, `render-oracle-check` showed only its known 27-of-424 anchor gaps, and `source-roundtrip-check` exited 1 on its known 20 `meaning#` id renames (not a loss; see the register). Neither could have shown the marker.
+<!-- evidence:ex-10 end -->
+
+### ex-11
+
+*The `<span>` fix: every stage reported success, and readers would still have seen `(X=F)`*
+
+<!-- evidence:ex-11 begin -->
+In the `<span>` fix the marker was emitted, the marker was resolved, `assertNoMarkerResidue` passed and tag counts matched — and a later pass escaped the `<` that had just been written, so readers would still have seen `(X=F)`.
+<!-- evidence:ex-11 end -->
