@@ -1,0 +1,108 @@
+# Evidence behind CLAUDE.md's durable rules
+
+**What this file is.** CLAUDE.md states each durable rule. The measured evidence behind a
+rule (the dated incident, the numbers, the branch it happened on) is moved here, word for
+word, so that the always-loaded file stays short. A rule in CLAUDE.md links to its entry
+here as `[evidence → <id>]`.
+
+**Who owns what** (CLAUDE.md § One source of truth): CLAUDE.md owns the rule; this file
+holds evidence. Cite an entry as evidence and never restate a rule from it. If an entry and
+its rule seem to disagree, the rule in CLAUDE.md wins; then fix whichever is wrong.
+
+**Format.** Each entry's text sits between `<!-- evidence:<id> begin -->` and
+`<!-- evidence:<id> end -->` lines, exactly as it stood in CLAUDE.md, line breaks and
+indentation included. Putting each entry back in place of its link, and undoing the edits
+its slice lists as deliberate (named in that slice's PR), rebuilds the earlier CLAUDE.md byte
+for byte; that is how each move was proved. Keep the text between the markers unchanged; new
+evidence for an amended rule goes in a new entry.
+
+## npm advisories
+Moved on 2026-12-04 from CLAUDE.md § Tech Stack, rule "npm advisories", at base commit `b220302f5`.
+
+### npm-1
+
+*`npm ls` said safe while `npm audit` reported the advisory (nanoid, 2026-08-08)*
+
+<!-- evidence:npm-1 begin -->
+Measured 2026-08-08: `npm ls nanoid` reported a
+    version *newer* than the advisory — i.e. safe — while `npm audit` reported the vulnerability,
+    because the working tree had drifted ahead of the committed lockfile. Reading `npm ls` as the
+    answer concludes a real red is spurious.
+<!-- evidence:npm-1 end -->
+
+### npm-2
+
+*Four nodemailer advisories that the declared caret range already cleared (§P0, 2026-09-10)*
+
+<!-- evidence:npm-2 begin -->
+Measured
+    2026-09-10 (§P0): four nodemailer advisories scoped **`<=9.1.0`** against a declared `^9.0.5`.
+    A register entry read that as *"`^9.0.5` does not admit `10.x`, so the major bump is the
+    route"* — and Dependabot's PR, proposing exactly `10.0.0`, **corroborated the misreading**.
+    **9.1.1 exists.** The caret already admitted the fix, and the whole P0 was a 4-line lockfile
+    diff.
+<!-- evidence:npm-2 end -->
+
+### npm-3
+
+*Why CI could not speak to the nodemailer bump*
+
+<!-- evidence:npm-3 begin -->
+Measured on the same nodemailer bump: the sole consumer is `sendEmail`, which returns early
+    unless `isEmailConfigured()` finds `SMTP_HOST`/`USER`/`PASS`, **no `SMTP_*` variable is set in
+    any workflow**, and the `require('nodemailer')` is **lazy — inside the function**. So the
+    module is never even loaded by a CI run, no test references `sendEmail` at all, and a green
+    suite on a major bump would have been worth nothing.
+<!-- evidence:npm-3 end -->
+
+### npm-4
+
+*An override on the parent package while the vulnerable one sat beneath it*
+
+<!-- evidence:npm-4 begin -->
+Both were live in the same incident: an override pinned the *parent* package
+    while the vulnerable one sat underneath it, and the parent's caret range already permitted the
+    fix.
+<!-- evidence:npm-4 end -->
+
+### npm-5
+
+*A `>=` override resolved nanoid three majors up*
+
+<!-- evidence:npm-5 begin -->
+Applying a prescribed `">=3.3.17"` for nanoid and regenerating produced
+      **`nanoid@6.0.1`** in the lockfile — three majors up. postcss declares `^3.3.16` and does
+      `require('nanoid/non-secure')`, while nanoid ≥5 is ESM-only.
+<!-- evidence:npm-5 end -->
+
+### npm-6
+
+*`npm audit` green on the mis-resolved tree; `npm ls` caught it*
+
+<!-- evidence:npm-6 begin -->
+**`npm audit` reported `found 0 vulnerabilities` on that tree** — the gate the
+      override existed to turn green went green while the tree was wrong. `npm ls <pkg>` caught it
+      (`invalid: nanoid@3.3.16 … ">=3.3.17"`, exit `ELSPROBLEMS`).
+<!-- evidence:npm-6 end -->
+
+### npm-7
+
+*Where the nanoid lesson was measured, and when it was rescued into CLAUDE.md (its "here")*
+
+<!-- evidence:npm-7 begin -->
+*(Measured 2026-08-08 on `fix/c37-nanoid-audit-override`, a branch whose own approach `main`
+      then superseded by overriding `postcss` instead. The lesson was rescued here on 2026-08-11
+      before that branch was deleted — it existed nowhere else.)*
+<!-- evidence:npm-7 end -->
+
+### npm-8
+
+*Looking up one advisory in the second tree missed three more (§C197, 2026-09-30)*
+
+<!-- evidence:npm-8 begin -->
+Measured 2026-09-30 (§C197): the log died on root's
+      `brace-expansion`; checking that one package in `server/package-lock.json` confirmed it there
+      too, and filed the item as a small two-tree fix. **Running the audit in `server/` found three
+      more — one high (`nodemailer`) that no in-range version cleared, forcing a major.** The failing
+      step hid them, and a lookup can only find what you already know to look for.
+<!-- evidence:npm-8 end -->
