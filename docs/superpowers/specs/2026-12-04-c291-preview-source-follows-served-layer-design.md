@@ -199,6 +199,9 @@ saying where the setting now lives. Its existing test keeps passing unchanged.
    `mt-preview`; biology's preview writes its pure-MT title. Three mutants turn it red: the server reading pure MT,
    the CLI inferring `faithful` for `02-mt-fable`, the refusal firing on the served directory. (The first two are also
    caught by tests 2 and 3; it passed on first run, being a check of the composition, so the mutants are its red.)
+   Two controls show its "no refusal or warning" check can fire: the same argv with `02-mt-output` swapped in is
+   refused (exit non-zero, `Refusing` on stderr, nothing written), and with `--allow-unserved-source` added it runs
+   with `Warning:` on stderr and writes the pure-MT title.
 
 ### 5.4 Checks before calling it done
 
@@ -261,8 +264,13 @@ turning the refusal into a warning.
   so the refusal is right for it too. A second census, `git grep -a source-dir` over every tracked file outside `books/`
   (so `.claude/`, `.github/` and `package.json` too, which hold none), finds no other code that passes a non-served
   directory for the preview. The live docs give `--source-dir` only with the faithful and localized directories, except
-  `docs/technical/cli-reference.md`, which still gave `02-mt-output` as the default and is now corrected; plans,
-  specs and audits are dated records and were left as written.
+  `docs/technical/cli-reference.md`, which still gave `02-mt-output` as the default and is now corrected. The dated
+  plans and audits that print `--source-dir 02-mt-output` were left as written; the refusal is what meets a copy of one.
+  ✏️ *The "Why (d)" above also names the per-chapter loop: wrong. `docs/plans/2026-09-05-per-chapter-loop.md`, the live
+  procedure, calls inject with no `--source-dir`, as does `scripts/chemistry-autorun-chapter.sh` (four calls).*
+  ▶ **So every bare inject of chemistry now reads `02-mt-fable`.** That is the decision's intent (its preview publishes
+  the layer editors are served), but it changes what those two produce: a chapter run through either now injects the
+  Fable text into `03-translated/mt-preview`, where it used to inject pure MT.
 
 **D4. Unknown-track behaviour in the server's inject runner is left alone.** `runInject` falls back to
 `03-faithful-translation` for an unknown track. Changing that is outside §C291; noted only.
@@ -368,5 +376,5 @@ book without exercise assembly. Overturning it: one line at the `isPath` choice 
   served layer is `02-mt-output`.
 - A mutation check (ten mutants: each server or CLI site put back on its own answer, the server module made a copy,
   the refusal disabled, labels skipping the served layer, and the slug following it two ways) turned a test red for
-  every mutant, re-run after the test rewrites in test 6. It is not committed (the script lives in the session
-  scratchpad).
+  every mutant, re-run after the test rewrites in test 6. Not committed: the scripts are kept off-repo, with the suite
+  logs.

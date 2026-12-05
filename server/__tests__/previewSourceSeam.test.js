@@ -204,6 +204,26 @@ describe("§C291: the server's inject argv, run through the real CLI", () => {
     expect(existsSync(OUT(CHEM, 'mt-preview', 'ch01', CHEM_MOD))).toBe(false);
   });
 
+  // The two tests above assert stderr does NOT match /Refusing|Warning:/. These show each half can
+  // match, on the server's own argv with the source directory swapped for pure MT.
+  it('control: the same argv with a non-served source is refused, and stderr says so', async () => {
+    const argv = await serverInjectArgv(CHEM, 1, CHEM_MOD, 'mt-preview');
+    argv[argv.indexOf('--source-dir') + 1] = '02-mt-output';
+    const r = runAsServer(argv);
+    expect(r.status).not.toBe(0);
+    expect(r.stderr).toMatch(/Refusing/);
+    expect(existsSync(OUT(CHEM, 'mt-preview', 'ch01', CHEM_MOD))).toBe(false);
+  });
+
+  it('control: with --allow-unserved-source it runs, and stderr carries the warning', async () => {
+    const argv = await serverInjectArgv(CHEM, 1, CHEM_MOD, 'mt-preview');
+    argv[argv.indexOf('--source-dir') + 1] = '02-mt-output';
+    const r = runAsServer([...argv, '--allow-unserved-source']);
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stderr).toMatch(/Warning:/);
+    expect(documentTitle(OUT(CHEM, 'mt-preview', 'ch01', CHEM_MOD))).toBe(MT_TOKEN);
+  });
+
   it("control: biology's preview gets its pure-MT title", async () => {
     const r = runAsServer(await serverInjectArgv(BIO, 3, BIO_MOD, 'mt-preview'));
     expect(r.status, r.stderr).toBe(0);
