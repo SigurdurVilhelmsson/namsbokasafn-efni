@@ -246,11 +246,16 @@ export function buildModuleSections(book, chapter) {
   // ruled (three of chemistry's overrule the 2026-09-27 title rulings), so moving URLs onto them
   // would need redirects now and again after the next ruling. For a book served from 02-mt-output
   // the two lists are the same. Pinned by tools/__tests__/module-sections-served-layer.test.js.
+  // The label precedence, first hit wins. tools/__tests__/module-sections-no-legacy-for-mt.test.js
+  // reads this literal (§C113), so the slug list below is derived from it, not written again.
   const bookDir = path.join(REPO_ROOT, 'books', book);
-  const reviewedDir = path.join(bookDir, '03-faithful-translation', chapterDir);
-  const pureMtDir = path.join(bookDir, '02-mt-output', chapterDir);
-  const servedDir = path.join(bookDir, servedLayerDirFor(book), chapterDir);
-  const segments = readSegmentLayers([...new Set([reviewedDir, servedDir, pureMtDir])]);
+  const segDirs = [
+    path.join(bookDir, '03-faithful-translation', chapterDir),
+    path.join(bookDir, servedLayerDirFor(book), chapterDir),
+    path.join(bookDir, '02-mt-output', chapterDir),
+  ];
+  const [reviewedDir, servedDir, pureMtDir] = segDirs;
+  const segments = readSegmentLayers([...new Set(segDirs)]);
   const slugSegments =
     servedDir === pureMtDir ? segments : readSegmentLayers([reviewedDir, pureMtDir]);
 

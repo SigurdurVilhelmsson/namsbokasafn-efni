@@ -10,7 +10,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
-import { validateChapter, parseArgs, formatResults, TRACKS } from '../validate-chapter.js';
+import {
+  validateChapter,
+  parseArgs,
+  formatResults,
+  TRACKS,
+  trackConfigFor,
+} from '../validate-chapter.js';
 
 // ─── Helpers ─────────────────────────────────────────────────────────
 
@@ -24,7 +30,7 @@ function createTempDir() {
  */
 function setupBook(tmpDir, book, chapter, { track = 'mt-preview' } = {}) {
   const chapterDir = `ch${String(chapter).padStart(2, '0')}`;
-  const trackConfig = TRACKS[track];
+  const trackConfig = trackConfigFor(book, track);
   const sourceDir = path.join(tmpDir, 'books', book, trackConfig.sourceDir, chapterDir);
   fs.mkdirSync(sourceDir, { recursive: true });
   return { sourceDir, chapterDir };

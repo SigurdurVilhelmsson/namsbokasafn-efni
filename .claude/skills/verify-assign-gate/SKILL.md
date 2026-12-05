@@ -53,7 +53,7 @@ so uncommitted edits count — do not add `HEAD`, which would hide them:
 ```sh
 git diff --stat dc735190b -- server/services/assignmentGate.js server/services/userService.js \
   server/services/moduleOpenings.js server/services/licenceClauses.js server/services/researchConsent.js \
-  server/lib/servedLayer.js server/lib/researchScope.js \
+  server/lib/servedLayer.js tools/lib/served-layer.cjs server/lib/researchScope.js \
   server/lib/editorScope.js server/middleware/validateParams.js server/routes/admin.js server/routes/research.js \
   server/migrations
 ```
@@ -158,7 +158,7 @@ the list above was re-derived with `git diff --name-only 22c5f0c01 dc735190b -- 
 | `SetRole` | `server/services/userService.js` `updateUser`, `assignBookAccess`, `removeBookAccess`; routes `PUT /api/admin/users/:id`, `POST`/`DELETE /api/admin/users/:id/books` |
 | `RecordDecision`, `Withdraw` | `server/services/researchConsent.js` `recordDecision`, `withdraw`; routes in `server/routes/research.js` |
 | `RecordLicence`, `RemoveLicence` | `server/services/licenceClauses.js` `recordClause`, `removeClause` (refuses `HOLDS_CHAPTERS` via `holdsOpenBookChapter`, in its transaction); routes `POST`/`DELETE /api/admin/users/:id/licence-clause` (the DELETE checks `holdsOpenBookChapter` before its log entry) |
-| `Layer` (a constant; no action) | `server/lib/servedLayer.js` `servedLayerFor`, read by `assignmentRefusal`; `check.sh` also runs the model with `"mt-output"` |
+| `Layer` (a constant; no action) | `server/lib/servedLayer.js` `servedLayerFor`, read by `assignmentRefusal`; since §C291 that file re-exports `tools/lib/served-layer.cjs`, where the map `SERVED_LAYER_BY_BOOK` now lives; `check.sh` also runs the model with `"mt-output"` |
 | `Serve` | `server/services/moduleOpenings.js` `openingPredicate`, `recordOpening`, `openOnServe`; chapter 0 refused by `server/middleware/validateParams.js` `validateBookChapter` |
 | the study book | `server/lib/researchScope.js` `STUDY_BOOKS`; `server/lib/editorScope.js` `EDITOR_WRITABLE_BOOKS` |
 | `Init` | production read 2026-11-22 (spec AMENDED item 6) |

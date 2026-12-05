@@ -3,6 +3,7 @@ import { spawnSync } from 'child_process';
 import { cpSync, rmSync, mkdtempSync, existsSync, readFileSync, writeFileSync } from 'fs';
 import { join, sep } from 'path';
 import { tmpdir } from 'os';
+import { servedLayerDirFor } from '../lib/served-layer.cjs';
 
 const REAL_ROOT = join(import.meta.dirname, '..', '..');
 const INJECT = join(REAL_ROOT, 'tools', 'cnxml-inject.js');
@@ -48,18 +49,22 @@ function runInject(extraArgs) {
 }
 
 const CH01 = (stage, file) => join(BOOKS, stage, 'ch01', file);
+// The layer a bare inject reads: every case below runs inject without --source-dir, so the
+// translation it removes or corrupts must be the one that run reads. Since §C291 that is the
+// book's served layer (02-mt-fable for chemistry), not always 02-mt-output.
+const SERVED = servedLayerDirFor('efnafraedi-2e');
 const OUT = (mod) => join(BOOKS, '03-translated', 'mt-preview', 'ch01', `${mod}.cnxml`);
 
 describe('A2-a: module-scoped EN fallback', () => {
   it('refuses a missing translation that is NOT allowlisted (no EN publish)', () => {
-    rmSync(CH01('02-mt-output', 'm68664-segments.is.md'));
+    rmSync(CH01(SERVED, 'm68664-segments.is.md'));
     const r = runInject(['--chapter', '1']);
     expect(r.status).toBe(1);
     expect(existsSync(OUT('m68664'))).toBe(false); // never fell back to EN
   });
 
   it('allows EN fallback ONLY for an allowlisted module', () => {
-    rmSync(CH01('02-mt-output', 'm68664-segments.is.md'));
+    rmSync(CH01(SERVED, 'm68664-segments.is.md'));
     runInject(['--chapter', '1', '--module', 'm68664', '--allow-en-fallback', 'm68664']);
     expect(existsSync(OUT('m68664'))).toBe(true); // scoped fallback produced output
     const cnxml = readFileSync(OUT('m68664'), 'utf8');
@@ -69,8 +74,8 @@ describe('A2-a: module-scoped EN fallback', () => {
   it('does NOT inject a non-allowlisted missing module even when the allowlist is non-empty', () => {
     // Exclusivity: only allowlisted modules may fall back. m68664 is allowlisted
     // and missing (→ EN fallback); m68690 is missing but NOT allowlisted (→ refused).
-    rmSync(CH01('02-mt-output', 'm68664-segments.is.md'));
-    rmSync(CH01('02-mt-output', 'm68690-segments.is.md'));
+    rmSync(CH01(SERVED, 'm68664-segments.is.md'));
+    rmSync(CH01(SERVED, 'm68690-segments.is.md'));
     const r = runInject(['--chapter', '1', '--allow-en-fallback', 'm68664']);
     expect(r.status).toBe(1); // the non-allowlisted missing module fails the run
     expect(existsSync(OUT('m68690'))).toBe(false); // NOT injected — allowlist is exclusive
@@ -80,10 +85,10 @@ describe('A2-a: module-scoped EN fallback', () => {
   it('keeps residue-checking a well-translated module during a fallback run', () => {
     // m68663 made 100% English (synthetic residue); m68664 missing → allowlisted fallback.
     writeFileSync(
-      CH01('02-mt-output', 'm68663-segments.is.md'),
+      CH01(SERVED, 'm68663-segments.is.md'),
       readFileSync(CH01('02-for-mt', 'm68663-segments.en.md'), 'utf8')
     );
-    rmSync(CH01('02-mt-output', 'm68664-segments.is.md'));
+    rmSync(CH01(SERVED, 'm68664-segments.is.md'));
     runInject(['--chapter', '1', '--allow-en-fallback', 'm68664', '--allow-incomplete']);
     const report = JSON.parse(readFileSync(join(BOOKS, 'residue-report.mt-preview.json'), 'utf8'));
     // Under the OLD run-wide flag, a fallback run set checkResidue=false for ALL
@@ -95,7 +100,7 @@ describe('A2-a: module-scoped EN fallback', () => {
 
 describe('A2-b: per-module failure isolation + always-write manifest', () => {
   it('isolates a throwing module and still processes the rest', () => {
-    rmSync(CH01('02-mt-output', 'm68664-segments.is.md')); // not allowlisted → throws
+    rmSync(CH01(SERVED, 'm68664-segments.is.md')); // not allowlisted → throws
     const r = runInject(['--chapter', '1']);
     expect(r.status).toBe(1); // non-zero exit preserved
     expect(existsSync(OUT('m68664'))).toBe(false); // the failed module
@@ -106,7 +111,7 @@ describe('A2-b: per-module failure isolation + always-write manifest', () => {
   });
 
   it('always writes the residue manifest even when a module fails', () => {
-    rmSync(CH01('02-mt-output', 'm68664-segments.is.md'));
+    rmSync(CH01(SERVED, 'm68664-segments.is.md'));
     // The base fixture copies the whole book, including a real prior
     // residue-report.mt-preview.json. Remove it so the existsSync check below
     // measures THIS run's write, not a stale copy (mirrors Task 1's

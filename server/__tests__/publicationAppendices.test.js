@@ -52,6 +52,7 @@ function hasIsSegmentFiles(...relDirSegments) {
 const childProcess = require('child_process');
 const spawnSpy = vi.spyOn(childProcess, 'spawn');
 const { validateBeforePublish } = require('../services/publicationService');
+const { servedLayerDirFor } = require('../lib/servedLayer');
 
 /**
  * Build a fake child_process child that resolves validateBeforePublish's
@@ -175,10 +176,11 @@ describe('publicationService resolves the appendices dir (not ch-1)', () => {
 
     // Pre-fix: ready=false, reason mentions the nonexistent `ch-1` dir, no moduleCount.
     // Post-fix: ready=true, moduleCount=13 (real file count), sourceDir points at
-    // the real `appendices/` directory.
+    // the real `appendices/` directory of the layer the preview reads (§C291: the book's
+    // served layer, which previewSourceAgreement.test.js pins per book).
     expect(result.ready).toBe(true);
     expect(result.moduleCount).toBe(13);
-    expect(result.sourceDir).toBe('02-mt-output/appendices');
+    expect(result.sourceDir).toBe(`${servedLayerDirFor('efnafraedi-2e')}/appendices`);
     expect(result.modules).toContain('m68859');
   });
 

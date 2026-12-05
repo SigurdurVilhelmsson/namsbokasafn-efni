@@ -88,7 +88,8 @@ function checkTrackReadiness(bookSlug, chapterNum, track) {
 }
 
 /**
- * Check MT preview readiness (02-mt-output has IS segment files).
+ * Check MT preview readiness (the book's served layer has IS segment files: 02-mt-fable for
+ * chemistry, 02-mt-output otherwise; tools/lib/served-layer.cjs).
  */
 function checkMtPreviewReadiness(bookSlug, chapterNum) {
   return checkTrackReadiness(bookSlug, chapterNum, 'mt-preview');
