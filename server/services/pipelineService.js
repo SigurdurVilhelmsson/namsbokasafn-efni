@@ -7,8 +7,8 @@
  * Pipeline flow:
  *   inject (segments → translated CNXML) → render (CNXML → HTML)
  *
- * Source directory mapping:
- *   mt-preview track  → source-dir: 02-mt-output
+ * Source directory mapping (`trackSourceDirFor`, tools/lib/served-layer.cjs — §C291):
+ *   mt-preview track  → the book's served layer: 02-mt-fable for chemistry, 02-mt-output otherwise
  *   faithful track    → source-dir: 03-faithful-translation
  *   localized track   → source-dir: 04-localized-content
  */
@@ -20,6 +20,7 @@ const crypto = require('crypto');
 const log = require('../lib/logger');
 const pipelineStatus = require('./pipelineStatusService');
 const { listCnxmlFiles } = require('../../tools/lib/source-manifest.cjs');
+const { trackSourceDirFor } = require('../lib/servedLayer');
 const { cliChapterArg, chapterFromDir } = require('../lib/chapterLabel');
 
 // Test seam: spawnJob spawns through this indirection (item 14).
@@ -40,13 +41,6 @@ const jobs = new Map();
 // Maximum concurrent pipeline jobs
 const MAX_JOBS = 5;
 
-// Source directory for each publication track
-const TRACK_SOURCE_DIR = {
-  'mt-preview': '02-mt-output',
-  faithful: '03-faithful-translation',
-  localized: '04-localized-content',
-};
-
 /**
  * Run cnxml-inject for a chapter/module.
  *
@@ -58,7 +52,9 @@ const TRACK_SOURCE_DIR = {
  * @returns {Object} { jobId, promise }
  */
 function runInject({ book, chapter, moduleId, track = 'faithful', userId }) {
-  const sourceDir = TRACK_SOURCE_DIR[track] || '03-faithful-translation';
+  // §C291: the preview reads the layer the book is served from, through the one setting the
+  // command-line inject also reads, so a server-side publish cannot pick different text.
+  const sourceDir = trackSourceDirFor(book, track) || '03-faithful-translation';
 
   const args = [
     path.join(TOOLS_DIR, 'cnxml-inject.js'),
@@ -737,7 +733,6 @@ module.exports = {
   checkExtractionImpact,
   checkBookDownstreamWork,
   isSourcePopulated,
-  TRACK_SOURCE_DIR,
   _jobsMap,
   _setTestSpawn,
 };
