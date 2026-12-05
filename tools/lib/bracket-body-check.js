@@ -46,13 +46,15 @@ import { decodeEntities } from './math-label-inventory.js';
  *     check does NOT validate. ⚠️ CORRECTED — review round 1, finding 2: this
  *     comment used to claim their text was "checked elsewhere". It is not; no
  *     check in tools/lib/ or the battery spec validates link/fn body text
- *     against source. This is an acknowledged gap, not a delegation. Not
- *     closed here — adding them changes this check's measured base rate, which
- *     is Plan B's input, so it is a scope decision for the register, not this
- *     file. ⚠️ `link`/`fn` ARE STILL OPEN. `span` belonged to this same group and
- *     was CLOSED 2026-09-02 (§C118 ⑭) by the register making that call with a
- *     re-derived base rate — see the measurement in the entry below. Do not read
- *     span's resolution as covering link/fn; they remain unvalidated.
+ *     against source. This is an acknowledged gap, not a delegation. Adding
+ *     them would change this check's measured base rate, so it was left to the
+ *     register as a scope decision, and [USER] ruled it OUT OF SCOPE on
+ *     2026-12-05 (R3 of the register split; simplification sorting list §6).
+ *     ⚠️ `link`/`fn` body text stays unvalidated BY DECISION. `span` belonged to
+ *     this same group and was CLOSED 2026-09-02 (§C118 ⑭) by the register
+ *     making that call with a re-derived base rate — see the measurement in the
+ *     entry below. Do not read span's resolution as covering link/fn; they
+ *     remain unvalidated.
  *     `lb`/`rb` are real too, despite not appearing in cnxml-extract.js/
  *     cnxml-inject.js — they're opaque escape markers from the os-embed
  *     exercise-field converter (item 9/D3, tools/lib/exercise-html.js; see

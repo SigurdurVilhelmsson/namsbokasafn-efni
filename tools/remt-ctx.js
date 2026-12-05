@@ -761,9 +761,9 @@ function requireRunState(runState) {
  *     declares. That is I4's vintage half stated for a key `provenanceFor` cannot stat, and it
  *     is the whole of the contract.
  *   · **Post-extract judgement** (`extractRunStartedAt` = the run's start): THIS RUN's output,
- *     and nothing else. The generated trees hold thousands of historical backups, and E6 is
- *     BLOCKING — hand it the committed tree here and it reports a clean sweep of the wrong
- *     vintage.
+ *     and nothing else. The two generated trees, `02-for-mt/` and `02-structure/`, hold
+ *     thousands of historical backups, and E6 is BLOCKING — hand it the committed tree here and
+ *     it reports a clean sweep of the wrong vintage.
  *   · **Declared pre-extract pass** (`extractRunStartedAt: null`): the COMMITTED tree listing,
  *     because that is the vintage this pass is judging. `committedEmittedFilesFor` builds it,
  *     the test helper delegates to it, and the SUBSET PROBE runs in exactly this mode.
@@ -889,7 +889,8 @@ export function unitsFor(book) {
 }
 
 /**
- * The files that EXIST for `unit` today in the two generated trees — the COMMITTED-vintage
+ * The files that EXIST for `unit` today in the two generated trees, `02-for-mt/` and
+ * `02-structure/` — the COMMITTED-vintage
  * listing, derived from the read-only corpus and from nothing the run has done.
  *
  * 🔴 THIS IS NOT A SUBSTITUTE FOR THE RUN'S OWN `emittedFiles`, AND THE TWO ARE NOT

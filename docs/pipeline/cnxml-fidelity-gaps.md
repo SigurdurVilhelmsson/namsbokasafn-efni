@@ -178,6 +178,17 @@ not spend a fix." The same census found `list-type` written out as its default
 (`undefined` → `"bulleted"`, 68 rows in organic), which is inert: the injector writes the
 default the code already assumes.
 
+**Chemistry, measured 2026-12-05 (R3 of the register split):** 133 of its 218 source lists
+carry no `list-type`, all of them inside `<md:abstract>` and none in a module body. **None
+gains one**: 0 of 133 in the committed `03-translated/mt-preview`, and 0 of 133 through
+today's extract → inject round-trip (`roundTrip` in `tools/source-roundtrip-check.js`,
+English, in memory). Counted per list, keyed on the list's id. The control: a bare `<list>` in
+a probe module's body does come back as `list-type="bulleted"`, because extract records an
+absent attribute as `'bulleted'` (`listType` in `cnxml-extract.js`) and `buildList` writes it;
+the abstract's lists do not pass through `buildList`. So the default is written only on body
+lists, and chemistry has none. The register's 2026-09-02 entry counted 133 chemistry lists as
+affected; today's code changes none of them. Nothing to fix for chemistry.
+
 ---
 
 ## Empirical Verification
