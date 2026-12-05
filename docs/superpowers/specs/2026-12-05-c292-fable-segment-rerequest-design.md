@@ -143,6 +143,14 @@ inputs. So Fable is asked again, for those segments only, with the ruled wording
      replace proof. Run with a marker writer, it shows the replace changing a locked unit's served MT (freeze marker:
      a re-cut; editing marker: editors' baseline moved; also across two trees). That is reported to [USER], not
      pinned. Details in the skill, § *Reported to [USER], not pinned*.
+   - ✏️ **Amended again 2026-12-05, after [USER]'s ruling on those paths:** "make promote-fable-layer.js refuse the
+     §C292 replace when the unit's MT lock (an editing marker) is present … The freeze-marker case stays a re-cut I
+     authorise." Built test-first (`fda9d0cc9`): promote's check phase reads the unit's lock once, before any write,
+     and refuses the replace while `freezeLockState` is `'foreign'` (an editing marker, or an unreadable one); a
+     freeze marker does not refuse it. The model splits the writer into `PfCheck` and `PfWrite`; the fix, its mutant,
+     the freeze re-cut (pinned by design) and two residuals (a marker written between the check and the write; one on
+     another tree) are pinned (`5fc946632`). The skill's section is now § *The §C292 replace and the MT lock*. The
+     lock is what promote reads: a unit opened and never edited holds no editing marker, so its replace goes ahead.
 
 ## 6. Tests (each seen red first)
 
