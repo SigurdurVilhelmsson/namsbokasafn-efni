@@ -20,27 +20,79 @@ const conceptResolver = require('../lib/conceptResolver');
 const { HOUSE_STYLE_TERMS, HOUSE_STYLE_SOURCE } = require('../lib/houseStyleTerms');
 const migration = require('../migrations/051-house-style-terms');
 const { REMOVE } = require('../scripts/remove-wrong-sense-headwords');
+const { datedRulingHolds, houseValue } = require('./helpers/datedRuling');
 
 /**
- * Each ruled head, its Icelandic, and the incumbent it must beat. Where production holds a
- * real incumbent it is used (valence → girðitala, Íðorðabankinn chemistry concept 4764);
- * otherwise a seeded rival stands in, marked as such.
+ * Each ruled head, its Icelandic, the incumbent it was ruled against, and the newest date its
+ * `ruled` stamp carried when this was written. Where production holds a real incumbent it is
+ * named (valence → girðitala, Íðorðabankinn chemistry concept 4764); otherwise none was named.
+ * DATED (§C295, [USER] 2026-12-05): the rulings are provisional, so `is` and `incumbent` are
+ * records; the resolution tests expect whatever the entry holds now, against a competitor of
+ * their own.
  */
 const RULED = [
-  { en: 'bonding orbital', is: 'tengisvigrúm', incumbent: 'bindandi svigrúm', domain: 'chemistry' },
+  {
+    en: 'bonding orbital',
+    is: 'tengisvigrúm',
+    incumbent: 'bindandi svigrúm',
+    domain: 'chemistry',
+    date: '2026-10-29',
+  },
   {
     en: 'antibonding orbital',
     is: 'andtengisvigrúm',
     incumbent: 'andbindandi svigrúm',
     domain: 'chemistry',
+    date: '2026-11-01',
   },
-  { en: 'valence', is: 'gildistala', incumbent: 'girðitala', domain: 'chemistry' },
-  { en: 'valence electron', is: 'gildisrafeind', incumbent: '(seeded rival)', domain: 'chemistry' },
-  { en: 'valence bond', is: 'gildistengi', incumbent: '(seeded rival)', domain: 'chemistry' },
-  { en: 'valence band', is: 'gildisborði', incumbent: '(seeded rival)', domain: 'chemistry' },
-  { en: 'valence shell', is: 'gildishvolf', incumbent: '(seeded rival)', domain: 'chemistry' },
-  { en: 'valence orbital', is: 'gildissvigrúm', incumbent: '(seeded rival)', domain: 'chemistry' },
+  {
+    en: 'valence',
+    is: 'gildistala',
+    incumbent: 'girðitala',
+    domain: 'chemistry',
+    date: '2026-10-29',
+  },
+  {
+    en: 'valence electron',
+    is: 'gildisrafeind',
+    incumbent: '(none)',
+    domain: 'chemistry',
+    date: '2026-10-29',
+  },
+  {
+    en: 'valence bond',
+    is: 'gildistengi',
+    incumbent: '(none)',
+    domain: 'chemistry',
+    date: '2026-10-29',
+  },
+  {
+    en: 'valence band',
+    is: 'gildisborði',
+    incumbent: '(none)',
+    domain: 'chemistry',
+    date: '2026-10-29',
+  },
+  {
+    en: 'valence shell',
+    is: 'gildishvolf',
+    incumbent: '(none)',
+    domain: 'chemistry',
+    date: '2026-10-29',
+  },
+  {
+    en: 'valence orbital',
+    is: 'gildissvigrúm',
+    incumbent: '(none)',
+    domain: 'chemistry',
+    date: '2026-10-29',
+  },
 ];
+
+/** The value 051 enforces for `en` today. */
+const house = (en) => houseValue(HOUSE_STYLE_TERMS, en);
+/** A competitor of the test's own, so no real reversal can coincide with it (§C295). */
+const RIVAL = 'keppinautur-prufa';
 
 let db;
 beforeEach(() => {
@@ -79,29 +131,39 @@ describe('2026-11-01 house-style changes (after the S tag)', () => {
   });
 
   for (const r of RULED) {
-    it(`${r.en} resolves to ${r.is} in chemistry, over ${r.incumbent}, by the house-style rule`, () => {
-      seedCompetitor(r.en, r.incumbent, r.domain);
+    it(`${r.en} holds ${r.is}, its ${r.date} ruling, unless a later ruling is recorded`, () => {
+      const { ok, message } = datedRulingHolds(HOUSE_STYLE_TERMS, r);
+      expect(ok, message).toBe(true);
+    });
+
+    it(`${r.en} resolves to its entry's value in chemistry, over a same-domain rival, by the house-style rule`, () => {
+      expect(RIVAL).not.toBe(house(r.en));
+      seedCompetitor(r.en, RIVAL, r.domain);
       const res = resolveIn('efnafraedi-2e', r.en);
-      expect(res.winner?.text).toBe(r.is);
+      expect(res.winner?.text).toBe(house(r.en));
       expect(res.reason).toBe('house-style');
     });
   }
 
-  it("REPLACES production's current bindandi svigrúm on the next boot, leaving one value", () => {
-    // Production's house-style concept for bonding orbital carries the 2026-09-19 value today.
-    // Reproduce that state, then boot again: 051 updates in place, so the old Icelandic row goes.
+  it('REPLACES a stale Icelandic value on the next boot, leaving one value', () => {
+    // Until the deploy, production's house-style concept for bonding orbital carried the
+    // 2026-09-19 value, bindandi svigrúm. Reproduce that state with a value of the test's own
+    // (§C295), then boot again: 051 updates in place, so the old Icelandic row goes.
+    const STALE = 'rek-prufa';
+    expect(STALE).not.toBe(house('bonding orbital'));
     const conceptId = db
       .prepare(
         `SELECT concept_id AS id FROM concept_term WHERE lang='en' AND text='bonding orbital' AND source=?`
       )
       .get(HOUSE_STYLE_SOURCE).id;
-    db.prepare(
-      `UPDATE concept_term SET text='bindandi svigrúm' WHERE concept_id=? AND lang='is'`
-    ).run(conceptId);
-    expect(houseIcelandicFor('bonding orbital')).toEqual(['bindandi svigrúm']); // control
+    db.prepare(`UPDATE concept_term SET text=? WHERE concept_id=? AND lang='is'`).run(
+      STALE,
+      conceptId
+    );
+    expect(houseIcelandicFor('bonding orbital')).toEqual([STALE]); // control
 
     migration.up(db);
-    expect(houseIcelandicFor('bonding orbital')).toEqual(['tengisvigrúm']);
+    expect(houseIcelandicFor('bonding orbital')).toEqual([house('bonding orbital')]);
   });
 
   it('valence does not reach coordination number, which keeps girðitala', () => {

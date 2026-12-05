@@ -108,30 +108,54 @@ export function pickControlVictim(src, scope, renderedIds) {
   return null;
 }
 
-function loadManifest(book) {
-  const p = path.join(REPO_ROOT, 'books', book, 'openstax-id-manifest.json');
+function loadManifest(book, root) {
+  const p = path.join(root, 'books', book, 'openstax-id-manifest.json');
   if (!fs.existsSync(p)) throw new Error(`No OpenStax id manifest for ${book}: ${p}`);
   return JSON.parse(fs.readFileSync(p, 'utf8'));
 }
 
 function main() {
-  const [book, chapter, ...rest] = process.argv.slice(2);
+  process.exitCode = run(process.argv.slice(2));
+}
+
+/**
+ * The whole CLI run: prints the report and RETURNS the exit code. Without `--control`: 1 when an
+ * OpenStax id is absent from our `01-source` (T0), else 0; anchor gaps (T3) are reported, not
+ * failed. With `--control`: 0 when the check sees a deleted paragraph, 1 when it cannot or the
+ * control is void. 2 on a usage error. `main()` only sets `process.exitCode` from it, so a test
+ * can drive every verdict on a fixture tree (§C296). A missing manifest throws, as before.
+ *
+ * @param {string[]} argv  `<book-slug> <chapter> [--control]`
+ * @param {{root?: string, log?: Function, error?: Function, render?: Function}} [opts]
+ *   `root`: the repository whose `books/<book>/` manifest and sources are read (default: this
+ *   one). `render`: extract → inject(EN) → render (default: `renderEnglishRoundTrip`); a test
+ *   passes a blind one to show that a control which cannot see a deletion fails.
+ * @returns {0|1|2}
+ */
+export function run(
+  argv,
+  {
+    root = REPO_ROOT,
+    log = console.log,
+    error = console.error,
+    render = renderEnglishRoundTrip,
+  } = {}
+) {
+  const [book, chapter, ...rest] = argv;
   const control = rest.includes('--control');
   if (!book || !chapter) {
-    console.error('Usage: node tools/render-oracle-check.js <book-slug> <chapter> [--control]');
-    process.exitCode = 2;
-    return;
+    error('Usage: node tools/render-oracle-check.js <book-slug> <chapter> [--control]');
+    return 2;
   }
-  const man = loadManifest(book);
+  const man = loadManifest(book, root);
   const chap = man.chapters[chapter];
   if (!chap) {
-    console.error(
+    error(
       `Chapter ${chapter} not in the manifest. Present: ${Object.keys(man.chapters).join(', ')}`
     );
-    process.exitCode = 2;
-    return;
+    return 2;
   }
-  const srcDir = path.join(REPO_ROOT, 'books', book, '01-source', chapter);
+  const srcDir = path.join(root, 'books', book, '01-source', chapter);
 
   if (control) {
     // Try every module in the chapter rather than a fixed one: "the chapter has SOME
@@ -147,7 +171,7 @@ function main() {
       if (!fs.existsSync(p)) continue;
       const csrc = fs.readFileSync(p, 'utf8');
       const cscope = chap[candidate].ids.filter((i) => idsOf(csrc).has(i));
-      const cA = idsOf(renderEnglishRoundTrip(csrc, book).html);
+      const cA = idsOf(render(csrc, book).html);
       const cvictim = pickControlVictim(csrc, cscope, cA);
       if (cvictim) {
         mod = candidate;
@@ -159,41 +183,38 @@ function main() {
       }
     }
     if (!victim) {
-      console.error(
+      error(
         `CONTROL VOID — no module in ${book}/${chapter} has an in-scope <para> that reaches the render.`
       );
-      process.exitCode = 1;
-      return;
+      return 1;
     }
     const re = paraDeleteRegex(victim);
     const mutated = src.replace(re, '');
     if (mutated.length === src.length) {
-      console.error('CONTROL VOID — the mutation did not apply.');
-      process.exitCode = 1;
-      return;
+      error('CONTROL VOID — the mutation did not apply.');
+      return 1;
     }
-    const B = idsOf(renderEnglishRoundTrip(mutated, book).html);
+    const B = idsOf(render(mutated, book).html);
     const missA = scope.filter((i) => !A.has(i));
     const missB = scope.filter((i) => !B.has(i));
     const ok = missB.length > missA.length && missB.includes(victim);
-    console.log(`CONTROL (${book}/${chapter}/${mod}) — can T3 see a deleted content block?`);
-    console.log(`  victim                : ${victim}`);
-    console.log(
+    log(`CONTROL (${book}/${chapter}/${mod}) — can T3 see a deleted content block?`);
+    log(`  victim                : ${victim}`);
+    log(
       `  mutation applied      : ${src.length} -> ${mutated.length} bytes (-${src.length - mutated.length})`
     );
-    console.log(`  unmutated missing     : ${missA.length} ${JSON.stringify(missA)}`);
-    console.log(`  mutated   missing     : ${missB.length} ${JSON.stringify(missB)}`);
-    console.log(
+    log(`  unmutated missing     : ${missA.length} ${JSON.stringify(missA)}`);
+    log(`  mutated   missing     : ${missB.length} ${JSON.stringify(missB)}`);
+    log(
       ok
         ? '\n✅ CONTROL PASSES — the check detects a dropped block'
         : '\n🔴 CONTROL FAILS — a clean T3 result would mean nothing'
     );
-    process.exitCode = ok ? 0 : 1;
-    return;
+    return ok ? 0 : 1;
   }
 
-  console.log(`T0+T3 — OpenStax id oracle   ${book}/${chapter}`);
-  console.log('   module   osIds  inSource  inRender  MISSING(anchor)  undispatched  htmlKB');
+  log(`T0+T3 — OpenStax id oracle   ${book}/${chapter}`);
+  log('   module   osIds  inSource  inRender  MISSING(anchor)  undispatched  htmlKB');
   let scopeTot = 0;
   let missTot = 0;
   let srcMissTot = 0;
@@ -202,32 +223,32 @@ function main() {
     const S = idsOf(src);
     const inSource = entry.ids.filter((i) => S.has(i));
     srcMissTot += entry.ids.length - inSource.length;
-    const { html, undispatched } = renderEnglishRoundTrip(src, book);
+    const { html, undispatched } = render(src, book);
     const H = idsOf(html);
     const gone = inSource.filter((i) => !H.has(i));
     scopeTot += inSource.length;
     missTot += gone.length;
-    console.log(
+    log(
       `${gone.length ? '🔴 ' : '   '}${mod.padEnd(9)}${String(entry.ids.length).padStart(5)}` +
         `${String(inSource.length).padStart(10)}${String(inSource.length - gone.length).padStart(10)}` +
         `${String(gone.length).padStart(17)}${String(undispatched.length).padStart(14)}${String(Math.round(html.length / 1024)).padStart(8)}`
     );
     if (gone.length)
-      console.log(
+      log(
         `        ANCHOR GAP: ${gone.slice(0, 8).join(', ')}${gone.length > 8 ? ` … +${gone.length - 8}` : ''}`
       );
   }
-  console.log(
+  log(
     `   TOTAL in-scope ${scopeTot}, reaching render ${scopeTot - missTot}, anchor gaps ${missTot}`
   );
-  console.log(
+  log(
     `   T0: OpenStax ids absent from our 01-source: ${srcMissTot} ${srcMissTot === 0 ? '✅' : '🔴'}`
   );
   if (missTot)
-    console.log(
+    log(
       '\n⚠️ Anchor gaps are NOT content losses until checked — see the header note. Run --control before trusting a zero.'
     );
-  process.exitCode = srcMissTot > 0 ? 1 : 0;
+  return srcMissTot > 0 ? 1 : 0;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

@@ -13,8 +13,14 @@ const require = createRequire(import.meta.url);
 const freshMigratedDb = require('./helpers/freshMigratedDb');
 const conceptResolver = require('../lib/conceptResolver');
 const { HOUSE_STYLE_TERMS } = require('../lib/houseStyleTerms');
+const { datedRulingHolds, houseValue } = require('./helpers/datedRuling');
 
-/** Each ruled head, the Icelandic [USER] chose, and the incumbent row it must beat. */
+/**
+ * Each ruled head, the Icelandic [USER] chose on 2026-09-27, and the production row it was ruled
+ * against. DATED (§C295, [USER] 2026-12-05): the rulings are provisional, so `is` and `incumbent`
+ * are records; the resolution tests expect whatever the entry holds now, against a competitor of
+ * their own.
+ */
 const RULED = [
   { en: 'radius', is: 'radíus', incumbent: 'geisli', domain: 'physics' },
   { en: 'crystalline', is: 'kristalkenndur', incumbent: 'kristallskenndur', domain: 'physics' },
@@ -34,7 +40,12 @@ const RULED = [
     incumbent: 'sameindasamband',
     domain: 'chemistry',
   },
-];
+].map((r) => ({ ...r, date: '2026-09-27' }));
+
+/** The value 051 enforces for `en` today. */
+const house = (en) => houseValue(HOUSE_STYLE_TERMS, en);
+/** A competitor of the test's own, so no real reversal can coincide with it (§C295). */
+const RIVAL = 'keppinautur-prufa';
 
 let db;
 beforeEach(() => {
@@ -43,7 +54,8 @@ beforeEach(() => {
 afterEach(() => db.close());
 
 // 🔴 freshMigratedDb() has no Íðorðabankinn import, so a resolution test without a seeded
-// incumbent passes with nothing to beat. Every ruling below is asserted AGAINST its incumbent.
+// incumbent passes with nothing to beat. Every ruling below is asserted AGAINST a seeded one,
+// in the incumbent's domain.
 const seedCompetitor = (english, icelandic, domain) => {
   const { id } = db
     .prepare(`INSERT INTO concept (domain, collection) VALUES (?, 'IDORD') RETURNING id`)
@@ -65,22 +77,32 @@ describe('2026-09-27 house-style rulings (chemistry ruling sheet)', () => {
   });
 
   for (const r of RULED) {
-    it(`${r.en} resolves to ${r.is} in chemistry, over its ${r.domain} incumbent ${r.incumbent}`, () => {
-      seedCompetitor(r.en, r.incumbent, r.domain);
-      expect(resolveIn('efnafraedi-2e', r.en).winner?.text).toBe(r.is);
+    it(`${r.en} holds ${r.is}, its ${r.date} ruling, unless a later ruling is recorded`, () => {
+      const { ok, message } = datedRulingHolds(HOUSE_STYLE_TERMS, r);
+      expect(ok, message).toBe(true);
+    });
+
+    it(`${r.en} resolves to its entry's value in chemistry, over a ${r.domain} incumbent (production's: ${r.incumbent})`, () => {
+      expect(RIVAL).not.toBe(house(r.en));
+      seedCompetitor(r.en, RIVAL, r.domain);
+      expect(resolveIn('efnafraedi-2e', r.en).winner?.text).toBe(house(r.en));
     });
   }
 
   it('bent wins its SAME-domain tie by the house-style rule, not by accident (§C164)', () => {
-    seedCompetitor('bent', 'beygður', 'chemistry');
+    // Production's same-domain incumbent was beygður; the seeded one is the test's own.
+    expect(RIVAL).not.toBe(house('bent'));
+    seedCompetitor('bent', RIVAL, 'chemistry');
     expect(resolveIn('efnafraedi-2e', 'bent').reason).toBe('house-style');
   });
 
   it("a physics incumbent still wins in the PHYSICS book's own scope", () => {
     // The rulings are chemistry's; filing them under chemistry must not reach past physics's
-    // own first domain.
-    seedCompetitor('radius', 'geisli', 'physics');
-    expect(resolveIn('edlisfraedi-2e', 'radius').winner?.text).toBe('geisli');
+    // own first domain. Production's physics row is geisli; the seeded one is the test's own,
+    // so the result cannot agree with the house value by coincidence.
+    expect(RIVAL).not.toBe(house('radius'));
+    seedCompetitor('radius', RIVAL, 'physics');
+    expect(resolveIn('edlisfraedi-2e', 'radius').winner?.text).toBe(RIVAL);
   });
 
   it('every head this batch adds is a shape the export census can carry (§C187)', () => {
