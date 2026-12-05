@@ -4,6 +4,22 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-05 (§C295's `layer-sources.json` field built test-first on branch `fix/c295-layer-sources-review-status`, cut from `docs/register-2026-12-05-c295-deployed` so the #915 entry below rides with it; local, not pushed) — ADVANCES §C295; CHANGES NO OTHER ENTRY
+
+- **Built on [USER]'s word, 2026-12-05,** the follow-up the design names ("do the layer-sources.json field as a follow-up once #913 merges"): a `segments` entry in `experiments/fable-editor-trial/layer-sources.json` may carry `reviewStatus`, `provisional` or `confirmed`, and promote refuses any other value before it reads anything (`ff1c9c3b4`). Nothing reads the field yet, by design (C5).
+- **Three calls made here, each open to [USER]:**
+  1. **`segments` entries only.** `chapters` and `modules` choose runs, not wordings. A `history` item takes no status; git keeps an earlier one.
+  2. **Optional, and absent reads as `provisional`** (design C5). The committed table has no `segments` entry yet, so no entry had to change. The first ones, §C292's five segments, arrive with the re-cut and can carry the field then.
+  3. **The status never reaches the unit's provenance.** A confirmation is an in-place edit of the table, as for the house-style entries (design §4). It changes no Fable layer byte, so it is not a replace: an editing marker does not refuse it, and on a frozen unit it is no re-cut.
+- **Measured: a confirmation needs no superseding freeze manifest.** `study-freeze check` compares each unit's English, MT and served Fable files. It never opens `layer-sources.json`: the table's hash is read only when a manifest is cut (recorded as `layers.fable.sourcesSha256`), and no code reads that hash back.
+- **Checked on the branch:**
+  - each new test was seen red first; the bad-value tests failed on the new message, not on the old "unknown field" one that already named the field;
+  - two mutants each turned exactly their own tests red: the status copied into the re-request's `runs` entry, and the value check dropped;
+  - the committed `layer-sources.json` and all of `books/` are byte-identical to `b4b81f320`;
+  - `verify-mt-lock`: `check.sh` exited 0 and `mutate.mjs` saw every mutant; the sync commit moved to `ff1c9c3b4` (`192c0e55d`);
+  - the full `npm test`, run from the worktree root, exits 0, as do lint, the format check and the docs check. Playwright was not run: no server or e2e file changed, and CI runs it on the first push.
+- **Still [USER]'s:** pushing this branch and opening its PR; which of the audit's blockers 3–8 to fix; for blocker 9, the per-book file for the stores that cannot hold the field inline.
+
 ### ⏭ 2026-12-05 (#915 merged and deployed; carried by branch `docs/register-2026-12-05-c295-deployed`) — ADVANCES §C295; CHANGES NO OTHER ENTRY
 
 - **[#915](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/915) merged** by [USER] as `d30077158` at 15:26:56Z, with a merge commit (head `82920bbf0`), so the commit ids this register, the dashboard and the `verify-migration-convergence` skill cite stay reachable. It carried §C295's first slice and the review's one validated finding, fixed in `82920bbf0`: the convergence skill's coverage record no longer holds a crash-point count (CLAUDE.md § *One source of truth*).
