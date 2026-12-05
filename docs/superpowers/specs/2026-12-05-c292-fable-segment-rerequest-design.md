@@ -6,6 +6,9 @@
   included"), ruled that *atom → atóm* stands, and asked for this short design before a test-first build. The
   decisions in §5 not quoted from [USER] are Claude's picks, marked *(pick)*. On the same day [USER] ruled §5.1's term rule
   (option (i), below), after the build found §C294.
+- **Amended 2026-12-05:** [USER] ruled that chemistry's wording rulings, these titles included, are provisional
+  pending review and must stay reversible (`docs/decisions/2026-12-05-chemistry-rulings-provisional-and-reversible.md`).
+  §5.5's replace step, as first built, allowed one change only; it is amended below.
 
 ## 1. Intent
 
