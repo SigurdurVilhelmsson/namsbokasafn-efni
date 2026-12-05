@@ -21,7 +21,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
   computeSubset,
@@ -83,41 +83,58 @@ const PRE_REBUY = '212df4acb';
  * ⚠️ Deliberately NOT solved with `fetch-depth: 0` — that file measured `.git`
  * at 4.2 GB and rejected it for the same reason.
  */
+// Every git call passes its arguments as an array, with no shell: a file name
+// holding `(` was a shell syntax error here once (see the walk tests below).
+// git's stderr is piped, so a failure carries it in the thrown error.
+const git = (args, opts = {}) =>
+  execFileSync('git', args, {
+    cwd: ROOT,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    ...opts,
+  });
+
 const revResolvable = (() => {
   try {
-    execSync(`git cat-file -e ${PRE_REBUY}^{commit}`, { cwd: ROOT, stdio: 'ignore' });
+    git(['cat-file', '-e', `${PRE_REBUY}^{commit}`], { stdio: 'ignore' });
     return true;
   } catch {
     return false;
   }
 })();
 
-const atRev = (rel) => {
-  try {
-    return execSync(`git show ${PRE_REBUY}:${rel}`, {
-      cwd: ROOT,
-      encoding: 'utf8',
-      maxBuffer: 64 * 1024 * 1024,
-    });
-  } catch {
-    return '';
-  }
+/** A file's text at PRE_REBUY. Throws when git cannot read it: no error reads as ''. */
+const atRev = (rel) => git(['show', `${PRE_REBUY}:${rel}`]);
+
+/**
+ * A legacy split part, named like `m68786-segments(b).en.md`: the same pattern as
+ * `isSplitPart` in server/services/splitFileUtils.js, kept here rather than
+ * imported so this MIT test adds no edge into the AGPL server (root LICENSE).
+ */
+const SPLIT_PART = /\([a-z]\)\.(en|is)\.md$/;
+
+/**
+ * The files of one chapter directory at PRE_REBUY: every name `git ls-tree`
+ * lists with the extension, split into the names read and the split parts
+ * excluded (why, in the walk tests' docstring).
+ * @returns {{listed: string[], read: string[], excluded: string[]}}
+ */
+const filesAtRev = (kind, chd, ext) => {
+  const listed = git(['ls-tree', '--name-only', PRE_REBUY, `books/${BOOK}/${kind}/${chd}/`])
+    .split('\n')
+    .filter((n) => n.endsWith(ext));
+  return {
+    listed,
+    read: listed.filter((n) => !SPLIT_PART.test(n)),
+    excluded: listed.filter((n) => SPLIT_PART.test(n)),
+  };
 };
 
-const readDirAtRev = (kind, chd, ext) => {
-  let names = [];
-  try {
-    names = execSync(`git ls-tree --name-only ${PRE_REBUY} books/${BOOK}/${kind}/${chd}/`, {
-      cwd: ROOT,
-      encoding: 'utf8',
-    })
-      .split('\n')
-      .filter((n) => n.endsWith(ext));
-  } catch {
-    return '';
-  }
-  return names.map((n) => atRev(n)).join('\n');
-};
+const readDirAtRev = (kind, chd, ext) =>
+  filesAtRev(kind, chd, ext)
+    .read.map((n) => atRev(n))
+    .join('\n');
 
 const run = (chd) =>
   computeSubset(approved(), readDirAtRev('02-for-mt', chd, '.en.md'), {
@@ -154,6 +171,76 @@ describe('the control set — each case measured before the tool existed', () =>
       expect(r.subset.length + r.excluded.length).toBeGreaterThan(0);
       expect(verdict(r, term)).toBe(want);
     });
+  }
+});
+
+/**
+ * 🔴 THE WALK READS EVERY FILE IT LISTS, OR SAYS WHY NOT (2026-12-05).
+ *
+ * The helpers built shell commands from the names `git ls-tree` printed, and
+ * PRE_REBUY's ch12 and ch13 hold 11 legacy split parts named like
+ * `m68786-segments(b).en.md`. `/bin/sh` could not parse the `(`, the `catch`
+ * returned `''`, and every run printed 11 "Syntax error" lines while the parts
+ * dropped out without a word: the revResolvable docstring's "an absence is
+ * not an answer", one file at a time.
+ *
+ * The parts are now excluded BY NAME, on purpose. Register §C225 records them
+ * as parts the archived protect step split off for a web UI, in its `{{SEG:`
+ * form, which no live reader takes; the tool's own parser counts only
+ * `<!-- SEG:` markers. Measured at PRE_REBUY: reading them changes none of the nine verdicts
+ * above, but it adds 29% (ch12) and 38% (ch13) more English with no MT beside
+ * it, and moves 28 and 24 other terms. Excluding them gives exactly the
+ * verdicts the silent drop gave, on every term.
+ */
+describe('the corpus walk at PRE_REBUY', () => {
+  const t = revResolvable ? it : it.skip;
+  const PART = `books/${BOOK}/02-for-mt/ch12/m68786-segments(b).en.md`;
+
+  t('reads a file whose name holds a parenthesis: no shell parses the name', () => {
+    expect(atRev(PART)).toContain('{{SEG:m68786:');
+  });
+
+  t('an unreadable path throws, instead of reading as an empty file', () => {
+    expect(() => atRev(`books/${BOOK}/02-for-mt/ch12/no-such-file.en.md`)).toThrow(
+      /does not exist/
+    );
+  });
+
+  // The split parts PRE_REBUY holds in the chapters the control set reads. The
+  // revision is frozen, so these exact names are a fixed fact about it; pinning
+  // them catches an exclusion that takes more (or less) than the parts.
+  const PARTS = {
+    '02-for-mt/ch12': [
+      'm68786-segments(b).en.md',
+      'm68789-segments(b).en.md',
+      'm68791-segments(b).en.md',
+      'm68791-segments(c).en.md',
+      'm68793-segments(b).en.md',
+      'm68794-segments(b).en.md',
+      'm68795-segments(b).en.md',
+    ],
+    '02-for-mt/ch13': [
+      'm68798-segments(b).en.md',
+      'm68799-segments(b).en.md',
+      'm68801-segments(b).en.md',
+      'm68801-segments(c).en.md',
+    ],
+  };
+
+  for (const chd of ['ch10', 'ch11', 'ch12', 'ch13', 'ch14', 'ch16']) {
+    for (const [kind, ext] of [
+      ['02-for-mt', '.en.md'],
+      ['02-mt-output', '.is.md'],
+    ]) {
+      const parts = PARTS[`${kind}/${chd}`] || [];
+      t(`${chd} ${kind}: every listed file is read, except its ${parts.length} split parts`, () => {
+        const { listed, read, excluded } = filesAtRev(kind, chd, ext);
+        expect(listed.length).toBeGreaterThan(parts.length);
+        expect(excluded.map((n) => path.basename(n))).toEqual(parts);
+        expect(read.length + excluded.length).toBe(listed.length);
+        expect(read.filter((n) => atRev(n).length === 0)).toEqual([]);
+      });
+    }
   }
 });
 
