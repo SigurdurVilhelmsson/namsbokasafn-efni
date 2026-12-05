@@ -8,6 +8,13 @@
  * request keeps the work list's rule (a ruling only where the input breaks it, §C294). The
  * discriminating case is a title whose input already holds the ruled wording: the work list offers
  * nothing for it, so the re-request would reach Fable without the ruling it is meant to carry.
+ *
+ * No test here pins a ruled Icelandic value as current truth. [USER] ruled on 2026-12-05 that these
+ * titles are provisional and must stay reversible
+ * (docs/decisions/2026-12-05-chemistry-rulings-provisional-and-reversible.md), so the five segments
+ * are keyed on their ENGLISH titles and each request must carry whatever the current set rules for
+ * that title; the work-list control uses a ruling built to be satisfied; and one test shows that a
+ * reversal, compiled as a retarget, reaches the request.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -16,6 +23,11 @@ import { execFileSync } from 'node:child_process';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { validateRequestBody } from '../ai-review/harness.js';
 import { loadRulingSet } from '../ai-review/ruling-set.js';
+import {
+  compileRulingSet,
+  readInputs,
+  serializeRulingSet,
+} from '../ai-review/compile-ruling-set.js';
 import {
   REPO_ROOT,
   MODEL,
@@ -26,6 +38,7 @@ import {
   TRIAL_RECORD,
   readPinnedInputs,
   buildRequests,
+  unitSegments,
 } from '../../experiments/fable-editor-trial/lib.mjs';
 import { main, parseCli } from '../../experiments/fable-editor-trial/run-trial.mjs';
 
@@ -34,10 +47,10 @@ const NO_HISTORY = {
   gitShow: (_commit, repoRel) => fs.readFileSync(path.join(REPO_ROOT, repoRel), 'utf8'),
 };
 
-/** §C292's five segments, by chapter, with the ruled Icelandic each must be offered. */
-const LATTICE = 'Grindargerðir í kristalkenndum fastefnum';
-const NOBLE = 'Tilvist, framleiðsla og eiginleikar eðalgastegunda';
-const COLLOIDS = 'Lausnir og svif';
+/** §C292's five segments, by chapter, with the ENGLISH title each carries (the ruling's key). */
+const LATTICE = 'Lattice Structures in Crystalline Solids';
+const NOBLE = 'Occurrence, Preparation, and Properties of the Noble Gases';
+const COLLOIDS = 'Solutions and Colloids';
 const FIVE = {
   ch10: { 'm68773:title:auto-1': LATTICE, 'm68760:abstract-item:abstract-item-6': LATTICE },
   ch11: { 'chapter:title:ch11': COLLOIDS },
@@ -76,7 +89,21 @@ const build = (ch, extra) =>
     ...extra,
   });
 const docOf = (req) => JSON.parse(req.body.messages[0].content);
-const offers = (req, is) => docOf(req).terms.some((t) => t.is === is);
+/** The ruling a set holds for an English title, whatever Icelandic it currently rules. */
+const rulingFor = (set, en) => set.rulings.find((r) => r.enNorm === en.toLowerCase());
+/** Does the request carry the set's ruling for this English title, with its current target? */
+const offers = (req, en, set = rulingSet()) => {
+  const r = rulingFor(set, en);
+  return docOf(req).terms.some((t) => t.en.includes(en) && t.is === r.is);
+};
+/** A copy of a loaded set whose ruling for `en` targets `is` instead (for a control). */
+const withTarget = (set, en, is) => {
+  const rulings = set.rulings.map((r) => (r.enNorm === en.toLowerCase() ? { ...r, is } : r));
+  return { ...set, rulings, byId: new Map(rulings.map((r) => [r.id, r])) };
+};
+/** The text the trial sends for a segment occurrence (its input). */
+const inputOf = (ch, stem, id) =>
+  unitSegments(inputsOf(ch).find((u) => u.stem === stem)).find((s) => s.segmentId === id).is;
 const booksStatus = () =>
   execFileSync('git', ['status', '--porcelain', '--untracked-files=all', '--', 'books/'], {
     cwd: REPO_ROOT,
@@ -84,10 +111,12 @@ const booksStatus = () =>
   });
 
 describe('the ruling set the trial sends', () => {
-  it('is the 2026-12-05 set, which carries the three ruled titles', () => {
-    expect(RULING_SET_PATH).toBe(
-      'experiments/terminology-consistency/results/2026-12-05/ruling-set-2026-12-05.json'
-    );
+  it('rules each of the three English titles (whatever Icelandic it currently rules)', () => {
+    for (const en of [LATTICE, NOBLE, COLLOIDS]) {
+      const r = rulingFor(rulingSet(), en);
+      expect(r, `${RULING_SET_PATH} rules ${en}`).toBeDefined();
+      expect([r.matchable, typeof r.is, r.is.length > 0]).toEqual([true, 'string', true]);
+    }
   });
 });
 
@@ -117,26 +146,78 @@ describe('buildRequests with segments', () => {
   );
 
   it.each(Object.entries(FIVE))(
-    '%s: every segment request carries its ruled title, satisfied or not (option (i))',
+    '%s: every segment request carries its title ruling, satisfied or not (option (i))',
     (ch, named) => {
       const reqs = build(ch, { segments: Object.keys(named) });
-      for (const [id, is] of Object.entries(named)) {
+      for (const [id, en] of Object.entries(named)) {
         const req = reqs.find((r) => docOf(r).segments.some((s) => s.key.startsWith(id)));
-        expect(offers(req, is), `${id} offered ${is}`).toBe(true);
+        expect(offers(req, en), `${id} offered the set's ruling for ${en}`).toBe(true);
       }
     }
   );
 
-  // The control that makes the line above mean something: under the work list's rule (a whole-unit
-  // request) the four titles whose input already holds the ruled wording are offered NOTHING for it.
-  it('control: whole-unit requests keep the work list rule and omit the satisfied title rows', () => {
-    const whole = (ch, stem) => build(ch, { modules: [stem] });
-    expect(whole('ch11', 'chapter-metadata').map((r) => docOf(r).terms)).toEqual([[]]);
-    expect(whole('ch10', 'm68773').some((r) => offers(r, LATTICE))).toBe(false);
-    expect(whole('ch18', 'm68840').some((r) => offers(r, NOBLE))).toBe(false);
-    expect(whole('ch18', 'm68828').some((r) => offers(r, NOBLE))).toBe(false);
-    // ...and the one input that breaks its ruling is offered it either way.
-    expect(whole('ch10', 'm68760').some((r) => offers(r, LATTICE))).toBe(true);
+  // The control that makes the line above mean something, built so it holds whatever is ruled: a
+  // ruling whose target IS the input's current text is satisfied, and the work list's rule (a
+  // whole-unit request) offers nothing for it, while a segment request still carries it.
+  it('control: a satisfied ruling reaches a segment request but not a whole-unit request', () => {
+    const id = 'chapter:title:ch11';
+    const satisfied = withTarget(rulingSet(), COLLOIDS, inputOf('ch11', 'chapter-metadata', id));
+    const seg = build('ch11', { segments: [id], rulingSet: satisfied });
+    const whole = build('ch11', { modules: ['chapter-metadata'], rulingSet: satisfied });
+    expect(seg.some((r) => offers(r, COLLOIDS, satisfied))).toBe(true);
+    expect(whole.some((r) => offers(r, COLLOIDS, satisfied))).toBe(false);
+  });
+
+  it('control: a departing ruling reaches both kinds of request', () => {
+    const id = 'chapter:title:ch11';
+    const departing = withTarget(rulingSet(), COLLOIDS, 'Eitthvað allt annað');
+    const seg = build('ch11', { segments: [id], rulingSet: departing });
+    const whole = build('ch11', { modules: ['chapter-metadata'], rulingSet: departing });
+    expect(seg.some((r) => offers(r, COLLOIDS, departing))).toBe(true);
+    expect(whole.some((r) => offers(r, COLLOIDS, departing))).toBe(true);
+  });
+
+  // A reversal is a new amendments file compiled into a new set (the decision record above); the
+  // re-request must then carry the new wording and not the old. Compiled in memory: nothing written.
+  it('a reversed title, compiled as a retarget, reaches the request in place of the old wording', () => {
+    const DIR = 'experiments/terminology-consistency/results';
+    const { base, exceptions, amendments } = readInputs(
+      `${DIR}/2026-10-11/ruling-set-after-stage1.json`,
+      `${DIR}/2026-11-02/scope-exceptions-2026-11-02.json`,
+      [
+        `${DIR}/2026-10-29/amendments-2026-10-29.json`,
+        `${DIR}/2026-10-30/amendments-2026-10-30.json`,
+        `${DIR}/2026-11-01/amendments-2026-11-01.json`,
+        `${DIR}/2026-12-05/amendments-2026-12-05.json`,
+      ]
+    );
+    const old = rulingFor(rulingSet(), COLLOIDS).is;
+    const reversal = {
+      about: 'test only: a reversed ch11 title',
+      recordedAt: '2027-01-01', // later than every real input: one amendments file per date
+      record: 'docs/decisions/2026-12-05-chemistry-rulings-provisional-and-reversible.md',
+      amendments: [
+        {
+          op: 'retarget',
+          enNorm: COLLOIDS.toLowerCase(),
+          from: old,
+          to: 'Lausnir og prófunarorð',
+          decision: 'test only',
+        },
+      ],
+    };
+    const compiled = compileRulingSet(base, exceptions, [
+      ...amendments,
+      { path: 'test/reversal.json', text: Buffer.from(JSON.stringify(reversal)) },
+    ]);
+    const file = path.join(tmp('reversal'), 'ruling-set.json');
+    fs.writeFileSync(file, serializeRulingSet(compiled));
+    const reversed = loadRulingSet(file);
+    const reqs = build('ch11', { segments: ['chapter:title:ch11'], rulingSet: reversed });
+    const terms = reqs.flatMap((r) => docOf(r).terms).filter((t) => t.en.includes(COLLOIDS));
+    // a lowercase test word: the compiler refuses a target with an inner capital as unmatchable
+    expect(terms.map((t) => [t.is, t.avoid])).toEqual([['Lausnir og prófunarorð', [old]]]);
+    expect(old).not.toBe('Lausnir og prófunarorð');
   });
 
   it("sends each unit's whole English as context, as a whole-unit request does", () => {
