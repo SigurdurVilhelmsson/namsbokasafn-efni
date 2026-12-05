@@ -10357,7 +10357,26 @@ a problem if it sits for weeks.
 🔴 **SEPARATELY — `main`'s OWN CI FLOOR MOVED, AND IT IS NOT THIS BRANCH'S TO FIX: 9 → 11 failed FILES, 19 → 22 failed assertions.** Measured by pulling `main`'s run at `a4225677` and diffing the failing set by NAME against this branch: **failing FILES identical (11 = 11, 0 newly red, 0 cleared)**, assertions +3 — exactly the three above. **The two files `main` added are `remt-checks-glossary` (G2, G3) and `remt-sweep`'s tier-0 blocking bar**, i.e. glossary premise pins, moved when prod's glossary cleanup landed via the `a4225677` auto-backup. ▶ **Do not absorb them here:** their correct values depend on the `SI`/`Si` and `plus`/`minus` rulings. ✅ **SETTLED — and the contradiction recorded here was already stale when it was written:** project memory said "[USER] KEPT them" for part of 2026-09-05 and **corrected itself the same day** — [USER] ruled `plus`/`minus` **DELETED**, on §C73's control read at the right denominator (chemistry carries **415** English `plus` against **9** unprompted *plús*, 0 untranslated, so the model already chooses contextually where a flat map would force *plús* on all 415). The removal has since landed in the committed export, and **G3's pin was written on 2026-09-22** (§C175). ▶ **The lesson is the DENOMINATOR: the ×3/×8 counts that argued for keeping them counted the OUTPUT, and an output count cannot say what the row would have done to the other 406.**
 - ⚠️ **INSTRUMENT TRAP, NEW INSTANCE OF THE INCAPABLE-NULL CLASS:** `gh run view <run> --job <id> --log` returned **exit 0 with ZERO BYTES** on a *completed* job, while `gh api .../actions/jobs/<id>/logs` returned **1.03 MB** for the same job. A by-name failing-set diff run through the first reads as **"the entire floor cleared."** Use the REST API, and keep a positive control on the byte count.
 
-### §C121 — a fallback-domain glossary word SHADOWS a correct multiword chemistry term, and the paid September MT obeyed it
+### What the chapter surfaced — step 6
+
+- 🔴 **`m00037` IS NOT INJECTED AND MUST NOT BE PUBLISHED AS IS.** `m00037:para:para-00003` returned **2 of 3 `[[term:]]` markers**, so the B4-D11 count-guard degraded the whole paragraph to **English** and inject correctly SKIPPED the module. ▶ **It reproduced IDENTICALLY on a paid retry — same segment, same counts — so it is DETERMINISTIC, not API flakiness, and a third attempt is waste.** The terms are *conformations / conformational isomers / conformers*, which plausibly collapse in Icelandic. **Route is the segment editor (translations are API-only; never hand-write one into `02-mt-output`).** The other 7 modules injected COMPLETE, 6 at PERFECT fidelity.
+- ⚠️ **`m00035`'s marker gate is a FALSE POSITIVE, and the reason generalises.** The source is `(IUPAC, usually spoken as [[b:eye]]-you-pac)` — an **English pronunciation gloss**. The model correctly dropped the parenthetical and the `b` marker went with the content it wrapped. ▶ **A marker-conservation count cannot distinguish a LOST marker from one whose wrapped text was legitimately not translated**, so this class of segment will always trip it. Held back, reviewed, benign.
+- ⚠️ **`m00038` round-trip: one attribute the injector ADDS — `#list-00001 @list-type: undefined → "bulleted"`.** Semantically inert (bulleted is CNXML's default) but not byte-faithful. **7 of 8 modules are byte-identical to `01-source` by value.**
+- ⚠️ **Anchor gaps are PRE-EXISTING, proved by CONTROL rather than assumed.** Organic ch03 = **5 of 187**; chemistry ch03, untouched by this run, = **27 of 424** — organic is the *better* of the two, so this is a renderer characteristic, not a regression. **T0 = 0 OpenStax ids missing from `01-source` on both books.**
+- ⚠️ **`generate-index` on organic emits ZERO entries, and organic has never had one committed.** It was generated and **deleted again** rather than committed — an empty `index.json` is a new artifact vefur may read. **Chemistry's is 763, so the tool works; organic simply has no indexable key-term markup.**
+- ⚠️ **The render log prints `Recorded 2 rename(s) in 05-publication/mt-preview/slug-map.json` — the un-track-qualified name CLAUDE.md forbids.** The file it actually writes is `slug-map.mt-preview.json`, which is correct. **Behaviour right, message wrong.**
+
+### Redirect rows for vefur — hand over BEFORE the sync
+
+| from | to | moduleId |
+|---|---|---|
+| `chapters/03/3-2-alkanar-og-alkanhverfur.html` | `chapters/03/3-2-alkanar-og-alkana-hverfur.html` | m00033 |
+| `chapters/03/3-6-afbrigdi-etans.html` | `chapters/03/3-6-stellingar-etans.html` | m00037 |
+
+⚠️ **`3-6-stellingar-etans` is m00037's page — the module that is NOT injected.** Do not sync this chapter until m00037 is editorially resolved.
+---
+
+## §C121 — a fallback-domain glossary word SHADOWS a correct multiword chemistry term, and the paid September MT obeyed it
 
 🔴 **THREE CONFIRMED BY MEASUREMENT, IN THE CHAPTER THE CAMPAIGN JUST PAID FOR.** Found by executing the loop's step 6 on organic ch03 — not by any sweep, gate or test, all of which are green.
 
@@ -10419,25 +10438,6 @@ a problem if it sits for weeks.
 🔴 **THE PRECONDITION THAT MADE IT WORK IS THE GENERAL SHAPE: THE SHADOWS WERE GONE WHILE THE VICTIMS SURVIVED.** The 249-term glossary has `functional`/`double`/`multiple` **absent** and `functional group → virknihópur` / `double bond → tvítengi` **present**. **Check both halves before buying** — removing the shadow is only half of it.
 
 ⚠️ **Re-extract was run first and was a NO-OP: all 8 manifests moved only `extractedAt`; `sourceHash`, `segmentCount` and `segmentIds` were identical.** So organic ch03's English was already current and the glossary was the sole fault. **Run it every time — it is free, and it separates a repair from a wasted purchase.**
-
-### What the chapter surfaced — step 6
-
-- 🔴 **`m00037` IS NOT INJECTED AND MUST NOT BE PUBLISHED AS IS.** `m00037:para:para-00003` returned **2 of 3 `[[term:]]` markers**, so the B4-D11 count-guard degraded the whole paragraph to **English** and inject correctly SKIPPED the module. ▶ **It reproduced IDENTICALLY on a paid retry — same segment, same counts — so it is DETERMINISTIC, not API flakiness, and a third attempt is waste.** The terms are *conformations / conformational isomers / conformers*, which plausibly collapse in Icelandic. **Route is the segment editor (translations are API-only; never hand-write one into `02-mt-output`).** The other 7 modules injected COMPLETE, 6 at PERFECT fidelity.
-- ⚠️ **`m00035`'s marker gate is a FALSE POSITIVE, and the reason generalises.** The source is `(IUPAC, usually spoken as [[b:eye]]-you-pac)` — an **English pronunciation gloss**. The model correctly dropped the parenthetical and the `b` marker went with the content it wrapped. ▶ **A marker-conservation count cannot distinguish a LOST marker from one whose wrapped text was legitimately not translated**, so this class of segment will always trip it. Held back, reviewed, benign.
-- ⚠️ **`m00038` round-trip: one attribute the injector ADDS — `#list-00001 @list-type: undefined → "bulleted"`.** Semantically inert (bulleted is CNXML's default) but not byte-faithful. **7 of 8 modules are byte-identical to `01-source` by value.**
-- ⚠️ **Anchor gaps are PRE-EXISTING, proved by CONTROL rather than assumed.** Organic ch03 = **5 of 187**; chemistry ch03, untouched by this run, = **27 of 424** — organic is the *better* of the two, so this is a renderer characteristic, not a regression. **T0 = 0 OpenStax ids missing from `01-source` on both books.**
-- ⚠️ **`generate-index` on organic emits ZERO entries, and organic has never had one committed.** It was generated and **deleted again** rather than committed — an empty `index.json` is a new artifact vefur may read. **Chemistry's is 763, so the tool works; organic simply has no indexable key-term markup.**
-- ⚠️ **The render log prints `Recorded 2 rename(s) in 05-publication/mt-preview/slug-map.json` — the un-track-qualified name CLAUDE.md forbids.** The file it actually writes is `slug-map.mt-preview.json`, which is correct. **Behaviour right, message wrong.**
-
-### Redirect rows for vefur — hand over BEFORE the sync
-
-| from | to | moduleId |
-|---|---|---|
-| `chapters/03/3-2-alkanar-og-alkanhverfur.html` | `chapters/03/3-2-alkanar-og-alkana-hverfur.html` | m00033 |
-| `chapters/03/3-6-afbrigdi-etans.html` | `chapters/03/3-6-stellingar-etans.html` | m00037 |
-
-⚠️ **`3-6-stellingar-etans` is m00037's page — the module that is NOT injected.** Do not sync this chapter until m00037 is editorially resolved.
----
 
 ## §C122 — numbered wire delimiters for `term`/`fn`/`docref` (PROPOSAL, not scheduled)
 
