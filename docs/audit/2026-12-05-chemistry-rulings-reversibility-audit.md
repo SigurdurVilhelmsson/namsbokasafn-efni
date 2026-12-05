@@ -44,7 +44,7 @@ but nothing tells a reviewer where it is.
 | Layer | Can a reversal land here? | How |
 |---|---|---|
 | Pure MT (`02-mt-output`) | **Never** | CLAUDE.md § Purpose: "NO HAND REPAIRS TO PURE MT" ([USER] 2026-11-05). The 2026-09-27/28 `HAND REPAIR` commits that put the ruled titles there are recorded history, not a precedent. |
-| Fable layer (`02-mt-fable`, chemistry's served MT) | **Yes, by a new recorded run** | A new amendments file, a newly compiled ruling set, the trial's `RULING_SET_PATH` moved to it, a segment re-request run, and a `segments` entry in `layer-sources.json`. Promote keeps every earlier run in the unit's `runs` (`used: false`). For a study unit this is a re-cut, [USER]'s decision; the freeze guard test goes red until the superseding manifest exists, by design. Since [USER]'s ruling of 2026-12-05 promote refuses the replace while the unit holds an editing marker. |
+| Fable layer (`02-mt-fable`, chemistry's served MT) | **Yes, by a new recorded run** | A new amendments file, a newly compiled ruling set, the trial's `RULING_SET_PATH` moved to it, a segment re-request run, and a `segments` entry in `layer-sources.json`. Promote keeps every earlier run in the unit's `runs` (`used: false`). For a study unit this is a re-cut, [USER]'s decision; the freeze guard test goes red until the superseding manifest exists, by design. Since [USER]'s ruling of 2026-12-05 promote refuses the replace while the unit holds an editing marker. ✏️ On a frozen unit, which every chemistry unit is, an editor's save writes no editing marker, so for chemistry that refusal cannot fire and the re-cut authorisation is the only check. |
 | Editors' layer (`03-faithful-translation`, the segment editor) | **Yes, once editors have the unit** | It ranks first for headings and slugs (`tools/lib/module-sections.js:252-255`), so it is also the only route that moves a URL today. It holds no chemistry text yet (a README only). |
 
 ## Already fixed on this branch (the one exception the ruling allowed, and what followed)
@@ -57,6 +57,11 @@ but nothing tells a reviewer where it is.
   asserts the set the run recorded.
 - **Promote replaced a unit holding an editing marker.** [USER] ruled on 2026-12-05 that it must refuse; built in
   `fda9d0cc9`, modelled in `5fc946632`. A freeze marker does not refuse it (a re-cut [USER] authorises).
+  - ✏️ *Measured after this report was first committed (same day):* on a frozen unit an editor's first save writes
+    no editing marker (`writeMtLock` leaves any marker alone), so the marker stays the freeze marker and the refusal
+    cannot see the edit. The freeze manifest `freeze-efnafraedi-2e-2026-11-25` records a freeze marker for all 170
+    chemistry units, so for chemistry the refusal does not fire. Pinned by design in the test, the model and the
+    replay; the open question (which signal a re-cut authorisation should use) is in register §C292.
 
 ## 1. Terminology
 
@@ -130,8 +135,9 @@ but nothing tells a reviewer where it is.
 - **A third title store, out of step:** `server/data/chemistry-2e.json` (editor UI, not reader slugs) was last changed
   2026-03-30 and differs from the rulings (ch04 reads "Stökkfræði efnahvarfa" against ruling K1's
   *Hlutfallaefnafræði*); `translate-chapter-titles.js` never updates a title already set.
-- **Blocks (tests):** vefur's `sectionRedirects.test.ts:100` expects no redirect from `10-5-fastur-efnishamur`, the
-  ruled K5 slug, so a reversal after the sync needs exactly that row and turns it red. Two tests in
+- **Tests:** vefur's `sectionRedirects.test.ts:100` expects no redirect from `10-5-fastur-efnishamur`, the ruled K5
+  slug. ✏️ It is a control against a from/to swap in the hand-kept table ("returns null for the NEW slug"); the
+  sweep read it as a test a post-sync reversal would turn red, and that reading is the sweep's, not recounted. Two tests in
   `module-sections-served-layer.test.js` need at least one page where Fable differs from MT as a precondition; a
   reversal that brought every title into line would turn them red.
 
@@ -189,7 +195,6 @@ A test may pin a frozen, dated artifact. These pin a live ruled value, so a corr
 | `tools/__tests__/math-label-short-labels-keep-english.test.js` | the short-label rulings and the real map's `rxn` |
 | `tools/__tests__/chapter-term-check.test.js` | `rxn` via the live overlay; `cell` ruled |
 | `tools/__tests__/cnxml-inject-equation-seam.test.js` | `rate` → `hraði` on the real map |
-| `src/lib/data/sectionRedirects.test.ts` (vefur) | no redirect from the ruled 10.5 slug |
 | ~~`tools/__tests__/promote-fable-layer-segments.test.js`~~ | ~~the ruling set's date~~ (fixed, `d068597ff`) |
 
 Not on the list, because they pin dated artifacts or resist with a documented regeneration: the dated ruling-set
@@ -235,9 +240,10 @@ Which states the field takes, and whether a confirmation is a new entry, are [US
 ## What was checked, and what was not
 
 - **Recounted by hand** (read-only greps and `node -e`): the compiler's refusals and their lines; the house-style test
-  pins; 61 of 61 house-style terms in the compiled set with the same Icelandic; the preference script's insert-only
+  pins in `houseStyleTerms.test.js` (✏️ the four dated files exist; their pins are the sweep's); 61 of 61
+  house-style terms in the compiled set with the same Icelandic; the preference script's insert-only
   path; 051's deletes; the export's hard-coded `status`; the two current-set pointers; the slug source and the slug
-  map's delete; the vefur test line; the freeze guard's real-tree assertion; 12 kept copies, all without a sidecar;
+  map's delete; the vefur test line's text (✏️ its reading is the sweep's); the freeze guard's real-tree assertion; 12 kept copies, all without a sidecar;
   the short-label and `hraði` test pins.
 - **From the sweeps, not recounted:** line numbers not listed above; the inferred red tests on a glossary-layer
   release; the figure hand-edit loop (read from the code).
