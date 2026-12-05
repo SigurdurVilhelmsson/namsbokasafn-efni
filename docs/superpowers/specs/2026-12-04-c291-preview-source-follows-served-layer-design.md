@@ -255,12 +255,14 @@ under § *Extract-Inject-Render Pipeline* pointing to `tools/lib/served-layer.cj
 preview reads; it renders nothing into `books/`. Measured on Fable's own run record
 (`books/efnafraedi-2e/02-mt-fable/ch11/chapter-metadata-fable.json`), whose `rulingSet` is
 `experiments/terminology-consistency/results/2026-11-02/ruling-set-2026-11-02.json` (sha256 matches the file):
-- **ch11 *kvoður*: Fable departed from a ruling it was given.** The set has `colloid → svif`. In ch11 Fable wrote
-  *svif* 41 times (pure MT had 6) and *kvoð-* exactly once, in the chapter title. That is a detected one-off defect.
+- **ch11 *kvoður*: Fable departed from a ruling it was given.** The set has `colloid → svif`. In ch11, pure MT has
+  *kvoð-* 44 times and *svif* 7; Fable has *svif* 83 times and *kvoð-* exactly once, in the chapter title (occurrences,
+  case-insensitive). That is a detected one-off defect.
 - **10.6 and 18.12: Fable was never given those rulings.** The set holds no row for *Grindargerð-* or *eðalgas-*. The
   2026-09-27 sheet ruled both titles "kept live" (following *crystalline solid*, *noble gas*), and that never became a
   row in the set Fable read.
-- *Correction to the earlier chat:* `frumeind → atóm` (392 of 393) is not Fable overruling anything. The set has
+- *Correction to the earlier chat:* `frumeind → atóm` (391 of pure MT's 392 occurrences, counted segment by segment; the
+  chat said 392 of 393) is not Fable overruling anything. The set has
   `atom → atóm`, competitor *frumeind*, as `book-preference` + `verdict`; its first source is marked "(not ruled)". So
   Fable followed its input; whether that input is [USER]'s ruling is the open question.
 
@@ -271,7 +273,7 @@ new run in each unit's record (the layer already records several runs and re-req
 not coded around ([USER]); a ruling is code; (ii) publishes wording [USER] ruled against; (iii) is a second mechanism
 for one layer's defect, the shape CLAUDE.md forbids for figures and rulings. Not done here: it is a paid run, and
 [USER] decides what gets bought. **For [USER]:** also rule whether `atom → atóm` (a book preference, not marked as
-ruled) is the book's word, because the preview would publish *atóm* in 392 places, including the ch02 title.
+ruled) is the book's word, because the preview would publish *atóm* in 391 of the 392 places pure MT has *frumeind-*, including the ch02 title.
 
 **D11. No separate implementation-plan document.** The brainstorming process normally writes a plan after the design.
 §5 of this file is already a task list at that level (files, functions, tests), and [USER] was away, so a second
