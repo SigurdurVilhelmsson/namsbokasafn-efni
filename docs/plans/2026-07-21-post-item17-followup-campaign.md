@@ -41,6 +41,19 @@
   - Options: (a) transcribe each kept copy's wording into a record now (free, by reading the SVGs); (b) wait until one of them is reversed, then un-keep it and buy; (c) build an un-retire mode.
   - **Recommendation: (b).** A record nobody reads goes stale, and the copies are kept for reasons the figure register owns.
 
+### ⏭ 2026-12-05 (§C296 built test-first: the free round-trip and oracle checks' own verdicts and exit codes are tested, on branch `test/c296-qc-tool-verdicts`, cut from `main` `768b34220` with the blocker-5 branch merged in; not merged) — ADVANCES §C296; CHANGES NO OTHER ENTRY
+
+- **Taken from the register's open items on [USER]'s overnight word, 2026-12-05 (the backlog is the register's open items, the smallest buildable without a ruling, test-first, each on its own branch).** **`b79c6b717`.**
+- **What changes.** Each tool's `main()` becomes a one-line wrapper over an exported `run(argv, opts)`, which prints the same report and returns the exit code. `opts.root` reads a fixture tree. T2's `opts.roundTrip` and T3's `opts.render` default to the real steps, and a test passes a damaged or blind one. `tools/__tests__/qc-tool-verdicts.test.js` drives every verdict on a fixture built from copies of chemistry `m68663`. One CLI spawn per tool shows the process exits with what `run()` returns.
+- **Why fixtures:** no chemistry chapter round-trips identically today (the `<meaning>` id rewrite), so a test on a real chapter could pin only "differs".
+- **Checked** (per-probe results in `b79c6b717`'s message):
+  - RED first;
+  - the real CLIs are byte-identical before and after on chemistry ch01–ch03: stdout and exit code, plain, `--verbose`, `--control`, an unknown chapter and usage;
+  - a mutant on each verdict path turns the test red. One mutant survived the first version (the control's verdict hard-wired to pass), and the CONTROL FAILS test was added for it, red first;
+  - the full `npm test` exited 0 at `7674493ff`, the end of tonight's chain: this branch merged with the later ones and the short-label fixtures branch, before their register edits. Read from its logged exit line. `npm test` is vitest only: E2E is a separate CI job, not run locally.
+- **The blocker-5 branch is merged in**, so the register entries cannot conflict. This branch merges after #926 and blocker 5's PR.
+- **To be pushed and opened as a ready PR** on [USER]'s overnight word of 2026-12-05 (push and open ready PRs; never merge or deploy).
+
 ### ⏭ 2026-12-05 (§C295 blocker 5, the rest: the house-style and short-label tests re-pinned test-first on branch `fix/c295-dated-test-pins-rest`, cut from `main` `768b34220` with PR #926's branch merged in; not merged) — ADVANCES §C295; CHANGES NO OTHER ENTRY
 
 - **Built on [USER]'s word, 2026-12-05:** "re-pin the four dated houseStyleTerms2026-*.test.js, math-label-short-labels-keep-english.test.js and the eight 2026-09-04 values in houseStyleTerms.test.js, leaving the 09-21 absence controls for blocker 7". **`d929e46bd`**, and **`fe6c3e8b1`** for the two pins the reach probe found outside the named files (below). Only test files change, with one new test helper; no code, data or `books/` file does.
@@ -982,7 +995,7 @@
 - **Lifted from §C118's deferred-work ledger** (⑩, in the 2026-09-02 ⏩ RESUME block), so it survives the block's move to the archive. Its trigger there: "before either tool's output is cited in a merge or spend decision by someone who did not run it."
 - **Re-checked 2026-12-05 on `main` (`cd5191e1a`): unchanged.** `tools/source-roundtrip-check.js` sets exit code 1 when any module differs from `01-source`, and `tools/render-oracle-check.js` sets 1 when a match fails (each sets 2 on a usage error). Nine test files name one of the tools, and none runs either CLI or asserts its exit code. The ones that import from them use a helper (`roundTrip`, `renderEnglishRoundTrip`) as a harness for another fix, and `render-oracle-control.test.js` covers only which block a `--control` run drops.
 - **Why it matters:** CLAUDE.md names these two as the free, source-anchored checks to run before spending, and the per-chapter loop plan runs both. A change that made either tool print ✅ and exit 0 over a real difference would leave every test green.
-- **Not built.**
+- ✏️ **Built 2026-12-05, test-first, on branch `test/c296-qc-tool-verdicts`** (`b79c6b717`, not merged; the 2026-12-05 RESUME entry that records the build): each tool exports a `run()` that returns its exit code, and a new test drives every verdict on a fixture.
 
 #### §C297 (NEW, 2026-12-05) — inject's fidelity manifest is built from the committed `03-translated` tree, so a module inject refuses is reported from its old file; lifted from the 2026-09-02 ⏩ RESUME block, not built
 - **Lifted from the 2026-09-02 ⏩ RESUME block** (its "THE MASKING, MEASURED" bullet, from §C118 Step 2), which was its only home, so it survives the block's move to the archive.
