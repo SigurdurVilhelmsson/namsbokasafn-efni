@@ -28,12 +28,17 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 fail=0
 ALL='{"at", "srv", "fz", "e2e", "pf"}'
+# The Fable writer's inputs (what promote reads): no segments entry, and existing bytes that differ and
+# are not a recorded build, unless a block below sets them for its own configuration and resets them.
+pf_entry=FALSE
+pf_existing=other
 
 # consts ACTORS TWOTREES SEQUENTIAL [PRIOR_MARKER PRIOR_BACKED_UP]: the CONSTANT lines of a config
 consts() {
   echo 'SPECIFICATION Spec'; echo "CONSTANT Actors = $1"; echo "CONSTANT TwoTrees = $2"
   echo "CONSTANT Sequential = $3"
   echo "CONSTANT PriorMarker = \"${4:-none}\""; echo "CONSTANT PriorBackedUp = ${5:-FALSE}"
+  echo "CONSTANT PfSegmentsEntry = $pf_entry"; echo "CONSTANT PfExisting = \"$pf_existing\""
 }
 # cfg FILE ACTORS TWOTREES SEQUENTIAL [PRIOR_MARKER PRIOR_BACKED_UP ACTION_CONSTRAINT]: a config checking
 # every rule
@@ -114,6 +119,27 @@ if [ "$(violated reach-pf)" = "PfNotDone" ]; then
 else
   echo "UNREACHABLE: PfWrite is never taken, so the model says nothing about the Fable layer writer"; fail=1
 fi
+# the §C292 replace is taken (a segments entry, the recorded build), so the refusal below is not a pass
+# because the replace cannot fire
+pf_entry=TRUE; pf_existing=recorded
+{ consts '{"pf"}' FALSE FALSE; echo 'INVARIANT PfNeverReplaces'; } > "$work/base/reach-replace.cfg"
+pf_entry=FALSE; pf_existing=other
+run reach-replace base
+if [ "$(violated reach-replace)" = "PfNeverReplaces" ]; then
+  echo "reachable: the §C292 replace (PfWrite, recorded build), shortest path:"; path reach-replace
+else
+  echo "UNREACHABLE: the §C292 replace is never taken, so the model says nothing about it"; fail=1
+fi
+# with a segments entry, bytes that are not the recorded build are still refused: every rule holds
+pf_entry=TRUE; pf_existing=other
+cfg "$work/base/pf-entry-unrecorded.cfg" '{"pf", "fz", "srv"}' FALSE FALSE
+pf_entry=FALSE; pf_existing=other
+run pf-entry-unrecorded base
+if passed pf-entry-unrecorded; then
+  echo "holds: with a segments entry, bytes that are not the recorded build are refused: $(grep -aoE '[0-9]+ distinct states' "$work/pf-entry-unrecorded.out")"
+else
+  echo "BROKEN: with a segments entry, unrecorded bytes are not refused: $(violated pf-entry-unrecorded)"; path pf-entry-unrecorded; fail=1
+fi
 # the F1 re-read's skip (MT_LOCKED_DURING_RUN) is taken: a pass is not a skip branch that cannot fire
 { consts '{"at", "srv"}' FALSE FALSE; echo 'INVARIANT AtNotSkipped'; } > "$work/base/reach-skip.cfg"
 run reach-skip base
@@ -166,6 +192,11 @@ mutant at-ignores-origin        BaseFixedWhileLocked 'AtSeesOriginLock == TwoTre
 mutant srv-sees-no-marker       FreezeKept           'SrvSeesMarker(t) == marker[t] # "none"' 'SrvSeesMarker(t) == FALSE'
 mutant srv-write-not-exclusive  FreezeKept           'SrvCreatesExclusively == TRUE' 'SrvCreatesExclusively == FALSE' '{"srv", "fz"}' FALSE FALSE
 mutant pf-overwrites-different  BaseFixedWhileLocked 'PfRefusesDifferent == TRUE' 'PfRefusesDifferent == FALSE'
+# the §C292 replace without its proof (any bytes replaced under a segments entry), in the configuration
+# above where the unmutated model refuses them
+pf_entry=TRUE; pf_existing=other
+mutant pf-replaces-without-proof BaseFixedWhileLocked 'PfReplaceProof == PfExisting = "recorded"' 'PfReplaceProof == TRUE' '{"pf", "fz", "srv"}' FALSE FALSE
+pf_entry=FALSE; pf_existing=other
 # (it breaks FreezeKept too; TLC's breadth-first search reports the shorter path, a person's lock deleted)
 mutant sweep-ignores-snapshot   LockedOnceEdited     'marker["dev"] # "none" /\ ~snap' 'marker["dev"] # "none"'
 mutant sweep-deletes-freeze     FreezeKept           'SweepKeepsFreeze == TRUE' 'SweepKeepsFreeze == FALSE' '{"fz", "e2e"}' FALSE FALSE

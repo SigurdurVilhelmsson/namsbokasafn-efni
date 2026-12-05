@@ -43,10 +43,14 @@
      PfWrite    tools/promote-fable-layer.js promoteFableLayer: every target is checked before any is
                 written, an existing file with other bytes is refused ("the layer is never
                 overwritten"), a new file is created with flag 'wx'. The unit's Fable files exist
-                whenever it is served (the loader fails closed without them), so the step is either
-                identical bytes (no change) or different bytes (refused). It reads no marker: its
-                protection is the refusal, not the lock. Creating the layer on a unit that has none
-                yet is outside the model: no served unit lacks it, and the manifest's re-cut covers it.
+                whenever it is served (the loader fails closed without them). It reads no marker and
+                no freeze manifest: its protection is the refusal, not the lock. The ONE replace
+                (§C292, amended 2026-12-05 so a ruling stays reversible): with a segments entry for the
+                unit in the chooser table, files that are exactly the build their own provenance
+                records (same whole-unit run, no recorded re-request dropped) are replaced, by a temp
+                file and a rename (one step). The action sees only what promote reads: the constants
+                PfSegmentsEntry and PfExisting. Creating the layer on a unit that has none yet is
+                outside the model: no served unit lacks it, and the manifest's re-cut covers it.
      Backup     scripts/git-backup.sh on prod (cron, every 2 hours): commits prod's marker and
                 pushes it to origin/main; TwoTrees only. Until it runs, origin lacks the marker
      Pull       a dev tree's `git pull` brings origin/main's marker (what Backup pushed, not prod's
@@ -60,11 +64,17 @@ CONSTANTS
   TwoTrees,     \* FALSE: every actor on one tree. TRUE: srv and fz on "prod", the rest on "dev"
   Sequential,   \* TRUE: actors run one after another, never overlapping
   PriorMarker,  \* "none", or the marker prod already holds before anything runs (TwoTrees only)
-  PriorBackedUp \* TRUE: Backup already pushed PriorMarker to origin/main before anything runs
+  PriorBackedUp,   \* TRUE: Backup already pushed PriorMarker to origin/main before anything runs
+  PfSegmentsEntry, \* TRUE: the chooser table has a §C292 segments entry for the unit (a person's act)
+  PfExisting       \* the unit's Fable files before promote runs: "built" (the bytes it now builds),
+                   \* "recorded" (other bytes, exactly the build their own provenance records, same
+                   \* whole-unit run, no recorded re-request dropped), or "other" (a hand edit, another
+                   \* whole-unit run, a dropped record)
 
 ASSUME
   /\ PriorMarker \in {"none", "editing", "freeze"} /\ PriorBackedUp \in BOOLEAN
   /\ PriorMarker # "none" => TwoTrees
+  /\ PfSegmentsEntry \in BOOLEAN /\ PfExisting \in {"built", "recorded", "other"}
 
 Trees == IF TwoTrees THEN {"dev", "prod"} ELSE {"dev"}
 TreeOf(a) == IF TwoTrees /\ a \in {"srv", "fz"} THEN "prod" ELSE "dev"
@@ -216,13 +226,21 @@ E2eSweep ==
 \* ── the Fable layer writer (tools/promote-fable-layer.js) ──
 \* TRUE: a target that exists with different bytes is refused. The mutant in check.sh makes it FALSE.
 PfRefusesDifferent == TRUE
+\* The replace proof (§C292, amended 2026-12-05): only the build the files' own provenance records may
+\* be replaced. check.sh's pf-replaces-without-proof mutant makes it TRUE. (The segments entry is not a
+\* separate guard in the code: without one, the recorded build is what promote builds, identical bytes,
+\* or it records a re-request and promote refuses to drop it.)
+PfReplaceProof == PfExisting = "recorded"
 
 PfWrite ==
   /\ "pf" \in Actors /\ pc["pf"] = "idle" /\ May("pf")
-  /\ \E same \in BOOLEAN :
-       IF same \/ PfRefusesDifferent
-         THEN UNCHANGED base                                       \* identical bytes, or refused
-         ELSE base' = [base EXCEPT !["dev"] = @ + 1]               \* overwritten
+  /\ IF PfExisting = "built"
+       THEN UNCHANGED base                                         \* identical bytes
+     ELSE IF PfSegmentsEntry /\ PfReplaceProof
+       THEN base' = [base EXCEPT !["dev"] = @ + 1]                 \* the §C292 replace
+     ELSE IF PfRefusesDifferent
+       THEN UNCHANGED base                                         \* refused
+       ELSE base' = [base EXCEPT !["dev"] = @ + 1]                 \* overwritten
   /\ pc' = [pc EXCEPT !["pf"] = "done"]
   /\ UNCHANGED <<marker, origin, lockBase, frozen, edited, snap, running>>
 
@@ -266,6 +284,9 @@ LockedOnceEdited == \A t \in Trees : edited[t] /\ ~SrvWriting => marker[t] # "no
 
 \* Reachability witness (check.sh expects it violated): the promoter's step can be taken.
 PfNotDone == "pf" \in Actors => pc["pf"] # "done"
+\* Reachability witness (check.sh expects it violated, with a segments entry and the recorded build):
+\* the §C292 replace is taken, so a configuration where it is refused does not pass because it cannot fire.
+PfNeverReplaces == base["dev"] = 0
 \* Reachability witness (check.sh expects it violated): the F1 re-read's skip is taken, so a passing
 \* run is not passing because the skip branch can never fire.
 AtNotSkipped == "at" \in Actors => pc["at"] # "skipped"

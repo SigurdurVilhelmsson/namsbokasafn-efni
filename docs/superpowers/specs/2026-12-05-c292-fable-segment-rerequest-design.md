@@ -137,6 +137,12 @@ inputs. So Fable is asked again, for those segments only, with the ruled wording
 6. **The MT-lock model learns the replace step.** `server/verification/mt-lock/MtLock.tla`'s `PfWrite` assumes
    promote never overwrites. A replace step joins it, guarded by the human precondition (re-cut authorised, unit not
    opened), with a mutant, following the `verify-mt-lock` skill.
+   - ✏️ **Amended 2026-12-05, as built** *(pick)*: the human precondition is not modelled as a guard, because promote
+     does not read it. A guard the code lacks would make the model credit the code with a check it does not make.
+     The model takes only what promote reads (constants `PfSegmentsEntry` and `PfExisting`), with a mutant for the
+     replace proof. Run with a marker writer, it shows the replace changing a locked unit's served MT (freeze marker:
+     a re-cut; editing marker: editors' baseline moved; also across two trees). That is reported to [USER], not
+     pinned. Details in the skill, § *Reported to [USER], not pinned*.
 
 ## 6. Tests (each seen red first)
 
