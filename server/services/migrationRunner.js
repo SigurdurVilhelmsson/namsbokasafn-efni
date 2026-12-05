@@ -113,6 +113,7 @@ function runPass() {
     require('../migrations/059-retention-runs'),
     require('../migrations/060-editor-licence-clauses'),
     require('../migrations/061-served-layer-fable'),
+    require('../migrations/062-book-glossary-review-status'),
   ];
 
   let applied = 0;

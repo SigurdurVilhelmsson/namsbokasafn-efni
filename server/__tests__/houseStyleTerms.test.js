@@ -27,6 +27,7 @@ const {
 } = require('../lib/houseStyleTerms');
 const { DOMAIN_SET, BOOK_DOMAIN_PRIORITY } = require('../lib/domains');
 const migration = require('../migrations/051-house-style-terms');
+const { REVIEW_STATUSES } = require('../../tools/lib/review-status.cjs');
 
 let db;
 beforeEach(() => {
@@ -93,6 +94,14 @@ describe('the ruling itself', () => {
       expect(t.ruled, `${t.is} must record who ruled it and when`).toMatch(/\d{4}-\d{2}-\d{2}/);
       expect(t.why.length).toBeGreaterThan(40);
     }
+  });
+
+  // §C295 ([USER] 2026-12-05): each entry says whether a review has confirmed it. A confirmation
+  // edits the entry's field and git keeps the old value. Asserts the domain only, never which
+  // value an entry holds (design docs/superpowers/specs/2026-12-05-c295-reversible-rulings-design.md §4).
+  it('every entry says whether a review has confirmed it (reviewStatus)', () => {
+    const bad = HOUSE_STYLE_TERMS.filter((t) => !REVIEW_STATUSES.includes(t.reviewStatus));
+    expect(bad.map((t) => t.is)).toEqual([]);
   });
 
   it('no English head form is claimed twice', () => {

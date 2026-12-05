@@ -287,7 +287,8 @@ describe('amendments files in order', () => {
     expect(() => compileChain(first, sameDay)).toThrow(/order/);
   });
 
-  it('refuses an amendment to a headword an earlier file removed', () => {
+  // §C295: a retarget still refuses; an add rules it again (ai-review-ruling-amendments-reversible).
+  it('refuses a retarget of a headword an earlier file removed', () => {
     const rm = amdInput([remove('concentrated', 'óþynnt')], {
       name: 'a',
       recordedAt: '2026-10-29',

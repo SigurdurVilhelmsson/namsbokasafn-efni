@@ -71,8 +71,8 @@ describe('editorialRetentionScope: SCOPE', () => {
     }
   });
 
-  it('holds the 35 tables that name a person, and no other', () => {
-    expect(Object.keys(SCOPE)).toHaveLength(35);
+  it('holds the 36 tables that name a person, and no other', () => {
+    expect(Object.keys(SCOPE)).toHaveLength(36);
     for (const t of Object.keys(SCOPE)) expect(tableNames(db), t).toContain(t);
   });
 
@@ -131,7 +131,7 @@ describe('editorialRetentionScope: SCOPE', () => {
     ]);
     expect(byAction('keep')).toEqual(['editor_licence_clauses', 'users']);
     expect(byAction('consent')).toEqual(['research_consent']);
-    expect(byAction('strip')).toHaveLength(23);
+    expect(byAction('strip')).toHaveLength(24);
     // Named by no line of the spec's table, and each names a person (final census, Task 4):
     expect(personCols('book_sections')).toEqual(
       expect.arrayContaining(['localizer', 'localizer_name'])
@@ -161,6 +161,7 @@ describe('editorialRetentionScope: SCOPE', () => {
       'book_glossary_change',
       'book_glossary_entry',
       'book_glossary_exclusion',
+      'book_glossary_review',
     ]);
   });
 

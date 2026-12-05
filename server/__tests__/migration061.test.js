@@ -396,12 +396,21 @@ describe('migration 061: served_text_versions admits layer fable', () => {
 describe('checks.schema reports a 061 that did not complete (whole-branch review A M-4 / B I2)', () => {
   const { checkSchema } = require('../lib/schemaHealth');
   const MISSING = "served_text_versions.layer CHECK 'fable'";
+  /** Every migration after 061 runs on the same start (062 on, §C295), so only 061's piece is missing. */
+  const laterMigrations = (db) => {
+    const files = fs
+      .readdirSync(MIGRATIONS)
+      .filter((f) => /^\d{3}-.*\.js$/.test(f) && Number(f.slice(0, 3)) > 61)
+      .sort();
+    for (const f of files) require(path.join(MIGRATIONS, f)).up(db);
+  };
 
   it('a database 061 refused (a leftover working table) is not ok, and names the CHECK', () => {
     const db = dbAt060();
     db.exec('CREATE TABLE served_text_versions_new (x INTEGER)');
     quiet();
     m061.up(db);
+    laterMigrations(db);
     expect(widened(db)).toBe(false); // control: 061 really refused
     expect(checkSchema(db)).toEqual({ ok: false, missing: [MISSING] });
   });
@@ -425,6 +434,8 @@ describe('checks.schema reports a 061 that did not complete (whole-branch review
       'CREATE UNIQUE INDEX idx_served_text_versions_key ON served_text_versions (book, chapter, ' +
         'module_id, segment_id, occurrence, en_sha256, is_sha256, layer)'
     );
+    quiet();
+    laterMigrations(db);
     expect(checkSchema(db)).toEqual({ ok: false, missing: [MISSING] });
   });
 });

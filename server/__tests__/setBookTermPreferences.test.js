@@ -5,6 +5,10 @@
 // exists on no concept. Records: docs/decisions/2026-10-29-glossary-ruling-conflicts-resolved.md,
 // docs/decisions/2026-11-01-polyatomic-ion-two-words.md.
 //
+// §C295: PREFERENCES is an append-only log (setBookTermPreferencesLog.test.js covers the log). The
+// tests here pin its first eight entries, the dated 2026-10-29/11-01 batch, which appending never
+// changes; never the value in force, which a later reversal may change.
+//
 // 🔴 freshMigratedDb() has no Íðorðabankinn import, so every resolution below is asserted against
 // a seeded incumbent: a test with nothing to beat passes for the wrong reason.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
@@ -16,7 +20,15 @@ const require = createRequire(import.meta.url);
 const freshMigratedDb = require('./helpers/freshMigratedDb');
 const conceptResolver = require('../lib/conceptResolver');
 const { HOUSE_STYLE_TERMS } = require('../lib/houseStyleTerms');
-const { PREFERENCES, planPreferences, applyPlan } = require('../scripts/set-book-term-preferences');
+const {
+  PREFERENCES,
+  planPreferences,
+  applyPlan,
+  foldLog,
+} = require('../scripts/set-book-term-preferences');
+
+/** The 2026-10-29/11-01 batch: the log's first eight entries (frozen, dated). */
+const BATCH = PREFERENCES.slice(0, 8);
 
 const SCRIPT = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -50,7 +62,7 @@ const insTerm = (conceptId, lang, text, rank) =>
  * in biology (position 3) carrying the ruled Icelandic at rank 2 behind another head form — the
  * shape production has (the ruled word is a listed alternative).
  */
-const seedAll = (entries = PREFERENCES) => {
+const seedAll = (entries = BATCH) => {
   for (const e of entries) {
     const inc = insConcept('chemistry');
     insTerm(inc, 'en', e.english, 1);
@@ -66,26 +78,30 @@ const winner = (english) =>
   conceptResolver.resolve(conceptResolver.buildScope(db, 'efnafraedi-2e'), english).winner?.text;
 const prefCount = () => db.prepare('SELECT COUNT(*) n FROM book_term_preference').get().n;
 
-describe('the rulings themselves', () => {
-  it('eight chemistry entries, one per English word and per concept', () => {
-    expect(PREFERENCES).toHaveLength(8);
-    expect(new Set(PREFERENCES.map((e) => e.english)).size).toBe(8);
-    expect(new Set(PREFERENCES.map((e) => e.idordabankiId)).size).toBe(8);
-    expect(PREFERENCES.every((e) => e.book === 'efnafraedi-2e')).toBe(true);
+describe('the 2026-10-29/11-01 batch (the log’s first eight entries)', () => {
+  it('eight chemistry entries, one per English word and per concept, none replacing anything', () => {
+    expect(BATCH).toHaveLength(8);
+    expect(new Set(BATCH.map((e) => e.english)).size).toBe(8);
+    expect(new Set(BATCH.map((e) => e.idordabankiId)).size).toBe(8);
+    expect(BATCH.every((e) => e.book === 'efnafraedi-2e' && !('replaces' in e))).toBe(true);
   });
 
-  it('polyatomic ion is the two-word fjölatóma jón ([USER] 2026-11-01)', () => {
-    const e = PREFERENCES.find((p) => p.english === 'polyatomic ion');
+  it('its 2026-11-01 polyatomic ion entry is the two-word fjölatóma jón', () => {
+    const e = BATCH.find((p) => p.english === 'polyatomic ion');
     expect([e.icelandic, e.ruled]).toEqual(['fjölatóma jón', '2026-11-01 [USER]']);
   });
 
   it('accuracy points at the hittni-only concept, never the one that also carries nákvæmni', () => {
     // Production concept 6524 carries nákvæmni | hittni; its Íðorðabankinn id is not this one.
-    expect(PREFERENCES.find((p) => p.english === 'accuracy').idordabankiId).toBe(523838);
+    expect(BATCH.find((p) => p.english === 'accuracy').idordabankiId).toBe(523838);
   });
 
-  it('none of them is a house-style head, calorimetry or a word with no concept (out of scope)', () => {
+  it('no entry of the log names a house-style head (a preference can only select)', () => {
     const house = new Set(HOUSE_STYLE_TERMS.flatMap((t) => t.en));
+    expect(PREFERENCES.filter((e) => house.has(e.english))).toEqual([]);
+  });
+
+  it('none of them is calorimetry or a word with no concept (out of the batch’s scope)', () => {
     const out = [
       'calorimetry',
       'concentrated acid',
@@ -96,38 +112,35 @@ describe('the rulings themselves', () => {
       'half-life of a reaction',
       'standard hydrogen electrode',
     ];
-    for (const e of PREFERENCES) {
-      expect(house.has(e.english)).toBe(false);
-      expect(out).not.toContain(e.english);
-    }
+    for (const e of BATCH) expect(out).not.toContain(e.english);
   });
 });
 
 describe('planPreferences / applyPlan', () => {
   it('CONTROL: before applying, every incumbent wins, so the after-test can fail', () => {
     seedAll();
-    for (const e of PREFERENCES) expect(winner(e.english)).toBe(`INCUMBENT ${e.english}`);
+    for (const e of BATCH) expect(winner(e.english)).toBe(`INCUMBENT ${e.english}`);
   });
 
   it('applies all eight, and the resolver then gives each ruled Icelandic for chemistry', () => {
     seedAll();
-    const plan = planPreferences(db);
+    const plan = planPreferences(db, BATCH);
     expect([plan.problems, plan.rows.map((r) => r.action)]).toEqual([[], Array(8).fill('insert')]);
     expect(applyPlan(db, plan)).toBe(8);
-    for (const e of PREFERENCES) expect(winner(e.english)).toBe(e.icelandic);
+    for (const e of BATCH) expect(winner(e.english)).toBe(e.icelandic);
   });
 
   it('is idempotent: a second run finds every row already set and inserts nothing', () => {
     seedAll();
-    applyPlan(db, planPreferences(db));
-    const again = planPreferences(db);
+    applyPlan(db, planPreferences(db, BATCH));
+    const again = planPreferences(db, BATCH);
     expect(again.rows.map((r) => r.action)).toEqual(Array(8).fill('already-set'));
     expect([applyPlan(db, again), prefCount()]).toEqual([0, 8]);
   });
 
   it('the preference is per book: another book keeps its own resolution', () => {
     seedAll();
-    applyPlan(db, planPreferences(db));
+    applyPlan(db, planPreferences(db, BATCH));
     const scope = conceptResolver.buildScope(db, 'liffraedi-2e');
     // Biology's chain starts with biology, where the entry's own concept wins on its head form.
     expect(conceptResolver.resolve(scope, 'vacancy').winner?.text).toBe('HEAD vacancy');
@@ -142,7 +155,7 @@ describe('planPreferences / applyPlan', () => {
     db.prepare(
       `INSERT INTO book_term_preference (book_id, chapter, english, term_id) VALUES (?, 0, 'Vacancy', ?)`
     ).run(book, other); // different case: the key folds it, so this IS the vacancy row
-    const plan = planPreferences(db);
+    const plan = planPreferences(db, BATCH);
     expect(plan.problems.map((p) => [p.entry.english, p.code])).toEqual([
       ['vacancy', 'conflicting-preference'],
     ]);
@@ -151,7 +164,7 @@ describe('planPreferences / applyPlan', () => {
   });
 
   it('reports a concept missing, merged, or lacking the English or the Icelandic', () => {
-    const [a, b, c, d] = PREFERENCES;
+    const [a, b, c, d] = BATCH;
     seedAll([b, c, d]); // a: no concept at all
     const ownOf = (e) =>
       db.prepare('SELECT id FROM concept WHERE idordabanki_id = ?').get(e.idordabankiId).id;
@@ -173,7 +186,7 @@ describe('planPreferences / applyPlan', () => {
   });
 
   it('matches the Icelandic exactly: a different case is a miss, not a near hit', () => {
-    const e = PREFERENCES.find((p) => p.english === 'rate law');
+    const e = BATCH.find((p) => p.english === 'rate law');
     seedAll([{ ...e, icelandic: 'Hraðalögmál' }]);
     expect(planPreferences(db, [e]).problems.map((p) => p.code)).toEqual([
       'icelandic-not-on-concept',
@@ -182,33 +195,42 @@ describe('planPreferences / applyPlan', () => {
 });
 
 describe('the CLI', () => {
+  // The CLI reads the live log, so seed what it holds in force (a removal in force seeds nothing).
+  const IN_FORCE = foldLog(PREFERENCES)
+    .map((h) => h.inForce)
+    .filter((e) => e.icelandic !== null);
   const run = (...args) =>
     spawnSync(process.execPath, [SCRIPT, ...args], {
       encoding: 'utf8',
       env: { ...process.env, SESSIONS_DB_PATH: dbPath },
     });
 
-  it('a dry run writes nothing; --apply writes eight; a second --apply writes none', () => {
-    seedAll();
+  it('a dry run writes nothing; --apply writes every preference in force; a second writes none', () => {
+    seedAll(IN_FORCE);
+    const n = IN_FORCE.length;
     const dry = run();
     expect([
       dry.status,
       /DRY RUN/.test(dry.stdout),
-      /8 to insert/.test(dry.stdout),
+      new RegExp(`\\b${n} to insert`).test(dry.stdout),
       prefCount(),
     ]).toEqual([0, true, true, 0]);
     const first = run('--apply');
-    expect([first.status, /INSERTED 8 row/.test(first.stdout), prefCount()]).toEqual([0, true, 8]);
+    expect([
+      first.status,
+      new RegExp(`WROTE ${n} row\\(s\\): ${n} inserted, 0 replaced, 0 deleted`).test(first.stdout),
+      prefCount(),
+    ]).toEqual([0, true, n]);
     const second = run('--apply');
-    expect([second.status, /INSERTED 0 row/.test(second.stdout), prefCount()]).toEqual([
+    expect([second.status, /WROTE 0 row\(s\)/.test(second.stdout), prefCount()]).toEqual([
       0,
       true,
-      8,
+      n,
     ]);
   });
 
   it('one problem fails the run with exit 1 and writes nothing, even under --apply', () => {
-    seedAll(PREFERENCES.slice(1)); // the first entry's concept is missing
+    seedAll(IN_FORCE.slice(1)); // the first headword's concept is missing
     const r = run('--apply');
     expect([r.status, /concept-not-found/.test(r.stdout), prefCount()]).toEqual([1, true, 0]);
   });

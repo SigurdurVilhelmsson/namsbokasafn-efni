@@ -72,7 +72,7 @@ on a crash-partial state, so the rest never ran.**
 ## Does your change touch the verified code?
 
 ```sh
-git diff --stat 5ee99b0b1 -- server/services/migrationRunner.js server/migrations/ \
+git diff --stat 3f30eda56 -- server/services/migrationRunner.js server/migrations/ \
   server/lib/migrationSchema.js server/lib/domains.js server/lib/houseStyleTerms.js
 ```
 
@@ -162,7 +162,9 @@ There is no FIX change any more: nothing is pinned, so there is no pin for one t
 
 ## Coverage record
 
-**Sync commit: `5ee99b0b1`.** The check was last confirmed to drive the code below at this commit.
+**Sync commit: `3f30eda56`.** The check was last confirmed to drive the code below at this commit (moved from
+`5ee99b0b1` for §C295, 2026-12-05: migration 062, and `houseStyleTerms.js` entries gained a `reviewStatus` field that
+migration 051 does not read).
 
 | What | Code (open it to check) |
 |---|---|
