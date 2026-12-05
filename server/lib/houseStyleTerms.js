@@ -66,12 +66,19 @@ const HOUSE_STYLE_DOMAIN = 'chemistry';
  *
  * ⚠️ `ruled` is the date and authority, kept beside the value. A term whose
  * rationale is lost is a term nobody dares delete.
+ *
+ * `reviewStatus` (§C295, [USER] 2026-12-05) says whether a review has confirmed
+ * the ruling: provisional or confirmed (tools/lib/review-status.cjs owns the two
+ * values). Every entry started provisional. Confirming or reversing one edits the
+ * entry, and git keeps the earlier value and its reason. Nothing reads it yet:
+ * migration 051 takes `en` and `is` only.
  */
 const HOUSE_STYLE_TERMS = Object.freeze([
   Object.freeze({
     en: Object.freeze(['Celsius']),
     is: 'Celsíus',
     ruled: '2026-09-04 [USER]',
+    reviewStatus: 'provisional',
     why:
       'Both transliterations are defensible and the model produces BOTH unprompted — ' +
       'measured 24 Celsíus : 5 Selsíus in committed chemistry MT output, and 31 : 13 in ' +
@@ -85,6 +92,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['degree Celsius', 'degree centigrade']),
     is: 'stig á Celsíus',
     ruled: '2026-09-04 [USER]',
+    reviewStatus: 'provisional',
     why:
       'The UNIT PHRASE, distinct from the name above and not interchangeable with it. ' +
       'Giving the bare headword "Celsius" this value would render a standalone figure ' +
@@ -95,6 +103,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['resonance']),
     is: 'vok',
     ruled: '2026-09-19 [USER]',
+    reviewStatus: 'provisional',
     why:
       'Chemistry ch07 had no glossary row for resonance, and the 2026-09-19 re-MT collapsed it ' +
       'onto COVALENCE: 15 of 24 resonance segments came back samgild-, including the 7.4 ' +
@@ -107,6 +116,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['resonance structure', 'resonance form']),
     is: 'vokmynd',
     ruled: '2026-09-19 [USER]',
+    reviewStatus: 'provisional',
     why:
       'See "resonance". OpenStax uses both "resonance forms" (20) and "resonance structures" ' +
       '(7) in ch07 for one concept; both resolve to vokmynd.',
@@ -115,6 +125,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['resonance hybrid']),
     is: 'vokblendingur',
     ruled: '2026-09-19 [USER]',
+    reviewStatus: 'provisional',
     why:
       'See "resonance". Its own concept so the bare "resonance → vok" row is not the only ' +
       'anchor for the compound. The March MT wrote vokmyndablendingur; [USER] ruled the ' +
@@ -124,6 +135,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['hybridization', 'orbital hybridization']),
     is: 'svigrúmablöndun',
     ruled: '2026-09-19 [USER]',
+    reviewStatus: 'provisional',
     why:
       "Found by the PRE-BUY scan on chemistry ch08 (76 segments, the book's own key term, no " +
       'row). The unprompted March MT splits it: blending ~80 tokens against blöndun ~39, with ' +
@@ -137,6 +149,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['hybrid orbital']),
     is: 'blendingssvigrúm',
     ruled: '2026-09-19 [USER]',
+    reviewStatus: 'provisional',
     why:
       'The OBJECT, ruled separately from the process above. The MT already writes ' +
       'blendingssvigrúm (81 tokens in committed chemistry MT), so this pins a choice it ' +
@@ -146,6 +159,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['bonding orbital']),
     is: 'tengisvigrúm',
     ruled: '2026-10-11 [USER], kept 2026-10-29 [USER]',
+    reviewStatus: 'provisional',
     why:
       'REVERSES the 2026-09-19 ruling bindandi svigrúm, which the March MT preferred ~37 to ~6. ' +
       '[USER] ruled tengisvigrúm on 2026-10-11 (one word throughout: σ-/π-tengisvigrúm, ' +
@@ -159,6 +173,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['antibonding orbital']),
     is: 'andtengisvigrúm',
     ruled: '2026-11-01 [USER]',
+    reviewStatus: 'provisional',
     why:
       'The pair of bonding orbital above, ruled once that entry became tengisvigrúm (register ' +
       'item (l)). It matches the σ*-/π*-andtengisvigrúm forms of the 2026-10-11 ruling. The ' +
@@ -169,6 +184,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['Lewis structure']),
     is: 'Lewis-mynd',
     ruled: '2026-09-19 [USER]',
+    reviewStatus: 'provisional',
     why:
       'Chemistry ch07 renders Lewis structure four ways with no glossary row: Lewis-bygging 72, ' +
       'Lewis-formúla 67, Lewis-mynd 42, Lewis-formgerð 14 (of 194 segments). Lewis-mynd is ' +
@@ -178,144 +194,168 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['torr']),
     is: 'torr',
     ruled: '2026-09-20 [USER]',
+    reviewStatus: 'provisional',
     why: 'ch09 (55 segments). An identity row: the unit keeps its English spelling in Icelandic, and pinning it stops the MT reaching for a paraphrase. The MT already writes torr (91 tokens).',
   }),
   Object.freeze({
     en: Object.freeze(['hydroxide']),
     is: 'hýdroxíð',
     ruled: '2026-09-20 [USER]',
+    reviewStatus: 'provisional',
     why: "ch18 (55 segments), the book's own key term with no row. The MT already writes hýdroxíð (272 tokens), so this pins a choice it makes rather than forcing a new form.",
   }),
   Object.freeze({
     en: Object.freeze(['group']),
     is: 'flokkur',
     ruled: '2026-09-20 [USER]',
+    reviewStatus: 'provisional',
     why: "ch02 (42 segments) — the PERIODIC-TABLE column. ⚠️ SEND IT IN ch02's SUBSET ONLY. In ch20 the same English word means a functional group (functional group 35, carbonyl group 29, alkyl group 16), where hópur is right and carbonyl group has its own row below. A glossary row is global, but --glossary-only decides what reaches the wire per chapter, and that is the mitigation for a headword whose sense is chapter-bound.",
   }),
   Object.freeze({
     en: Object.freeze(['alcohol']),
     is: 'alkóhól',
     ruled: '2026-09-20 [USER]',
+    reviewStatus: 'provisional',
     why: 'ch20 (42 segments), key term, no row. The MT already writes alkóhól (73 tokens).',
   }),
   Object.freeze({
     en: Object.freeze(['carbonate']),
     is: 'karbónat',
     ruled: '2026-09-20 [USER]',
+    reviewStatus: 'provisional',
     why: 'ch18 (40 segments). [USER] ruled the plural karbónöt; recorded SINGULAR because matching is by substring, so the singular headword also fires on carbonates and the model inflects — the shape the rest of the glossary uses. The MT already writes karbónat (149 tokens).',
   }),
   Object.freeze({
     en: Object.freeze(['radioactive decay']),
     is: 'geislasundrun',
     ruled: '2026-09-20 [USER]',
+    reviewStatus: 'provisional',
     why: "ch21 (39 segments), key term, no row. ⚠️ A form the committed MT has NEVER produced (0 tokens); [USER] ruled it deliberately on 2026-09-20 as the correct Icelandic, against the file's usual caution about untested forms.",
   }),
   Object.freeze({
     en: Object.freeze(['galvanic cell']),
     is: 'galvaníker',
     ruled: '2026-09-20 [USER]',
+    reviewStatus: 'provisional',
     why: 'ch17 (36 segments). [USER] 2026-09-20: galvanic = galvaní, and cell in this context is ker. ⚠️ 0 tokens in the committed MT — a deliberate coinage, ruled with the bare `cell` row below so the chapter is consistent.',
   }),
   Object.freeze({
     en: Object.freeze(['cell']),
     is: 'ker',
     ruled: '2026-09-20 [USER]',
+    reviewStatus: 'provisional',
     why: "ch17: the bare word appears 189 times, far more than galvanic cell (38), so leaving it unruled would leave four fifths of the chapter unanchored. ⚠️ SEND IT IN ch17's SUBSET ONLY — `cell` means something else wherever biology-adjacent text appears. 🔴 SAFE IN FORMULAE BY CONSTRUCTION, and this was checked: `cell` is 4 characters, so SHORT_LABEL_MAX makes it a short math label, and it is NOT on LOCALIZABLE_SHORT_LABELS — so resolveLabel keeps it English and the published E°ker defect (§C144) cannot recur through this row.",
   }),
   Object.freeze({
     en: Object.freeze(['cell potential']),
     is: 'kerspenna',
     ruled: '2026-09-20 [USER]',
+    reviewStatus: 'provisional',
     why: 'ch17 (61 segments), ruled with `cell → ker` so the compound matches the bare word.',
   }),
   Object.freeze({
     en: Object.freeze(['hole']),
     is: 'hol',
     ruled: '2026-09-20 [USER]',
+    reviewStatus: 'provisional',
     why: 'ch10 (34 segments) — the vacancies in a close-packed lattice. [USER]: same form singular and plural. Recorded singular, which also matches `holes`. ⚠️ English `whole` contains `hole`, so the substring selector fires on it (5 occurrences in ch10); harmless for selection, but worth knowing if a rendering ever looks odd.',
   }),
   Object.freeze({
     en: Object.freeze(['representative metal']),
     is: 'aðalflokkamálmur',
     ruled: '2026-09-20 [USER]',
+    reviewStatus: 'provisional',
     why: 'ch18 (34 segments). Singular, matching the existing `representative element → aðalflokkafrumefni`. The MT already writes aðalflokkamálm- (21 tokens).',
   }),
   Object.freeze({
     en: Object.freeze(['elementary reaction']),
     is: 'grunnhvarf',
     ruled: '2026-09-20 [USER]',
+    reviewStatus: 'provisional',
     why: 'ch12 (32 segments), key term, no row. ⚠️ The MT writes frumhvarf (26 tokens) and has never written grunnhvarf; [USER] ruled grunnhvarf deliberately on 2026-09-20.',
   }),
   Object.freeze({
     en: Object.freeze(['pOH']),
     is: 'pOH',
     ruled: '2026-09-20 [USER]',
+    reviewStatus: 'provisional',
     why: 'ch14 (32 segments). An identity row, like torr: the symbol is the same in both languages and pinning it stops a paraphrase.',
   }),
   Object.freeze({
     en: Object.freeze(['Lewis']),
     is: 'Lewis',
     ruled: '2026-09-20 [USER]',
+    reviewStatus: 'provisional',
     why: "ch15 (29 segments) — the name in Lewis acid / Lewis base. An identity row that keeps the surname intact. ⚠️ Send it in ch15's subset; `Lewis structure → Lewis-mynd` is a separate, longer row and stays available to chapters that need it.",
   }),
   Object.freeze({
     en: Object.freeze(['central metal']),
     is: 'miðjumálmur',
     ruled: '2026-09-20 [USER]',
+    reviewStatus: 'provisional',
     why: 'ch19 (29 segments), key term, no row. The MT already writes miðjumálm- (10 tokens).',
   }),
   Object.freeze({
     en: Object.freeze(['ether']),
     is: 'eter',
     ruled: '2026-09-20 [USER]',
+    reviewStatus: 'provisional',
     why: 'ch20 (29 segments), key term, no row. The MT already writes eter (56 tokens).',
   }),
   Object.freeze({
     en: Object.freeze(['dispersion force']),
     is: 'dreifikraftur',
     ruled: '2026-09-20 [USER]',
+    reviewStatus: 'provisional',
     why: 'ch10 (28 segments). ⚠️ CORRECTED IN REVIEW: the first ruling was fráhrindikraftar (repulsive), and London dispersion forces are ATTRACTIVE — the chapter groups them with dipole-dipole attraction. [USER] chose dreifikraftar 2026-09-20; recorded singular, per the substring rule.',
   }),
   Object.freeze({
     en: Object.freeze(['microstate']),
     is: 'örástand',
     ruled: '2026-09-20 [USER]',
+    reviewStatus: 'provisional',
     why: 'ch16 (28 segments), key term, no row. Singular, which also matches microstates.',
   }),
   Object.freeze({
     en: Object.freeze(['carboxylic acid']),
     is: 'karboxýlsýra',
     ruled: '2026-09-20 [USER]',
+    reviewStatus: 'provisional',
     why: 'ch20 (26 segments), key term, no row. The MT already writes karboxýlsýra.',
   }),
   Object.freeze({
     en: Object.freeze(['ketone']),
     is: 'ketón',
     ruled: '2026-09-20 [USER]',
+    reviewStatus: 'provisional',
     why: 'ch20 (23 segments), key term, no row. The MT already writes ketón (25 tokens).',
   }),
   Object.freeze({
     en: Object.freeze(['reaction mechanism']),
     is: 'hvarfgangur',
     ruled: '2026-09-20 [USER]',
+    reviewStatus: 'provisional',
     why: 'ch12 (22 segments), key term, no row. The MT already writes hvarfgangur (15 tokens), and it was one of the split renderings the pre-scan flagged.',
   }),
   Object.freeze({
     en: Object.freeze(['carbonyl group']),
     is: 'karbónýlhópur',
     ruled: '2026-09-20 [USER]',
+    reviewStatus: 'provisional',
     why: "ch20 (22 segments), key term, no row. The MT already writes karbónýlhóp- (26 tokens). ⚠️ Deliberately hópur where ch02's `group` is flokkur: the sense differs, and the two rows never travel in the same chapter subset.",
   }),
   Object.freeze({
     en: Object.freeze(['chain reaction']),
     is: 'keðjuhvarf',
     ruled: '2026-09-20 [USER]',
+    reviewStatus: 'provisional',
     why: 'ch21 (22 segments), key term, no row. [USER] ruled the plural keðjuhvörf; recorded singular for the substring rule, so the model inflects.',
   }),
   Object.freeze({
     en: Object.freeze(['reaction order']),
     is: 'stig efnahvarfs',
     ruled: '2026-09-20 [USER]',
+    reviewStatus: 'provisional',
     why: 'ch12 (21 segments), key term, no row. Singular, which also matches reaction orders. The MT already writes stig efnahvarfs (26 tokens).',
   }),
 
@@ -338,6 +378,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['hydrocarbon']),
     is: 'vetniskolefni',
     ruled: '2026-09-21 [USER]',
+    reviewStatus: 'provisional',
     why:
       'Resolves a genuine COLLISION, which is the case CLAUDE.md says a glossary row earns its ' +
       'place on: ch20 calls two different things kolvetni — hydrocarbons (59, including the §20.1 ' +
@@ -352,6 +393,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['laser']),
     is: 'leysir',
     ruled: '2026-09-21 [USER]',
+    reviewStatus: 'provisional',
     why:
       'ch21. The approved row was ljósleysir (domain physics), which appears 0 times in the ' +
       "book's committed MT, while the model writes leysir 56 times unprompted and compounds it " +
@@ -362,6 +404,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['steam']),
     is: 'gufa',
     ruled: '2026-09-21 [USER]',
+    reviewStatus: 'provisional',
     why:
       'ch21, the reactor and power-plant sections. The approved row was vatnsgufa (physics), ' +
       'which is water VAPOUR and would yield vatnsgufuketill for a steam generator. MT: gufa 97 ' +
@@ -371,6 +414,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['electronegative']),
     is: 'rafneikvæður',
     ruled: '2026-09-21 [USER]',
+    reviewStatus: 'provisional',
     why:
       'ch18. Makes the PAIR consistent, which is why [USER] ruled it: the book already has ' +
       'electronegativity → rafneikvæðni in the CHEMISTRY domain, while the singular adjective sat ' +
@@ -382,6 +426,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['phase transition']),
     is: 'fasabreyting',
     ruled: '2026-09-21 [USER]',
+    reviewStatus: 'provisional',
     why:
       'ch16. A house-consistency ruling, not a defect — hamskipti (the approved row, physics) is ' +
       'not wrong. MT: fasabreyting 17, hamskipti 4, fasaskipti 2, and ch10 (states of matter, ' +
@@ -392,6 +437,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['carbon monoxide']),
     is: 'kolmónoxíð',
     ruled: '2026-09-21 [USER]',
+    reviewStatus: 'provisional',
     why:
       'ch18. The approved row was koleinoxíð (domain BIOLOGY) with 0 tokens in the MT; the model ' +
       'writes kolmónoxíð 25 times. [USER] chose the produced form over the tví-/ein- pairing with ' +
@@ -419,6 +465,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['submerged']),
     is: 'á kafi',
     ruled: '2026-09-21 [USER]',
+    reviewStatus: 'provisional',
     why:
       'ch17 (6, all figure alt) and ch18 (4). The approved row was `í kafi` in domain BIOLOGY — a ' +
       'different preposition. §C73 is unusually clean here: the ruled `á kafi` appears 9 times in ' +
@@ -442,6 +489,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['line-bond structure']),
     is: 'strikamynd',
     ruled: '2026-09-23 [USER]',
+    reviewStatus: 'provisional',
     why:
       "Organic's own key term (ch01: 35 segments, defined in m00161 alongside Kekulé " +
       'structures), with no glossary row and no chemistry occurrence. Every rendering seen is ' +
@@ -456,6 +504,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['bond angle']),
     is: 'tengihorn',
     ruled: '2026-09-23 [USER]',
+    reviewStatus: 'provisional',
     why:
       "PINS THE MODEL'S OWN MAJORITY FORM, for consistency. The committed MT of both books " +
       'writes tengihorn- 34 times across 34 aligned chemistry segments, against tengishorn 6 — ' +
@@ -468,6 +517,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['bond length']),
     is: 'tengilengd',
     ruled: '2026-09-23 [USER]',
+    reviewStatus: 'provisional',
     why:
       'Same ruling and same shape as `bond angle`: pins the singular the model already writes ' +
       '(tengilengd- in 11 of 15 aligned chemistry segments; tengisfjarlægð 2), for consistency. ' +
@@ -478,6 +528,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['condensed structure', 'condensed formula']),
     is: 'þéttformúla',
     ruled: '2026-09-23 [USER]',
+    reviewStatus: 'provisional',
     why:
       "Organic's own key term (ch01: 13 segments across both spellings; defined in m00169). " +
       'The book uses both English spellings for one concept, which is what `en` being a list ' +
@@ -498,6 +549,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['radius']),
     is: 'radíus',
     ruled: '2026-09-27 [USER]',
+    reviewStatus: 'provisional',
     why:
       'Supersedes the physics row geisli, which also means ray (§C157). The model already writes ' +
       'radíus in 69 of 70 segments. `atomic radius → atómradíus` is a separate, already-approved row.',
@@ -506,6 +558,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['crystalline']),
     is: 'kristalkenndur',
     ruled: '2026-09-27 [USER]',
+    reviewStatus: 'provisional',
     why:
       'Supersedes the physics row kristallskenndur, and matches the approved `crystalline solid → ' +
       'kristalkennt fastefni`. The lemma is stored; [USER] wrote the neuter, as for amorphous on ' +
@@ -515,6 +568,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['bent']),
     is: 'boginn',
     ruled: '2026-09-27 [USER]',
+    reviewStatus: 'provisional',
     why:
       'Molecular geometry. The incumbent beygður is a CHEMISTRY row, so this wins only by the ' +
       'same-domain house-style tie-break (§C164). The MT writes boginn in 12 of 23 segments, beygður in 3.',
@@ -523,6 +577,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['dimensional analysis']),
     is: 'einingagreining',
     ruled: '2026-09-27 [USER]',
+    reviewStatus: 'provisional',
     why:
       'Supersedes the physics row víddargreining. ⚠️ The September MT (98a5fe2ff) writes neither ' +
       'form (víddagreining in all 10 segments): this is a deliberate [USER] ruling of a form that ' +
@@ -534,6 +589,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['abundance']),
     is: 'fjöldahlutfall',
     ruled: '2026-09-27 [USER]',
+    reviewStatus: 'provisional',
     why:
       'Isotopic abundance. Supersedes the physics head hlutmergð, which already lists fjöldahlutfall ' +
       'as an alternative; [USER] chose it as more transparent for students. ⚠️ The MT writes neither ' +
@@ -543,6 +599,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['absorption']),
     is: 'gleypni',
     ruled: '2026-09-27 [USER]',
+    reviewStatus: 'provisional',
     why:
       'Supersedes the physics row gleyping. The MT writes gleypni- in 7 of 12 segments (ljósgleypni ' +
       'among them), and gleyping in 1.',
@@ -551,6 +608,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['general anesthetic']),
     is: 'svæfingarlyf',
     ruled: '2026-09-27 [USER]',
+    reviewStatus: 'provisional',
     why:
       'A NEW head, splitting the biology row `anesthetic → deyfilyf` (which stands): a general ' +
       'anesthetic puts the patient to sleep; a local one numbs. 1 segment, where the MT already writes it.',
@@ -559,6 +617,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['molecular compound']),
     is: 'sameindaefni',
     ruled: '2026-09-27 [USER]',
+    reviewStatus: 'provisional',
     why:
       'A NEW head, the pair of the approved `ionic compound → jónaefni`: common Icelandic usage, ' +
       'while bare compound stays efnasamband. It titles section 2.6 ("Jónaefni og sameindaefni"). ' +
@@ -572,6 +631,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['valence']),
     is: 'gildistala',
     ruled: '2026-10-29 [USER]',
+    reviewStatus: 'provisional',
     why:
       "Supersedes Íðorðabankinn's chemistry row valence → girðitala, which [USER] read as a typo: " +
       "girðitala is the same glossary's term for coordination number, a different concept. That " +
@@ -582,30 +642,35 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['valence electron']),
     is: 'gildisrafeind',
     ruled: '2026-10-29 [USER]',
+    reviewStatus: 'provisional',
     why: 'About 149 uses in the English. The September MT already writes gildisrafeind- 205 times.',
   }),
   Object.freeze({
     en: Object.freeze(['valence bond']),
     is: 'gildistengi',
     ruled: '2026-10-29 [USER]',
+    reviewStatus: 'provisional',
     why: 'About 29 uses in the English (valence bond theory). The September MT writes gildistengi 2 times.',
   }),
   Object.freeze({
     en: Object.freeze(['valence band']),
     is: 'gildisborði',
     ruled: '2026-10-29 [USER]',
+    reviewStatus: 'provisional',
     why: 'About 7 uses in the English. The September MT writes gildisborð- 2 times.',
   }),
   Object.freeze({
     en: Object.freeze(['valence shell']),
     is: 'gildishvolf',
     ruled: '2026-10-29 [USER]',
+    reviewStatus: 'provisional',
     why: 'About 62 uses in the English. The September MT writes gildishvolf- 17 times.',
   }),
   Object.freeze({
     en: Object.freeze(['valence orbital']),
     is: 'gildissvigrúm',
     ruled: '2026-10-29 [USER]',
+    reviewStatus: 'provisional',
     why: 'About 14 uses in the English. The September MT writes gildissvigrúm- 14 times.',
   }),
   // ── 2026-10-29 [USER]: two conflict rulings whose Icelandic exists on no concept ──────────
@@ -615,6 +680,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['dissociation constant']),
     is: 'klofnunarfasti',
     ruled: '2026-10-29 [USER]',
+    reviewStatus: 'provisional',
     why:
       'The ruling stands over the physics row klofnunarstuðull: constant → fasti across the book ' +
       '(docs/decisions/2026-10-29-glossary-ruling-conflicts-resolved.md, entry rule 2). No concept ' +
@@ -625,6 +691,7 @@ const HOUSE_STYLE_TERMS = Object.freeze([
     en: Object.freeze(['heat of combustion']),
     is: 'brunavarmi',
     ruled: '2026-10-29 [USER]',
+    reviewStatus: 'provisional',
     why:
       'Over the physics row brennsluvarmi, for consistency with bruni ' +
       '(docs/decisions/2026-10-29-heat-compounds-and-symbol-trims.md). No concept carries ' +
