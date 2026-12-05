@@ -25,6 +25,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { REVIEW_STATUSES } from '../lib/review-status.cjs';
 
 export const RULING_SET_SCHEMA = 'ai-review-ruling-set/1';
 
@@ -49,10 +50,11 @@ export const UNCLEAR_SENSE = 'unclear';
 export const SENSE_STATUSES = Object.freeze(['proposed', 'ruled']);
 
 /**
- * §C295: whether a review has confirmed a ruling ([USER] 2026-12-05). Absent reads as
- * provisional, never confirmed; a set carries it on every ruling or on none. Nothing gates on it.
+ * §C295: whether a review has confirmed a ruling ([USER] 2026-12-05). Owned by
+ * tools/lib/review-status.cjs, which the server reads too. A set carries it on every ruling or on
+ * none.
  */
-export const REVIEW_STATUSES = Object.freeze(['provisional', 'confirmed']);
+export { REVIEW_STATUSES };
 
 const BOOK = 'book';
 
