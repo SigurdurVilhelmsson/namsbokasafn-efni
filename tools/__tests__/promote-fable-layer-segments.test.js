@@ -656,6 +656,61 @@ describe('an opened unit: its MT lock refuses the replace, a freeze marker does 
   });
 });
 
+// §C295, [USER] 2026-12-05: "Go with (a), name it reviewStatus, and do the layer-sources.json field
+// as a follow-up once #913 merges" (design docs/superpowers/specs/2026-12-05-c295-reversible-rulings-design.md).
+// A segments entry may say whether its ruled wording (`expect`) is `provisional` or `confirmed`; an
+// absent field reads as provisional (C5). The status lives in the chooser table only. It never
+// reaches the unit's provenance, so confirming a ruling changes no Fable layer byte: it is neither a
+// replace nor, on a frozen unit, a re-cut.
+describe('reviewStatus on a segments entry', () => {
+  it.each(['provisional', 'confirmed'])('an entry marked %s promotes', (status) => {
+    const book = tempBook();
+    const r = promoteWith(book, sourcesWith(entry({ reviewStatus: status })));
+    expect(r.written.map((p) => path.basename(p)).sort()).toEqual(THREE);
+  });
+
+  it.each([['reviewed'], [''], [true], [null]])(
+    'refuses %j, writing nothing: a status is provisional or confirmed',
+    (bad) => {
+      const book = tempBook();
+      expect(() => promoteWith(book, sourcesWith(entry({ reviewStatus: bad })))).toThrow(
+        /reviewStatus must be provisional or confirmed/
+      );
+      expect(fs.existsSync(path.join(book, '02-mt-fable'))).toBe(false);
+    }
+  );
+
+  it('the status changes no written byte (control: the reason does)', () => {
+    const built = (seg) => {
+      const book = tempBook();
+      promoteWith(book, sourcesWith(seg));
+      return snapshot(book);
+    };
+    const absent = built(entry());
+    expect(built(entry({ reviewStatus: 'provisional' }))).toEqual(absent);
+    expect(built(entry({ reviewStatus: 'confirmed' }))).toEqual(absent);
+    const reasoned = built(entry({ reason: 'test: another reason' }));
+    expect(reasoned[FILES.indexOf('fable.json')]).not.toBe(absent[FILES.indexOf('fable.json')]);
+  });
+
+  it.each([
+    [undefined, 'provisional'],
+    ['provisional', 'confirmed'],
+    ['confirmed', 'provisional'],
+  ])(
+    'a composed unit whose status goes from %s to %s is unchanged, even under an editing marker',
+    (from, to) => {
+      const book = unlockedBook();
+      promoteWith(book, sourcesWith(entry(from ? { reviewStatus: from } : {})));
+      writeMtLock(mtOf(book), { by: 'test' });
+      const before = snapshot(book);
+      const r = promoteWith(book, sourcesWith(entry({ reviewStatus: to })));
+      expect([r.written, r.replaced, r.unchanged.length]).toEqual([[], [], 3]);
+      expect(snapshot(book)).toEqual(before);
+    }
+  );
+});
+
 describe('the real tree', () => {
   it('is untouched by every test above', () => {
     expect(booksStatus()).toBe(BEFORE);

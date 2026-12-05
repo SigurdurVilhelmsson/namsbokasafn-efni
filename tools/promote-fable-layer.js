@@ -69,7 +69,9 @@ const fail = (msg) => {
 /**
  * @returns {{format: string, chapters: Record<string,string>,
  *   modules?: Record<string,{run: string, reason: string}>,
- *   segments?: Record<string,{run: string, segments: string[], expect: Record<string,string>, reason: string}>}}
+ *   segments?: Record<string,{run: string|null, segments: string[], expect: Record<string,string>,
+ *     reason: string, history?: Array<{run: string, segments: string[], reason: string}>,
+ *     reviewStatus?: 'provisional'|'confirmed'}>}}
  */
 export function readSources(file = SOURCES_FILE) {
   const s = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -77,7 +79,13 @@ export function readSources(file = SOURCES_FILE) {
   return s;
 }
 
-const SEGMENT_ENTRY_FIELDS = ['run', 'segments', 'expect', 'reason', 'history'];
+const SEGMENT_ENTRY_FIELDS = ['run', 'segments', 'expect', 'reason', 'history', 'reviewStatus'];
+/**
+ * Whether an entry's ruled wording (`expect`) is reviewed (§C295, [USER] 2026-12-05). Absent reads as
+ * provisional. Promote checks the value and nothing else: the status never reaches the unit's
+ * provenance, so changing it changes no layer byte.
+ */
+const REVIEW_STATUSES = ['provisional', 'confirmed'];
 const HISTORY_FIELDS = ['run', 'segments', 'reason'];
 const distinctIds = (ids) =>
   Array.isArray(ids) &&
@@ -97,6 +105,9 @@ function checkSegmentEntry(key, e) {
     fail(`${where}: run must be a run id, or null for a revert to the whole-unit run`);
   }
   if (typeof e.reason !== 'string' || !e.reason.trim()) fail(`${where}: a reason is required`);
+  if ('reviewStatus' in e && !REVIEW_STATUSES.includes(e.reviewStatus)) {
+    fail(`${where}: reviewStatus must be provisional or confirmed (absent reads as provisional)`);
+  }
   const ids = e.segments;
   if (!distinctIds(ids))
     fail(`${where}: segments must be a non-empty list of distinct segment ids`);
