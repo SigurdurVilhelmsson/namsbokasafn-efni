@@ -12,7 +12,7 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readChapterInputs, unitFingerprints } from '../../tools/ai-review/term-pass-apply.js';
-import { buildWorkList } from '../../tools/ai-review/worklist.js';
+import { buildWorkList, isEligible, matchesOccurrence } from '../../tools/ai-review/worklist.js';
 import { parseLayerFile, LAYER_DIRS } from '../../tools/lib/mt-layers.js';
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -24,9 +24,14 @@ export const MODEL = 'claude-fable-5-2';
 export const USE = 'fable-editor';
 export const USER_FORMAT = 'fable-editor-user/1';
 export const PROMPT_PATH = `${TRIAL_DIR}/prompt-v1.md`;
-/** The ruling set the term pass's full run and the ch10 re-buy used (their run.json names it). */
+/**
+ * The ruling set a new trial run sends: 2026-11-02's (the set the term pass's full run, the ch10
+ * re-buy and every whole-book Fable run used; each run's run.json names its own) plus [USER]'s three
+ * ruled chapter and section titles, added for §C292's re-request (design
+ * docs/superpowers/specs/2026-12-05-c292-fable-segment-rerequest-design.md §5.1).
+ */
 export const RULING_SET_PATH =
-  'experiments/terminology-consistency/results/2026-11-02/ruling-set-2026-11-02.json';
+  'experiments/terminology-consistency/results/2026-12-05/ruling-set-2026-12-05.json';
 /**
  * The term-pass run whose inputs a trial run must match, per chapter. The trial refuses a chapter
  * whose layer-1, overlay or English bytes differ from what that run recorded, so MT, TP and FE are
@@ -205,7 +210,18 @@ export function unitSegments(unit) {
   );
 }
 
-/** The house terms the term pass offered for a unit, in the trial's shape. */
+/** One ruling in the trial's term shape. */
+function termOf(r) {
+  const term = { en: [...r.en], is: r.is };
+  if (r.competitors?.length) term.avoid = [...r.competitors];
+  if (r.sense?.gloss) term.sense = r.sense.gloss;
+  return term;
+}
+
+/**
+ * The house terms the term pass offered for a unit, in the trial's shape: the work list's rule,
+ * which offers a ruling only where the input breaks it (§C294). Whole-unit requests use this.
+ */
 export function unitTerms({ chapterDir, unit, rulings, rulingsById }) {
   const wl = buildWorkList({
     chapterDir,
@@ -214,14 +230,26 @@ export function unitTerms({ chapterDir, unit, rulings, rulingsById }) {
   });
   const ids = new Set();
   for (const item of wl.units[0].items) for (const id of item.rulingIds) ids.add(id);
-  return [...ids].sort().map((id) => {
-    const r = rulingsById.get(id);
-    const term = { en: [...r.en], is: r.is };
-    if (r.competitors?.length) term.avoid = [...r.competitors];
-    if (r.sense?.gloss) term.sense = r.sense.gloss;
-    return term;
-  });
+  return [...ids].sort().map((id) => termOf(rulingsById.get(id)));
 }
+
+/**
+ * The house terms for a segment request ([USER]'s ruling of 2026-12-05, design §5.1 option (i)):
+ * every ruling eligible in the chapter whose English matches a named occurrence, with the work
+ * list's phrase precedence over the whole set, satisfied ones INCLUDED. The work list's rule would
+ * drop a ruling the input already keeps, and a re-request exists precisely to keep it.
+ * @param {{ chapterDir: string, segments: Array<{en: string}>, rulings: ReadonlyArray<object> }} p
+ */
+export function segmentTerms({ chapterDir, segments, rulings }) {
+  return rulings
+    .filter((r) => isEligible(r, chapterDir))
+    .filter((r) => segments.some((s) => matchesOccurrence(r, s, rulings)))
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .map(termOf);
+}
+
+/** How a request's terms were chosen, as the trial record names it. */
+export const TERMS_RULES = Object.freeze({ unit: 'work-list', segments: 'all-matching' });
 
 /** Split a unit's segments into requests of at most `charBudget` Icelandic characters. */
 export function chunkSegments(segments, charBudget) {
@@ -267,6 +295,11 @@ export function outputSchema() {
 
 /**
  * The trial's requests for a chapter: one per unit, or several when a unit is above the budget.
+ *
+ * With `segments` (segment ids, §C292's re-request), each unit holding a named segment gets
+ * requests carrying every occurrence of those segments and nothing else, keyed `sNNN` so a tags
+ * line can never credit a whole-unit run's request; the unit's whole English is still the context,
+ * and the terms follow segmentTerms' rule. A named id no unit holds, or one two units hold, refuses.
  * @returns {Array<{ key: string, stem: string, keys: string[], isChars: number, body: object }>}
  */
 export function buildRequests({
@@ -278,18 +311,27 @@ export function buildRequests({
   maxTokens = DEFAULT_MAX_TOKENS,
   charBudget = DEFAULT_CHAR_BUDGET,
   modules = null,
+  segments: segmentIds = null,
 }) {
+  if (modules && segmentIds) throw new Error('fable-trial: give segments or modules, not both');
   const out = [];
+  const holders = new Map((segmentIds ?? []).map((id) => [id, []]));
   for (const unit of inputs) {
     if (modules && !modules.includes(unit.stem)) continue;
-    const segments = unitSegments(unit);
+    let segments = unitSegments(unit);
+    if (segmentIds) {
+      segments = segments.filter((s) => holders.has(s.segmentId));
+      for (const id of new Set(segments.map((s) => s.segmentId))) holders.get(id).push(unit.stem);
+    }
     if (segments.length === 0) continue;
-    const terms = unitTerms({
-      chapterDir,
-      unit,
-      rulings: rulingSet.rulings,
-      rulingsById: rulingSet.byId,
-    });
+    const terms = segmentIds
+      ? segmentTerms({ chapterDir, segments, rulings: rulingSet.rulings })
+      : unitTerms({
+          chapterDir,
+          unit,
+          rulings: rulingSet.rulings,
+          rulingsById: rulingSet.byId,
+        });
     const englishContext = unit.en.records.map((r) => r.body).join('\n\n');
     chunkSegments(segments, charBudget).forEach((chunk, i) => {
       const doc = {
@@ -301,7 +343,7 @@ export function buildRequests({
         segments: chunk.map((s) => ({ key: s.key, en: s.en, is: s.is })),
       };
       out.push({
-        key: `${chapterDir}/${unit.stem}/${String(i + 1).padStart(3, '0')}`,
+        key: `${chapterDir}/${unit.stem}/${segmentIds ? 's' : ''}${String(i + 1).padStart(3, '0')}`,
         stem: unit.stem,
         keys: chunk.map((s) => s.key),
         isChars: chunk.reduce((n, s) => n + s.is.length, 0),
@@ -319,6 +361,19 @@ export function buildRequests({
     const known = new Set(inputs.map((u) => u.stem));
     const unknown = modules.filter((m) => !known.has(m));
     if (unknown.length) throw new Error(`fable-trial: no such unit in ${chapterDir}: ${unknown}`);
+  }
+  if (segmentIds) {
+    const missing = [...holders].filter(([, stems]) => stems.length === 0).map(([id]) => id);
+    if (missing.length) {
+      throw new Error(`fable-trial: no such segment in ${chapterDir}: ${missing.join(', ')}`);
+    }
+    const twice = [...holders].filter(([, stems]) => stems.length > 1);
+    if (twice.length) {
+      throw new Error(
+        `fable-trial: segment held by more than one unit in ${chapterDir}: ` +
+          twice.map(([id, stems]) => `${id} (${stems.join(', ')})`).join('; ')
+      );
+    }
   }
   return out;
 }

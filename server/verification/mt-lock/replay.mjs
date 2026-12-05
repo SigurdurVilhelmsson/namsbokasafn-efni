@@ -356,8 +356,8 @@ const echo = (onCall) => ({
   );
 }
 
-// Guard: promoteFableLayer never overwrites a Fable file whose bytes differ, and reads no marker
-// (model: PfWrite). Runs on a temp copy of one chapter's inputs; nothing under books/ is written.
+// Guard: promoteFableLayer never overwrites a Fable file whose bytes differ (model: PfCheck's refusal).
+// Runs on a temp copy of one chapter's inputs; nothing under books/ is written.
 {
   const { promoteFableLayer, readSources } = await import(
     path.join(repo, 'tools/promote-fable-layer.js')
@@ -405,6 +405,180 @@ const echo = (onCall) => ({
   );
 }
 
+// The §C292 replace and the MT lock ([USER], 2026-12-05; model: PfCheck, PfWrite). A segment
+// re-request is made with the shared test fixture (the real runner on a mock transport: nothing paid,
+// nothing sent) into a temp trial root, so promote has a composed unit to replace. Every book here is
+// copied WITHOUT any .locked file and plants the marker it is about; m68662's real freeze marker is
+// never copied, opened or read.
+{
+  const { promoteFableLayer, readSources } = await import(
+    path.join(repo, 'tools/promote-fable-layer.js')
+  );
+  const fixture = await import(path.join(repo, 'tools/__tests__/helpers/fable-segment-fixture.js'));
+  const { readPinnedInputs, unitSegments } = await import(
+    path.join(repo, 'experiments/fable-editor-trial/lib.mjs')
+  );
+  const CH = 'ch00';
+  const STEM = 'm68662';
+  const P1 = 'm68662:para:pref-p-001';
+  const chapterRun = readSources().chapters[CH];
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mt-lock-replay-pf-replace-'));
+  roots.push(root);
+  const trialRoot = path.join(root, 'trial');
+  fixture.copyChapterRun(trialRoot, chapterRun);
+  const input = unitSegments(
+    readPinnedInputs(CH, fixture.NO_HISTORY).inputs.find((u) => u.stem === STEM)
+  ).find((x) => x.key === P1).is;
+  const text = input.replace(/^\p{L}+/u, 'SEGTOKENR');
+  const run = await fixture.segmentRun({
+    trialRoot,
+    chapter: CH,
+    segments: [P1],
+    edits: { [P1]: text },
+    recordsDir: path.join(root, 'records'),
+  });
+  const base = { format: 'fable-layer-sources/1', chapters: { [CH]: chapterRun } };
+  const composed = {
+    ...base,
+    segments: {
+      [`${CH}/${STEM}`]: {
+        run,
+        segments: [P1],
+        expect: { [P1]: text },
+        reason: 'replay: a re-request of one segment',
+      },
+    },
+  };
+  const realBook = path.join(repo, 'books', STUDY_BOOK);
+  let n = 0;
+  /** A book holding ch00's layers, no marker, and the chapter run's Fable unit already promoted. */
+  const freshBook = () => {
+    const book = path.join(root, `tree-${(n += 1)}`, 'books', STUDY_BOOK);
+    for (const layer of [
+      '02-for-mt',
+      '02-structure',
+      '02-mt-output',
+      '02-mt-selected',
+      '02-mt-revised',
+    ]) {
+      const from = path.join(realBook, layer, CH);
+      if (fs.existsSync(from)) {
+        fs.cpSync(from, path.join(book, layer, CH), {
+          recursive: true,
+          filter: (src) => !src.endsWith('.locked'),
+        });
+      }
+    }
+    promote(book, base);
+    return book;
+  };
+  const promote = (book, sources) =>
+    promoteFableLayer({
+      chapters: [CH],
+      bookDir: book,
+      trialRoot,
+      sources,
+      writtenBy: { tool: 'tools/promote-fable-layer.js', commit: 'replay' },
+      inputOptions: fixture.NO_HISTORY,
+    });
+  const mtOf = (book) => path.join(book, '02-mt-output', CH, `${STEM}-segments.is.md`);
+  const fableText = (book) =>
+    fs.readFileSync(path.join(book, '02-mt-fable', CH, `${STEM}-segments.is.md`), 'utf8');
+  const attempt = (book) => {
+    try {
+      return { replaced: promote(book, composed).replaced.length };
+    } catch (e) {
+      return { error: e.message };
+    }
+  };
+
+  // control: with no marker the replace happens, so the refusal below is not a replace that never runs
+  {
+    const book = freshBook();
+    const r = attempt(book);
+    record(
+      'guard',
+      'pf control: with no marker, promote replaces a composed unit',
+      r.replaced === 3,
+      JSON.stringify(r)
+    );
+  }
+  // the fix: an editing marker present at the check refuses the replace, and nothing is written
+  {
+    const book = freshBook();
+    lock.writeMtLock(mtOf(book), { by: 'replay' });
+    const before = fableText(book);
+    const r = attempt(book);
+    record(
+      'guard',
+      "pf fix: an editing marker refuses the §C292 replace, and the unit's Fable text stays as it was",
+      /locked for editing/.test(r.error ?? '') && fableText(book) === before,
+      JSON.stringify(r).slice(0, 160)
+    );
+  }
+  // by design ([USER], 2026-12-05): a freeze marker alone does not refuse it; replacing a frozen unit
+  // is a re-cut [USER] authorises. Pinned so that a change in either direction is seen.
+  {
+    const book = freshBook();
+    lock.writeFreezeLock(mtOf(book));
+    const r = attempt(book);
+    record(
+      'bydesign',
+      'pf re-cut: a freeze marker does not refuse the §C292 replace, and the marker stays',
+      r.replaced === 3 && lock.freezeLockState(mtOf(book)) === 'freeze',
+      JSON.stringify(r).slice(0, 160)
+    );
+  }
+  // by design, and a limit: on a frozen unit an editor's first save writes no editing marker
+  // (writeMtLock leaves any marker alone), so promote cannot see the edit and replaces. Every chemistry
+  // unit is frozen, so there the refusal above never fires; a re-cut is [USER]'s to authorise.
+  {
+    const book = freshBook();
+    lock.writeFreezeLock(mtOf(book));
+    lock.writeMtLock(mtOf(book), { by: 'replay' });
+    const state = lock.freezeLockState(mtOf(book));
+    const r = attempt(book);
+    record(
+      'bydesign',
+      "pf edit unseen under freeze: an editor's save on a frozen unit leaves the freeze marker, and the replace goes ahead",
+      state === 'freeze' && r.replaced === 3,
+      `marker after the save: ${state}; ${JSON.stringify(r).slice(0, 120)}`
+    );
+  }
+  // residual: a marker written between promote's check (freezeLockState's existsSync) and its write.
+  // The hook fires on the first existsSync of the marker path, which is that check.
+  {
+    const book = freshBook();
+    const mt = mtOf(book);
+    const before = fableText(book);
+    const r = await withGap(
+      lock.mtLockPathFor(mt),
+      () => lock.writeMtLock(mt, { by: 'replay' }),
+      () => attempt(book)
+    );
+    record(
+      'finding',
+      'pf residual: a marker written between the check and the write is followed by a replace',
+      r.replaced === 3 && lock.isMtLocked(mt) && fableText(book) !== before,
+      `replaced: ${r.replaced ?? r.error}; marker present: ${lock.isMtLocked(mt)}`
+    );
+  }
+  // residual: promote reads only its own tree's marker, so one on another tree (prod's, before a pull
+  // brings it) is not seen
+  {
+    const prod = freshBook();
+    const dev = freshBook();
+    lock.writeMtLock(mtOf(prod), { by: 'replay' });
+    const r = attempt(dev);
+    record(
+      'finding',
+      "pf residual: a marker on another tree is not seen, and this tree's unit is replaced",
+      r.replaced === 3 && lock.isMtLocked(mtOf(prod)) && !lock.isMtLocked(mtOf(dev)),
+      `replaced: ${r.replaced ?? r.error}; other tree's marker present: ${lock.isMtLocked(mtOf(prod))}`
+    );
+  }
+}
+
 for (const r of roots) fs.rmSync(r, { recursive: true, force: true });
 
 let fail = 0;
@@ -414,6 +588,14 @@ for (const r of results) {
     else {
       console.log(
         `PINNED FINDING NO LONGER REPRODUCES: ${r.name} (${r.detail}) — if fixed on purpose, remove it here, in check.sh and in the skill`
+      );
+      fail = 1;
+    }
+  } else if (r.kind === 'bydesign') {
+    if (r.ok) console.log(`by design ([USER] 2026-12-05), still so: ${r.name} (${r.detail})`);
+    else {
+      console.log(
+        `BY-DESIGN BEHAVIOUR CHANGED: ${r.name} (${r.detail}) — a frozen unit's replace is a re-cut [USER] authorises; ask before changing it`
       );
       fail = 1;
     }
