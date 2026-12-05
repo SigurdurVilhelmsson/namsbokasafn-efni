@@ -48,6 +48,12 @@ export const UNCLEAR_SENSE = 'unclear';
 /** 'ruled' admits edits that declare the sense; 'proposed' holds the ruling (the gate refuses). */
 export const SENSE_STATUSES = Object.freeze(['proposed', 'ruled']);
 
+/**
+ * §C295: whether a review has confirmed a ruling ([USER] 2026-12-05). Absent reads as
+ * provisional, never confirmed; a set carries it on every ruling or on none. Nothing gates on it.
+ */
+export const REVIEW_STATUSES = Object.freeze(['provisional', 'confirmed']);
+
 const BOOK = 'book';
 
 /**
@@ -156,6 +162,7 @@ const RULING_KEYS = [
   'sources',
   'matchable',
   'unmatchableReason',
+  'reviewStatus',
 ];
 
 const isNonEmptyString = (v) => typeof v === 'string' && v.length > 0;
@@ -239,6 +246,9 @@ function checkRuling(r, where) {
   if (!r.matchable && !isNonEmptyString(r.unmatchableReason)) {
     throw new Error(`ruling-set: ${where}: empty unmatchableReason`);
   }
+  if ('reviewStatus' in r && !REVIEW_STATUSES.includes(r.reviewStatus)) {
+    throw new Error(`ruling-set: ${where}: bad reviewStatus ${JSON.stringify(r.reviewStatus)}`);
+  }
 }
 
 function checkFileRef(ref, what) {
@@ -297,6 +307,10 @@ export function validateRulingSet(set) {
   if (!Array.isArray(set.notes)) throw new Error('ruling-set: notes must be an array');
 
   set.rulings.forEach((r, i) => checkRuling(r, `rulings[${i}]`));
+  const marked = set.rulings.filter((r) => 'reviewStatus' in r).length;
+  if (marked !== 0 && marked !== set.rulings.length) {
+    throw new Error('ruling-set: reviewStatus must be on every ruling or none');
+  }
   const ids = set.rulings.map((r) => r.id);
   if (new Set(ids).size !== ids.length) throw new Error('ruling-set: duplicate ruling id');
   for (let i = 1; i < ids.length; i++) {

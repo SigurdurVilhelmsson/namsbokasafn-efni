@@ -35,6 +35,7 @@ import {
   normalizeScope,
   validateRulingSet,
   checkSense,
+  REVIEW_STATUSES,
 } from './ruling-set.js';
 
 export const RULING_SET_ABOUT =
@@ -95,6 +96,17 @@ export const REVERSIBLE_ABOUT =
   'An add may also rule a held headword, or one an earlier file removed: the earlier rows give ' +
   "way to the added ones, their sources stay in the ruling's sources and their targets and " +
   'competitors stay as competitors, so a removal or a hold can be reversed.';
+
+/**
+ * Appended last, only when an amendments file declares `reviewStatus` (§C295; so a set that does
+ * not keeps its bytes).
+ */
+export const REVIEW_STATUS_ABOUT =
+  '`reviewStatus` says whether a review has confirmed a ruling: provisional or confirmed. An ' +
+  'amendments file may set it on every ruling in force before its own amendments; an add, a ' +
+  'retarget or a forms sets it on the ruling it changes (provisional unless the amendment says ' +
+  "otherwise); a 'review' amendment changes it alone, naming the current target. A removal " +
+  'carries none.';
 
 /** The --out basename the CLI will write (a dated ruling set, never a frozen input). */
 export const OUT_NAME_RE = /^ruling-set-\d{4}-\d{2}-\d{2}\.json$/;
@@ -412,7 +424,17 @@ const AMENDMENT_KEYS = Object.freeze({
   add: ['op', 'en', 'is', 'decision'],
   remove: ['op', 'enNorm', 'from', 'decision'],
   forms: ['op', 'enNorm', 'is', 'forms', 'decision'],
+  review: ['op', 'enNorm', 'is', 'reviewStatus', 'decision'],
 });
+
+/** §C295: the ops that change a ruling's value, and so may set its reviewStatus. */
+const STATUS_OPS = new Set(['add', 'retarget', 'forms']);
+
+const checkReviewStatus = (v, where) => {
+  if (!REVIEW_STATUSES.includes(v)) {
+    throw new Error(`ruling-set: ${where}: reviewStatus must be provisional or confirmed`);
+  }
+};
 
 /** The keys whose value is a list of English forms (`en` may also be one string). */
 const FORM_LIST_KEYS = new Set(['en', 'forms']);
@@ -439,7 +461,11 @@ function readFormList(v, where, key) {
  *       { op: 'retarget', enNorm, from, to, decision }
  *     | { op: 'add', en, is, decision }
  *     | { op: 'remove', enNorm, from, decision }
- *     | { op: 'forms', enNorm, is, forms: [<English form>, …], decision } ] }
+ *     | { op: 'forms', enNorm, is, forms: [<English form>, …], decision }
+ *     | { op: 'review', enNorm, is, reviewStatus, decision } ] }
+ * §C295: the file may carry `reviewStatus` (set on every ruling in force before its amendments);
+ * an add, a retarget or a forms may carry its own; a review changes only the status and names the
+ * current target as `is`.
  * An add's `en` is one English form or a list of them, keyed on the first. A `forms` amendment
  * adds English forms to an existing ruling and names its current target as `is`. `decision`
  * names which of the record's decisions the amendment carries out; an amendment may carry its own
@@ -450,9 +476,10 @@ function readAmendments(file) {
   if (!isPlainObject(file)) throw new Error('ruling-set: amendments file is not an object');
   onlyKeys(
     file,
-    ['about', 'recordedAt', 'record', 'sequence', 'amendments'],
+    ['about', 'recordedAt', 'record', 'sequence', 'reviewStatus', 'amendments'],
     'the amendments file'
   );
+  if ('reviewStatus' in file) checkReviewStatus(file.reviewStatus, 'the amendments file');
   if (!isNonEmptyString(file.about)) throw new Error('ruling-set: amendments file needs about');
   if (typeof file.recordedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(file.recordedAt)) {
     throw new Error('ruling-set: amendments file needs recordedAt as YYYY-MM-DD');
@@ -468,8 +495,10 @@ function readAmendments(file) {
     const where = `amendments[${i}]`;
     if (!isPlainObject(a)) throw new Error(`ruling-set: ${where} is not an object`);
     const keys = AMENDMENT_KEYS[a.op];
-    if (!keys) throw new Error(`ruling-set: ${where}: op must be retarget, add, remove or forms`);
-    onlyKeys(a, [...keys, 'record'], where);
+    if (!keys) {
+      throw new Error(`ruling-set: ${where}: op must be retarget, add, remove, forms or review`);
+    }
+    onlyKeys(a, [...keys, 'record', ...(STATUS_OPS.has(a.op) ? ['reviewStatus'] : [])], where);
     const lists = {};
     for (const k of keys.slice(1)) {
       if (FORM_LIST_KEYS.has(k)) {
@@ -483,6 +512,7 @@ function readAmendments(file) {
     if ('record' in a && (!isNonEmptyString(a.record) || a.record !== a.record.trim())) {
       throw new Error(`ruling-set: ${where}: record must be a trimmed, non-empty path`);
     }
+    if ('reviewStatus' in a) checkReviewStatus(a.reviewStatus, where);
     const enNorm = a.op === 'add' ? normEn(lists.en[0]) : a.enNorm;
     if (a.op !== 'add' && normEn(enNorm) !== enNorm) {
       throw new Error(`ruling-set: ${where}: enNorm ${JSON.stringify(enNorm)} is not normalised`);
@@ -499,13 +529,20 @@ function readAmendments(file) {
       // written with one string, whose note keeps the shape it had before lists existed.
       forms: a.op === 'add' ? lists.en : (lists.forms ?? null),
       listed: a.op === 'forms' || (a.op === 'add' && Array.isArray(a.en)),
-      from: a.op === 'forms' ? a.is : (a.from ?? null),
+      from: a.op === 'forms' || a.op === 'review' ? a.is : (a.from ?? null),
       to: a.to ?? a.is ?? null,
+      reviewStatus: a.reviewStatus ?? null,
       decision: a.decision,
       record: a.record ?? file.record,
     };
   });
-  return { recordedAt: file.recordedAt, sequence: file.sequence ?? 1, record: file.record, list };
+  return {
+    recordedAt: file.recordedAt,
+    sequence: file.sequence ?? 1,
+    reviewStatus: file.reviewStatus ?? null,
+    record: file.record,
+    list,
+  };
 }
 
 /** Which headword each English key already belongs to: every row's enNorm and normalised form. */
@@ -553,7 +590,22 @@ function applyAmendments(prior, amd) {
     }
   };
   let usesReversals = prior.usesReversals;
+  // §C295: the review status of each headword, once a file has declared it.
+  let reviewOn = prior.reviewOn;
+  const status = new Map(prior.reviewStatus);
+  if (amd.reviewStatus !== null) {
+    for (const r of rows) if (!removed.has(r.enNorm)) status.set(r.enNorm, amd.reviewStatus);
+    reviewOn = true;
+  }
+  const setStatus = (a) => {
+    if (reviewOn) status.set(a.enNorm, a.reviewStatus ?? 'provisional');
+  };
   for (const a of amd.list) {
+    if ((a.reviewStatus !== null || a.op === 'review') && !reviewOn) {
+      throw new Error(
+        `ruling-set: ${a.op} ${a.enNorm}: a reviewStatus before a file declares it (give the file a reviewStatus first)`
+      );
+    }
     const mine = rows.filter((r) => r.enNorm === a.enNorm);
     if (a.op === 'add') {
       const wasRemoved = removed.has(a.enNorm);
@@ -589,6 +641,7 @@ function applyAmendments(prior, amd) {
         source: sourceOf(a),
       });
       rows = [...rows, ...a.forms.map(row)];
+      setStatus(a);
       continue;
     }
     if (removed.has(a.enNorm)) {
@@ -607,8 +660,18 @@ function applyAmendments(prior, amd) {
         `ruling-set: ${a.op} ${a.enNorm}: ${a.from} is not the target (${uniqueSorted(mine.map((r) => r.is)).join(' | ')})`
       );
     }
+    if (a.op === 'review') {
+      if ((status.get(a.enNorm) ?? 'provisional') === a.reviewStatus) {
+        throw new Error(
+          `ruling-set: review ${a.enNorm}: it is ${a.reviewStatus} already, so the review changes nothing`
+        );
+      }
+      status.set(a.enNorm, a.reviewStatus);
+      continue;
+    }
     if (a.op === 'remove') {
       removed.add(a.enNorm);
+      status.delete(a.enNorm);
       continue;
     }
     if (a.op === 'forms') {
@@ -623,11 +686,13 @@ function applyAmendments(prior, amd) {
         source: sourceOf(a),
       });
       rows = [...rows, ...a.forms.map(row)];
+      setStatus(a);
       continue;
     }
     push(oldTargets, a.enNorm, uniqueSorted(mine.map((r) => r.is)));
     push(sources, a.enNorm, [sourceOf(a)]);
     rows = rows.map((r) => (r.enNorm === a.enNorm ? { ...r, is: a.to } : r));
+    setStatus(a);
   }
   const notes = amd.list.map((a) => ({
     kind: 'amendment',
@@ -636,6 +701,7 @@ function applyAmendments(prior, amd) {
     from: a.from,
     to: a.op === 'remove' ? null : a.to,
     ...(a.listed ? { forms: a.forms } : {}),
+    ...(a.reviewStatus !== null ? { reviewStatus: a.reviewStatus } : {}),
     record: a.record,
     decision: a.decision,
   }));
@@ -652,9 +718,12 @@ function applyAmendments(prior, amd) {
       added: c.added + count('add'),
       removed: c.removed + count('remove'),
       forms: c.forms + count('forms'),
+      reviewed: c.reviewed + count('review'),
     },
     usesNewShapes: prior.usesNewShapes || amd.list.some((a) => a.listed),
     usesReversals,
+    reviewOn,
+    reviewStatus: status,
   };
 }
 
@@ -670,9 +739,11 @@ function applyAmendmentFiles(rows, files) {
     oldTargets: new Map(),
     sources: new Map(),
     notes: [],
-    counts: { retargeted: 0, added: 0, removed: 0, forms: 0 },
+    counts: { retargeted: 0, added: 0, removed: 0, forms: 0, reviewed: 0 },
     usesNewShapes: files.length > 1,
     usesReversals: files.some((f) => f.sequence > 1),
+    reviewOn: false,
+    reviewStatus: new Map(),
   };
   // Checked before anything is applied, so a misordered list refuses on its order and not on
   // whatever its first misapplied amendment happens to trip over.
@@ -691,9 +762,16 @@ function applyAmendmentFiles(rows, files) {
     }
   });
   for (const amd of files) state = applyAmendments(state, amd);
-  // A `forms` count only when there is one, so a set that uses none keeps its bytes.
-  const { forms, ...counts } = state.counts;
-  return { ...state, counts: forms > 0 ? { ...counts, forms } : counts };
+  // A `forms` or `reviewed` count only when there is one, so a set that uses none keeps its bytes.
+  const { forms, reviewed, ...counts } = state.counts;
+  return {
+    ...state,
+    counts: {
+      ...counts,
+      ...(forms > 0 ? { forms } : {}),
+      ...(reviewed > 0 ? { reviewed } : {}),
+    },
+  };
 }
 
 const NO_AMENDMENTS = Object.freeze({
@@ -701,6 +779,8 @@ const NO_AMENDMENTS = Object.freeze({
   oldTargets: new Map(),
   sources: new Map(),
   notes: [],
+  reviewOn: false,
+  reviewStatus: new Map(),
 });
 
 /** Drop the before rows each supersession names; refuse one that matches nothing. */
@@ -916,6 +996,7 @@ export function compileRulingSet(baseInput, exceptionsInput, amendmentsInput) {
         trailingGloss.push({ kind: 'trailing-gloss', enNorm, is, withoutGloss });
       }
     }
+    if (amd.reviewOn) ruling.reviewStatus = amd.reviewStatus.get(enNorm) ?? 'provisional';
     rulings.push(ruling);
   }
 
@@ -1011,6 +1092,7 @@ export function compileRulingSet(baseInput, exceptionsInput, amendmentsInput) {
           AMENDMENTS_ABOUT,
           ...(amended.usesNewShapes ? [CHAINED_FORMS_ABOUT] : []),
           ...(amended.usesReversals ? [REVERSIBLE_ABOUT] : []),
+          ...(amended.reviewOn ? [REVIEW_STATUS_ABOUT] : []),
         ].join(' '),
     base: baseRef,
     exceptions: excRef,
@@ -1036,6 +1118,14 @@ export function compileRulingSet(baseInput, exceptionsInput, amendmentsInput) {
         ruled: count((r) => r.sense !== null && r.sense.status === 'ruled'),
       },
       ...(amended ? { amendments: amended.counts } : {}),
+      ...(amd.reviewOn
+        ? {
+            reviewStatus: {
+              provisional: count((r) => r.reviewStatus === 'provisional'),
+              confirmed: count((r) => r.reviewStatus === 'confirmed'),
+            },
+          }
+        : {}),
     },
     rulings,
     excluded,
