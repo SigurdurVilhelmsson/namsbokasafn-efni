@@ -353,6 +353,8 @@ scope, and fixing it opens the server's publish route for chemistry's preview, c
 while the sync is held. Whether to open it is [USER]'s call. Overturning it to (a) is a one-line change to the skip,
 with a test.
 
+✏️ *2026-12-05: [USER] overturned D14 to (a), in chat: "I'm overturning D14: fix §C293 on this branch." Fixed in `269dec983`, test first (register §C293 and its ⏭ 2026-12-05 entry hold the test and the measurements). Read while fixing it: "opens the server's publish route" overstated what (a) opens. The route runs G1.14's hold before validation, so for chemistry it opens to admins only, who could already inject the preview through the pipeline routes.*
+
 **D15. `tools/exercise-assemble.js` keeps its own `mt-preview` → `02-mt-output`; left alone.** It reads
 `02-mt-output/<ch>/exercises-segments.is.md` for the preview, and the agreement test does not cover it. Only organic
 has exercise skeletons (31 chapters), and organic's translation is stopped (CLAUDE.md § Organic); chemistry has no
