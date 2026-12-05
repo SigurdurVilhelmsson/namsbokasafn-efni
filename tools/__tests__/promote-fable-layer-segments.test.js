@@ -23,13 +23,14 @@ import { parseLayerFile } from '../lib/mt-layers.js';
 import { writeMtLock, writeFreezeLock, freezeLockState, mtLockPathFor } from '../lib/mt-lock.cjs';
 import {
   REPO_ROOT,
-  MODEL,
+  RULING_SET_PATH,
   readPinnedInputs,
   unitSegments,
 } from '../../experiments/fable-editor-trial/lib.mjs';
-import { main } from '../../experiments/fable-editor-trial/run-trial.mjs';
-import { promote } from '../../experiments/fable-editor-trial/promote.mjs';
-import { report } from '../../experiments/fable-editor-trial/compare.mjs';
+import {
+  copyChapterRun,
+  segmentRun as fixtureSegmentRun,
+} from './helpers/fable-segment-fixture.js';
 import {
   readJson,
   readLayer,
@@ -84,70 +85,17 @@ const TEXT_P1 = INPUT.get(P1).replace(/^\p{L}+/u, 'SEGTOKENA');
 const TEXT_T3 = 'SEGTOKENB um Chemistry 2e';
 const TEXT_P1B = INPUT.get(P1).replace(/^\p{L}+/u, 'SEGTOKENC');
 
-/** A mock transport answering each sent key from `edits` (key → text); other keys are left out. */
-function transport(edits) {
-  let version = null;
-  return {
-    anthropicVersion: () => version,
-    sdk: () => ({ name: '@anthropic-ai/sdk', version: 'mock' }),
-    async countTokens() {
-      version = '2026-10-21';
-      return { input_tokens: 1000 };
-    },
-    async send(body) {
-      version = '2026-10-21';
-      const doc = JSON.parse(body.messages[0].content);
-      const out = doc.segments
-        .filter((s) => s.key in edits)
-        .map((s) => ({ key: s.key, text: edits[s.key], tags: ['terminology'] }));
-      return {
-        id: 'msg_mock',
-        type: 'message',
-        role: 'assistant',
-        model: MODEL,
-        content: [{ type: 'text', text: JSON.stringify({ edits: out }) }],
-        stop_reason: 'end_turn',
-        stop_sequence: null,
-        usage: { input_tokens: 1000, output_tokens: 10 },
-      };
-    },
-  };
-}
-
-/** Run the real runner on `segments`, then promote and report it into `trialRoot`. */
-async function segmentRun(trialRoot, segments, edits, extraArgs = []) {
-  const records = tmp('records');
-  const out = [];
-  const git = (a) => {
-    if (a[0] === 'ls-files') return 'tracked\0';
-    if (a[0] === 'status') return '';
-    throw new Error(`unexpected git ${a.join(' ')}`);
-  };
-  const code = await main(
-    ['--chapter', CH, ...segments.flatMap((s) => ['--segment', s]), ...extraArgs].concat([
-      '--records',
-      records,
-      '--yes',
-    ]),
-    {
-      stdout: { write: (s) => out.push(s) },
-      git,
-      inputOptions: NO_HISTORY,
-      transport: transport(edits),
-      harness: {
-        harnessCommit: () => 'd'.repeat(40),
-        harnessDirty: () => false,
-        sleep: async () => {},
-      },
-    }
-  );
-  const text = out.join('');
-  const runId = /run (\S+): complete/.exec(text)?.[1];
-  if (!runId) throw new Error(`fixture run did not complete (code ${code}):\n${text}`);
-  promote({ runId, recordsDir: records, destRoot: path.join(trialRoot, 'runs'), env: {} });
-  report({ trialRoot, runId, sampleSize: 4, inputOptions: NO_HISTORY });
-  return runId;
-}
+/** Run the real runner on `segments` (shared fixture: ./helpers/fable-segment-fixture.js). */
+const segmentRun = (trialRoot, segments, edits, extraArgs = []) =>
+  fixtureSegmentRun({
+    trialRoot,
+    chapter: CH,
+    segments,
+    edits,
+    recordsDir: tmp('records'),
+    inputOptions: NO_HISTORY,
+    extraArgs,
+  });
 
 /** A temp `books/efnafraedi-2e` holding only ch00 of the layers the writer reads. */
 function tempBook() {
@@ -175,19 +123,7 @@ let W2; // a whole-unit run of the unit, no edits (a changed chapter run)
 beforeAll(async () => {
   BEFORE = booksStatus();
   ROOT = tmp('trial');
-  fs.cpSync(path.join(TRIAL, 'runs', CH00_RUN), path.join(ROOT, 'runs', CH00_RUN), {
-    recursive: true,
-  });
-  fs.cpSync(
-    path.join(TRIAL, 'results', CH00_RUN, 'fe-layer'),
-    path.join(ROOT, 'results', CH00_RUN, 'fe-layer'),
-    { recursive: true }
-  );
-  // the run's report rows, which the corpus checks' refused count reads
-  fs.copyFileSync(
-    path.join(TRIAL, 'results', CH00_RUN, 'segments.jsonl'),
-    path.join(ROOT, 'results', CH00_RUN, 'segments.jsonl')
-  );
+  copyChapterRun(ROOT, CH00_RUN);
   RUN = await segmentRun(ROOT, [P1, T3, P2], { [P1]: TEXT_P1, [T3]: TEXT_T3 });
   RUN_MEDIUM = await segmentRun(ROOT, [P1], { [P1]: TEXT_P1 }, ['--effort', 'medium']);
   RUN_MARKERS = await segmentRun(ROOT, [P9], { [P9]: 'Ekkert merki eftir' });
@@ -334,7 +270,12 @@ describe('a composed unit', () => {
       [`${CH}/${STEM}/s001`],
       'all-matching',
     ]);
-    expect(seg.rulingSet.path).toMatch(/ruling-set-2026-12-05\.json$/);
+    // the set the run recorded, which is the set the trial sends: no ruling set is named here, so a
+    // reversal compiled into a new set and pointed at by RULING_SET_PATH keeps this green
+    expect([seg.rulingSet, seg.rulingSet?.path]).toEqual([
+      readJson(path.join(ROOT, 'runs', RUN, 'run.json')).rulingSet,
+      RULING_SET_PATH,
+    ]);
     expect(seg.harnessCommit).toBe('d'.repeat(40));
     expect(prov.counts.changed).toBe(tagsOf(composed).length);
   });
