@@ -4,11 +4,12 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
-### ⏭ 2026-12-05 ([USER] ruled §C292's route; built test-first on branch `fix/c292-fable-title-rerequest`, cut from `main` with the two held docs commits) — ADVANCES §C292; CHANGES NO OTHER ENTRY
+### ⏭ 2026-12-05 ([USER] ruled §C292's route; design written on branch `fix/c292-fable-title-rerequest`, cut from `main` with the two held docs commits; the build paused before any code on §C294, local, not pushed) — ADVANCES §C292; ADDS §C294; CHANGES NO OTHER ENTRY
 
 - **[USER]'s rulings, 2026-12-05:** approach A, re-request the five segments, outline lines included; *atom → atóm* stands. Nothing paid is to run.
 - **Design:** [`docs/superpowers/specs/2026-12-05-c292-fable-segment-rerequest-design.md`](../superpowers/specs/2026-12-05-c292-fable-segment-rerequest-design.md). The rulings reach Fable as three title rows in a new compiled ruling set; the runner gains `--segment`; promote composes a unit from two runs and may replace a unit's files only when they equal the base-only build; the MT-lock model learns that replace step.
 - **Corrected cause:** one cause, not two. The recorded ch11 chapter-title request was sent with `terms: []`, so *colloid → svif* never reached it (§C292's note below is corrected in place).
+- **Found while building, before any code:** the design's title rows reach only one of the five requests, the 10.6 outline line, because the runner offers a ruling only where the input violates it. The other four inputs already hold the ruled wording. Logged as the new **§C294**, with a book-wide census. Design §5.1 needs [USER]'s choice before the build goes on.
 
 ### ⏭ 2026-12-05 (#910 merged and deployed; carried by branch `docs/register-2026-12-05-c291-deployed`) — CLOSES §C291 AND §C293; ANNOTATES THE EARLIER 2026-12-05 ENTRY; CHANGES NO OTHER ENTRY
 
@@ -115,6 +116,18 @@
 - **Also [USER]'s:** `atom → atóm` is in the set as `book-preference` + `verdict`, its first source marked "(not ruled)". Fable replaced *frumeind-* in 391 of its 392 occurrences in pure MT (counted segment by segment, 2026-12-05), including the ch02 title (*Atóm, sameindir og jónir*). Rule whether *atóm* is the book's word before the preview publishes it.
 - **Not §C291's:** §C291 renders nothing into `books/`, and its slugs stay off Fable's titles (D2), so no URL depends on this.
 - **Blocks:** plan 2026-10-10 4.5's whole-book rebuild, with §C291.
+
+#### §C294 (NEW, 2026-12-05) — Fable's requests carry only the rulings their input violates, so Fable can edit correct ruled wording away
+- **What:** the Fable runner builds each request's `terms` with `unitTerms`, which reuses the term pass's `buildWorkList` (`tools/ai-review/worklist.js`). That list offers a ruling only where the input text does not already satisfy it (`needsReview`), and it drops an item with no candidate. But `prompt-v1.md` tells Fable that `terms` is "the project's house terminology for this text". So a ruling the machine translation already got right is never shown to Fable, and nothing stops Fable from changing it. This is §C292's cause: every one of its five requests went without its ruled wording (the recorded ch11 chapter-title request has `terms: []`).
+- **Measured, free and read-only (2026-12-05):** the real `buildWorkList` was run over all 170 Fable units twice, once on the input Fable was given and once on Fable's text, with the ruling set Fable ran with (`ruling-set-2026-11-02.json`). Results:
+  - 60 flags in 59 segments, over 36 rulings, where the input satisfied a ruling and Fable's text does not;
+  - 3,293 in the control direction (the input violated a ruling and Fable's text satisfies it), so Fable applies a ruling it is given.
+- **The 60 is an upper bound, not a count of defects.** A sample of 16 held:
+  - real departures: *anode → anóða* became *forskaut*, a word the ruling lists to avoid (ch01 m68667), and the ch11 title;
+  - matcher false positives: all 9 sampled *atom* flags are Fable's hyphenated compounds (*C-atóm*, *Mg-atómum*), which the matcher reads as departures; *P-P-eintengjum* is the same;
+  - debatable compounds, for example *Celsíuskvarðinn* and *ferflötungslaga*.
+  - The instrument (a script plus its output) is off-repo for now, in the session's measurement folder; promote it before a report cites it.
+- **Open, [USER]'s:** whether future Fable requests should carry every matching ruling, satisfied ones included (a runner change that also changes what a re-run costs and sends), and whether the real departures among the 60 join a re-request after triage. §C292's re-request does not wait on either.
 
 #### §C293 (NEW, 2026-12-05; FIXED IN `269dec983`, MERGED AS #910 AND DEPLOYED 2026-12-05) — the server's publish route refuses every chemistry chapter 1–21: `validate-chapter`'s `frontmatter` check reads a segment file as markdown with no frontmatter
 - **What:** `validate-chapter.js`'s `frontmatter` check (severity error) skips files named `m<digits>-segments.*` and reads every other `.md` in the track's source folder. `chapter-metadata-segments.is.md` is a segment file (`<!-- SEG:chapter:title:chNN -->`), so it fails "Missing YAML frontmatter". `publicationService.publishChapter` refuses on any validation error. Measured 2026-12-05 over all 23 chemistry units with `--track mt-preview`, at `ec2fe224e` and on the §C291 branch: chapters 1–21 each fail with this one error; ch00 and the appendices, which have no such file, pass. Both `02-mt-output` and `02-mt-fable` hold the file, so §C291 neither causes nor changes it.
