@@ -17,7 +17,9 @@
  *
  * Options:
  *   --verbose, -v         Show full API responses
- *   --test <id>           Run only a specific test (e.g., T1.3)
+ *   --test <id>           Run only the tests whose id is or starts with <id> (e.g., T1.3).
+ *                         The report goes to api-marker-survival-<id>.md, never over the
+ *                         full-suite api-marker-survival.md
  *   --real-segments       Also run T2 tests with real module segments
  *   --output-dir <dir>    Directory for report (default: test-results/)
  *   --rate-delay <ms>     Delay between API calls (default: 500)
@@ -47,6 +49,23 @@ function parseCliArgs(argv) {
     },
     { name: 'rateDelay', flags: ['--rate-delay'], type: 'number', default: 500 },
   ]);
+}
+
+/**
+ * The report file a run writes. A full run owns `api-marker-survival.md`; a run narrowed with
+ * `--test` writes a file named by its filter, so it can never overwrite the full-suite report
+ * (R3 item 5: a one-test probe once cut that tracked file from 11,922 bytes to 2,080). The
+ * filter matches by id prefix, so the name is the filter's, not one test's. It reaches a
+ * filename, so every character outside `[A-Za-z0-9._-]` becomes `_`.
+ *
+ * @param {string|null} testFilter - the `--test` value, or null for a full run
+ * @returns {string} a bare filename, never a path
+ */
+export function reportFileName(testFilter) {
+  if (testFilter === null || testFilter === undefined || testFilter === '') {
+    return 'api-marker-survival.md';
+  }
+  return `api-marker-survival-${String(testFilter).replace(/[^A-Za-z0-9._-]/g, '_')}.md`;
 }
 
 // ─── Test Case Definitions ──────────────────────────────────────────
@@ -868,7 +887,8 @@ Usage:
 
 Options:
   --verbose, -v         Show full API responses
-  --test <id>           Run only a specific test (e.g., T1.3)
+  --test <id>           Run only the tests whose id is or starts with <id> (e.g., T1.3);
+                        the report goes to api-marker-survival-<id>.md
   --real-segments       Also test with real module segments (T2 tests)
   --output-dir <dir>    Report directory (default: test-results/)
   --rate-delay <ms>     Delay between API calls (default: 500)
@@ -961,7 +981,7 @@ Options:
     fs.mkdirSync(args.outputDir, { recursive: true });
   }
 
-  const reportPath = path.join(args.outputDir, 'api-marker-survival.md');
+  const reportPath = path.join(args.outputDir, reportFileName(args.test));
   fs.writeFileSync(reportPath, report, 'utf8');
   console.log(`\n📄 Report written to: ${reportPath}`);
 
@@ -980,8 +1000,10 @@ Options:
   }
 }
 
-// Run
-main().catch((err) => {
-  console.error('Fatal error:', err.message);
-  process.exit(1);
-});
+// Run only as a CLI: importing this module (a test does) must not start a paid run.
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((err) => {
+    console.error('Fatal error:', err.message);
+    process.exit(1);
+  });
+}

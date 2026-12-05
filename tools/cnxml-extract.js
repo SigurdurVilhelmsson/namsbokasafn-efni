@@ -508,11 +508,13 @@ function extractInlineText(
   // nothing to rebuild. Measured 1,071 spans across 184 of 342 organic modules;
   // chemistry has zero.
   //
-  // ⚠️ ORDER IS LOAD-BEARING — this MUST stay after the emphasis conversions above.
-  // 101 of the 1,071 spans wrap other markup
-  // (`<span class="magenta-text">1<emphasis effect="italics">s</emphasis></span>`),
-  // and only by running last does the payload already read `1[[i:s]]` rather than raw
-  // CNXML. Nested markers are an established shape here, not a new one — the corpus
+  // ORDER: this pass runs after the emphasis conversions above, and is kept there as a
+  // precaution, not because it was shown to matter. 101 of the 1,071 spans wrap other markup
+  // (`<span class="magenta-text">1<emphasis effect="italics">s</emphasis></span>`). Measured
+  // 2026-09-02 (register §C118) on span-inside-emphasis, emphasis-inside-span and a plain span:
+  // running the two replaces in EITHER order gives byte-identical output, because neither pass
+  // creates or destroys the other's anchors. A shape nobody constructed may still depend on the
+  // order, so measure before you move this pass. Nested markers are an established shape here, not a new one — the corpus
   // already carries 1,083 of them (`[[term:S[[sub:…]]]]`, `[[b:IE[[sub:…]]]]`).
   text = text.replace(/<span([^>]*)(?<!\/)>([\s\S]*?)<\/span>/g, (match, attrs, inner) => {
     const parsedAttrs = parseAttributes(attrs);
