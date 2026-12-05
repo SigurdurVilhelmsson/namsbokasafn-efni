@@ -2,6 +2,15 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> ## ⛔ SUPERSEDED 2026-12-05 — DO NOT EXECUTE THIS PLAN. NO FURTHER TASK IN IT IS TO BE BUILT.
+> **[USER] ruled Plan C superseded for good on 2026-12-05** (R3 of the register split; recorded in §6
+> of `docs/audit/2026-11-29-simplification-sorting-list.md`). Checked that day on `main`: Tasks N1–N3
+> exist (`tools/remt-ctx.js` and its tests), and **no tool imports `remt-ctx.js`** — only tests, a
+> test helper and a dated probe under `test-results/` do. None of the files Tasks 1–4 name exists
+> (`tools/lib/import-graph.js`, `tools/lib/extraction-fingerprint.js`, `tools/lib/remt-ledger.js`,
+> `tools/remt-loop.js`). Cite this file as evidence of a design, never as open work; the register
+> owns status (§C82). Everything below is kept as written.
+
 > ## 🔴 REVISED 2026-08-27 — THE ctx LOADER WAS MISSING FROM THIS PLAN, AND IS NOW TASKS N1-N3.
 > **This plan as first written named `loader`, `ctx`, `CheckContext` and `buildCtx` ZERO times**
 > (measured; the file holds no NUL bytes and plain `grep` agrees with `grep -a`, so those zeros
