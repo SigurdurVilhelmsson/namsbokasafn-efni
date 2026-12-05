@@ -119,6 +119,51 @@ describe('updateTranslationErrors', () => {
     expect(section.tool).toBe('cnxml-inject');
   });
 
+  // §C297: inject refuses a module (SKIPPED or FAILED) and leaves its committed file in place, so
+  // the check below judges the OLD file. Judging it is right (it is what render publishes), but a
+  // run that refused modules must say so and must not read green.
+  describe('§C297 — modules this run refused', () => {
+    it('a refused module is listed, and the track is not green, though its file on disk is perfect', () => {
+      writeModule('ch01', 'm1', PERFECT);
+      updateTranslationErrors(bookDir, { refused: [{ moduleId: 'm1', reason: 'incomplete' }] });
+      const section = readManifest().tracks['mt-preview'];
+      expect(section.summary.perfect).toBe(1); // still judged from the file on disk
+      expect(section.summary.refused).toBe(1);
+      expect(section.refused).toEqual([{ moduleId: 'm1', chapter: 'ch01', reason: 'incomplete' }]);
+      expect(section.summary.green).toBe(false);
+    });
+
+    it('CONTROL — with nothing refused, the same book reads green and lists nothing', () => {
+      writeModule('ch01', 'm1', PERFECT);
+      updateTranslationErrors(bookDir, { refused: [] });
+      const section = readManifest().tracks['mt-preview'];
+      expect(section.summary.refused).toBe(0);
+      expect(section.refused).toEqual([]);
+      expect(section.summary.green).toBe(true);
+    });
+
+    it('a refused module with no file on disk is listed and still counted as skipped', () => {
+      writeModule('ch01', 'm1', PERFECT);
+      writeModule('ch02', 'm2', null);
+      updateTranslationErrors(bookDir, { refused: [{ moduleId: 'm2', reason: 'failed' }] });
+      const section = readManifest().tracks['mt-preview'];
+      expect(section.refused).toEqual([{ moduleId: 'm2', chapter: 'ch02', reason: 'failed' }]);
+      expect(section.summary.skippedUntranslated).toBe(1);
+    });
+
+    it('returns the refused count with the rest of the summary', () => {
+      writeModule('ch01', 'm1', PERFECT);
+      writeModule('ch01', 'm2', PERFECT);
+      const result = updateTranslationErrors(bookDir, {
+        refused: [
+          { moduleId: 'm1', reason: 'incomplete' },
+          { moduleId: 'm2', reason: 'failed' },
+        ],
+      });
+      expect(result.refused).toBe(2);
+    });
+  });
+
   it('preserves the { perfect, withDiscrepancies, totalDiscrepancies } return shape', () => {
     writeModule('ch01', 'm1', PERFECT);
     writeModule('ch01', 'm2', DISCREPANT);
