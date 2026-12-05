@@ -69,7 +69,8 @@ node tools/cnxml-inject.js --book <book> --chapter <num> [--module <id>] [option
 | `--chapter <num>` | Chapter number |
 | `--module <id>` | Specific module ID (default: all in chapter) |
 | `--lang <code>` | Language code (default: `is`) |
-| `--source-dir <dir>` | Segments directory relative to `books/efnafraedi-2e/` (default: `02-mt-output`) |
+| `--source-dir <dir>` | Segments directory relative to `books/<book>/` (default: the book's served layer, `02-mt-fable` for chemistry and `02-mt-output` for every other book; `tools/lib/served-layer.cjs`). For the mt-preview track, a directory that is not the served layer is refused |
+| `--allow-unserved-source` | Read a non-served `--source-dir` for the mt-preview track anyway, with a warning (a later server-side publish puts the served layer back) |
 | `--track <name>` | Publication track: mt-preview, faithful, localized (auto-detected from `--source-dir` if not specified; if given, it must match the track `--source-dir` maps to, and an unknown track is refused) |
 | `--verbose` | Show detailed progress |
 
@@ -88,7 +89,7 @@ node tools/cnxml-inject.js --book <book> --chapter <num> [--module <id>] [option
 
 **Examples:**
 ```bash
-# Inject from MT output (default)
+# Inject the mt-preview track from the book's served layer (default)
 node tools/cnxml-inject.js --book efnafraedi-2e --chapter 5
 
 # Inject one reviewed module into the faithful track (the form the server runs;

@@ -192,6 +192,13 @@ saying where the setting now lives. Its existing test keeps passing unchanged.
    - `module-sections-no-legacy-for-mt.test.js` (§C113) reads module-sections' `const segDirs = [` literal, which the
      first version of D2 had dissolved. The literal is back as the one label list and the slug list is derived from
      it, so that guard passes unedited.
+7. `server/__tests__/previewSourceSeam.test.js` (*added 2026-12-05*): test 2 fakes the spawn, so nothing ran the
+   server's own argv through the CLI. This captures `runInject`'s real argv (a `--source-dir` and no `--track`) and
+   spawns the CLI with exactly that argv on a throwaway copy: chemistry's preview exits 0 with no refusal or warning
+   and writes the Fable title to `mt-preview`; its faithful run writes the reviewed title to `faithful` and nothing to
+   `mt-preview`; biology's preview writes its pure-MT title. Three mutants turn it red: the server reading pure MT,
+   the CLI inferring `faithful` for `02-mt-fable`, the refusal firing on the served directory. (The first two are also
+   caught by tests 2 and 3; it passed on first run, being a check of the composition, so the mutants are its red.)
 
 ### 5.4 Checks before calling it done
 
@@ -223,6 +230,9 @@ rulings.* Options: (a) labels and slugs both follow the served layer; (b) labels
 - *What (c) costs:* a page's URL and its heading can differ in wording (ch16 m68819 is headed "Fríorka" at
   `…/frjals-orka`). Readers see the heading, not the slug, and the slug can move later in one deliberate step, with
   redirects, once titles are settled.
+- *Redirect rows:* under (c) a page's slug is not its displayed title. Rows for vefur must be computed from
+  `buildModuleSections`' `.slug` (which is what `cnxml-render.js` names the file after), never by slugifying the
+  title readers see, or every Fable-retitled page gets a row for a URL that does not exist.
 - *Overturning it:* to (a), make the slug read the label list (one line in `buildModuleSections`), and recompute the
   redirect rows for vefur before the sync; to (b), remove the served directory from the label list.
 - *Noticed while measuring, for the term-consistency leg:* Fable titles ch16 m68819 "Fríorka" but ch17 m68824
@@ -248,7 +258,11 @@ turning the refusal into a warning.
   covered by tests 3 and 5. The alternative, dropping `--source-dir` so they read Fable, would test the production
   path twice and tie ten fixtures to a layer that is expected to change. The English round-trip call
   (`--lang en`, `02-for-mt`) also needs the flag: it writes the preview's `03-translated` folder like any other run,
-  so the refusal is right for it too. No other caller in the repo passes a non-served directory.
+  so the refusal is right for it too. A second census, `git grep -a source-dir` over every tracked file outside `books/`
+  (so `.claude/`, `.github/` and `package.json` too, which hold none), finds no other code that passes a non-served
+  directory for the preview. The live docs give `--source-dir` only with the faithful and localized directories, except
+  `docs/technical/cli-reference.md`, which still gave `02-mt-output` as the default and is now corrected; plans,
+  specs and audits are dated records and were left as written.
 
 **D4. Unknown-track behaviour in the server's inject runner is left alone.** `runInject` falls back to
 `03-faithful-translation` for an unknown track. Changing that is outside §C291; noted only.
@@ -321,8 +335,11 @@ alone and logged as register §C293.** Found while checking that the validators 
 `chapter-metadata-segments.is.md`, a segment file with no YAML frontmatter, as an error. `publishChapter` (behind
 `POST /api/publication/:book/:chapter/mt-preview`) refuses on any validation error. Both layers hold that file, so
 it is not caused by §C291. The faithful track has no such file and passes. The pipeline routes (`POST
-/api/pipeline/…`) call `runInject`/`runPipeline` without validating, so the server can still inject the preview, and
-§C291's change is what decides its source there. Options: (a) widen the skip to any `*-segments.*` file within
+/api/pipeline/inject` and `/run`) check parameters, book scope and the held-book guard (so, while chemistry is held,
+only an admin), and run no content validation, so the server can still inject the preview there, and §C291's change
+is what decides its source. "Vista + Birta" always runs the faithful track. Measured: `validateBeforePublish('efnafraedi-2e',
+16, 'mt-preview')` on a throwaway database returns `valid: false` with this one error; ch00 and the appendices return
+`valid: true`. Options: (a) widen the skip to any `*-segments.*` file within
 §C291; (b) leave it and log it *(picked)*; (c) drop the check. *Why (b):* it predates §C291 and is outside its
 scope, and fixing it opens the server's publish route for chemistry's preview, closed since at least `ec2fe224e`,
 while the sync is held. Whether to open it is [USER]'s call. Overturning it to (a) is a one-line change to the skip,
