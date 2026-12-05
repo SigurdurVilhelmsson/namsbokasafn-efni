@@ -64,7 +64,7 @@ describe('the ruling itself', () => {
     expect(byEn.get('degree Celsius')).toBe('stig á Celsíus');
     expect(byEn.get('degree centigrade')).toBe('stig á Celsíus');
     // §C164's family, and ch08's, pinned to VALUES for the same reason as Celsius above.
-    expect(byEn.get('resonance')).toBe('vok');
+    // (resonance has its own test below, pinned to its dated ruling: §C295.)
     expect(byEn.get('resonance hybrid')).toBe('vokblendingur');
     expect(byEn.get('Lewis structure')).toBe('Lewis-mynd');
     // ⚠️ The process and the object are deliberately DIFFERENT stems ([USER] 2026-09-19).
@@ -72,6 +72,26 @@ describe('the ruling itself', () => {
     expect(byEn.get('hybrid orbital')).toBe('blendingssvigrúm');
     // Reversed to tengisvigrúm ([USER] 2026-10-11, kept 2026-10-29), applied after the S tag.
     expect(byEn.get('bonding orbital')).toBe('tengisvigrúm');
+  });
+
+  // §C295 ([USER] 2026-12-05): chemistry's wording rulings are provisional, so this pins the DATED
+  // ruling, never the value in force. Entries here are edited in place: a reversal rewrites `is`
+  // and records the new ruling's date in `ruled` (bonding orbital is the worked example). So while
+  // no ruling after 2026-09-19 is recorded, the entry must still hold that ruling's value. A value
+  // changed with no later date recorded is an accident, and this test catches it.
+  it('resonance holds vok, its 2026-09-19 ruling, unless a later ruling is recorded', () => {
+    const RULING = { en: 'resonance', is: 'vok', date: '2026-09-19' };
+    const entry = HOUSE_STYLE_TERMS.find((t) => t.en.includes(RULING.en));
+    expect(entry, `${RULING.en} needs a house-style entry`).toBeTruthy();
+    const laterRulings = (entry.ruled.match(/\d{4}-\d{2}-\d{2}/g) || []).filter(
+      (d) => d > RULING.date
+    );
+    expect(
+      entry.is === RULING.is || laterRulings.length > 0,
+      `${RULING.en} is "${entry.is}", not the ${RULING.date} ruling's "${RULING.is}", and its ` +
+        `ruled stamp ("${entry.ruled}") records no later ruling. A reversal records the new ` +
+        `ruling's date in ruled.`
+    ).toBe(true);
   });
 
   it('keeps the NAME and the UNIT PHRASE as separate concepts', () => {
@@ -279,13 +299,23 @@ describe('the resolved glossary a book actually gets', () => {
     expect(byEn.get('Celsius')?.status).toBe('approved');
   });
 
-  it('carries vok for resonance even when Íðorðabankinn ties it in chemistry (§C164)', () => {
+  it('carries the house value for resonance even when Íðorðabankinn ties it in chemistry (§C164)', () => {
     // 🔴 The prod failure, reproduced: two imported chemistry concepts for
     // `resonance` with different Icelandic made a REAL tie, and 051's house
     // concept joined it instead of ending it. Measured 2026-09-19: the export
     // gained resonance structure/form/hybrid and Lewis structure but NOT
     // resonance, with the tie count unchanged.
-    for (const is of ['samsvörun', 'hermun']) {
+    //
+    // §C295 ([USER] 2026-12-05): the ruling is provisional, so the expected value is the house
+    // entry's, read from the list 051 enforces, and a recorded reversal keeps this green. The
+    // tie's two values are synthetic, so no real reversal can coincide with one of them;
+    // production's tie was samsvörun against hermun.
+    const house = HOUSE_STYLE_TERMS.find((t) => t.en.includes('resonance'));
+    expect(house, 'resonance needs a house-style entry').toBeTruthy();
+    const TIE = ['jafntefli-prufa-a', 'jafntefli-prufa-b'];
+    // Without this, a tie value equal to the house value would pass for the wrong reason.
+    expect(TIE).not.toContain(house.is);
+    for (const is of TIE) {
       const cid = db
         .prepare(
           `INSERT INTO concept (domain, collection) VALUES ('chemistry', 'idordabanki') RETURNING id`
@@ -316,7 +346,7 @@ describe('the resolved glossary a book actually gets', () => {
       census: { strings: ['resonance'], filesRead: 1, root: '/x' },
     });
     const t = payload.terms.find((x) => x.english === 'resonance');
-    expect(t?.icelandic).toBe('vok');
+    expect(t?.icelandic).toBe(house.is);
     expect(payload.stats.ties).toBe(0);
   });
 });
