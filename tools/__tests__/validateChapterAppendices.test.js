@@ -1,4 +1,4 @@
-import { validateChapter, parseArgs, TRACKS } from '../validate-chapter.js'; // already exported at validate-chapter.js:1238
+import { validateChapter, parseArgs, TRACKS, trackConfigFor } from '../validate-chapter.js'; // already exported at validate-chapter.js:1238
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -52,7 +52,7 @@ function createTempDir() {
 
 /** Create `books/<book>/<trackSourceDir>/<dirName>/` and return it. */
 function makeSourceDir(tmpDir, dirName) {
-  const dir = path.join(tmpDir, 'books', BOOK, TRACKS[TRACK].sourceDir, dirName);
+  const dir = path.join(tmpDir, 'books', BOOK, trackConfigFor(BOOK, TRACK).sourceDir, dirName);
   fs.mkdirSync(dir, { recursive: true });
   return dir;
 }

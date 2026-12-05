@@ -14,6 +14,9 @@
  * no `--source-dir` wrote machine text into `03-translated/localized/`, and two
  * stage READMEs prescribed exactly that command.
  *
+ * §C291 (2026-12-04): a bare inject reads the layer the book is served from, which for
+ * chemistry is `02-mt-fable`, so the fixture carries a Fable copy too and the messages name it.
+ *
  * Every run here is a spawned CLI against a throwaway copy of chemistry ch01.
  * Never point it at the real tree: before the guard, the refused shape WRITES.
  * The title segment of m68663 carries a different token in each source dir, so
@@ -41,6 +44,7 @@ const MOD = 'm68663';
 const MT_TOKEN = 'MTSENTINELq7x';
 const FAITHFUL_TOKEN = 'FAITHFULSENTINELk3z';
 const LOCALIZED_TOKEN = 'LOCALIZEDSENTINELw8v';
+const FABLE_TOKEN = 'FABLESENTINELr5n';
 const TITLE_SEG = `<!-- SEG:${MOD}:title:auto-1 -->`;
 
 /** Replace the text of m68663's title segment with `token`. */
@@ -77,6 +81,11 @@ beforeAll(() => {
     join(book, '03-faithful-translation', 'ch01', `${MOD}-segments.is.md`),
     withTitle(mt, FAITHFUL_TOKEN)
   );
+  mkdirSync(join(book, '02-mt-fable', 'ch01'), { recursive: true });
+  writeFileSync(
+    join(book, '02-mt-fable', 'ch01', `${MOD}-segments.is.md`),
+    withTitle(mt, FABLE_TOKEN)
+  );
   mkdirSync(join(book, '04-localized-content', 'ch01'), { recursive: true });
   writeFileSync(
     join(book, '04-localized-content', 'ch01', `${MOD}-segments.is.md`),
@@ -110,11 +119,13 @@ const MANIFEST = (track) => join(BOOK, `residue-report.${track}.json`);
 const ERRORS = () => join(BOOK, 'translation-errors.json');
 
 describe('Decision 4: --track faithful needs a faithful source dir', () => {
-  for (const [label, args] of [
-    ['--track faithful with no --source-dir', ['--track', 'faithful']],
+  // [label, args, the source dir the refused run would have read]
+  for (const [label, args, readDir] of [
+    ['--track faithful with no --source-dir', ['--track', 'faithful'], '02-mt-fable'],
     [
       '--track faithful --source-dir 02-mt-output',
       ['--track', 'faithful', '--source-dir', '02-mt-output'],
+      '02-mt-output',
     ],
   ]) {
     it(`refuses ${label}, before any write`, () => {
@@ -125,7 +136,7 @@ describe('Decision 4: --track faithful needs a faithful source dir', () => {
       expect(existsSync(OUT('mt-preview'))).toBe(false); // refused, not rerouted
       expect(existsSync(MANIFEST('faithful'))).toBe(false);
       expect(readFileSync(ERRORS(), 'utf8')).toBe(errorsBefore);
-      expect(r.stderr).toContain("--track faithful but --source-dir '02-mt-output'");
+      expect(r.stderr).toContain(`--track faithful but --source-dir '${readDir}'`);
       expect(r.stderr).toContain('--source-dir 03-faithful-translation');
       expect(r.stderr).not.toContain('FAILED'); // the guard refused; no module ran and crashed
     });
@@ -152,10 +163,12 @@ describe('Decision 4 controls: the shapes that must keep working', () => {
     expect(out).not.toContain(MT_TOKEN);
   });
 
-  it('the default (no flags) still writes MT text to mt-preview and nothing to faithful', () => {
+  it('the default (no flags) writes the served (Fable) text to mt-preview and nothing to faithful', () => {
     const r = runInject([]);
     expect(r.status).toBe(0);
-    expect(readFileSync(OUT('mt-preview'), 'utf8')).toContain(MT_TOKEN);
+    const out = readFileSync(OUT('mt-preview'), 'utf8');
+    expect(out).toContain(FABLE_TOKEN);
+    expect(out).not.toContain(MT_TOKEN);
     expect(existsSync(OUT('faithful'))).toBe(false);
   });
 });
@@ -167,7 +180,7 @@ describe('§C210: an explicit --track must match the track its --source-dir maps
       '--track localized with no --source-dir',
       ['--track', 'localized'],
       'localized',
-      '02-mt-output',
+      '02-mt-fable',
       '04-localized-content',
     ],
     [
@@ -182,14 +195,14 @@ describe('§C210: an explicit --track must match the track its --source-dir maps
       ['--track', 'mt-preview', '--source-dir', '03-faithful-translation'],
       'mt-preview',
       '03-faithful-translation',
-      '02-mt-output',
+      '02-mt-fable',
     ],
     [
       '--track mt-preview --source-dir 04-localized-content',
       ['--track', 'mt-preview', '--source-dir', '04-localized-content'],
       'mt-preview',
       '04-localized-content',
-      '02-mt-output',
+      '02-mt-fable',
     ],
   ]) {
     it(`refuses ${label}, before any write`, () => {
@@ -239,10 +252,12 @@ describe('§C210 controls: agreeing localized and mt-preview shapes still write'
     expect(out).not.toContain(MT_TOKEN);
   });
 
-  it('--track mt-preview with the default source dir writes MT text to mt-preview', () => {
+  it('--track mt-preview with the default source dir writes the served (Fable) text to mt-preview', () => {
     const r = runInject(['--track', 'mt-preview']);
     expect(r.status).toBe(0);
-    expect(readFileSync(OUT('mt-preview'), 'utf8')).toContain(MT_TOKEN);
+    const out = readFileSync(OUT('mt-preview'), 'utf8');
+    expect(out).toContain(FABLE_TOKEN);
+    expect(out).not.toContain(MT_TOKEN);
     expect(existsSync(OUT('localized'))).toBe(false);
   });
 });

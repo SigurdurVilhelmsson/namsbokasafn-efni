@@ -31,6 +31,7 @@ import {
 
 const require = createRequire(import.meta.url);
 const { normalizeChapter, chapterDir, cliChapterArg } = require('../server/lib/chapterLabel');
+const { trackSourceDirFor } = require('./lib/served-layer.cjs');
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -54,21 +55,26 @@ const SEVERITY = {
   INFO: 'info',
 };
 
-// Publication tracks and their source directories
-const TRACKS = {
-  'mt-preview': {
-    sourceDir: '02-mt-output',
-    pubDir: '05-publication/mt-preview',
-  },
-  faithful: {
-    sourceDir: '03-faithful-translation',
-    pubDir: '05-publication/faithful',
-  },
-  localized: {
-    sourceDir: '04-localized-content',
-    pubDir: '05-publication/localized',
-  },
-};
+// Publication tracks and where each publishes. A track's SOURCE directory is not listed here:
+// it comes from tools/lib/served-layer.cjs through `trackConfigFor`, because the preview's source
+// is the book's served layer (§C291), the setting the server's inject runner and readiness check
+// and the command-line inject also read. Read a track's config through `trackConfigFor`.
+const TRACKS = Object.freeze({
+  'mt-preview': Object.freeze({ pubDir: '05-publication/mt-preview' }),
+  faithful: Object.freeze({ pubDir: '05-publication/faithful' }),
+  localized: Object.freeze({ pubDir: '05-publication/localized' }),
+});
+
+/**
+ * A track's directories for one book: `sourceDir` (from served-layer.cjs) and `pubDir`.
+ * @param {string} book
+ * @param {string} track
+ * @returns {{sourceDir: string, pubDir: string} | null} null for an unknown track
+ */
+function trackConfigFor(book, track) {
+  if (!Object.hasOwn(TRACKS, track)) return null;
+  return { sourceDir: trackSourceDirFor(book, track), pubDir: TRACKS[track].pubDir };
+}
 
 // ============================================================================
 // Validators
@@ -89,7 +95,7 @@ const VALIDATORS = {
     description: 'Required IS segment files are present',
     check: async ({ book, chapter: _chapter, track, chapterDir, projectRoot }) => {
       const issues = [];
-      const trackConfig = TRACKS[track];
+      const trackConfig = trackConfigFor(book, track);
       const root = projectRoot || PROJECT_ROOT;
       const sourceDir = path.join(root, 'books', book, trackConfig.sourceDir, chapterDir);
 
@@ -124,7 +130,7 @@ const VALIDATORS = {
     description: 'Valid YAML frontmatter with required fields',
     check: async ({ book, chapter: _chapter, track, chapterDir, projectRoot }) => {
       const issues = [];
-      const trackConfig = TRACKS[track];
+      const trackConfig = trackConfigFor(book, track);
       const root = projectRoot || PROJECT_ROOT;
       const sourceDir = path.join(root, 'books', book, trackConfig.sourceDir, chapterDir);
 
@@ -132,10 +138,13 @@ const VALIDATORS = {
         return issues;
       }
 
-      // Skip segment files — they use <!-- SEG:... --> format, not YAML frontmatter
+      // Skip segment files — they use <!-- SEG:... --> format, not YAML frontmatter. Every
+      // `*-segments.*` file, not only `m<digits>-segments.*`: a chapter's
+      // `chapter-metadata-segments.is.md` is one too, and failing it refused the server's publish
+      // route for every chapter that has one (§C293).
       const files = fs
         .readdirSync(sourceDir)
-        .filter((f) => f.endsWith('.md') && !f.match(/^m\d+-segments\./));
+        .filter((f) => f.endsWith('.md') && !/-segments\./.test(f));
 
       for (const file of files) {
         const filePath = path.join(sourceDir, file);
@@ -197,7 +206,7 @@ const VALIDATORS = {
     description: 'No orphan equation placeholders',
     check: async ({ book, chapter: _chapter, track, chapterDir, projectRoot }) => {
       const issues = [];
-      const trackConfig = TRACKS[track];
+      const trackConfig = trackConfigFor(book, track);
       const root = projectRoot || PROJECT_ROOT;
       const sourceDir = path.join(root, 'books', book, trackConfig.sourceDir, chapterDir);
 
@@ -292,7 +301,7 @@ const VALIDATORS = {
     description: 'All referenced images exist',
     check: async ({ book, chapter: _chapter, track, chapterDir, projectRoot }) => {
       const issues = [];
-      const trackConfig = TRACKS[track];
+      const trackConfig = trackConfigFor(book, track);
       const root = projectRoot || PROJECT_ROOT;
       const sourceDir = path.join(root, 'books', book, trackConfig.sourceDir, chapterDir);
 
@@ -341,7 +350,7 @@ const VALIDATORS = {
     description: 'All directive blocks properly closed',
     check: async ({ book, chapter: _chapter, track, chapterDir, projectRoot }) => {
       const issues = [];
-      const trackConfig = TRACKS[track];
+      const trackConfig = trackConfigFor(book, track);
       const root = projectRoot || PROJECT_ROOT;
       const sourceDir = path.join(root, 'books', book, trackConfig.sourceDir, chapterDir);
 
@@ -399,7 +408,7 @@ const VALIDATORS = {
     description: 'No broken internal links',
     check: async ({ book, chapter: _chapter, track, chapterDir, projectRoot }) => {
       const issues = [];
-      const trackConfig = TRACKS[track];
+      const trackConfig = trackConfigFor(book, track);
       const root = projectRoot || PROJECT_ROOT;
       const sourceDir = path.join(root, 'books', book, trackConfig.sourceDir, chapterDir);
 
@@ -454,7 +463,7 @@ const VALIDATORS = {
     description: 'No remaining MT-safe link syntax',
     check: async ({ book, chapter: _chapter, track, chapterDir, projectRoot }) => {
       const issues = [];
-      const trackConfig = TRACKS[track];
+      const trackConfig = trackConfigFor(book, track);
       const root = projectRoot || PROJECT_ROOT;
       const sourceDir = path.join(root, 'books', book, trackConfig.sourceDir, chapterDir);
 
@@ -492,7 +501,7 @@ const VALIDATORS = {
     description: 'File state matches status.json',
     check: async ({ book, chapter: _chapter, track, chapterDir, statusData, projectRoot }) => {
       const issues = [];
-      const trackConfig = TRACKS[track];
+      const trackConfig = trackConfigFor(book, track);
       const root = projectRoot || PROJECT_ROOT;
       const sourceDir = path.join(root, 'books', book, trackConfig.sourceDir, chapterDir);
 
@@ -534,7 +543,7 @@ const VALIDATORS = {
     description: 'Figure numbers are sequential within chapter (no gaps)',
     check: async ({ book, chapter, track, chapterDir, projectRoot }) => {
       const issues = [];
-      const trackConfig = TRACKS[track];
+      const trackConfig = trackConfigFor(book, track);
       const root = projectRoot || PROJECT_ROOT;
       const sourceDir = path.join(root, 'books', book, trackConfig.sourceDir, chapterDir);
 
@@ -625,7 +634,7 @@ const VALIDATORS = {
     description: 'Cross-references match existing figure/table captions',
     check: async ({ book, chapter: _chapter, track, chapterDir, projectRoot }) => {
       const issues = [];
-      const trackConfig = TRACKS[track];
+      const trackConfig = trackConfigFor(book, track);
       const root = projectRoot || PROJECT_ROOT;
       const sourceDir = path.join(root, 'books', book, trackConfig.sourceDir, chapterDir);
 
@@ -710,7 +719,7 @@ const VALIDATORS = {
     description: 'No pipeline placeholders leaked into HTML output',
     check: async ({ book, chapter, track, projectRoot }) => {
       const issues = [];
-      const trackConfig = TRACKS[track];
+      const trackConfig = trackConfigFor(book, track);
       const root = projectRoot || PROJECT_ROOT;
       const pubDir = path.join(
         root,
@@ -775,7 +784,7 @@ const VALIDATORS = {
     description: 'All images referenced in HTML output exist',
     check: async ({ book, chapter, track, projectRoot }) => {
       const issues = [];
-      const trackConfig = TRACKS[track];
+      const trackConfig = trackConfigFor(book, track);
       const root = projectRoot || PROJECT_ROOT;
       const pubDir = path.join(
         root,
@@ -838,7 +847,7 @@ const VALIDATORS = {
     description: 'All rendered HTML files have substantial content',
     check: async ({ book, chapter, track, projectRoot }) => {
       const issues = [];
-      const trackConfig = TRACKS[track];
+      const trackConfig = trackConfigFor(book, track);
       const root = projectRoot || PROJECT_ROOT;
       const pubDir = path.join(
         root,
@@ -882,7 +891,7 @@ const VALIDATORS = {
     description: 'All equations rendered successfully (no MathJax errors)',
     check: async ({ book, chapter, track, projectRoot }) => {
       const issues = [];
-      const trackConfig = TRACKS[track];
+      const trackConfig = trackConfigFor(book, track);
       const root = projectRoot || PROJECT_ROOT;
       const pubDir = path.join(
         root,
@@ -1096,7 +1105,7 @@ async function validateChapter(options) {
   const root = options.projectRoot || PROJECT_ROOT;
 
   // Validate track
-  if (!TRACKS[track]) {
+  if (!trackConfigFor(book, track)) {
     throw new Error(`Invalid track: ${track}. Valid tracks: ${Object.keys(TRACKS).join(', ')}`);
   }
 
@@ -1312,4 +1321,4 @@ if (isMainModule) {
   main();
 }
 
-export { validateChapter, parseArgs, formatResults, VALIDATORS, SEVERITY, TRACKS };
+export { validateChapter, parseArgs, formatResults, VALIDATORS, SEVERITY, TRACKS, trackConfigFor };

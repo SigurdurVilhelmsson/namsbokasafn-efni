@@ -162,13 +162,13 @@ Use the segment editor at `/editor` for module-by-module review
 (`/segment-editor` still works, as a 301 redirect):
 
 1. Open the segment editor, select book/chapter/module
-2. The editor loads segments from `03-faithful-translation/` if available, falling back to `02-mt-output/`
+2. The editor loads segments from `03-faithful-translation/` if available, falling back to the book's served layer (`02-mt-fable/` for chemistry, `02-mt-output/` for every other book; set in `tools/lib/served-layer.cjs`)
 3. Edit segments for grammar, spelling, natural Icelandic phrasing, terminology
 4. Submit for head editor review
 5. When approved, `applyApprovedEdits()` writes reviewed segments to `03-faithful-translation/`
 6. Inject + render produces faithful HTML for that module
 
-**No initialization needed** — the segment editor falls back to `02-mt-output/` automatically.
+**No initialization needed** — the segment editor falls back to the served layer automatically.
 
 **Module-level publication:** Each module is published as faithful individually when its review is approved. Other modules in the same chapter remain as mt-preview until reviewed.
 
@@ -179,8 +179,8 @@ For editing in VS Code or another text editor.
 > ⚠️ **No initialization step is needed, and `init-faithful-review.js` is removed.**
 > This section used to begin by running it to copy MT output into
 > `03-faithful-translation/`. That is obsolete: `loadModuleForEditing` reads
-> `03-faithful-translation/` as the baseline **once it exists, and falls back to
-> `02-mt-output/` when it does not** — so pre-seeding buys nothing, and the tool was
+> `03-faithful-translation/` as the baseline **once it exists, and falls back to the
+> book's served layer when it does not** — so pre-seeding buys nothing, and the tool was
 > removed on 2026-12-04 with the rest of `tools/archived/` (running the old command fails
 > with a missing module).
 
@@ -259,14 +259,19 @@ node tools/cnxml-inject.js --book efnafraedi-2e --chapter 1 --module m68663 --so
 ```
 
 > ⚠️ **`--source-dir` chooses the segments; `--track` only names the output directory.**
-> Inject defaults to `--source-dir 02-mt-output`, so a bare `cnxml-inject` produces the
-> **mt-preview** track. `--track faithful` is **refused** unless `--source-dir` is the
-> faithful one, because it would otherwise write machine text into the faithful track. Pass
+> Inject defaults to the book's **served layer** (`02-mt-fable` for chemistry, `02-mt-output`
+> for every other book), so a bare `cnxml-inject` produces the **mt-preview** track from the
+> same text editors are served and the server's publish button injects (§C291). For the
+> mt-preview track, an explicit `--source-dir` that is not the served layer is **refused**
+> unless you add `--allow-unserved-source`, which warns: older notes that say
+> `--source-dir 02-mt-output` for the preview would otherwise put pure MT back on chemistry.
+> `--track faithful` is **refused** unless `--source-dir` is the faithful one, because it
+> would otherwise write machine text into the faithful track. Pass
 > `--source-dir 03-faithful-translation` to inject reviewed segments (the track is then
 > auto-detected as `faithful`). The server always passes `--source-dir`.
 
 **Input:**
-- Reviewed segments from `03-faithful-translation/ch01/` (or `02-mt-output/` for mt-preview)
+- Reviewed segments from `03-faithful-translation/ch01/` (or the served layer, e.g. `02-mt-fable/ch01/` for chemistry, for mt-preview)
 - Structure JSON from `02-structure/ch01/`
 - Equations JSON from `02-structure/ch01/`
 - Original CNXML from `01-source/ch01/`
@@ -302,6 +307,13 @@ The publication system has **three tracks** that replace each other as the trans
 | `mt-preview` | After MT upload | Vélþýðing - ekki yfirfarin | Let readers access content immediately |
 | `faithful` | After Pass 1 approved | Ritstýrð þýðing | Human-verified faithful translation |
 | `localized` | After Pass 2 approved | Staðfærð útgáfa | Culturally adapted for Iceland |
+
+The `mt-preview` track publishes the book's **served layer**, the text its editors are served:
+`02-mt-fable` (Fable's edit of the MT) for chemistry since the 2026-12-04 decision
+([record](../decisions/2026-12-04-chemistry-preview-publishes-fable-layer.md)), `02-mt-output`
+for every other book. The server's publish routes, its readiness check, the pre-publish
+validation and the command-line inject all read it from `tools/lib/served-layer.cjs`, and
+`server/__tests__/previewSourceAgreement.test.js` fails if any of them picks differently.
 
 **Important:** All publications require **HEAD_EDITOR** approval.
 
@@ -343,23 +355,18 @@ curl -X POST http://localhost:3000/api/publication/efnafraedi-2e/5/localized
 node tools/cnxml-inject.js --book efnafraedi-2e --chapter 5 --source-dir 03-faithful-translation
 node tools/cnxml-render.js --book efnafraedi-2e --chapter 5 --track faithful
 
-# Inject + render for MT preview track (uses MT output segments)
+# Inject + render for MT preview track (reads the book's served layer:
+# 02-mt-fable for chemistry, 02-mt-output otherwise; no --source-dir needed)
 node tools/cnxml-inject.js --book efnafraedi-2e --chapter 5
 node tools/cnxml-render.js --book efnafraedi-2e --chapter 5 --track mt-preview
 ```
 
-#### MT Preview Warning Banner
+#### What readers are told about a preview
 
-When MT preview is published, the content automatically includes a warning banner:
-
-```markdown
-:::warning{title="Vélþýðing"}
-Þessi texti er vélþýddur og hefur ekki verið yfirfarinn af ritstjóra.
-Villur kunna að vera til staðar. Ritstýrð útgáfa er í vinnslu.
-:::
-```
-
-This banner is removed when faithful translation is published.
+No efni tool writes a warning banner into the rendered pages. (This section used to show a
+`:::warning` block; nothing in the current pipeline produces it.) What a reader is told about
+unreviewed text, and the credit line for chemistry's Fable-edited preview, belong to the reader
+site and to the release, not to inject or render.
 
 **Published at:** [namsbokasafn.is](https://namsbokasafn.is)
 
@@ -382,6 +389,8 @@ books/efnafraedi-2e/
 ├── 02-mt-output/           # 🔒 READ ONLY - IS segments from MT
 │   └── ch05/
 │       └── m68724-segments.is.md    # Step 2 output
+├── 02-mt-fable/            # 🧾 TOOL-WRITTEN (promote-fable-layer.js only) - Fable's edit of the MT;
+│                           #    chemistry's served layer, so its editor base and mt-preview source
 ├── 03-faithful-translation/            # ✏️ Reviewed IS segments
 │   └── ch05/
 │       └── m68724-segments.is.md    # Step 3 output (faithful)
@@ -395,7 +404,7 @@ books/efnafraedi-2e/
 │   └── ch05/
 │       └── m68724-segments.is.md    # Localized translation
 └── 05-publication/         # GENERATED by cnxml-render.js — don't hand-edit (Step 5b output)
-    ├── mt-preview/             # Unreviewed MT (with warning banner)
+    ├── mt-preview/             # Unreviewed text from the served layer (Fable-edited MT for chemistry)
     │   └── chapters/05/
     ├── faithful/               # Human-reviewed translations
     │   └── chapters/05/
@@ -422,7 +431,7 @@ books/efnafraedi-2e/
 | `protect-segments-for-mt.js` | Protected tags & links, split for web UI upload | Removed — the bracket markers made it unnecessary |
 | `unprotect-segments.js` | Restored tags & links in web UI MT output | Removed |
 | `prepare-for-align.js` | Produced clean EN/IS pairs for Matecat Align | Removed — TM is generated in-house |
-| `init-faithful-review.js` | Pre-seeded `03-faithful-translation/` from MT output | Removed — the editor falls back to `02-mt-output/` |
+| `init-faithful-review.js` | Pre-seeded `03-faithful-translation/` from MT output | Removed — the editor falls back to the book's served layer |
 
 ### External Services
 | Service | Purpose | Step |
@@ -504,7 +513,7 @@ node tools/api-translate.js --book efnafraedi-2e --chapter 5 --dry-run
 
 # Step 3 Option A: Review via segment editor at /segment-editor (recommended)
 # Step 3 Option B: Manual editing — edit 03-faithful-translation/ directly
-#   (no initialization step; the segment editor falls back to 02-mt-output/ for a
+#   (no initialization step; the segment editor falls back to the served layer for a
 #   module with no reviewed file, but inject does not — it refuses that module)
 
 # Step 4: TM creation (in-house; TMX default, no upload)
@@ -512,7 +521,8 @@ node tools/generate-tm.js --book efnafraedi-2e --chapter 5
 
 # Step 5a: Inject translations into CNXML
 #   --source-dir picks the SEGMENTS; --track (on render) picks the OUTPUT track.
-#   Without --source-dir, inject reads 02-mt-output/ — i.e. the mt-preview source.
+#   Without --source-dir, inject reads the served layer — i.e. the mt-preview source
+#   (02-mt-fable/ for chemistry, 02-mt-output/ otherwise).
 node tools/cnxml-inject.js --book efnafraedi-2e --chapter 5 --source-dir 03-faithful-translation
 
 # Step 5b: Render to HTML and publish
@@ -520,7 +530,7 @@ node tools/cnxml-render.js --book efnafraedi-2e --chapter 5 --track faithful
 # or via API:
 curl -X POST http://localhost:3000/api/publication/efnafraedi-2e/5/faithful
 
-# MT preview (uses MT output directly, before review):
+# MT preview (uses the served layer directly, before review):
 node tools/cnxml-inject.js --book efnafraedi-2e --chapter 5
 node tools/cnxml-render.js --book efnafraedi-2e --chapter 5 --track mt-preview
 # or via API:

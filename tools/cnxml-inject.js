@@ -25,10 +25,13 @@
  *   --module <id>      Specific module ID (default: all in chapter)
  *   --lang <code>      Language code for translated segments (default: is)
  *   --source-dir <dir> Directory containing translated segments, relative to
- *                      books/efnafraedi-2e/ (default: 02-mt-output)
- *                      Use 02-mt-output for MT preview,
+ *                      books/<book>/ (default: the book's served layer, from
+ *                      tools/lib/served-layer.cjs: 02-mt-fable for chemistry,
+ *                      02-mt-output for every other book — §C291).
  *                      03-faithful-translation for reviewed translations,
- *                      04-localized-content for localized
+ *                      04-localized-content for localized. For the MT preview,
+ *                      any directory but the served layer is refused unless
+ *                      --allow-unserved-source is given.
  *   --track <name>     Publication track: mt-preview, faithful, localized
  *                      (auto-detected from --source-dir if not specified;
  *                      if given, it must match the track --source-dir maps to)
@@ -63,6 +66,12 @@ import { detectResidue, upsertResidueModule } from './lib/residue-check.js';
 import { findMarkerResidue, describeMarkerResidue } from './lib/marker-residue.js';
 import { loadResidueAllowlist, classifyResidue } from './lib/residue-allowlist.js';
 import { SEG_MARKER, parseSegmentsMap } from './lib/seg-markers.cjs';
+import {
+  servedLayerDirFor,
+  trackSourceDirFor,
+  PREVIEW_TRACK,
+  TRACKS,
+} from './lib/served-layer.cjs';
 import { loadImageBasenameMap } from './lib/image-basename-map.cjs';
 import {
   parseCnxmlFragment,
@@ -125,16 +134,87 @@ function trackFromSourceDir(sourceDir) {
   return 'mt-preview';
 }
 
+/** `02-mt-fable/`, `./02-mt-fable` and `02-mt-fable` name one directory. */
+function sameSourceDir(a, b) {
+  const norm = (d) => path.normalize(d).replace(/[\\/]+$/, '');
+  return norm(a) === norm(b);
+}
+
 /**
- * The source directory each track's text lives in — what the refusal below
- * suggests. It matches the server's TRACK_SOURCE_DIR (server/services/
- * pipelineService.js), restated here because tools/ must not import server/.
+ * Decide which segments directory an inject reads and which track it writes, or refuse.
+ *
+ * The default source is the book's served layer (§C291): the setting in
+ * tools/lib/served-layer.cjs, which the server's inject runner and publish readiness check read
+ * too (server/lib/servedLayer.js re-exports it), so the command line and a server-side publish
+ * cannot pick different preview text. server/__tests__/previewSourceAgreement.test.js pins that.
+ *
+ * Refuses, before any write:
+ *   - a `--track` that is not a track;
+ *   - a `--track` that disagrees with the track `--source-dir` maps to (Decision 4, §C210);
+ *   - an explicit `--source-dir` for the preview that is not the served layer (§C291 D3), unless
+ *     `allowUnservedSource`, which returns a warning instead.
+ *
+ * @param {{book: string, sourceDir?: string|null, track?: string|null, allowUnservedSource?: boolean}} opts
+ * @returns {{ok: true, sourceDir: string, track: string, warning: string|null} | {ok: false, error: string}}
  */
-const SOURCE_DIR_FOR_TRACK = Object.freeze({
-  'mt-preview': '02-mt-output',
-  faithful: '03-faithful-translation',
-  localized: '04-localized-content',
-});
+function resolveInjectSource({
+  book,
+  sourceDir: explicitDir = null,
+  track: explicitTrack = null,
+  allowUnservedSource = false,
+}) {
+  const servedDir = servedLayerDirFor(book);
+  const sourceDir = explicitDir || servedDir;
+  const track = explicitTrack || trackFromSourceDir(sourceDir);
+
+  // Decision 4 (faithful retirement), widened by §C210: --source-dir chooses the
+  // segments and --track chooses where they are written, so an explicit --track
+  // that disagrees with its source dir writes one track's text into another.
+  // `--track faithful` alone read MACHINE text into 03-translated/faithful/,
+  // which a faithful render publishes as reviewed; and `--track localized` alone
+  // did the same to the localized track. Refuse every disagreement, and any
+  // unknown track. Without --track the effective track IS
+  // trackFromSourceDir(sourceDir), so only an explicit --track can fire this.
+  // The server always passes --source-dir and never --track, so it is unaffected.
+  if (!TRACKS.includes(track)) {
+    return {
+      ok: false,
+      error: `--track ${track} is not a track. Use one of: ${TRACKS.join(', ')}.`,
+    };
+  }
+  const derivedTrack = trackFromSourceDir(sourceDir);
+  if (track !== derivedTrack) {
+    return {
+      ok: false,
+      error:
+        `--track ${track} but --source-dir '${sourceDir}' maps to '${derivedTrack}'. ` +
+        `Refusing to write ${derivedTrack} text into the ${track} track. ` +
+        `Use --source-dir ${trackSourceDirFor(book, track)}.`,
+    };
+  }
+
+  // §C291 D3: the preview publishes the layer the book is served from. Reading another layer
+  // here would publish text a later server-side publish silently replaces (or, for chemistry,
+  // put pure MT where readers were shown the Fable layer), so it takes a deliberate flag.
+  let warning = null;
+  if (track === PREVIEW_TRACK && explicitDir && !sameSourceDir(explicitDir, servedDir)) {
+    const what =
+      `--source-dir '${explicitDir}' is not ${book}'s served layer '${servedDir}' ` +
+      `(tools/lib/served-layer.cjs), which the ${PREVIEW_TRACK} track publishes`;
+    if (!allowUnservedSource) {
+      return {
+        ok: false,
+        error:
+          `${what}. Refusing, so the command line cannot publish different preview text from ` +
+          `the server. Omit --source-dir, or pass --allow-unserved-source to read it anyway.`,
+      };
+    }
+    warning =
+      `--allow-unserved-source: ${what}. A server-side publish of this chapter will put ` +
+      `'${servedDir}' back.`;
+  }
+  return { ok: true, sourceDir, track, warning };
+}
 
 function parseCliArgs(args) {
   const result = parseArgs(args, [
@@ -145,6 +225,12 @@ function parseCliArgs(args) {
     { name: 'sourceDir', flags: ['--source-dir'], type: 'string', default: null },
     { name: 'track', flags: ['--track'], type: 'string', default: null },
     { name: 'allowIncomplete', flags: ['--allow-incomplete'], type: 'boolean', default: false },
+    {
+      name: 'allowUnservedSource',
+      flags: ['--allow-unserved-source'],
+      type: 'boolean',
+      default: false,
+    },
     {
       name: 'allowEnFallback',
       flags: ['--allow-en-fallback'],
@@ -202,8 +288,12 @@ Options:
   --chapter <num|appendices>  Chapter number or "appendices"
   --module <id>        Specific module ID (default: all in chapter)
   --lang <code>        Language code (default: is)
-  --source-dir <dir>   Segments directory relative to books/efnafraedi-2e/
-                       (default: 02-mt-output)
+  --source-dir <dir>   Segments directory relative to books/<book>/
+                       (default: the book's served layer: 02-mt-fable for
+                       chemistry, 02-mt-output otherwise; see
+                       tools/lib/served-layer.cjs)
+  --allow-unserved-source  Let an MT-preview inject read a --source-dir that is
+                       not the book's served layer (refused otherwise; warns)
   --track <name>       Publication track: mt-preview, faithful, localized
                        (auto-detected from --source-dir if not specified;
                        if given, it must match the track --source-dir maps to)
@@ -5552,35 +5642,18 @@ async function main() {
     process.exit(1);
   }
 
-  const sourceDir = args.sourceDir || '02-mt-output';
-  const track = args.track || trackFromSourceDir(sourceDir);
-
-  // Decision 4 (faithful retirement), widened by §C210: --source-dir chooses the
-  // segments and --track chooses where they are written, so an explicit --track
-  // that disagrees with its source dir writes one track's text into another.
-  // `--track faithful` alone read MACHINE text from 02-mt-output into
-  // 03-translated/faithful/, which a faithful render publishes as reviewed; and
-  // `--track localized` alone did the same to the localized track. Refuse every
-  // disagreement, and any unknown track, before any write. Without --track the
-  // effective track IS trackFromSourceDir(sourceDir), so only an explicit --track
-  // can fire this. The server always passes --source-dir and never --track, so it
-  // is unaffected.
-  const derivedTrack = trackFromSourceDir(sourceDir);
-  if (!Object.hasOwn(SOURCE_DIR_FOR_TRACK, track)) {
-    console.error(
-      `Error: --track ${track} is not a track. Use one of: ` +
-        `${Object.keys(SOURCE_DIR_FOR_TRACK).join(', ')}.`
-    );
+  const resolved = resolveInjectSource({
+    book: args.book,
+    sourceDir: args.sourceDir,
+    track: args.track,
+    allowUnservedSource: args.allowUnservedSource,
+  });
+  if (!resolved.ok) {
+    console.error(`Error: ${resolved.error}`);
     process.exit(1);
   }
-  if (track !== derivedTrack) {
-    console.error(
-      `Error: --track ${track} but --source-dir '${sourceDir}' maps to ` +
-        `'${derivedTrack}'. Refusing to write ${derivedTrack} text into the ` +
-        `${track} track. Use --source-dir ${SOURCE_DIR_FOR_TRACK[track]}.`
-    );
-    process.exit(1);
-  }
+  if (resolved.warning) console.error(`Warning: ${resolved.warning}`);
+  const { sourceDir, track } = resolved;
 
   // A2: per-book, track-qualified residue manifest. Read-merge-preserve so a
   // per-chapter inject doesn't clobber other chapters' records.
@@ -5847,6 +5920,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 
 export {
   parseCliArgs,
+  resolveInjectSource, // §C291: the preview's source, read by previewSourceAgreement.test.js
   restoreTermMarkers,
   restoreGlossaryTermMarkup,
   restoreSupersubMarkers,

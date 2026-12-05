@@ -61,7 +61,9 @@ inject_all() {
     book=$(echo "$trackdir" | sed -E 's#.*/books/([^/]+)/03-translated/.*#\1#')
     track=$(basename "$trackdir")
     case "$track" in
-      mt-preview) src=02-mt-output ;;
+      # §C291: no --source-dir for the preview, so inject reads the book's served layer
+      # (tools/lib/served-layer.cjs) instead of a copy of the mapping kept here.
+      mt-preview) src= ;;
       faithful)   src=03-faithful-translation ;;
       localized)  src=04-localized-content ;;
       *) echo "unknown track: $track"; continue ;;
@@ -71,7 +73,7 @@ inject_all() {
       base=$(basename "$chdir")
       if [ "$base" = "appendices" ]; then ch="appendices"; else ch=$((10#${base#ch})); fi
       if ( cd "$W" && node tools/cnxml-inject.js --book "$book" --chapter "$ch" \
-            --source-dir "$src" --track "$track" >/dev/null 2>&1 ); then
+            ${src:+--source-dir "$src"} --track "$track" >/dev/null 2>&1 ); then
         INJECT_OK=$((INJECT_OK + 1))
       else
         INJECT_FAIL=$((INJECT_FAIL + 1))

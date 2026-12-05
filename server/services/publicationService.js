@@ -26,13 +26,9 @@ const TOOLS_DIR = path.join(__dirname, '..', '..', 'tools');
 
 const { PUBLICATION_TRACK_DIRS } = require('../constants');
 const { chapterDir, cliChapterArg } = require('../lib/chapterLabel');
-
-// Source directory for each track (maps to pipelineService.TRACK_SOURCE_DIR)
-const TRACK_SOURCE_DIRS = {
-  'mt-preview': '02-mt-output',
-  faithful: '03-faithful-translation',
-  localized: '04-localized-content',
-};
+// §C291: each track's source directory comes from the one setting the inject runner and the
+// command-line inject also read; the preview's is the book's served layer.
+const { trackSourceDirFor } = require('../lib/servedLayer');
 
 // =====================================================================
 // READINESS CHECKS
@@ -47,7 +43,7 @@ const TRACK_SOURCE_DIRS = {
  * @returns {object} { ready, reason?, moduleCount?, modules?, sourceDir? }
  */
 function checkTrackReadiness(bookSlug, chapterNum, track) {
-  const sourceDir = TRACK_SOURCE_DIRS[track];
+  const sourceDir = trackSourceDirFor(bookSlug, track);
   if (!sourceDir) {
     return { ready: false, reason: `Unknown track: ${track}` };
   }
@@ -92,7 +88,8 @@ function checkTrackReadiness(bookSlug, chapterNum, track) {
 }
 
 /**
- * Check MT preview readiness (02-mt-output has IS segment files).
+ * Check MT preview readiness (the book's served layer has IS segment files: 02-mt-fable for
+ * chemistry, 02-mt-output otherwise; tools/lib/served-layer.cjs).
  */
 function checkMtPreviewReadiness(bookSlug, chapterNum) {
   return checkTrackReadiness(bookSlug, chapterNum, 'mt-preview');

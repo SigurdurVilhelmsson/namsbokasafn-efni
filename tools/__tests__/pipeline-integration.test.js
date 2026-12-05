@@ -53,6 +53,13 @@ afterAll(() => {
   if (ROOT) rmSync(ROOT, { recursive: true, force: true });
 });
 
+// §C291: an explicit --source-dir that is not the book's served layer is refused for the
+// mt-preview track unless --allow-unserved-source is given. These tests read pure MT on purpose:
+// 02-mt-output is frozen (never edited, never re-bought by hand), so the strings and counts
+// pinned below cannot move when the Fable layer is re-requested. The served-layer default is
+// covered by cnxml-inject-served-source.test.js and cnxml-inject-faithful-track-guard.test.js.
+const PURE_MT = '--source-dir 02-mt-output --allow-unserved-source';
+
 function run(cmd) {
   return execSync(cmd, { cwd: ROOT, encoding: 'utf8', timeout: 60_000 });
 }
@@ -64,7 +71,7 @@ function run(cmd) {
 describe('cnxml-inject', () => {
   it('should inject a single module (m68663, ch01 introduction)', () => {
     run(
-      `node ${join(TOOLS, 'cnxml-inject.js')} --book efnafraedi-2e --chapter 1 --module m68663 --source-dir 02-mt-output`
+      `node ${join(TOOLS, 'cnxml-inject.js')} --book efnafraedi-2e --chapter 1 --module m68663 ${PURE_MT}`
     );
 
     // The tool writes to 03-translated/{track}/ — check the standard location
@@ -106,9 +113,7 @@ describe('cnxml-inject', () => {
   });
 
   it('should inject a full chapter', () => {
-    run(
-      `node ${join(TOOLS, 'cnxml-inject.js')} --book efnafraedi-2e --chapter 1 --source-dir 02-mt-output`
-    );
+    run(`node ${join(TOOLS, 'cnxml-inject.js')} --book efnafraedi-2e --chapter 1 ${PURE_MT}`);
 
     const outputPath = join(BOOKS, '03-translated', 'mt-preview', 'ch01');
     const modules = ['m68663', 'm68664', 'm68667', 'm68670', 'm68674', 'm68683', 'm68690'];
@@ -139,7 +144,7 @@ describe('cnxml-inject', () => {
   it('should not produce more terms than the source has', () => {
     // m68664 had +56 term overproduction before fix
     run(
-      `node ${join(TOOLS, 'cnxml-inject.js')} --book efnafraedi-2e --chapter 1 --module m68664 --source-dir 02-mt-output`
+      `node ${join(TOOLS, 'cnxml-inject.js')} --book efnafraedi-2e --chapter 1 --module m68664 ${PURE_MT}`
     );
 
     const sourceCnxml = readFileSync(join(BOOKS, '01-source', 'ch01', 'm68664.cnxml'), 'utf8');
@@ -589,7 +594,7 @@ describe('inject → render round-trip', () => {
   it('should produce HTML from source segments via inject then render', () => {
     // Inject chapter 1 introduction
     run(
-      `node ${join(TOOLS, 'cnxml-inject.js')} --book efnafraedi-2e --chapter 1 --module m68663 --source-dir 02-mt-output`
+      `node ${join(TOOLS, 'cnxml-inject.js')} --book efnafraedi-2e --chapter 1 --module m68663 ${PURE_MT}`
     );
 
     const injectedCnxml = join(BOOKS, '03-translated', 'mt-preview', 'ch01', 'm68663.cnxml');
@@ -1094,7 +1099,7 @@ describe('restoreMathMarkers', () => {
 describe('English term annotation integration', () => {
   it('should produce annotated terms in CNXML output', () => {
     run(
-      `node ${join(TOOLS, 'cnxml-inject.js')} --book efnafraedi-2e --chapter 1 --module m68664 --source-dir 02-mt-output`
+      `node ${join(TOOLS, 'cnxml-inject.js')} --book efnafraedi-2e --chapter 1 --module m68664 ${PURE_MT}`
     );
 
     const cnxml = readFileSync(
@@ -1110,7 +1115,7 @@ describe('English term annotation integration', () => {
 
   it('should NOT produce annotations with --no-annotate-en', () => {
     run(
-      `node ${join(TOOLS, 'cnxml-inject.js')} --book efnafraedi-2e --chapter 1 --module m68664 --source-dir 02-mt-output --no-annotate-en`
+      `node ${join(TOOLS, 'cnxml-inject.js')} --book efnafraedi-2e --chapter 1 --module m68664 ${PURE_MT} --no-annotate-en`
     );
 
     const cnxml = readFileSync(
@@ -1124,7 +1129,7 @@ describe('English term annotation integration', () => {
 
   it('should annotate glossary terms with EN originals', () => {
     run(
-      `node ${join(TOOLS, 'cnxml-inject.js')} --book efnafraedi-2e --chapter 1 --module m68664 --source-dir 02-mt-output`
+      `node ${join(TOOLS, 'cnxml-inject.js')} --book efnafraedi-2e --chapter 1 --module m68664 ${PURE_MT}`
     );
 
     const cnxml = readFileSync(
@@ -1212,7 +1217,7 @@ describe('newline and space tag preservation', () => {
 
   it('should produce <newline/> in translated CNXML (m68674, ch01)', () => {
     run(
-      `node ${join(TOOLS, 'cnxml-inject.js')} --book efnafraedi-2e --chapter 1 --module m68674 --source-dir 02-mt-output`
+      `node ${join(TOOLS, 'cnxml-inject.js')} --book efnafraedi-2e --chapter 1 --module m68674 ${PURE_MT}`
     );
     const cnxml = readFileSync(
       join(BOOKS, '03-translated', 'mt-preview', 'ch01', 'm68674.cnxml'),
@@ -1431,7 +1436,7 @@ describe('inline-attrs extraction', () => {
   it('should preserve class="no-emphasis" through extract+inject round-trip', () => {
     run(`node ${join(TOOLS, 'cnxml-extract.js')} --book efnafraedi-2e --chapter 2 --module m68687`);
     run(
-      `node ${join(TOOLS, 'cnxml-inject.js')} --book efnafraedi-2e --chapter 2 --module m68687 --source-dir 02-mt-output`
+      `node ${join(TOOLS, 'cnxml-inject.js')} --book efnafraedi-2e --chapter 2 --module m68687 ${PURE_MT}`
     );
     const cnxml = readFileSync(
       join(BOOKS, '03-translated', 'mt-preview', 'ch02', 'm68687.cnxml'),
@@ -1478,7 +1483,7 @@ describe('inline-attrs extraction', () => {
       `node ${join(TOOLS, 'cnxml-extract.js')} --book efnafraedi-2e --chapter appendices --module m68866`
     );
     run(
-      `node ${join(TOOLS, 'cnxml-inject.js')} --book efnafraedi-2e --chapter appendices --module m68866 --source-dir 02-for-mt --lang en`
+      `node ${join(TOOLS, 'cnxml-inject.js')} --book efnafraedi-2e --chapter appendices --module m68866 --source-dir 02-for-mt --lang en --allow-unserved-source`
     );
     const cnxml = readFileSync(
       join(BOOKS, '03-translated', 'mt-preview', 'appendices', 'm68866.cnxml'),
