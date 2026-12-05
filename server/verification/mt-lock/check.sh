@@ -4,8 +4,10 @@
 #   1. the rules hold when the writers never overlap (Sequential, one tree, every actor);
 #   2. each known finding still fails, on its own rule, in its own configuration (narrow pins: a finding
 #      configuration failing on a DIFFERENT rule is an error too), and each fixed finding's configuration
-#      (§C253 F2, F3, and F4's guard) now passes; the Fable writer's step, the F1 re-read's skip and the
-#      F4 fetch's refusal are reachable;
+#      (§C253 F2, F3, and F4's guard; the §C292 replace under an editing lock) now passes; the Fable
+#      writer's step, its replace and that replace's lock refusal, the F1 re-read's skip and the F4
+#      fetch's refusal are reachable; the replace under a freeze marker (a re-cut [USER] authorises)
+#      still happens;
 #   3. each model mutant (one guard the model credits to the code removed) fails on the rule it protects;
 #   4. replay.mjs: every finding still reproduces on the real functions and every real guard holds.
 # Usage: sh server/verification/mt-lock/check.sh   (TLC jar from TLA2TOOLS_JAR or the cache; well under a minute)
@@ -95,6 +97,30 @@ finding F1-residual-freeze-in-reread-gap       BaseFixedWhileLocked '{"at", "fz"
 # run's MT is merged (the MarkersOnlyAfterFetch action constraint).
 finding F4-residual-marker-not-yet-backed-up   BaseFixedWhileLocked '{"at"}'        TRUE  FALSE editing FALSE
 finding F4-residual-lock-after-fetch           BaseFixedWhileLocked '{"at", "srv"}' TRUE  TRUE  none    FALSE MarkersOnlyAfterFetch
+# The §C292 replace ([USER], 2026-12-05) is refused while the unit is locked for editing, read in
+# promote's check phase. Two markers it cannot see stay pinned, each in a configuration that can produce
+# only that one: one written between that check and the write (two filesystem calls: the writers overlap,
+# one tree); and one on another tree, which promote never reads (prod's, before the dev tree has it: the
+# writers never overlap). Both run with a segments entry and the recorded build, as the replace needs.
+pf_entry=TRUE; pf_existing=recorded
+finding pf-residual-lock-between-check-and-write BaseFixedWhileLocked '{"pf", "srv"}' FALSE FALSE
+finding pf-residual-lock-on-another-tree         BaseFixedWhileLocked '{"pf", "srv"}' TRUE  TRUE
+# By design, not a finding ([USER], 2026-12-05): a freeze marker does not refuse the replace, because
+# replacing a frozen unit is a re-cut that [USER] authorises. Pinned like a finding so that a change in
+# either direction is seen: the replace must still change a frozen unit's Fable text.
+bydesign() {
+  cfg "$work/base/$1.cfg" "$3" "$4" "$5"
+  run "$1" base
+  got=$(violated "$1")
+  if [ "$got" = "$2" ]; then
+    echo "by design ([USER] 2026-12-05), still so: $1 -> $2, shortest path:"; path "$1"
+  else
+    echo "BY-DESIGN BEHAVIOUR CHANGED: $1 (expected $2, got '${got:-pass}') — a frozen unit's replace is a re-cut [USER] authorises; ask before changing it"
+    fail=1
+  fi
+}
+bydesign pf-recut-under-freeze BaseFixedWhileLocked '{"pf", "fz"}' FALSE TRUE
+pf_entry=FALSE; pf_existing=other
 
 # 2a. fixed findings (§C253, 2026-12-02): each former finding's configuration now passes every rule.
 # fixed NAME ACTORS TWOTREES SEQUENTIAL [PRIOR_MARKER PRIOR_BACKED_UP]
@@ -107,6 +133,11 @@ fixed() {
 fixed F2-freeze-replaced      '{"srv", "fz"}' FALSE FALSE
 fixed F3-sweep-deletes-freeze '{"fz", "e2e"}' FALSE FALSE
 fixed F3-via-git-pull         '{"fz", "e2e"}' TRUE  FALSE
+# [USER], 2026-12-05: with the writers never overlapping, an editor's save before promote refuses the
+# §C292 replace (before the fix: SrvSave, SrvWrite, PfWrite, and the Fable text moved under the lock)
+pf_entry=TRUE; pf_existing=recorded
+fixed pf-replace-under-editing-lock '{"pf", "srv"}' FALSE TRUE
+pf_entry=FALSE; pf_existing=other
 # F4's guard: a marker origin/main already holds when the run fetches, and the dev tree has not pulled
 fixed F4-lock-on-origin-before-run   '{"at"}' TRUE FALSE editing TRUE
 fixed F4-freeze-on-origin-before-run '{"at"}' TRUE FALSE freeze  TRUE
@@ -115,9 +146,9 @@ fixed F4-freeze-on-origin-before-run '{"at"}' TRUE FALSE freeze  TRUE
 { consts '{"pf", "srv"}' FALSE FALSE; echo 'INVARIANT PfNotDone'; } > "$work/base/reach-pf.cfg"
 run reach-pf base
 if [ "$(violated reach-pf)" = "PfNotDone" ]; then
-  echo "reachable: the Fable layer writer's step (PfWrite), shortest path:"; path reach-pf
+  echo "reachable: the Fable layer writer's step (PfCheck), shortest path:"; path reach-pf
 else
-  echo "UNREACHABLE: PfWrite is never taken, so the model says nothing about the Fable layer writer"; fail=1
+  echo "UNREACHABLE: PfCheck is never taken, so the model says nothing about the Fable layer writer"; fail=1
 fi
 # the §C292 replace is taken (a segments entry, the recorded build), so the refusal below is not a pass
 # because the replace cannot fire
@@ -139,6 +170,17 @@ if passed pf-entry-unrecorded; then
   echo "holds: with a segments entry, bytes that are not the recorded build are refused: $(grep -aoE '[0-9]+ distinct states' "$work/pf-entry-unrecorded.out")"
 else
   echo "BROKEN: with a segments entry, unrecorded bytes are not refused: $(violated pf-entry-unrecorded)"; path pf-entry-unrecorded; fail=1
+fi
+# the replace's refusal for an editing lock is taken, so pf-replace-under-editing-lock does not pass
+# because the refusal cannot fire
+pf_entry=TRUE; pf_existing=recorded
+{ consts '{"pf", "srv"}' FALSE TRUE; echo 'INVARIANT PfNotLockRefused'; } > "$work/base/reach-lock-refused.cfg"
+pf_entry=FALSE; pf_existing=other
+run reach-lock-refused base
+if [ "$(violated reach-lock-refused)" = "PfNotLockRefused" ]; then
+  echo "reachable: the replace's refusal for an editing lock (PfCheck -> locked), shortest path:"; path reach-lock-refused
+else
+  echo "UNREACHABLE: the replace is never refused for an editing lock, so that guard is untested by the model"; fail=1
 fi
 # the F1 re-read's skip (MT_LOCKED_DURING_RUN) is taken: a pass is not a skip branch that cannot fire
 { consts '{"at", "srv"}' FALSE FALSE; echo 'INVARIANT AtNotSkipped'; } > "$work/base/reach-skip.cfg"
@@ -196,6 +238,11 @@ mutant pf-overwrites-different  BaseFixedWhileLocked 'PfRefusesDifferent == TRUE
 # above where the unmutated model refuses them
 pf_entry=TRUE; pf_existing=other
 mutant pf-replaces-without-proof BaseFixedWhileLocked 'PfReplaceProof == PfExisting = "recorded"' 'PfReplaceProof == TRUE' '{"pf", "fz", "srv"}' FALSE FALSE
+pf_entry=FALSE; pf_existing=other
+# the replace ignoring the editing lock ([USER] 2026-12-05), in pf-replace-under-editing-lock's
+# configuration, where the unmutated model refuses it
+pf_entry=TRUE; pf_existing=recorded
+mutant pf-ignores-editing-lock BaseFixedWhileLocked 'PfRefusesEditingLock == TRUE' 'PfRefusesEditingLock == FALSE' '{"pf", "srv"}' FALSE TRUE
 pf_entry=FALSE; pf_existing=other
 # (it breaks FreezeKept too; TLC's breadth-first search reports the shorter path, a person's lock deleted)
 mutant sweep-ignores-snapshot   LockedOnceEdited     'marker["dev"] # "none" /\ ~snap' 'marker["dev"] # "none"'

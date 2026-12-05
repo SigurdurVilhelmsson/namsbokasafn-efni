@@ -26,18 +26,18 @@ Two legs, one command:
    each guard the model credits to the code is shown to hold. The other process of a race is simulated by a one-shot
    hook on `fs.existsSync` for the marker path, which runs the other writer's real function inside the gap.
 
-| Model action                     | The code                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AtPlan`                         | `tools/api-translate.js` `main()`: the work-list loop's `locked = isMtLocked(outputPath)`, then `mtRunDecision` (`locked` → `'locked-skip'`); `runRerequestMode`'s `isMtLocked` refusal                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `AtFetch`                        | since §C253 F4: `main()` and `runRerequestMode`, before the client exists and only when something will be sent, call `originGateRefusal` → `originMarkersMissingHere`: `git fetch origin main`, then `ls-tree` of origin/main's marker names for the units to write; one there and absent here refuses the whole run (`'refused'`)                                                                                                                                                                                                                                                                                                              |
-| `AtReread`                       | since §C253 F1: `translateModule`, `topUpModule` and `rerequestModule` re-read the lock (`isMtLocked`) just before their write; locked → `MT_LOCKED_DURING_RUN`, nothing written (`'skipped'`)                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `AtWrite`                        | `translateModule`'s and `topUpModule`'s `fs.writeFileSync(outputPath, …)`; `rerequestModule` → `writeSelectedOverlay`. After the paid call and the re-read; the two are separate system calls                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `SrvSave`, `SrvWrite`            | `server/services/segmentEditorService.js` `saveSegmentEdit` (and `acceptanceService`'s first acceptance): the row commits, then `writeMtLock`: `if (fs.existsSync(lock)) return;`, then (since §C253 F2) an exclusive create (`'wx'`); on `EEXIST` it keeps the marker that came first and returns                                                                                                                                                                                                                                                                                                                                              |
-| `FzCheck`, `FzCreate`            | `server/scripts/study-freeze.js` `markers --write` → `writeFreezeLock`: `freezeLockState`, then an exclusive create (`flag: 'wx'`); on `EEXIST` it re-reads and returns `'already'` or throws `FOREIGN_LOCK`                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `E2eSnap`, `E2eSave`, `E2eSweep` | `server/e2e/global-setup.js` snapshot (`listLockFiles`), the suite's own first save on `efnafraedi-2e`, `server/e2e/helpers/mt-lock-sweep.js` `sweepStrayLocks` (unlinks every marker absent from the snapshot except, since §C253 F3, one whose bytes are `FREEZE_LOCK_BODY` or that it cannot read)                                                                                                                                                                                                                                                                                                                                           |
-| `PfWrite`                        | `tools/promote-fable-layer.js` `promoteFableLayer`: refuses an existing Fable file with other bytes, creates new ones with `wx`; reads no marker. One replace (§C292, amended 2026-12-05): with a `segments` entry for the unit, files that are exactly the build their own provenance records are replaced by a temp file and a rename (`recordedBuild`). The model sees only what promote reads, the constants `PfSegmentsEntry` and `PfExisting` (`built`, `recorded`, `other`); its mutants overwrite different bytes, and replace without the proof. Reachability of the step and of the replace are witnesses in `check.sh`, not findings |
-| `Backup`                         | `scripts/git-backup.sh` on prod (cron, every 2 hours): commits prod's marker and pushes it to origin/main. Until it runs, origin lacks the marker                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `Pull`, `Push`                   | git between a dev tree and prod: a dev `git pull` brings origin/main's marker (what `Backup` pushed, not prod's tree); a dev MT commit reaches prod by merge and deploy                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Model action                     | The code                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AtPlan`                         | `tools/api-translate.js` `main()`: the work-list loop's `locked = isMtLocked(outputPath)`, then `mtRunDecision` (`locked` → `'locked-skip'`); `runRerequestMode`'s `isMtLocked` refusal                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `AtFetch`                        | since §C253 F4: `main()` and `runRerequestMode`, before the client exists and only when something will be sent, call `originGateRefusal` → `originMarkersMissingHere`: `git fetch origin main`, then `ls-tree` of origin/main's marker names for the units to write; one there and absent here refuses the whole run (`'refused'`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `AtReread`                       | since §C253 F1: `translateModule`, `topUpModule` and `rerequestModule` re-read the lock (`isMtLocked`) just before their write; locked → `MT_LOCKED_DURING_RUN`, nothing written (`'skipped'`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `AtWrite`                        | `translateModule`'s and `topUpModule`'s `fs.writeFileSync(outputPath, …)`; `rerequestModule` → `writeSelectedOverlay`. After the paid call and the re-read; the two are separate system calls                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `SrvSave`, `SrvWrite`            | `server/services/segmentEditorService.js` `saveSegmentEdit` (and `acceptanceService`'s first acceptance): the row commits, then `writeMtLock`: `if (fs.existsSync(lock)) return;`, then (since §C253 F2) an exclusive create (`'wx'`); on `EEXIST` it keeps the marker that came first and returns                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `FzCheck`, `FzCreate`            | `server/scripts/study-freeze.js` `markers --write` → `writeFreezeLock`: `freezeLockState`, then an exclusive create (`flag: 'wx'`); on `EEXIST` it re-reads and returns `'already'` or throws `FOREIGN_LOCK`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `E2eSnap`, `E2eSave`, `E2eSweep` | `server/e2e/global-setup.js` snapshot (`listLockFiles`), the suite's own first save on `efnafraedi-2e`, `server/e2e/helpers/mt-lock-sweep.js` `sweepStrayLocks` (unlinks every marker absent from the snapshot except, since §C253 F3, one whose bytes are `FREEZE_LOCK_BODY` or that it cannot read)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `PfCheck`, `PfWrite`             | `tools/promote-fable-layer.js` `promoteFableLayer`'s check phase, then its write. The check refuses an existing Fable file with other bytes; new files are created with `wx`. One replace (§C292, amended 2026-12-05): with a `segments` entry for the unit, files that are exactly the build their own provenance records are replaced by a temp file and a rename (`recordedBuild`). Since [USER]'s ruling of 2026-12-05 the check reads the unit's MT lock (`freezeLockState`, once per unit) and refuses the replace while it is `'foreign'` (an editing marker, or an unreadable one); a freeze marker does not refuse it (a re-cut [USER] authorises). The model sees only what promote reads: the constants `PfSegmentsEntry` and `PfExisting` (`built`, `recorded`, `other`), and the marker. Its mutants overwrite different bytes, replace without the proof, and ignore the editing lock. Reachability of the step, the replace and the lock refusal are witnesses in `check.sh`, not findings |
+| `Backup`                         | `scripts/git-backup.sh` on prod (cron, every 2 hours): commits prod's marker and pushes it to origin/main. Until it runs, origin lacks the marker                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `Pull`, `Push`                   | git between a dev tree and prod: a dev `git pull` brings origin/main's marker (what `Backup` pushed, not prod's tree); a dev MT commit reaches prod by merge and deploy                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 **What is ONE step, and why.** api-translate, the server, study-freeze and the Playwright run are separate OS
 processes, so each filesystem call is its own step and another process can act between any two. Inside the server a
@@ -105,36 +105,43 @@ pulled, so its mutant (`at-ignores-origin`) runs in F4's passing configuration, 
 pull. The F1 re-read has no model mutant (its overlap configuration still
 fails on the residual); `replay.mjs` and `mutate.mjs` prove it on the code, and `check.sh` checks its skip is reachable.
 
-### Reported to [USER], not pinned: the §C292 replace with a marker present (2026-12-05)
+### The §C292 replace and the MT lock ([USER] ruling 2026-12-05)
 
 Since §C292 (amended 2026-12-05 so that a ruling stays reversible), promote replaces a unit's Fable files when the
 chooser table holds a `segments` entry for the unit and the files are exactly the build their own provenance records.
-The replace reads no marker. For chemistry the Fable layer is the served MT (`servedLayerFor`), so the replace changes
-the served MT of a unit that may hold a marker. TLC, run ad hoc with `PfSegmentsEntry = TRUE` and
-`PfExisting = "recorded"`, gives three shortest paths, each breaking `BaseFixedWhileLocked`:
+For chemistry the Fable layer is the served MT (`servedLayerFor`), so the replace changes the served MT. As first
+built it read no marker, and TLC gave three paths that break `BaseFixedWhileLocked`: an editing marker
+(`SrvSave`, `SrvWrite`, `PfWrite`), a freeze marker (`FzCheck`, `FzCreate`, `PfWrite`) and an editing marker on
+another tree. [USER] ruled on 2026-12-05:
 
-- **a freeze marker**: `FzCheck`, `FzCreate`, `PfWrite`. This is a re-cut of a study unit, which the G1.7 design §6.6
-  makes [USER]'s decision. The freeze manifest (outside the model) hashes the unit's `-fable.json` and
-  `layer-sources.json`, so `study-freeze check` sees it;
-- **an editing marker**: `SrvSave`, `SrvWrite`, `PfWrite`. Editors' work would sit on a baseline that moved under them;
-- **the same across two trees**: `SrvSave`, `SrvWrite` (prod), `PfWrite` (dev), `Push`.
+- **An editing marker refuses the replace (fixed).** Promote's check phase reads the unit's lock and refuses while
+  `freezeLockState` is `'foreign'`, naming the marker's path and never its body; nothing is written. With the writers
+  never overlapping, `pf-replace-under-editing-lock` now passes; the model mutant `pf-ignores-editing-lock` breaks it;
+  a witness shows the refusal is taken. On the code: the replay's guard `pf fix` (and its control, `pf control`), the
+  unit tests in `tools/__tests__/promote-fable-layer-segments.test.js` (an editing marker, an unreadable one, a dry
+  run, a declared revert), and `mutate.mjs`.
+- **A freeze marker does not (by design).** Replacing a frozen unit is a re-cut, which [USER] authorises (G1.7 design
+  §6.6); the freeze manifest (outside the model) hashes the unit's `-fable.json` and `layer-sources.json`, so
+  `study-freeze check` sees it. Pinned so that a change in either direction is seen: `check.sh` expects
+  `pf-recut-under-freeze` to fail on `BaseFixedWhileLocked` (`FzCheck`, `FzCreate`, `PfCheck`, `PfWrite`) and prints
+  `BY-DESIGN BEHAVIOUR CHANGED` otherwise; the replay's `pf re-cut` does the same on the code, and a `mutate.mjs`
+  mutant that refuses a freeze marker too must make it print that line.
+- **Two markers stay unseen**, pinned like F1's and F4's residuals, each in a configuration that can produce only that
+  one:
+  - `pf-residual-lock-between-check-and-write`: a marker written between the check and the write, two filesystem
+    calls. Path: `SrvSave`, `PfCheck`, `SrvWrite`, `PfWrite`. Replayed: the marker is written inside the check's
+    `existsSync`, and the unit is replaced with it present.
+  - `pf-residual-lock-on-another-tree`: promote reads only its own tree, so a marker on prod that the dev tree has not
+    pulled is not seen. Path: `SrvSave`, `SrvWrite`, `PfCheck`, `PfWrite`, `Push`. Replayed with two trees.
 
-Reproduced on the real promote in a temp tree copied without any `.locked` file, each case writing its own marker:
-the unit's three files are replaced, and the marker stays.
-
-**Not pinned and not guarded, on purpose.** Whether promote should read a marker, and what a reversal does to a unit
-editors have opened, are [USER]'s decisions (`docs/decisions/2026-12-05-chemistry-rulings-provisional-and-reversible.md`,
-_Consequences_; status in the register, §C292). Until then `check.sh` runs only the configurations where the replace
-is safe: the replace is reachable with no marker writer (`reach-replace`), and, with a `segments` entry, bytes that are
-not the recorded build are still refused, with every rule holding (`pf-entry-unrecorded`). The replace proof's own
-guards (a hand edit, another whole-unit run, a dropped record, an undeclared revert) are pinned on the real promote by
-`tools/__tests__/promote-fable-layer-segments.test.js`. A replay would need a segment re-request run, which only that
-test's mock transport makes.
+The replace proof's own guards (a hand edit, another whole-unit run, a dropped record, an undeclared revert) are
+pinned on the real promote by the same test file. The replay makes its composed unit with that test's fixture
+(`tools/__tests__/helpers/fable-segment-fixture.js`: the real runner on a mock transport, nothing paid or sent).
 
 ## Does your change touch the verified code?
 
 ```sh
-git diff --stat 8f7051fef -- tools/lib/mt-lock.cjs tools/api-translate.js \
+git diff --stat fda9d0cc9 -- tools/lib/mt-lock.cjs tools/api-translate.js \
   server/services/segmentEditorService.js server/services/acceptanceService.js \
   server/scripts/study-freeze.js scripts/backfill-mt-locks.js \
   server/e2e/helpers/mt-lock-sweep.js server/e2e/global-setup.js server/e2e/global-teardown.js \
@@ -145,8 +152,8 @@ Empty: the model still describes the code. Any output: read the change against t
 check. `tools/api-translate.js` changes often for reasons unrelated to locking; what matters there is `mtRunDecision`,
 the work-list loop, `runRerequestMode`, `originMarkersMissingHere` and the code between the dry-run exit and the
 client in `main()`, and the write lines in `translateModule`, `topUpModule` and `rerequestModule`. In
-`tools/promote-fable-layer.js` what matters is the check phase and the write in `promoteFableLayer`, and
-`recordedBuild`, which decides what may be replaced.
+`tools/promote-fable-layer.js` what matters is the check phase (its lock read, `lockedForEditing`) and the write in
+`promoteFableLayer`, and `recordedBuild`, which decides what may be replaced.
 
 ## Run the check
 
@@ -159,11 +166,12 @@ sh server/verification/mt-lock/check.sh
 ```
 
 A clean run ends `OK: rules hold without overlap, known findings pinned, every mutant caught, replay agrees` and exits 0. It runs: the rules with no overlap (must pass); each finding's configuration (must fail on its rule, shortest path
-printed); each fixed finding's configuration (must pass); four reachability witnesses (the Fable writer's step, its
-§C292 replace, the F1 re-read's skip, the F4 fetch's refusal) and, with a `segments` entry, the refusal of bytes that
-are not the recorded build (must pass); the model mutants, each removing one guard the model credits to the code
-(api-translate's lock reads, its origin fetch, `writeMtLock`'s `existsSync` no-op and its exclusive create, the Fable
-writer's refusal and its replace proof, the sweep's snapshot test and its freeze rule); then `replay.mjs`.
+printed); the freeze re-cut by design (must fail, as a finding does); each fixed finding's configuration (must pass);
+five reachability witnesses (the Fable writer's step, its §C292 replace, that replace's refusal for an editing lock,
+the F1 re-read's skip, the F4 fetch's refusal) and, with a `segments` entry, the refusal of bytes that are not the
+recorded build (must pass); the model mutants, each removing one guard the model credits to the code (api-translate's
+lock reads, its origin fetch, `writeMtLock`'s `existsSync` no-op and its exclusive create, the Fable writer's refusal,
+its replace proof and its editing-lock refusal, the sweep's snapshot test and its freeze rule); then `replay.mjs`.
 
 To prove the replay can still fail (after editing it, or before trusting it on a new kind of change), run, with
 nothing else editing those files (about a second; measured 2026-11-23):
@@ -172,14 +180,17 @@ nothing else editing those files (about a second; measured 2026-11-23):
 node server/verification/mt-lock/mutate.mjs
 ```
 
-It applies twelve mutants to the **real** code (`mt-lock.cjs`, `api-translate.js`, `mt-lock-sweep.js`), each of which
-must print `GUARD BROKEN`: `wx` → `w` in `writeFreezeLock`; `writeMtLock` without both its `existsSync` and its
+It applies fourteen mutants to the **real** code (`mt-lock.cjs`, `api-translate.js`, `mt-lock-sweep.js`,
+`promote-fable-layer.js`). One, promote refusing the replace under a freeze marker too, must print
+`BY-DESIGN BEHAVIOUR CHANGED`; each of the others must print `GUARD BROKEN`: promote replacing a unit locked for
+editing; `wx` → `w` in `writeFreezeLock`; `writeMtLock` without both its `existsSync` and its
 exclusive create; `writeMtLock` with `'w'` (F2 undone); `writeMtLock` rethrowing `EEXIST`; `isMtLocked`'s catch
 returning false; `mtRunDecision` without its lock rule; `translateModule` without its re-read (F1 undone); the origin
 check without its fetch (F4 undone); the origin check's `ls-tree` without `--full-tree`; the sweep
-ignoring its snapshot; the sweep deleting freeze markers (F3 undone); the sweep keeping every marker. Before the first mutant it copies the three files to a fresh
-`mt-lock-mutate-golden-*` directory under the OS temp dir and prints its path; every round restores from those copies
-and compares byte for byte, and the directory is deleted only when all three match. If the run dies mid-round, copy the
+ignoring its snapshot; the sweep deleting freeze markers (F3 undone); the sweep keeping every marker. Before the first
+mutant it copies the four files to a fresh `mt-lock-mutate-golden-*` directory under the OS temp dir and prints its
+path; every round restores from those copies and compares byte for byte, and the directory is deleted only when all
+four match. If the run dies mid-round, copy the
 files back from that directory (each sits under its repo-relative path) and compare. **Never restore with
 `git checkout` or `git stash`.** Run `git status --porcelain` after it, and after any agent
 that ran it goes quiet.
@@ -195,6 +206,9 @@ under `books/` must never be read, written or deleted.
 - **`BROKEN: a rule fails even with no overlap`**: a guard the code relies on is gone (or the model changed). Map each
   step of the path to the action table, then reproduce it in `replay.mjs` on the real functions before calling it a
   finding.
+- **`BY-DESIGN BEHAVIOUR CHANGED`**: promote now refuses, or no longer replaces, a unit holding only a freeze marker
+  (`pf-recut-under-freeze` in the model, `pf re-cut` in the replay). That replace is a re-cut [USER] authorises
+  (ruling of 2026-12-05); a change in either direction is theirs to make, so ask before re-pinning.
 - **`PINNED FINDING CHANGED`** or **`NO LONGER REPRODUCES`**: if the code was fixed on purpose, update the action that
   names it, remove the finding from `check.sh`, `replay.mjs` and this file, and keep a guard in `replay.mjs` that the
   fix holds. If nothing was meant to change, find what did.
@@ -218,17 +232,20 @@ its own actions. A new guard needs a replay in `replay.mjs` and, where it can be
 - **Not covered:** several units at once (the processes act per unit, so a race on one unit is the same on many);
   repeated runs of one process; crashes mid-write; `cnxml-extract` re-extracting a frozen unit (it changes the English
   in `02-for-mt`, not the MT, and only warns; `study-freeze check` compares both); the freeze manifest itself; the
-  served-version hashing; vefur; whether a unit has been opened (a research-data count that only [USER] reads, so the
-  model cannot condition promote on it, and promote does not read it either).
+  served-version hashing; vefur; whether a unit has been opened (a research-data count that only [USER] reads).
+  Promote reads the unit's MT lock, which the first save or acceptance writes, not whether the unit was opened: a unit
+  opened and never edited has no editing marker, and its replace goes ahead.
 - **Which trees the findings need** is part of each finding above. The model does not decide how often two processes
   share a tree; that is a deployment fact.
 
 ## Coverage record
 
-**Sync commit: `8f7051fef`** (§C292, 2026-12-05; moved from `03bd44a49`). The model and replay were last confirmed to
-describe the code below at this commit. Two covered files changed between the two: `tools/promote-fable-layer.js`
-(the §C292 replace, now in `PfWrite`) and `scripts/git-backup.sh` (§C254 D1's writers' lock and §C283's quiet-run
-push). At the model's grain `Backup` is still one step, the marker committed and pushed, or not yet: the lock only
+**Sync commit: `fda9d0cc9`** (2026-12-05, [USER]'s ruling on the replace under a marker; moved from `8f7051fef`, where
+it had moved from `03bd44a49`). The model and replay were last confirmed to describe the code below at this commit.
+From `8f7051fef` only `tools/promote-fable-layer.js` changed: its check phase reads the unit's lock before a replace
+(now `PfCheck`, with the write in `PfWrite`). From `03bd44a49` to `8f7051fef` two covered files changed:
+`tools/promote-fable-layer.js` (the §C292 replace) and `scripts/git-backup.sh` (§C254 D1's writers' lock and §C283's
+quiet-run push). At the model's grain `Backup` is still one step, the marker committed and pushed, or not yet: the lock only
 delays or skips a tick, a quiet run pushes a rejected push later, and its add pathspecs did not change.
 Move it forward only after re-reading the changed code against the action table and running `check.sh` and
 `mutate.mjs`.
@@ -242,4 +259,4 @@ Move it forward only after re-reading the changed code against the action table 
 | `FzCheck`, `FzCreate`             | `tools/lib/mt-lock.cjs` `freezeLockState`, `writeFreezeLock`; `server/scripts/study-freeze.js` `planMarkers`, `writeMarkers`                                                            |
 | `E2eSnap`, `E2eSave`, `E2eSweep`  | `server/e2e/global-setup.js`, `server/e2e/global-teardown.js`, `server/e2e/helpers/mt-lock-sweep.js` `listLockFiles`, `sweepStrayLocks`                                                 |
 | `Backup`, `Pull`, `Push`          | `scripts/git-backup.sh` (stages `books/*/02-mt-output/*/*-segments.locked` and pushes); the deploy's pull                                                                               |
-| `PfWrite`                         | `tools/promote-fable-layer.js` `promoteFableLayer` (check phase and write), `recordedBuild`, `checkSegmentEntry`                                                                        |
+| `PfCheck`, `PfWrite`              | `tools/promote-fable-layer.js` `promoteFableLayer` (check phase, its `lockedForEditing` read of `freezeLockState`, and the write), `recordedBuild`, `checkSegmentEntry`                 |

@@ -7,7 +7,7 @@
 // Restore discipline (CLAUDE.md, mutation-test restore): golden copies are taken BEFORE the first
 // mutation, in memory and ON DISK (a fresh mt-lock-mutate-golden-* directory under the OS temp dir, its
 // path printed first), every round restores from them and compares byte for byte, and the end compares
-// once more. Never git checkout / git stash. If this process dies mid-round, copy the three files back
+// once more. Never git checkout / git stash. If this process dies mid-round, copy the four files back
 // from the printed golden directory (each is stored under its repo-relative path) and compare.
 //
 // Usage: node server/verification/mt-lock/mutate.mjs   (nothing else may edit these files meanwhile)
@@ -22,7 +22,8 @@ const repo = path.resolve(here, '..', '..', '..');
 const LOCK = path.join(repo, 'tools/lib/mt-lock.cjs');
 const AT = path.join(repo, 'tools/api-translate.js');
 const SWEEP = path.join(repo, 'server/e2e/helpers/mt-lock-sweep.js');
-const golden = new Map([LOCK, AT, SWEEP].map((f) => [f, fs.readFileSync(f)]));
+const PF = path.join(repo, 'tools/promote-fable-layer.js');
+const golden = new Map([LOCK, AT, SWEEP, PF].map((f) => [f, fs.readFileSync(f)]));
 const goldenDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mt-lock-mutate-golden-'));
 for (const [f, bytes] of golden) {
   const dest = path.join(goldenDir, path.relative(repo, f));
@@ -32,6 +33,25 @@ for (const [f, bytes] of golden) {
 console.log(`golden copies: ${goldenDir}`);
 
 const MUTANTS = [
+  {
+    // [USER], 2026-12-05: the §C292 replace is refused while the unit is locked for editing
+    label: 'BREAK promote replaces a composed unit while it is locked for editing',
+    file: PF,
+    edits: [["    return lockStates.get(f.mtOutput) === 'foreign';", '    return false;']],
+    expect: 'GUARD BROKEN: pf fix: an editing marker refuses the §C292 replace',
+  },
+  {
+    // the other direction: a freeze marker must not refuse the replace (a re-cut [USER] authorises)
+    label: 'BREAK promote refuses the replace under a freeze marker too',
+    file: PF,
+    edits: [
+      [
+        "    return lockStates.get(f.mtOutput) === 'foreign';",
+        "    return lockStates.get(f.mtOutput) !== 'absent';",
+      ],
+    ],
+    expect: 'BY-DESIGN BEHAVIOUR CHANGED: pf re-cut',
+  },
   {
     label: "BREAK writeFreezeLock's exclusive create ('wx' -> 'w')",
     file: LOCK,
