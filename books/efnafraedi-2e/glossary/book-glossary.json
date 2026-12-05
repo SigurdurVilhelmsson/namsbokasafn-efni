@@ -1,7 +1,7 @@
 {
   "schema": "book-glossary/1",
   "book": "efnafraedi-2e",
-  "generated": "2026-11-22T12:00:02.298Z",
+  "generated": "2026-12-05T16:00:02.450Z",
   "exclusions": [
     {
       "english": "ADP",
@@ -10,7 +10,8 @@
       "reason": "SKILYRÐI: enska táknið 'ADP' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 1 tilvik, öll táknið/skammstöfunin (skammstöfun). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "ATP",
@@ -19,7 +20,8 @@
       "reason": "Talið yfir alla efnafræðibókina (02-for-mt): 5 tilvik í 5 bútum (ch12 x2, ch16 x3), öll skammstöfunin; fulla heitið kemur aldrei fyrir. Hrein vélþýðing heldur ATP 5 af 5. Ekkert tekur við ef línan fer (ifRemoved tómt). Stærðfræðimerki örugg: ATP (2 tákn í jöfnum) er stutt merki og helst á ensku. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Ag",
@@ -28,7 +30,8 @@
       "reason": "SKILYRÐI: enska táknið 'Ag' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill silfur (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 122 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Al",
@@ -37,7 +40,8 @@
       "reason": "SKILYRÐI: enska táknið 'Al' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ál (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 147 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Ar",
@@ -46,7 +50,8 @@
       "reason": "SKILYRÐI: enska táknið 'Ar' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill argon (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 41 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Au",
@@ -55,7 +60,8 @@
       "reason": "SKILYRÐI: enska táknið 'Au' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill gull (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 14 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Bi",
@@ -64,7 +70,8 @@
       "reason": "SKILYRÐI: enska táknið 'Bi' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill bismút (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 10 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Bq",
@@ -73,7 +80,8 @@
       "reason": "SKILYRÐI: enska táknið 'Bq' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill bekerel (biology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 12 tilvik, öll táknið/skammstöfunin (eining). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Br",
@@ -82,7 +90,8 @@
       "reason": "SKILYRÐI: enska táknið 'Br' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 161 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Cl",
@@ -91,7 +100,8 @@
       "reason": "SKILYRÐI: enska táknið 'Cl' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill klór (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 432 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Co",
@@ -100,7 +110,8 @@
       "reason": "SKILYRÐI: enska táknið 'Co' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill kóbalt (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 99 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Cr",
@@ -109,7 +120,8 @@
       "reason": "SKILYRÐI: enska táknið 'Cr' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill króm (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 82 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Cu",
@@ -118,7 +130,8 @@
       "reason": "SKILYRÐI: enska táknið 'Cu' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 111 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "FM",
@@ -127,7 +140,8 @@
       "reason": "SKILYRÐI: enska táknið 'FM' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 7 tilvik, öll táknið/skammstöfunin (skammstöfun). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Fe",
@@ -136,7 +150,8 @@
       "reason": "SKILYRÐI: enska táknið 'Fe' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill járn (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 123 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Ge",
@@ -145,7 +160,8 @@
       "reason": "SKILYRÐI: enska táknið 'Ge' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 8 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Gy",
@@ -154,7 +170,8 @@
       "reason": "SKILYRÐI: enska táknið 'Gy' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 11 tilvik, öll táknið/skammstöfunin (eining). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Hg",
@@ -163,7 +180,8 @@
       "reason": "SKILYRÐI: enska táknið 'Hg' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill kvikasilfur (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 84 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Hz",
@@ -172,7 +190,8 @@
       "reason": "SKILYRÐI: enska táknið 'Hz' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 14 tilvik, öll táknið/skammstöfunin (eining). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Kr",
@@ -181,7 +200,8 @@
       "reason": "SKILYRÐI: enska táknið 'Kr' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 18 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "La",
@@ -190,7 +210,8 @@
       "reason": "SKILYRÐI: enska táknið 'La' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 13 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "MRT",
@@ -199,7 +220,8 @@
       "reason": "SKILYRÐI: enska táknið 'MRT' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 3 tilvik, öll táknið/skammstöfunin (skammstöfun). Formúlan Π = MRT (M·R·T), ekki skammstöfun. Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Mn",
@@ -208,7 +230,8 @@
       "reason": "SKILYRÐI: enska táknið 'Mn' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill mangan (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 39 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Mo",
@@ -217,7 +240,8 @@
       "reason": "SKILYRÐI: enska táknið 'Mo' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 13 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Ne",
@@ -226,7 +250,8 @@
       "reason": "SKILYRÐI: enska táknið 'Ne' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 45 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Ni",
@@ -235,7 +260,8 @@
       "reason": "SKILYRÐI: enska táknið 'Ni' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 41 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Np",
@@ -244,7 +270,8 @@
       "reason": "SKILYRÐI: enska táknið 'Np' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 1 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "PG",
@@ -253,7 +280,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'PG' hverfur úr sjón efnafræðinnar. Talið: 3 tilvik í 2 bútum (ch02), öll fyrirtækjaheitið PG&E; vélþýðing heldur PG&E. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Pb",
@@ -262,7 +290,8 @@
       "reason": "SKILYRÐI: enska táknið 'Pb' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill blý (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 62 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Po",
@@ -271,7 +300,8 @@
       "reason": "SKILYRÐI: enska táknið 'Po' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 10 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Pt",
@@ -280,7 +310,8 @@
       "reason": "SKILYRÐI: enska táknið 'Pt' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill platína (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 31 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Pu",
@@ -289,7 +320,8 @@
       "reason": "SKILYRÐI: enska táknið 'Pu' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill plútóníum (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 9 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Ru",
@@ -298,7 +330,8 @@
       "reason": "SKILYRÐI: enska táknið 'Ru' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 6 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "SI",
@@ -307,7 +340,8 @@
       "reason": "SKILYRÐI: enska táknið 'SI' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 48 tilvik, öll táknið/skammstöfunin (skammstöfun). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Sb",
@@ -316,7 +350,8 @@
       "reason": "SKILYRÐI: enska táknið 'Sb' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill antímon (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 13 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Se",
@@ -325,7 +360,8 @@
       "reason": "SKILYRÐI: enska táknið 'Se' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill seleníum (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 31 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Si",
@@ -334,7 +370,8 @@
       "reason": "SKILYRÐI: enska táknið 'Si' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill kísill (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 71 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Sm",
@@ -343,7 +380,8 @@
       "reason": "SKILYRÐI: enska táknið 'Sm' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 7 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Sn",
@@ -352,7 +390,8 @@
       "reason": "SKILYRÐI: enska táknið 'Sn' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill tin (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 25 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Sv",
@@ -361,7 +400,8 @@
       "reason": "SKILYRÐI: enska táknið 'Sv' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 8 tilvik, öll táknið/skammstöfunin (eining). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Te",
@@ -370,7 +410,8 @@
       "reason": "SKILYRÐI: enska táknið 'Te' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 17 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Ti",
@@ -379,7 +420,8 @@
       "reason": "SKILYRÐI: enska táknið 'Ti' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 19 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Xe",
@@ -388,7 +430,8 @@
       "reason": "SKILYRÐI: enska táknið 'Xe' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill senón (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 26 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Zn",
@@ -397,7 +440,8 @@
       "reason": "SKILYRÐI: enska táknið 'Zn' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill sink (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 54 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "Zr",
@@ -406,7 +450,8 @@
       "reason": "SKILYRÐI: enska táknið 'Zr' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 4 tilvik, öll táknið/skammstöfunin (frumefnistákn). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "absolute",
@@ -415,7 +460,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'absolute' hverfur úr sjón efnafræðinnar; beinn (líffr.) má EKKI taka við. absolute zero → alkul og absolute temperature → Kelvinhiti haldast. Línan er bundið forskeyti (al-) sem nýtist ekki sem tillögu. Talið: 32 tilvik; absolute zero 9, absolute temperature 9, absolute value 6 (algildi), absolute number/mass 5, kelvin-kvarðinn ≈4. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "amu",
@@ -424,7 +470,8 @@
       "reason": "Talið: 137 tilvik, nær öll eining á eftir tölu. [USER]: bókin skrifar u. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "angstrom",
@@ -433,7 +480,8 @@
       "reason": "[USER]: opinber ritháttur er ångström. Talið: 9 tilvik í 8 bútum; hrein vélþýðing skrifar angström í 8 af 9, aldrei aangström. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "arithmetic",
@@ -442,7 +490,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'arithmetic' hverfur úr sjón efnafræðinnar; reiknings- (stærðfr.) má EKKI taka við. Talið: 17 tilvik; rétt 5 (reikningur), rangt 12 (arithmetic sign = formerki, vélþýðing 12/12). Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "atm",
@@ -451,7 +500,8 @@
       "reason": "SKILYRÐI: enska táknið 'atm' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill lofthjúpur (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 192 tilvik, öll táknið/skammstöfunin (eining). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "bar",
@@ -460,7 +510,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'bar' hverfur úr sjón efnafræðinnar; sandrif (jarðvísindi) má EKKI taka við. Talið: 137 tilvik í 50 bútum; ≈45 þrýstieiningin (sami ritháttur, vélþýðing skrifar bar), ≈90 súlur í myndum/súluritum (ch13, ch14, ch21 alt-textar), gullstangir, DNA-súlur. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "base pair",
@@ -469,7 +520,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'base pair' hverfur úr sjón efnafræðinnar. Talið: 12 tilvik í 11 bútum; 2 DNA-basapar (ch10), 10 acid-base pair (ch14; bandstrik telst orðskil). conjugate acid-base pair skráð í §C234 (samoka sýru-basa par kemur til greina). Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "basis",
@@ -478,7 +530,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'basis' hverfur úr sjón efnafræðinnar; grunnur (líffærafr.) má EKKI taka við. Talið: 33 tilvik; ≈28 grundvöllur (vélþýðing grundvöllur/á grundvelli, nær aldrei grunnur), ≈5 orðatök. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "binary",
@@ -487,7 +540,8 @@
       "reason": "[USER]: íslensk efnafræði notar tvíefna-. Talið: 42 tilvik í 37 bútum, öll efnafræðimerkingin (binary compound/acid/hydride/halide). Hrein vélþýðing ósamræmd og stundum röng (tvíundar- ≈25, tvíefna- ≈4, tvítengd). binary compound og binary acid skráð í §C234. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "bisect",
@@ -496,7 +550,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'bisect' hverfur úr sjón efnafræðinnar; helminga (líffæra- og lífeðlisfr.) má EKKI taka við. Talið: 2 tilvik (ch10), bæði 'skipta' í þrjú svæði; vélþýðing skrifar skipta. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "bit",
@@ -505,7 +560,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'bit' hverfur úr sjón efnafræðinnar; biti (líffærafr.) má EKKI taka við. Talið: 16 tilvik, öll 'a bit' (aðeins). Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "bloodstream",
@@ -514,7 +570,8 @@
       "reason": "[USER]: Replace með blóðrás. Talið: 4 tilvik, öll blóðrás; hrein vélþýðing skrifar blóðrás í öllum. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "boundary",
@@ -523,7 +580,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'boundary' hverfur úr sjón efnafræðinnar; jaðar (jarðv.) má EKKI taka við. boundary layer → jaðarlag helst. Talið (nákvæm mynd): 10 tilvik; rétt ≈3, rangt ≈7 (skilrúm 4, mörk 2, landamæri 1). Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "bug",
@@ -532,7 +590,8 @@
       "reason": "AÐEINS þessi lína; ekkert tekur við. Talið: 1 tilvik (ch10, skordýr á vatnsyfirborði). Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "burst",
@@ -541,7 +600,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'burst' hverfur úr sjón efnafræðinnar; hrina (stjörnufr.) má EKKI taka við. Talið: 3 tilvik; 1 gammablossi (ch21), 2 springa (ch09, ch11). Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "cal",
@@ -550,7 +610,8 @@
       "reason": "SKILYRÐI: enska táknið 'cal' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill kaloría (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 18 tilvik, öll táknið/skammstöfunin (eining). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "cane sugar",
@@ -559,7 +620,8 @@
       "reason": "[USER]: Replace með reyrsykur. Talið: 1 tilvik (ch03, '(sucrose, cane sugar)'); hrein vélþýðing skrifar þegar súkrósi, reyrsykur. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "capacity",
@@ -568,7 +630,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'capacity' hverfur úr sjón efnafræðinnar; rúmtak (líffr.) má EKKI taka við. heat capacity → varmarýmd helst. Talið: 66 tilvik; 38 inni í heat capacity, ≈10 buffer capacity (vélþýðing stuðpúðageta samræmt; vantar sérfærslu, §C234), ≈10 geta/lyftigeta, ≈6 rýmd svigrúms/tanks. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "cardiac cycle",
@@ -577,7 +640,8 @@
       "reason": "[USER]: opinbera heitið er hjartalota. Talið: 2 tilvik í 1 bút (ch09); hrein vélþýðing skrifar hjartahringur. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "cause",
@@ -586,7 +650,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'cause' hverfur úr sjón efnafræðinnar; orsök (líffæra- og lífeðlisfr.) má EKKI taka við. Talið (nákvæm mynd): 67 tilvik í 59 bútum; ≈60 sagnorð (valda), ≈7 nafnorð (orsök); vélþýðing velur rétt. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "cd",
@@ -595,7 +660,8 @@
       "reason": "SKILYRÐI: enska táknið 'cd' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill kerti (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 1 tilvik, öll táknið/skammstöfunin (eining). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "chemical substance",
@@ -604,7 +670,8 @@
       "reason": "AÐEINS þessi lína; ekkert tekur við (ifRemoved tómt). Íðorðið hreint efni er rétt fyrir ströngu merkinguna, en bókin notar 'chemical substance' aldrei þannig: öll 5 tilvik (ch01 x4, ch04) eru almennt 'efni'. Hrein vélþýðing: efni. pure substance er sérstök ensk færsla og ósnert. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "compact",
@@ -613,7 +680,8 @@
       "reason": "SKILYRÐI: compact á að hverfa ALVEG úr sjón efnafræðinnar; éttbein (líffræði) má EKKI taka við. Ef það er ekki hægt: Keep. Talið yfir alla efnafræðibókina (02-for-mt): 6 tilvik í 5 bútum. Rangt: 2 (ch04 smábíll, ch06 geisladiskur). Vafasöm: 3 (ch10 lögun sameinda x2, ch21 bylgja þéttist), og þar valdi hrein vélþýðing betra orð (fyrirferðarminni, þéttari). Vélþýðingin notar þjapp- 0 af 3. Ekkert samræmisgildi. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "competition",
@@ -622,7 +690,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'competition' hverfur úr sjón efnafræðinnar. Talið: 2 tilvik (ch01), bæði keppni; vélþýðing skrifar keppni. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "condition",
@@ -631,7 +700,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'condition' hverfur úr sjón efnafræðinnar; skilyrða (líffærafr.) má EKKI taka við. Talið í myndinni sem ritstjóratólið finnur (eintölu): 24 tilvik; rétt ≈7 (skilyrði), rangt ≈17 (ástand). Hrein vélþýðing velur sjálf skilyrði/ástand rétt. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "connection",
@@ -640,7 +710,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'connection' hverfur úr sjón efnafræðinnar; samgangur (stærðfr.) má EKKI taka við. Talið (nákvæm mynd): 6 tilvik, ≈3 tengsl / ≈3 tenging; vélþýðing velur eftir samhengi. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "coordinate",
@@ -649,7 +720,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'coordinate' hverfur úr sjón efnafræðinnar; fjórflötungshnit (stærðfr.) má EKKI taka við. Talið (nákvæm mynd): 36 tilvik í 30 bútum; 3 hnit (coordinate system/plane; coordinate system → hnitakerfi er til), ≈21 coordinate (covalent) bond(s), ≈12 sagnorð (ligands coordinate). coordinate covalent bond skráð í §C234 (gjafatengi kemur til greina). Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "corollary",
@@ -658,7 +730,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'corollary' hverfur úr sjón efnafræðinnar; fylgisetning (stærðfr.) má EKKI taka við. Talið: 1 tilvik (ch09, 'the corollary is also true', vélþýðing hið gagnstæða). Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "cos",
@@ -667,7 +740,8 @@
       "reason": "SKILYRÐI: enska táknið 'cos' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 1 tilvik, öll táknið/skammstöfunin (stærðfræðifall). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "cross over",
@@ -676,7 +750,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'cross over' hverfur úr sjón efnafræðinnar. Talið: 1 tilvik (ch11, örvar fara yfir himnu í myndlýsingu); vélþýðing skrifar yfir. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "day",
@@ -685,7 +760,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'day' hverfur úr sjón efnafræðinnar; dagur (stjörnufr.) má EKKI taka við. Talið (nákvæm mynd): 43 tilvik; ≈12 sólarhringur (per day), ≈31 dagur. Hrein vélþýðing dag/dagur alls staðar, aldrei sólarhringur. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "decompose",
@@ -694,7 +770,8 @@
       "reason": "[USER]: brotna niður (samræmist niðurbrotsefnahvarf). Talið: 18 tilvik í 17 bútum, öll efnafræðilegt niðurbrot; hrein vélþýðing brotna niður ≈13, sundrast/sundra ≈5. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "diastolic pressure",
@@ -703,7 +780,8 @@
       "reason": "AÐEINS RÖÐIN: [USER]: opinbera heitið er hlébilsþrýstingur, svo hlébilsþrýstingur (líffæra- og lífeðlisfr.) Á að taka við. Talið: 1 tilvik (ch09); hrein vélþýðing skrifar blóðþrýstingur. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "dip",
@@ -712,7 +790,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'dip' hverfur úr sjón efnafræðinnar; halli (jarðv.) má EKKI taka við. Talið: 1 tilvik (ch06, dýfa). Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "eV",
@@ -721,7 +800,8 @@
       "reason": "SKILYRÐI: enska táknið 'eV' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill rafeindavolt (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 14 tilvik, öll táknið/skammstöfunin (eining). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "electronics",
@@ -730,7 +810,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'electronics' hverfur úr sjón efnafræðinnar; rafeindatækni (líffæra- og lífeðlisfr.) má EKKI taka við. Talið (nákvæm mynd): 10 tilvik, öll merkja tæki (rafeindatæki/raftæki); vélþýðing velur rétt. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "equal",
@@ -739,7 +820,8 @@
       "reason": "[USER]: Replace með jafn. Talið (nákvæm mynd): 401 tilvik í 290 bútum, nær öll magnbundinn jöfnuður (equal to, equal numbers, set equal); hrein vélþýðing skrifar jafn- í 315 bútum, eins í 49. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "evaluate",
@@ -748,7 +830,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'evaluate' hverfur úr sjón efnafræðinnar; 'finna gildi (einhvers)' (stærðfr.) má EKKI taka við. Talið: 3 tilvik, öll 'meta'. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "expose",
@@ -757,7 +840,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'expose' hverfur úr sjón efnafræðinnar. Talið: 3 tilvik í 2 bútum (ch18); 1 útsetja fyrir, 2 afhjúpa; vélþýðing skrifar afhjúpa. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "fall",
@@ -766,7 +850,8 @@
       "reason": "AÐEINS þessi lína; ekkert tekur við. Talið: 25 tilvik; nafnorðið ≈1, sögnin ≈16, zigzag alt-texti 5, haust 2, fall short 1. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "family",
@@ -775,7 +860,8 @@
       "reason": "[USER]: íslensk efnafræði notar flokkur. Talið: 22 tilvik; 15 frumefnafjölskyldur (oxygen/halogen/alkali metal family), 3 efnafjölskyldur, 1 júrtaætt, 1 heimili, 1 geislavirk röð. Hrein vélþýðing skrifar oftast fjölskylda. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "field strength",
@@ -784,7 +870,8 @@
       "reason": "[USER]: rétt mynd er sviðsstyrkur. Talið: 2 tilvik (ch02 magnetic/electric field strength). Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "fine structure",
@@ -793,7 +880,8 @@
       "reason": "[USER]: opinbera hugtakið er fíngerð. Talið: 2 tilvik (ch06); hrein vélþýðing fínbygging/fínskipting. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "fit",
@@ -802,7 +890,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'fit' hverfur úr sjón efnafræðinnar; hviða (líffr.) má EKKI taka við. Talið (nákvæm mynd): 30 tilvik í 22 bútum; ≈5 ferlamátun (linear fit, best fit), ≈18 sagnorð (passa), ≈7 induced fit o.fl. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "fluid",
@@ -811,7 +900,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'fluid' hverfur úr sjón efnafræðinnar; lögur (líffærafr.) má EKKI taka við. [USER]: bókin notar yfirmarksvökvi fyrir supercritical fluid. Talið: 39 tilvik; straumefni passar ≈5 (ch09), supercritical fluid 12, hversdagsvökvar ≈17. Hrein vélþýðing aldrei straumefni. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "ft",
@@ -820,7 +910,8 @@
       "reason": "SKILYRÐI: enska táknið 'ft' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill fet (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 13 tilvik, öll táknið/skammstöfunin (eining). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "function",
@@ -829,7 +920,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'function' hverfur úr sjón efnafræðinnar; starfsemi (líffr.) má EKKI taka við. Talið (nákvæm mynd): 93 tilvik í 84 bútum; fall ≈49, hlutverk/virkni ≈44; vélþýðing velur rétt. state function → ástandsfall og wave function → bylgjufall eru þegar til í efnafræði; eins orðs ritháttur wavefunction(s) (ch06) skráður í §C234. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "gal",
@@ -838,7 +930,8 @@
       "reason": "SKILYRÐI: enska táknið 'gal' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 6 tilvik, öll táknið/skammstöfunin (eining). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "gap",
@@ -847,7 +940,8 @@
       "reason": "Halda aðeins fyrir 'band gap' (fjölorða færsla band gap → orkugeil, að ósk [USER]); stakt gap fellur þá á skarð (líffr.). Talið (nákvæm mynd): 22 tilvik í 13 bútum; 9 band gap (ch08), ≈8 efnislegt bil, 2 munur, 1 formúLan GaP (ch02). Hrein vélþýðing skrifar bil, aldrei geil. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "geometry",
@@ -856,7 +950,8 @@
       "reason": "[USER]: bókin notar lögun. Talið: 147 tilvik í 115 bútum (ch07, ch08), öll rúmleg lögun sameindar: electron-pair geometry 73, molecular geometry 19, annað 55. Hrein vélþýðing skrifar oftast rúmfræði (≈140), lögun ≈50. Samsetningarnar electron-pair/molecular geometry skráðar í §C234. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "gray",
@@ -865,7 +960,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'gray' hverfur úr sjón efnafræðinnar; grár (líffærafr.) má EKKI taka við. Talið (nákvæm mynd): 73 tilvik í 43 bútum; 71 liturinn, 2 geislaeiningin (ch21 lykilhugtak; vélþýðing grei). Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "jet",
@@ -874,7 +970,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'jet' hverfur úr sjón efnafræðinnar; stúfur (stærðfr.) má EKKI taka við. Talið: 4 tilvik, öll þotur (þotuhreyfill, þotueldsneyti); vélþýðing velur rétt. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "kcal",
@@ -883,7 +980,8 @@
       "reason": "SKILYRÐI: enska táknið 'kcal' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill kílókaloría (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 7 tilvik, öll táknið/skammstöfunin (eining). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "kg",
@@ -892,7 +990,8 @@
       "reason": "SKILYRÐI: enska táknið 'kg' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 136 tilvik, öll táknið/skammstöfunin (eining). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "lb",
@@ -901,7 +1000,8 @@
       "reason": "SKILYRÐI: enska táknið 'lb' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 27 tilvik, öll táknið/skammstöfunin (eining). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "link",
@@ -910,7 +1010,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'link' hverfur úr sjón efnafræðinnar; hlekkjafesti (stærðfr.) má EKKI taka við. Talið: 171 tilvik í 155 bútum; rétt ≈9 (sögnin to link); rangt: 139 inni í [[link:…]] merkjunum sjálfum (ritstjóratólið les hrátt), ≈10 orðið link í tenglum, ≈5 'Link to Learning', ≈8 tengsl. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "ln",
@@ -919,7 +1020,8 @@
       "reason": "SKILYRÐI: enska táknið 'ln' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 27 tilvik, öll táknið/skammstöfunin (stærðfræðifall). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "log",
@@ -928,7 +1030,8 @@
       "reason": "SKILYRÐI: enska táknið 'log' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 17 tilvik, öll táknið/skammstöfunin (stærðfræðifall). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "matrix",
@@ -937,7 +1040,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'matrix' hverfur úr sjón efnafræðinnar; grunnfrymi (líffr.) má EKKI taka við. Talið: 1 tilvik (ch21, pökkunarefni í súlu), rangt. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "max",
@@ -946,7 +1050,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'max' hverfur úr sjón efnafræðinnar. Talið: 8 tilvik í 7 bútum; 6 skammstöfun fyrir maximum, 2 nafnið Max (Planck, Born); aldrei hástak. Vélþýðing heldur max/Max. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "neptunium",
@@ -955,7 +1060,8 @@
       "reason": "[USER]: opinbera heitið er neptúníum. Talið: 11 tilvik (4 í alt-texta lotukerfis, 7 í ch21); hrein vélþýðing notar neptúníum í meginmáli ch21. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "nm",
@@ -964,7 +1070,8 @@
       "reason": "SKILYRÐI: enska táknið 'nm' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill nanómetri (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 29 tilvik, öll táknið/skammstöfunin (eining). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "nuclear medicine",
@@ -973,7 +1080,8 @@
       "reason": "[USER]: opinbera hugtakið er kjarnlæknisfræði. Talið: 5 tilvik (ch06 1, ch21 4); hrein vélþýðing kjarnalæknisfræði. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "operation",
@@ -982,7 +1090,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'operation' hverfur úr sjón efnafræðinnar; aðgerð (líffærafr.) má EKKI taka við. Talið: 12 tilvik, öll virkni/notkun tækis. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "oz",
@@ -991,7 +1100,8 @@
       "reason": "SKILYRÐI: enska táknið 'oz' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 19 tilvik, öll táknið/skammstöfunin (eining). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "pH",
@@ -1000,7 +1110,8 @@
       "reason": "SKILYRÐI: enska táknið 'pH' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill sýrustig (anatomy-physiology) má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 265 tilvik, öll táknið/skammstöfunin (skammstöfun). Bókin heldur pH ([USER]). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "panning",
@@ -1009,7 +1120,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'panning' hverfur úr sjón efnafræðinnar. Talið: 2 tilvik (ch03, ch19), bæði gullþvottur. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "peel",
@@ -1018,7 +1130,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'peel' hverfur úr sjón efnafræðinnar. Talið: 1 tilvik (ch10, sögnin að fletta lögum af grafíti); vélþýðing skrifar fletta. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "power",
@@ -1027,7 +1140,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'power' hverfur úr sjón efnafræðinnar; afl (eðlisfr.) má EKKI taka við. Talið: 164 tilvik í 79 bútum; rétt ≈20 (eðlisfræðilegt afl); rangt: veldi ≈107 (flest alt-textar), power plant 22, máttur 3, sögnin 'to power' ≈10. Hrein vélþýðing velur rétt eftir samhengi. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "ppm",
@@ -1036,7 +1150,8 @@
       "reason": "SKILYRÐI: enska táknið 'ppm' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 20 tilvik, öll táknið/skammstöfunin (eining). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "precipitate",
@@ -1045,7 +1160,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'precipitate' hverfur úr sjón efnafræðinnar; botnfall (eðlisfr.) má EKKI taka við. precipitation → útfelling helst. Talið: 78 tilvik í 64 bútum, nafnorð 24, sögn 54 (falla út, flest ch15). Hrein vélþýðing samræmd sjálf: botnfall 17/18 fyrir nafnorð, falla út 48/60 fyrir sögn. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "pull",
@@ -1054,7 +1170,8 @@
       "reason": "[USER]: aðdráttarkraftur. Talið: 7 tilvik; 4 togkraftur kjarnans á rafeindir (ch06; vélþýðing aðdráttarkraftur alltaf), 3 sögnin (toga/draga). Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "pus",
@@ -1063,7 +1180,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'pus' hverfur úr sjón efnafræðinnar; gröftur (líffæra- og lífeðlisfr.) má EKKI taka við. Talið: 1 tilvik (viðauki), prentvilla fyrir 'plus'; hrein vélþýðing skrifar plús. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "quantity",
@@ -1072,7 +1190,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'quantity' hverfur úr sjón efnafræðinnar; magn (líffr.) má EKKI taka við. Talið (nákvæm mynd): 66 tilvik í 59 bútum; stærð ≈30, magn ≈36. Hrein vélþýðing velur stærð/magn rétt. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "rad",
@@ -1081,7 +1200,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'rad' hverfur úr sjón efnafræðinnar. Talið: 13 tilvik í 8 bútum (ch21), öll geislaskammtseiningin rad, aldrei bogamálseining; vélþýðing heldur rad. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "reciprocal",
@@ -1090,7 +1210,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'reciprocal' hverfur úr sjón efnafræðinnar; gagnkvæmur (líffr.) má EKKI taka við. Talið: 15 tilvik; rétt 2 (umhverfa), rangt 13 (gagnstæð/gagnkvæmt eftir samhengi; vélþýðing velur rétt). Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "reflux",
@@ -1099,7 +1220,8 @@
       "reason": "AÐEINS þessi lína; bakflæði (líffr.) MÁ taka við. Talið: 1 tilvik (ch15 'acid reflux disease', læknisfræði), þar sem bakflæði er rétt; tilraunaaðferðin (sísuða) kemur aldrei fyrir í efnafræðibókinni. Hrein vélþýðing: bakflæðissúkdóm. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "reverse osmosis",
@@ -1108,7 +1230,8 @@
       "reason": "[USER]: opinbera heitið er öfugt himnuflæði (samsvörun við osmosis → himnuflæði). Talið: 7 tilvik í 6 bútum (ch11); hrein vélþýðing skrifar öfug osmósa. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "sec",
@@ -1117,7 +1240,8 @@
       "reason": "AÐEINS þessi lína; ekkert tekur við. Talið: 1 tilvik (ch20, sec-butyl forskeyti). Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "set",
@@ -1126,7 +1250,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'set' hverfur úr sjón efnafræðinnar; setja brot (líffærafr.) má EKKI taka við. Talið (nákvæm mynd): 117 tilvik í 96 bútum; rétt ≈25 (mengi skammtatalna/svigrúma), rangt ≈90 (sögnin ≈53, set of conditions/rules/lines). Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "sin",
@@ -1135,7 +1260,8 @@
       "reason": "SKILYRÐI: enska táknið 'sin' hverfur ALVEG úr sjón efnafræðinnar sem uppflettiliður (staðgengill ekkert má EKKI taka við); færslur fyrir nafnið sjálft haldast. Talið: 1 tilvik, öll táknið/skammstöfunin (stærðfræðifall). Úrskurðað 2026-11-18 af [USER] (lota 1, wrong-register).",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "standard cell",
@@ -1144,7 +1270,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'standard cell' hverfur úr sjón efnafræðinnar; staðalrafhlaða (líffæra- og lífeðlisfr.) má EKKI taka við. Talið (nákvæm mynd): 29 tilvik í 26 bútum (ch17), öll 'standard cell potential'. [USER]: opinbert efnafræðiorðasafn hefur standard cell potential = staðalíspenna og cell potential = kerspenna, ekkert fyrir standard cell. Hrein vélþýðing skrifar staðalkerspenna. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "strand",
@@ -1153,7 +1280,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'strand' hverfur úr sjón efnafræðinnar. Talið: 10 tilvik í 4 bútum; 7 þráður (ch01), 1 próteinstrengur (ch10), 2 DNA-áttur (ch20). Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "study",
@@ -1162,7 +1290,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'study' hverfur úr sjón efnafræðinnar; rannsókn (líffæra- og lífeðlisfr.) má EKKI taka við. Talið: 49 tilvik í 46 bútum; ≈10 rannsókn, ≈25 fræðigrein/fræðasvið, ≈12 nám/læra; vélþýðing velur eftir samhengi. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "substitution",
@@ -1171,7 +1300,8 @@
       "reason": "Halda aðeins fyrir 'substitution reaction' (fjölorða færsla substitution reaction → skiptihvarf); stakt substitution fellur þá á innsetning (eðlisfr.), sem er rétt í 8 jöfnutilvikum. Talið: 17 tilvik, hvarfmerking 7 (6 með 'substitution reaction'; ch18 'by substitution' utan), innsetning í jöfnu 8, kristalgallar ch10 2. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "tan",
@@ -1180,7 +1310,8 @@
       "reason": "AÐEINS þessi lína; ekkert tekur við. Talið: 17 tilvik, öll liturinn (ljósbrúnn) eða sólbrúnka; hornafallið kemur aldrei fyrir. Úrskurðað 2026-11-18 af [USER].",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "work",
@@ -1189,7 +1320,8 @@
       "reason": "SKILYRÐI: allur enski uppflettiliðurinn 'work' hverfur úr sjón efnafræðinnar; vinna (eðlisfr.) má EKKI taka við. Talið: 371 tilvik í 260 bútum; rétt ≈56 varmafræðileg vinna (ch05 37, ch16 9, ch17 5); rangt ≈315 (213 myndheimildir 'modification of work by', ≈50 sögnin, ≈30 verk vísindamanna). Hrein vélþýðing notar vinna sjálf fyrir varmafræði. Málamiðlun: work (w) er skilgreint hugtak í ch05. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     },
     {
       "english": "yield",
@@ -1198,7 +1330,8 @@
       "reason": "SKILYRÐI: stakt enskt 'yield' hverfur ALVEG úr sjón efnafræðinnar; heimtur (líffr.) má EKKI taka við. percent yield → prósentuheimtur, theoretical yield → fræðilegar heimtur og actual yield → raunheimtur HALDAST. Talið: 611 tilvik í 349 bútum; ≈530 sögn (gefur/myndar), ≈80 nafnorð, ≈70 þeirra í orðasamböndunum þremur. Úrskurðað 2026-11-18.",
       "source": "c19 pre-screen",
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
-      "createdAt": "2026-11-19"
+      "createdAt": "2026-11-19",
+      "reviewStatus": "provisional"
     }
   ],
   "entries": [
@@ -1214,7 +1347,8 @@
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
       "createdAt": "2026-11-19",
       "updatedBy": null,
-      "updatedAt": null
+      "updatedAt": null,
+      "reviewStatus": "provisional"
     },
     {
       "conceptId": 70268,
@@ -1228,7 +1362,8 @@
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
       "createdAt": "2026-11-19",
       "updatedBy": null,
-      "updatedAt": null
+      "updatedAt": null,
+      "reviewStatus": "provisional"
     },
     {
       "conceptId": 70269,
@@ -1242,7 +1377,8 @@
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
       "createdAt": "2026-11-19",
       "updatedBy": null,
-      "updatedAt": null
+      "updatedAt": null,
+      "reviewStatus": "provisional"
     },
     {
       "conceptId": 70261,
@@ -1256,7 +1392,8 @@
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
       "createdAt": "2026-11-19",
       "updatedBy": null,
-      "updatedAt": null
+      "updatedAt": null,
+      "reviewStatus": "provisional"
     },
     {
       "conceptId": 70265,
@@ -1270,7 +1407,8 @@
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
       "createdAt": "2026-11-19",
       "updatedBy": null,
-      "updatedAt": null
+      "updatedAt": null,
+      "reviewStatus": "provisional"
     },
     {
       "conceptId": 70263,
@@ -1284,7 +1422,8 @@
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
       "createdAt": "2026-11-19",
       "updatedBy": null,
-      "updatedAt": null
+      "updatedAt": null,
+      "reviewStatus": "provisional"
     },
     {
       "conceptId": 70254,
@@ -1298,7 +1437,8 @@
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
       "createdAt": "2026-11-19",
       "updatedBy": null,
-      "updatedAt": null
+      "updatedAt": null,
+      "reviewStatus": "provisional"
     },
     {
       "conceptId": 70262,
@@ -1312,7 +1452,8 @@
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
       "createdAt": "2026-11-19",
       "updatedBy": null,
-      "updatedAt": null
+      "updatedAt": null,
+      "reviewStatus": "provisional"
     },
     {
       "conceptId": 70267,
@@ -1326,7 +1467,8 @@
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
       "createdAt": "2026-11-19",
       "updatedBy": null,
-      "updatedAt": null
+      "updatedAt": null,
+      "reviewStatus": "provisional"
     },
     {
       "conceptId": 70259,
@@ -1340,7 +1482,8 @@
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
       "createdAt": "2026-11-19",
       "updatedBy": null,
-      "updatedAt": null
+      "updatedAt": null,
+      "reviewStatus": "provisional"
     },
     {
       "conceptId": 70253,
@@ -1354,7 +1497,8 @@
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
       "createdAt": "2026-11-19",
       "updatedBy": null,
-      "updatedAt": null
+      "updatedAt": null,
+      "reviewStatus": "provisional"
     },
     {
       "conceptId": 70264,
@@ -1368,7 +1512,8 @@
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
       "createdAt": "2026-11-19",
       "updatedBy": null,
-      "updatedAt": null
+      "updatedAt": null,
+      "reviewStatus": "provisional"
     },
     {
       "conceptId": 70260,
@@ -1382,7 +1527,8 @@
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
       "createdAt": "2026-11-19",
       "updatedBy": null,
-      "updatedAt": null
+      "updatedAt": null,
+      "reviewStatus": "provisional"
     },
     {
       "conceptId": 70252,
@@ -1396,7 +1542,8 @@
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
       "createdAt": "2026-11-19",
       "updatedBy": null,
-      "updatedAt": null
+      "updatedAt": null,
+      "reviewStatus": "provisional"
     },
     {
       "conceptId": 70258,
@@ -1410,7 +1557,8 @@
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
       "createdAt": "2026-11-19",
       "updatedBy": null,
-      "updatedAt": null
+      "updatedAt": null,
+      "reviewStatus": "provisional"
     },
     {
       "conceptId": 70266,
@@ -1424,7 +1572,8 @@
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
       "createdAt": "2026-11-19",
       "updatedBy": null,
-      "updatedAt": null
+      "updatedAt": null,
+      "reviewStatus": "provisional"
     },
     {
       "conceptId": 70257,
@@ -1438,7 +1587,8 @@
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
       "createdAt": "2026-11-19",
       "updatedBy": null,
-      "updatedAt": null
+      "updatedAt": null,
+      "reviewStatus": "provisional"
     },
     {
       "conceptId": 70270,
@@ -1453,7 +1603,8 @@
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
       "createdAt": "2026-11-19",
       "updatedBy": null,
-      "updatedAt": null
+      "updatedAt": null,
+      "reviewStatus": "provisional"
     },
     {
       "conceptId": 70255,
@@ -1467,7 +1618,8 @@
       "createdBy": "c19-load ([USER] rulings 2026-11-18)",
       "createdAt": "2026-11-19",
       "updatedBy": null,
-      "updatedAt": null
+      "updatedAt": null,
+      "reviewStatus": "provisional"
     }
   ],
   "history": [
@@ -3823,5 +3975,6 @@
       "source": "§C234"
     }
   ],
+  "reviews": [],
   "dangling": []
 }
