@@ -212,12 +212,16 @@ describe('add', () => {
     expect([after.enNorms - before.enNorms, after.rulings - before.rulings]).toEqual([1, 1]);
   });
 
-  it('refuses a headword that already has rows (retarget it instead)', () => {
-    expect(() => compileWith([add('valence', 'gildistala')])).toThrow(/already has rows/);
+  it('refuses a headword whose ruling is in force (retarget it instead)', () => {
+    expect(() => compileWith([add('valence', 'gildistala')])).toThrow(/already has a ruling/);
   });
 
-  it('refuses a held headword (it has rows too)', () => {
-    expect(() => compileWith([add('fissile', 'kljúfanlegur')])).toThrow(/already has rows/);
+  // §C295: this pinned the refusal the reversal fix removes. A held headword has no ruling in
+  // force, so add rules it (ai-review-ruling-amendments-reversible.test.js).
+  it('rules a held headword (§C295: it has no ruling in force)', () => {
+    expect(ruling(compileWith([add('fissile', 'kljúfanlegur')]), 'fissile').is).toBe(
+      'kljúfanlegur'
+    );
   });
 
   it('control: a sense may name an added headword', () => {

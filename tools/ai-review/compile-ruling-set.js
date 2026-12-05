@@ -85,6 +85,17 @@ export const CHAINED_FORMS_ABOUT =
   'target, and an add may list several English forms; each new form becomes one of the ' +
   "ruling's `en` forms and may not belong to another headword.";
 
+/**
+ * Appended last, only when a set uses a second file of one date or an add that rules a held or
+ * removed headword (§C295; so a set that uses neither keeps its bytes, CHAINED_FORMS_ABOUT's "one
+ * per date" included).
+ */
+export const REVERSIBLE_ABOUT =
+  'A second amendments file of one date carries `sequence` (2, 3, …) and comes after the first. ' +
+  'An add may also rule a held headword, or one an earlier file removed: the earlier rows give ' +
+  "way to the added ones, their sources stay in the ruling's sources and their targets and " +
+  'competitors stay as competitors, so a removal or a hold can be reversed.';
+
 /** The --out basename the CLI will write (a dated ruling set, never a frozen input). */
 export const OUT_NAME_RE = /^ruling-set-\d{4}-\d{2}-\d{2}\.json$/;
 
@@ -423,7 +434,8 @@ function readFormList(v, where, key) {
 
 /**
  * Read an amendments file:
- *   { about, recordedAt: 'YYYY-MM-DD', record: <path of the decision record>, amendments: [
+ *   { about, recordedAt: 'YYYY-MM-DD', sequence?: 2 | 3 | …, record: <path of the decision record>,
+ *     amendments: [
  *       { op: 'retarget', enNorm, from, to, decision }
  *     | { op: 'add', en, is, decision }
  *     | { op: 'remove', enNorm, from, decision }
@@ -436,12 +448,20 @@ function readFormList(v, where, key) {
  */
 function readAmendments(file) {
   if (!isPlainObject(file)) throw new Error('ruling-set: amendments file is not an object');
-  onlyKeys(file, ['about', 'recordedAt', 'record', 'amendments'], 'the amendments file');
+  onlyKeys(
+    file,
+    ['about', 'recordedAt', 'record', 'sequence', 'amendments'],
+    'the amendments file'
+  );
   if (!isNonEmptyString(file.about)) throw new Error('ruling-set: amendments file needs about');
   if (typeof file.recordedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(file.recordedAt)) {
     throw new Error('ruling-set: amendments file needs recordedAt as YYYY-MM-DD');
   }
   if (!isNonEmptyString(file.record)) throw new Error('ruling-set: amendments file needs a record');
+  // §C295: a second file of one date says so; absent means the first (1).
+  if ('sequence' in file && !(Number.isInteger(file.sequence) && file.sequence >= 2)) {
+    throw new Error('ruling-set: amendments file sequence must be an integer of 2 or more');
+  }
   if (!Array.isArray(file.amendments)) throw new Error('ruling-set: amendments must be an array');
   const seen = new Set();
   const list = file.amendments.map((a, i) => {
@@ -485,7 +505,7 @@ function readAmendments(file) {
       record: a.record ?? file.record,
     };
   });
-  return { recordedAt: file.recordedAt, record: file.record, list };
+  return { recordedAt: file.recordedAt, sequence: file.sequence ?? 1, record: file.record, list };
 }
 
 /** Which headword each English key already belongs to: every row's enNorm and normalised form. */
@@ -503,10 +523,15 @@ function formOwners(rows) {
  * retarget, a remove or a forms must name the CURRENT target (case-insensitive, as a
  * supersession compares), so an amendment written against another set refuses instead of
  * applying blind. A retarget's old target survives as a competitor; a remove leaves the headword
- * listed under `excluded`; an add refuses a headword that already has rows (retarget it
+ * listed under `excluded`; an add refuses a headword whose ruling is in force (retarget it
  * instead); a forms adds one row per new English form, and refuses a form the ruling already has
- * or one that belongs to another headword (an add's forms are checked the same way). An earlier
- * file's remove is final: a later amendment of that headword refuses.
+ * or one that belongs to another headword (an add's forms are checked the same way).
+ *
+ * §C295: an add also rules a headword with no ruling in force, that is a held one or one an
+ * earlier file removed. Its earlier rows give way to the added ones; their sources join the
+ * ruling's sources and their targets and competitors stay as competitors, so the earlier value and
+ * its reason stay in the set. A retarget, a remove or a forms of such a headword still refuses: it
+ * has no current target to name.
  */
 function applyAmendments(prior, amd) {
   const sourceOf = (a) => `amendment ${amd.recordedAt} ${a.op}: ${a.record} (${a.decision})`;
@@ -527,16 +552,31 @@ function applyAmendments(prior, amd) {
       );
     }
   };
+  let usesReversals = prior.usesReversals;
   for (const a of amd.list) {
-    if (removed.has(a.enNorm)) {
-      throw new Error(`ruling-set: ${a.op} ${a.enNorm} names a headword an earlier file removed`);
-    }
     const mine = rows.filter((r) => r.enNorm === a.enNorm);
     if (a.op === 'add') {
-      if (mine.length) {
+      const wasRemoved = removed.has(a.enNorm);
+      const unruled = wasRemoved || mine.every((r) => r.held || r.is === null);
+      if (!unruled) {
         throw new Error(
-          `ruling-set: add ${a.enNorm}: the headword already has rows (retarget it instead)`
+          `ruling-set: add ${a.enNorm}: the headword already has a ruling in force (retarget it instead)`
         );
+      }
+      if (mine.length) {
+        // A held or removed headword: its rows give way, and what they recorded stays.
+        rows = rows.filter((r) => r.enNorm !== a.enNorm);
+        removed.delete(a.enNorm);
+        push(
+          sources,
+          a.enNorm,
+          mine.map((r) => r.source)
+        );
+        push(oldTargets, a.enNorm, [
+          ...mine.map((r) => r.is),
+          ...mine.flatMap((r) => r.competitors),
+        ]);
+        usesReversals = true;
       }
       checkForms(a);
       const row = (en) => ({
@@ -551,9 +591,16 @@ function applyAmendments(prior, amd) {
       rows = [...rows, ...a.forms.map(row)];
       continue;
     }
+    if (removed.has(a.enNorm)) {
+      throw new Error(
+        `ruling-set: ${a.op} ${a.enNorm} names a headword an earlier file removed; add rules it again`
+      );
+    }
     if (!mine.length) throw new Error(`ruling-set: ${a.op} ${a.enNorm} matches no row`);
     if (mine.some((r) => r.held || r.is === null)) {
-      throw new Error(`ruling-set: ${a.op} ${a.enNorm} names a held (excluded) headword`);
+      throw new Error(
+        `ruling-set: ${a.op} ${a.enNorm} names a held (excluded) headword; add rules it`
+      );
     }
     if (!mine.every((r) => r.is.toLowerCase() === a.from.toLowerCase())) {
       throw new Error(
@@ -607,12 +654,14 @@ function applyAmendments(prior, amd) {
       forms: c.forms + count('forms'),
     },
     usesNewShapes: prior.usesNewShapes || amd.list.some((a) => a.listed),
+    usesReversals,
   };
 }
 
 /**
- * Apply amendments files in order, each strictly later (`recordedAt`) than the one before, so the
- * order is checked rather than trusted. Each file's sources keep its own date.
+ * Apply amendments files in order, each strictly later than the one before (by `recordedAt`, then
+ * `sequence` for a second file of one date), so the order is checked rather than trusted. Each
+ * file's sources keep its own date.
  */
 function applyAmendmentFiles(rows, files) {
   let state = {
@@ -623,14 +672,21 @@ function applyAmendmentFiles(rows, files) {
     notes: [],
     counts: { retargeted: 0, added: 0, removed: 0, forms: 0 },
     usesNewShapes: files.length > 1,
+    usesReversals: files.some((f) => f.sequence > 1),
   };
   // Checked before anything is applied, so a misordered list refuses on its order and not on
   // whatever its first misapplied amendment happens to trip over.
+  // §C295: a second file of one date carries `sequence`, so the order is (date, sequence).
+  const label = (f) => (f.sequence > 1 ? `${f.recordedAt} #${f.sequence}` : f.recordedAt);
   files.forEach((amd, i) => {
-    const last = i > 0 ? files[i - 1].recordedAt : null;
-    if (last !== null && !(amd.recordedAt > last)) {
+    const last = i > 0 ? files[i - 1] : null;
+    const after =
+      last === null ||
+      amd.recordedAt > last.recordedAt ||
+      (amd.recordedAt === last.recordedAt && amd.sequence > last.sequence);
+    if (!after) {
       throw new Error(
-        `ruling-set: amendments files are out of date order (${amd.recordedAt} after ${last}); give them oldest first, one per date`
+        `ruling-set: amendments files are out of date order (${label(amd)} after ${label(last)}); give them oldest first, a second file of one date with sequence 2, 3, …`
       );
     }
   });
@@ -950,9 +1006,12 @@ export function compileRulingSet(baseInput, exceptionsInput, amendmentsInput) {
     schema: RULING_SET_SCHEMA,
     about: !amended
       ? RULING_SET_ABOUT
-      : amended.usesNewShapes
-        ? `${RULING_SET_ABOUT} ${AMENDMENTS_ABOUT} ${CHAINED_FORMS_ABOUT}`
-        : `${RULING_SET_ABOUT} ${AMENDMENTS_ABOUT}`,
+      : [
+          RULING_SET_ABOUT,
+          AMENDMENTS_ABOUT,
+          ...(amended.usesNewShapes ? [CHAINED_FORMS_ABOUT] : []),
+          ...(amended.usesReversals ? [REVERSIBLE_ABOUT] : []),
+        ].join(' '),
     base: baseRef,
     exceptions: excRef,
     ...(amended
