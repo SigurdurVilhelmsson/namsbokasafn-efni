@@ -4,7 +4,8 @@
 - **Register item:** §C292 (`docs/plans/2026-07-21-post-item17-followup-campaign.md`)
 - **How it was approved:** [USER] chose approach A on 2026-12-05 ("re-request the five segments, outline lines
   included"), ruled that *atom → atóm* stands, and asked for this short design before a test-first build. The
-  decisions in §5 not quoted from [USER] are Claude's picks, marked *(pick)*.
+  decisions in §5 not quoted from [USER] are Claude's picks, marked *(pick)*. On the same day [USER] ruled §5.1's term rule
+  (option (i), below), after the build found §C294.
 
 ## 1. Intent
 
@@ -77,11 +78,16 @@ inputs. So Fable is asked again, for those segments only, with the ruled wording
    compiles `ruling-set-2026-12-05.json` beside it. The outline lines share their title's English, so one row
    covers both. The fable trial's `RULING_SET_PATH` moves to the new set *(pick: one setting, not a flag)*.
    `noble gas` and `coolant` are not added *(pick: a separate question)*.
+   - **A segment request carries every matching ruling, satisfied ones included** ([USER] 2026-12-05, option (i)):
+     every eligible ruling (`isEligible`) that matches the English of a named occurrence (`matchesOccurrence`), in the
+     trial's term shape. A whole-unit request keeps the work list's rule, which offers a ruling only where the input
+     breaks it (§C294). Without this the title rows reach only the ch10 outline line's request, because the other four
+     inputs already hold the ruled wording. The run's trial record names the rule it used.
 2. **The runner sends named segments.**
    - `run-trial.mjs --segment <segmentId>` can be repeated. It refuses beside `--module`, and it refuses an id that
      no unit of the chapter holds.
    - It sends one request per unit that holds a named segment. Each request carries every occurrence of those
-     segments and nothing else, with the unit's `englishContext` and `terms` built exactly as for a whole-unit request.
+     segments and nothing else, with the unit's `englishContext` built as for a whole-unit request and `terms` per §5.1.
    - Request keys are `<ch>/<stem>/s001`, distinct from a whole-unit run's `/001`. Each tags line names its request,
      so a shared key would credit the wrong run.
    - The free dry run prints the plan, as it does now.
@@ -97,7 +103,8 @@ inputs. So Fable is asked again, for those segments only, with the ruled wording
      `rulingSet` and `harnessCommit`.
    - It refuses:
      - when the segment run's `model`, `effort`, `prompt` or `anthropicVersion` differ from the base run's;
-     - when the segment run did not answer every named occurrence;
+     - when a named occurrence's request has no usable answer, or its edit was refused for its markers (Fable leaves
+       out a segment it does not change, so a key missing from a usable answer means "unchanged");
      - when a unit has both a module override and a `segments` entry;
      - **unless the composed text at every named occurrence equals `expect` as a whole value.** So a departing
        answer can never land. It stays on record, and a new run is the retry *(pick: at most three tries per
@@ -117,7 +124,8 @@ inputs. So Fable is asked again, for those segments only, with the ruled wording
   m68828.
 - `buildRequests` with `segments`:
   - only the named occurrences are sent, with `s`-prefixed keys;
-  - `englishContext` and `terms` equal the whole-unit request's;
+  - `englishContext` equals the whole-unit request's, and `terms` holds every matching ruling, satisfied ones
+    included, so each of the five requests carries its title row;
   - an unknown id refuses, and so does `--segment` beside `--module`.
 - Promote, on fixture runs in a temporary book:
   - a composed unit differs from the base-only build at the named occurrence only;
