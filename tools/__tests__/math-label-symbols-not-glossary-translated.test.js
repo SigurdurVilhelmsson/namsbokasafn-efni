@@ -154,9 +154,7 @@ describe('resolveLabel: the symbol guard, unit level', () => {
     ['ln', 'náttúrlegur logri'],
     ['log', 'logri'],
     ['kg', 'kílógramm'],
-    ['mol', 'mól'],
     ['percent yield', 'prósentuheimtur'],
-    ['ice', 'ís'],
   ]);
 
   it('a 2-char symbol is left in English even when the glossary has it', () => {
@@ -212,6 +210,20 @@ describe('resolveLabel: the symbol guard, unit level', () => {
   });
 
   it('a short real WORD is still translated — length alone is not the predicate', () => {
-    expect(resolveLabel('ice', { glossaryMap })).toEqual({ value: 'ís', source: 'glossary' });
+    // `ice → ís` was this case's example until 2026-12-05. A short word reaches the glossary
+    // only while LOCALIZABLE_SHORT_LABELS lists it, and that list is a ruling, provisional
+    // like every other (§C295), so every word on it as it stands is checked, each with a
+    // glossary value of the test's own.
+    const words = [...LOCALIZABLE_SHORT_LABELS].filter((l) => !isSymbol(l));
+    expect(
+      words.length,
+      'the allowlist holds no short word, so this test is vacuous'
+    ).toBeGreaterThan(0);
+    const ownMap = new Map(words.map((w) => [w, `prufa-${w}`]));
+    const missed = words.filter((w) => {
+      const r = resolveLabel(w, { glossaryMap: ownMap });
+      return r.source !== 'glossary' || r.value !== `prufa-${w}`;
+    });
+    expect(missed).toEqual([]);
   });
 });
