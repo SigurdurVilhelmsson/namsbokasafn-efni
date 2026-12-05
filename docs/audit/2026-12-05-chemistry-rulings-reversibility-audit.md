@@ -61,7 +61,7 @@ but nothing tells a reviewer where it is.
     no editing marker (`writeMtLock` leaves any marker alone), so the marker stays the freeze marker and the refusal
     cannot see the edit. The freeze manifest `freeze-efnafraedi-2e-2026-11-25` records a freeze marker for all 170
     chemistry units, so for chemistry the refusal does not fire. Pinned by design in the test, the model and the
-    replay; the open question (which signal a re-cut authorisation should use) is in register §C292.
+    replay; the question (which signal a re-cut authorisation should use) and [USER]'s ruling on it are in register §C292.
 
 ## 1. Terminology
 

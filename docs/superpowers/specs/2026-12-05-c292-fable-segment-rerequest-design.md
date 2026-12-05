@@ -154,7 +154,7 @@ inputs. So Fable is asked again, for those segments only, with the ruled wording
      ✏️ *Measured the same day:* a frozen unit keeps its freeze marker when an editor first saves it (`writeMtLock`
      leaves any marker alone), so the refusal cannot see that edit either. The 2026-11-25 freeze manifest records a
      freeze marker for all 170 chemistry units, so for chemistry the refusal does not fire, and the re-cut
-     authorisation is the only check. Pinned by design; the open question is in register §C292.
+     authorisation is the only check. Pinned by design; the question, and [USER]'s ruling on it, are in register §C292.
 
 ## 6. Tests (each seen red first)
 

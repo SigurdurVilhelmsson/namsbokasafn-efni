@@ -103,6 +103,7 @@ finding F4-residual-lock-after-fetch           BaseFixedWhileLocked '{"at", "srv
 # one tree); and one on another tree, which promote never reads (prod's, before the dev tree has it: the
 # writers never overlap). Both run with a segments entry and the recorded build, as the replace needs.
 pf_entry=TRUE; pf_existing=recorded
+# the two promote residuals: accepted as they are by [USER], 2026-12-05 (register §C292); pinned so a change is seen
 finding pf-residual-lock-between-check-and-write BaseFixedWhileLocked '{"pf", "srv"}' FALSE FALSE
 finding pf-residual-lock-on-another-tree         BaseFixedWhileLocked '{"pf", "srv"}' TRUE  TRUE
 # By design, not a finding ([USER], 2026-12-05): a freeze marker does not refuse the replace, because

@@ -131,8 +131,9 @@ another tree. [USER] ruled on 2026-12-05:
   marker and the replace goes ahead as a re-cut. Every chemistry unit is frozen (the freeze manifest `freeze-efnafraedi-2e-2026-11-25` records a freeze marker for all 170 units; 170 marker files are tracked; read 2026-12-05, no marker opened), so on chemistry the refusal fires only on a unit nobody froze, and the
   re-cut authorisation is the only check. `check.sh` pins it as `pf-edit-unseen-under-freeze` (witness
   `PfNeverWritesAfterEditUnderFreeze`, expected violated: `FzCheck`, `FzCreate`, `SrvSave`, `PfCheck`); the
-  replay's `pf edit unseen under freeze` does the same on the code, and the unit test of the same name. Which
-  signal a re-cut authorisation should use is open, [USER]'s (register §C292).
+  replay's `pf edit unseen under freeze` does the same on the code, and the unit test of the same name. [USER]
+  ruled on 2026-12-05 that the re-cut decision alone settles whether a unit was edited (register §C292), so this limit
+  is accepted and nothing reads an edited-or-not signal.
 - **Two markers stay unseen**, pinned like F1's and F4's residuals, each in a configuration that can produce only that
   one:
   - `pf-residual-lock-between-check-and-write`: a marker written between the check and the write, two filesystem
@@ -143,7 +144,8 @@ another tree. [USER] ruled on 2026-12-05:
     the normal case, not a corner: editing markers are written on prod and promote runs on a dev tree, so it sees one
     only after the content backup has pushed it and the dev tree has pulled. `originMarkersMissingHere` in
     api-translate is the existing shape for closing it.
-  - Neither residual is ruled; both are open, [USER]'s (register §C292).
+  - [USER] accepted both as they are on 2026-12-05 (register §C292). They stay pinned, like F4's
+    `marker-not-yet-backed-up`, so a change in either is seen.
 
 The replace proof's own guards (a hand edit, another whole-unit run, a dropped record, an undeclared revert) are
 pinned on the real promote by the same test file. The replay makes its composed unit with that test's fixture
