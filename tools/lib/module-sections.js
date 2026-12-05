@@ -10,6 +10,7 @@ import fs from 'fs';
 import path from 'path';
 import { parseSegmentsMap } from './seg-markers.cjs';
 import { stripMarkupToText } from './alt-segments.js';
+import { servedLayerDirFor } from './served-layer.cjs';
 
 const REPO_ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
 
@@ -179,6 +180,26 @@ function parseSegments(content) {
 }
 
 /**
+ * Read `*-segments.is.md` from each directory in order into one map; the first directory holding a
+ * segment id wins. A missing directory is skipped.
+ * @param {string[]} dirs - absolute chapter directories, highest precedence first
+ * @returns {Map<string, string>}
+ */
+function readSegmentLayers(dirs) {
+  const segments = new Map();
+  for (const dir of dirs) {
+    if (!fs.existsSync(dir)) continue;
+    const segFiles = fs.readdirSync(dir).filter((f) => f.endsWith('-segments.is.md'));
+    for (const sf of segFiles) {
+      for (const [k, v] of parseSegments(fs.readFileSync(path.join(dir, sf), 'utf-8'))) {
+        if (!segments.has(k)) segments.set(k, v);
+      }
+    }
+  }
+  return segments;
+}
+
+/**
  * Build module sections map from structure + segment files.
  *
  * @param {string} book - Book slug (e.g. 'efnafraedi')
@@ -212,31 +233,26 @@ export function buildModuleSections(book, chapter) {
   // §C113 (2026-08-22): `02-for-mt` USED TO LEAD THIS LIST and no longer appears
   // in it. That directory is GENERATED and its contract is the English extraction
   // (`*-segments.en.md`); 30 committed `*-segments.is.md` had survived there since
-  // the 2026-03 book rename, and while they did they outranked BOTH sources below
+  // the 2026-03 book rename, and while they did they outranked every source below
   // for chemistry ch01-ch05 — freezing those sections' titles, and therefore their
   // URLs, against a stale copy that re-extraction could never clear. Do not
-  // re-add it: a translation belongs in one of the two directories below.
-  const segments = new Map();
-  const segDirs = [
-    path.join(REPO_ROOT, 'books', book, '03-faithful-translation', chapterDir),
-    path.join(REPO_ROOT, 'books', book, '02-mt-output', chapterDir),
-  ];
-
-  for (const dir of segDirs) {
-    if (!fs.existsSync(dir)) continue;
-
-    const segFiles = fs.readdirSync(dir).filter((f) => f.endsWith('-segments.is.md'));
-    for (const sf of segFiles) {
-      const content = fs.readFileSync(path.join(dir, sf), 'utf-8');
-      const parsed = parseSegments(content);
-      for (const [k, v] of parsed) {
-        // First hit wins, so 03-faithful-translation takes precedence over 02-mt-output
-        if (!segments.has(k)) {
-          segments.set(k, v);
-        }
-      }
-    }
-  }
+  // re-add it: a translation belongs in one of the directories below.
+  //
+  // §C291 D2 (2026-12-04): LABELS and SLUGS read different lists. A page's heading comes from the
+  // injected CNXML, which since §C291 is the book's served layer (02-mt-fable for chemistry), so
+  // the labels (contents entry, link text, chapter title) read that layer too, or they would
+  // disagree with the heading on every page whose title the layer changed. The SLUG keeps the
+  // reviewed-then-pure-MT order: a slug is a published URL, and the served layer's titles are not
+  // ruled (three of chemistry's overrule the 2026-09-27 title rulings), so moving URLs onto them
+  // would need redirects now and again after the next ruling. For a book served from 02-mt-output
+  // the two lists are the same. Pinned by tools/__tests__/module-sections-served-layer.test.js.
+  const bookDir = path.join(REPO_ROOT, 'books', book);
+  const reviewedDir = path.join(bookDir, '03-faithful-translation', chapterDir);
+  const pureMtDir = path.join(bookDir, '02-mt-output', chapterDir);
+  const servedDir = path.join(bookDir, servedLayerDirFor(book), chapterDir);
+  const segments = readSegmentLayers([...new Set([reviewedDir, servedDir, pureMtDir])]);
+  const slugSegments =
+    servedDir === pureMtDir ? segments : readSegmentLayers([reviewedDir, pureMtDir]);
 
   // 3. Build map: intro gets section '0', non-intro modules get sequential '1', '2', ...
   const result = {};
@@ -263,6 +279,7 @@ export function buildModuleSections(book, chapter) {
     const titleEn = stripMarkupToText(structure.title.text || '');
     const titleSegId = structure.title.segmentId;
     const titleIs = stripMarkupToText(segments.get(titleSegId) || '') || titleEn;
+    const slugTitle = stripMarkupToText(slugSegments.get(titleSegId) || '') || titleEn;
 
     const sectionNum = isIntro ? '0' : String(sectionCounter++);
 
@@ -270,7 +287,7 @@ export function buildModuleSections(book, chapter) {
       section: sectionNum,
       titleEn,
       titleIs,
-      slug: isIntro ? 'introduction' : slugify(titleIs),
+      slug: isIntro ? 'introduction' : slugify(slugTitle),
     };
   }
 
