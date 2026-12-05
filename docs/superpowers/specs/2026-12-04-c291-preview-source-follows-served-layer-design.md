@@ -170,14 +170,28 @@ saying where the setting now lives. Its existing test keeps passing unchanged.
      residue report, `translation-errors.json` byte-identical) and name `02-mt-fable` and `--allow-unserved-source`.
    - With `--allow-unserved-source` it writes the MT token (the control that the instrument sees MT text).
    - A non-chemistry book (biology ch03) still injects its `02-mt-output` text by default.
-4. `tools/__tests__/module-sections-served-layer.test.js`, on the real corpus: for ch16 m68819, chemistry's label is
-   the Fable file's value and differs from the MT file's (a precondition read at test time, never hard-coded), while
-   its slug is still made from the MT title; ch11's chapter title follows Fable; a module whose title is the same in
-   both layers is the control; and no chemistry slug differs from the one its reviewed-or-pure-MT title gives.
+4. `tools/__tests__/module-sections-served-layer.test.js`, on the real corpus: a page the two layers title
+   differently, with no reviewed title, has the Fable title as its label and a slug made from the MT title; a chapter
+   the two layers title differently follows Fable; a page both layers title the same is the control; and no
+   chemistry slug differs from the one its reviewed-or-pure-MT title gives. The probe page and chapter are found at
+   test time, never pinned (first written against ch16 m68819 and ch11, which the first approved edit of either
+   would have broken on `main`), and each search asserts it found one.
 5. `cnxml-inject-faithful-track-guard.test.js` goes red by design: its chemistry fixture copies only `02-mt-output` and
    expects that directory in its messages. It is updated to copy `02-mt-fable` and expect the served directory.
    `validateChapterAppendices.test.js` read `TRACKS['mt-preview'].sourceDir`, which no longer exists; it reads
    `trackConfigFor(book, track)` instead.
+6. *Added 2026-12-05, after the first full run on the branch failed five files that pass at `ec2fe224e`.* Each relied
+   on the old mapping or an internal this change removes:
+   - `pipeline-integration.test.js`: its ten inject calls name a source directory (nine `02-mt-output`, one
+     `02-for-mt --lang en`) and met D3's refusal. They now pass `--allow-unserved-source` through one named constant
+     (see D3's correction).
+   - `cnxml-inject-robustness.test.js`: deleted or corrupted pure-MT files while its bare inject now reads the served
+     layer; it now edits `servedLayerDirFor(book)`.
+   - `validate-chapter.test.js`: its helper read `TRACKS[track].sourceDir`; now `trackConfigFor(book, track)`.
+   - `publicationAppendices.test.js`: the appendices readiness directory is the served layer's.
+   - `module-sections-no-legacy-for-mt.test.js` (§C113) reads module-sections' `const segDirs = [` literal, which the
+     first version of D2 had dissolved. The literal is back as the one label list and the slug list is derived from
+     it, so that guard passes unedited.
 
 ### 5.4 Checks before calling it done
 
@@ -196,7 +210,7 @@ direction (server loading `tools/lib`) is already used. *What it costs:* about t
 from AGPL to MIT; the project owns them, so that is a choice, not a licence problem. Overturning it means approach 2 in
 §4.
 
-**D2. Page labels follow the Fable layer; URLs do not.** *Revised 2026-12-04, after reading the 2026-09-27 title
+**D2. Page labels follow the Fable layer; URLs do not.** *Revised 2026-12-05, after reading the 2026-09-27 title
 rulings.* Options: (a) labels and slugs both follow the served layer; (b) labels and slugs both stay on pure MT;
 (c) labels follow the served layer, slugs stay on reviewed-then-pure-MT *(picked)*.
 - *Why not (b):* the page heading already follows the injected text, so (b) leaves 19 pages whose heading disagrees with
@@ -224,6 +238,17 @@ would put pure MT back on chemistry's preview, with at most a warning in a long 
 comparison render (for example from `02-mt-revised`). Nothing scripted passes a non-served directory today (measured),
 and the server always passes the served one, so the refusal can only meet a person. Overturning it to (b) means
 turning the refusal into a warning.
+- ✏️ *2026-12-05: "nothing scripted … can only meet a person" was wrong.* The census behind it read `tools/`,
+  `scripts/` and `server/` code and missed two callers, which the first full test run found:
+  `tools/__tests__/pipeline-integration.test.js` (ten inject calls with an explicit directory) and
+  `scripts/verify-b2-idempotent.sh` (a hand-run B2 gate that kept its own `mt-preview) src=02-mt-output`). Both
+  failed loudly, not silently, which is what (d) is for. The B2 script now passes no `--source-dir` for the preview,
+  so it follows the setting. The tests keep pure MT on purpose and say so: `02-mt-output` is frozen, so the strings
+  they pin cannot move when the Fable layer is re-requested (§C292 proposes one), while the served-layer default is
+  covered by tests 3 and 5. The alternative, dropping `--source-dir` so they read Fable, would test the production
+  path twice and tie ten fixtures to a layer that is expected to change. The English round-trip call
+  (`--lang en`, `02-for-mt`) also needs the flag: it writes the preview's `03-translated` folder like any other run,
+  so the refusal is right for it too. No other caller in the repo passes a non-served directory.
 
 **D4. Unknown-track behaviour in the server's inject runner is left alone.** `runInject` falls back to
 `03-faithful-translation` for an unknown track. Changing that is outside §C291; noted only.
@@ -289,6 +314,28 @@ git-excluded `docs/grants/` or need [USER]'s judgement:
 chemistry now reads `02-mt-fable`. The faithful-track guard test said otherwise and was updated (§5.3, test 5).
 Overturning D3 or the decision record would not change this; only changing the setting would.
 
+**D14. The server's publish route refuses every chemistry chapter 1–21 on validation, before and after §C291; left
+alone and logged as register §C293.** Found while checking that the validators accept the Fable tree (run over all
+23 chemistry units at `ec2fe224e` and on the branch: no check changed, but chapters 1–21 fail on both).
+`validate-chapter`'s `frontmatter` check skips files named `m<digits>-segments.*` and so reads
+`chapter-metadata-segments.is.md`, a segment file with no YAML frontmatter, as an error. `publishChapter` (behind
+`POST /api/publication/:book/:chapter/mt-preview`) refuses on any validation error. Both layers hold that file, so
+it is not caused by §C291. The faithful track has no such file and passes. The pipeline routes (`POST
+/api/pipeline/…`) call `runInject`/`runPipeline` without validating, so the server can still inject the preview, and
+§C291's change is what decides its source there. Options: (a) widen the skip to any `*-segments.*` file within
+§C291; (b) leave it and log it *(picked)*; (c) drop the check. *Why (b):* it predates §C291 and is outside its
+scope, and fixing it opens the server's publish route for chemistry's preview, closed since at least `ec2fe224e`,
+while the sync is held. Whether to open it is [USER]'s call. Overturning it to (a) is a one-line change to the skip,
+with a test.
+
+**D15. `tools/exercise-assemble.js` keeps its own `mt-preview` → `02-mt-output`; left alone.** It reads
+`02-mt-output/<ch>/exercises-segments.is.md` for the preview, and the agreement test does not cover it. Only organic
+has exercise skeletons (31 chapters), and organic's translation is stopped (CLAUDE.md § Organic); chemistry has no
+`exercises-segments` file in either layer. So it picks no chemistry preview text, and running it at all is barred.
+Options: route it through `trackSourceDirFor` with a test (needs an exercise fixture), or leave it *(picked)*.
+The served-layer module's header ("change `SERVED_LAYER_BY_BOOK` here and its tests, nothing else") is true for every
+book without exercise assembly. Overturning it: one line at the `isPath` choice plus a fixture test.
+
 ## 7. Left to the builder (Claude's calls, minor)
 
 - The flag name `--allow-unserved-source`, and the refusal's wording.
@@ -302,5 +349,7 @@ Overturning D3 or the decision record would not change this; only changing the s
   `trackConfigFor(book, track)` adds the source.
 - The refusal also applies to other books: biology with `--source-dir 02-mt-revised` is refused the same way, since its
   served layer is `02-mt-output`.
-- A mutation check (nine mutants, each putting one site back on its own answer) turned a test red for every mutant;
-  it is not committed (the script lives in the session scratchpad).
+- A mutation check (ten mutants: each server or CLI site put back on its own answer, the server module made a copy,
+  the refusal disabled, labels skipping the served layer, and the slug following it two ways) turned a test red for
+  every mutant, re-run after the test rewrites in test 6. It is not committed (the script lives in the session
+  scratchpad).
