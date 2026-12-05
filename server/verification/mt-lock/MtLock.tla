@@ -40,13 +40,22 @@
                 except (since §C253 F3) one whose bytes are FREEZE_LOCK_BODY or that it cannot
                 read. Read and unlink are two calls, but no writer replaces an existing marker
                 (both create with 'wx'), so the bytes it read are the bytes it unlinks
-     PfWrite    tools/promote-fable-layer.js promoteFableLayer: every target is checked before any is
-                written, an existing file with other bytes is refused ("the layer is never
-                overwritten"), a new file is created with flag 'wx'. The unit's Fable files exist
-                whenever it is served (the loader fails closed without them), so the step is either
-                identical bytes (no change) or different bytes (refused). It reads no marker: its
-                protection is the refusal, not the lock. Creating the layer on a unit that has none
-                yet is outside the model: no served unit lacks it, and the manifest's re-cut covers it.
+     PfCheck    tools/promote-fable-layer.js promoteFableLayer's check phase: every target is checked
+                before any is written; an existing file with other bytes is refused ("the layer is
+                never overwritten"). The ONE replace (§C292, amended 2026-12-05 so a ruling stays
+                reversible): with a segments entry for the unit in the chooser table, files that are
+                exactly the build their own provenance records (same whole-unit run, no recorded
+                re-request dropped) are replaced. Since [USER]'s ruling of 2026-12-05 the replace is
+                refused while the unit's MT lock holds anything but the freeze marker
+                (freezeLockState 'foreign': an editing marker, or an unreadable one); a freeze
+                marker alone does not refuse it, because replacing a frozen unit is a re-cut [USER]
+                authorises. That marker read is this step. The action sees only what promote reads:
+                the constants PfSegmentsEntry and PfExisting, and the marker. It reads no freeze
+                manifest
+     PfWrite    the write phase: a temp file and a rename per replaced file (one step for the unit; a
+                second filesystem call after PfCheck's read, so a marker can land between them).
+                Creating the layer on a unit that has none yet is outside the model: no served unit
+                lacks it, and the manifest's re-cut covers it
      Backup     scripts/git-backup.sh on prod (cron, every 2 hours): commits prod's marker and
                 pushes it to origin/main; TwoTrees only. Until it runs, origin lacks the marker
      Pull       a dev tree's `git pull` brings origin/main's marker (what Backup pushed, not prod's
@@ -60,11 +69,17 @@ CONSTANTS
   TwoTrees,     \* FALSE: every actor on one tree. TRUE: srv and fz on "prod", the rest on "dev"
   Sequential,   \* TRUE: actors run one after another, never overlapping
   PriorMarker,  \* "none", or the marker prod already holds before anything runs (TwoTrees only)
-  PriorBackedUp \* TRUE: Backup already pushed PriorMarker to origin/main before anything runs
+  PriorBackedUp,   \* TRUE: Backup already pushed PriorMarker to origin/main before anything runs
+  PfSegmentsEntry, \* TRUE: the chooser table has a §C292 segments entry for the unit (a person's act)
+  PfExisting       \* the unit's Fable files before promote runs: "built" (the bytes it now builds),
+                   \* "recorded" (other bytes, exactly the build their own provenance records, same
+                   \* whole-unit run, no recorded re-request dropped), or "other" (a hand edit, another
+                   \* whole-unit run, a dropped record)
 
 ASSUME
   /\ PriorMarker \in {"none", "editing", "freeze"} /\ PriorBackedUp \in BOOLEAN
   /\ PriorMarker # "none" => TwoTrees
+  /\ PfSegmentsEntry \in BOOLEAN /\ PfExisting \in {"built", "recorded", "other"}
 
 Trees == IF TwoTrees THEN {"dev", "prod"} ELSE {"dev"}
 TreeOf(a) == IF TwoTrees /\ a \in {"srv", "fz"} THEN "prod" ELSE "dev"
@@ -216,15 +231,36 @@ E2eSweep ==
 \* ── the Fable layer writer (tools/promote-fable-layer.js) ──
 \* TRUE: a target that exists with different bytes is refused. The mutant in check.sh makes it FALSE.
 PfRefusesDifferent == TRUE
+\* The replace proof (§C292, amended 2026-12-05): only the build the files' own provenance records may
+\* be replaced. check.sh's pf-replaces-without-proof mutant makes it TRUE. (The segments entry is not a
+\* separate guard in the code: without one, the recorded build is what promote builds, identical bytes,
+\* or it records a re-request and promote refuses to drop it.)
+PfReplaceProof == PfExisting = "recorded"
+\* [USER], 2026-12-05: the replace is refused while the unit's MT lock is an editing marker (any marker
+\* but the freeze bytes); a freeze marker is a re-cut [USER] authorises. check.sh's pf-ignores-editing-lock
+\* mutant makes it FALSE.
+PfRefusesEditingLock == TRUE
+
+\* What the check phase decides, from what it reads: "done" (identical bytes, or refused for different
+\* bytes), "locked" (the replace refused: the unit is locked for editing), or "write".
+PfOutcome ==
+  IF PfExisting = "built" THEN "done"
+  ELSE IF PfSegmentsEntry /\ PfReplaceProof
+    THEN IF PfRefusesEditingLock /\ marker[TreeOf("pf")] = "editing" THEN "locked" ELSE "write"
+  ELSE IF PfRefusesDifferent THEN "done"
+  ELSE "write"                                                     \* overwritten (the mutant)
+
+PfCheck ==
+  /\ "pf" \in Actors /\ pc["pf"] = "idle" /\ May("pf")
+  /\ pc' = [pc EXCEPT !["pf"] = PfOutcome]
+  /\ IF PfOutcome = "write" THEN Begin("pf") ELSE UNCHANGED running
+  /\ UNCHANGED <<marker, origin, base, lockBase, frozen, edited, snap>>
 
 PfWrite ==
-  /\ "pf" \in Actors /\ pc["pf"] = "idle" /\ May("pf")
-  /\ \E same \in BOOLEAN :
-       IF same \/ PfRefusesDifferent
-         THEN UNCHANGED base                                       \* identical bytes, or refused
-         ELSE base' = [base EXCEPT !["dev"] = @ + 1]               \* overwritten
-  /\ pc' = [pc EXCEPT !["pf"] = "done"]
-  /\ UNCHANGED <<marker, origin, lockBase, frozen, edited, snap, running>>
+  /\ "pf" \in Actors /\ pc["pf"] = "write" /\ May("pf")
+  /\ base' = [base EXCEPT ![TreeOf("pf")] = @ + 1]
+  /\ pc' = [pc EXCEPT !["pf"] = "done"] /\ End
+  /\ UNCHANGED <<marker, origin, lockBase, frozen, edited, snap>>
 
 \* ── git between the trees ──
 \* The content backup: prod's marker reaches origin/main only when this runs.
@@ -249,7 +285,7 @@ Push ==
 
 Next ==
   \/ AtPlan \/ AtFetch \/ AtReread \/ AtWrite \/ SrvSave \/ SrvWrite \/ FzCheck \/ FzCreate
-  \/ E2eSnap \/ E2eSave \/ E2eSweep \/ PfWrite \/ Backup \/ Pull \/ Push
+  \/ E2eSnap \/ E2eSave \/ E2eSweep \/ PfCheck \/ PfWrite \/ Backup \/ Pull \/ Push
 
 Spec == Init /\ [][Next]_vars
 
@@ -266,6 +302,19 @@ LockedOnceEdited == \A t \in Trees : edited[t] /\ ~SrvWriting => marker[t] # "no
 
 \* Reachability witness (check.sh expects it violated): the promoter's step can be taken.
 PfNotDone == "pf" \in Actors => pc["pf"] # "done"
+\* Reachability witness (check.sh expects it violated, with a segments entry and the recorded build):
+\* the §C292 replace is taken, so a configuration where it is refused does not pass because it cannot fire.
+PfNeverReplaces == base["dev"] = 0
+\* Reachability witness (check.sh expects it violated, with a segments entry, the recorded build and an
+\* editor's save): the replace's refusal for an editing lock is taken, so the configuration where it
+\* holds does not pass because the refusal cannot fire.
+PfNotLockRefused == "pf" \in Actors => pc["pf"] # "locked"
+\* By design, and a limit (check.sh expects it violated with "pf", "fz", "srv"): on a frozen unit an editor's
+\* first save writes no editing marker (SrvSave's existsSync no-op), so the marker stays the freeze marker and
+\* promote decides to replace a unit someone has edited. The replace is then a re-cut, which [USER]
+\* authorises; promote cannot tell that decision whether the unit was edited.
+PfNeverWritesAfterEditUnderFreeze ==
+  ~(pc["pf"] = "write" /\ edited[TreeOf("pf")] /\ marker[TreeOf("pf")] = "freeze")
 \* Reachability witness (check.sh expects it violated): the F1 re-read's skip is taken, so a passing
 \* run is not passing because the skip branch can never fire.
 AtNotSkipped == "at" \in Actors => pc["at"] # "skipped"

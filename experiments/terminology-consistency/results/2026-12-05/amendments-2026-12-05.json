@@ -1,0 +1,25 @@
+{
+  "about": "Amendments that carry out [USER]'s title rulings of 2026-09-27 (docs/decisions/2026-09-27-chemistry-terms-and-titles-ruling-sheet.md, the title table: ch11, 10.6 and 18.12) for the Fable re-request of register §C292 ([USER]'s ruling of 2026-12-05, approach A). Applied on top of amendments-2026-10-29.json, amendments-2026-10-30.json and amendments-2026-11-01.json (give all four to tools/ai-review/compile-ruling-set.js, oldest first). Three adds, one per ruled title: the English title maps to the ruled Icelandic title as a whole, so a chapter outline line with the same English is covered too. Hand-written input: its sha256 is recorded in the compiled artifact, so any edit must be followed by a recompile.",
+  "recordedAt": "2026-12-05",
+  "record": "docs/decisions/2026-09-27-chemistry-terms-and-titles-ruling-sheet.md",
+  "amendments": [
+    {
+      "op": "add",
+      "en": "Solutions and Colloids",
+      "is": "Lausnir og svif",
+      "decision": "ch11's chapter title is Lausnir og svif (ruling sheet, title table, ch11 · 11.5, following K4 colloid → svif)"
+    },
+    {
+      "op": "add",
+      "en": "Lattice Structures in Crystalline Solids",
+      "is": "Grindargerðir í kristalkenndum fastefnum",
+      "decision": "10.6's title keeps the live Grindargerðir í kristalkenndum fastefnum (ruling sheet, title table, 10.6)"
+    },
+    {
+      "op": "add",
+      "en": "Occurrence, Preparation, and Properties of the Noble Gases",
+      "is": "Tilvist, framleiðsla og eiginleikar eðalgastegunda",
+      "decision": "18.12's title keeps the live … eðalgastegunda (ruling sheet, title table, 18.12, following noble gas → eðalgas)"
+    }
+  ]
+}

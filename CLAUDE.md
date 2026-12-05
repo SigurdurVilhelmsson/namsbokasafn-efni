@@ -127,6 +127,16 @@ translation at this time. Record:
 
 ---
 
+## ⚖️ Chemistry's wording rulings are provisional
+
+🔴 **DURABLE — CHEMISTRY'S WORDING RULINGS ARE PROVISIONAL PENDING HUMAN REVIEW, AND NOTHING MAY LOCK ONE IN — [USER] ruling 2026-12-05.** Terms, chapter and section titles, math and equation labels, figure text and localizations are each [USER]'s best judgment at the time. Review may reverse any of them, and so may the wider audience after review (the Icelandic Chemical Society, other teachers and chemists). [Record](docs/decisions/2026-12-05-chemistry-rulings-provisional-and-reversible.md).
+- **Anything that carries such a ruling must let it change later:** in one documented place, with the earlier value and its reason kept. A reversal is a new superseding entry (a new amendments file; a new decision record whose `Supersedes:` names the old one), never an edit.
+- **A gate may enforce the ruling in force; it must not make it the last one possible.** Measured on the day: promote's §C292 replace, as first built, allowed one change only.
+- **A test may pin a frozen, dated artifact. It must not pin a ruled value as current truth**, or the first correct reversal turns it red.
+- **Where a reversal lands depends on the layer:** pure MT never changes; the Fable layer changes by a new recorded run (for a study unit that is a re-cut, [USER]'s decision); once editors have opened a unit, the reversal may belong in the editors' layer. ⚠️ Promote cannot tell whether a frozen unit was edited (an editor's save leaves the freeze marker), so the re-cut decision alone settles that ([USER] 2026-12-05, §C292). The audit and the status field's design and status live in the register (§C295).
+
+---
+
 ## 🌐 THIS REPOSITORY IS PUBLIC (since 2026-07-25)
 
 Assume anything committed is world-readable immediately. A pre-publication audit +
