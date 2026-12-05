@@ -28,6 +28,31 @@ const {
 const { DOMAIN_SET, BOOK_DOMAIN_PRIORITY } = require('../lib/domains');
 const migration = require('../migrations/051-house-style-terms');
 const { REVIEW_STATUSES } = require('../../tools/lib/review-status.cjs');
+const { datedRulingHolds, houseValue } = require('./helpers/datedRuling');
+
+/** The value 051 enforces for `en` today: what the database and the export must carry. */
+const house = (en) => houseValue(HOUSE_STYLE_TERMS, en);
+
+// §C295 ([USER] 2026-12-05): the rulings this file pins, each as DATED: its head, its value, and
+// the newest date its `ruled` stamp carried when this was written. One row per head, because the
+// block is not one date: Celsius is 2026-09-04, the hybrid family 2026-09-19, and bonding orbital
+// was reversed 2026-10-11 and kept 2026-10-29.
+const DATED_RULINGS = [
+  // Bound to VALUES. A test that only counted entries would pass after someone changed
+  // Celsíus back to Selsíus with no ruling recorded.
+  { en: 'Celsius', is: 'Celsíus', date: '2026-09-04' },
+  { en: 'degree Celsius', is: 'stig á Celsíus', date: '2026-09-04' },
+  { en: 'degree centigrade', is: 'stig á Celsíus', date: '2026-09-04' },
+  // §C164's family, and ch08's.
+  { en: 'resonance', is: 'vok', date: '2026-09-19' },
+  { en: 'resonance hybrid', is: 'vokblendingur', date: '2026-09-19' },
+  { en: 'Lewis structure', is: 'Lewis-mynd', date: '2026-09-19' },
+  // ⚠️ The process and the object are deliberately DIFFERENT stems ([USER] 2026-09-19).
+  { en: 'hybridization', is: 'svigrúmablöndun', date: '2026-09-19' },
+  { en: 'hybrid orbital', is: 'blendingssvigrúm', date: '2026-09-19' },
+  // Reversed to tengisvigrúm ([USER] 2026-10-11, kept 2026-10-29), applied after the S tag.
+  { en: 'bonding orbital', is: 'tengisvigrúm', date: '2026-10-29' },
+];
 
 let db;
 beforeEach(() => {
@@ -55,44 +80,52 @@ const icelandicFor = (en) =>
     .all(en)
     .map((r) => r.text);
 
-describe('the ruling itself', () => {
-  it('carries the entries [USER] ruled on 2026-09-04', () => {
-    // Bound to VALUES. A test that only counted entries would pass after
-    // someone changed Celsíus back to Selsíus.
-    const byEn = new Map(HOUSE_STYLE_TERMS.flatMap((t) => t.en.map((e) => [e, t.is])));
-    expect(byEn.get('Celsius')).toBe('Celsíus');
-    expect(byEn.get('degree Celsius')).toBe('stig á Celsíus');
-    expect(byEn.get('degree centigrade')).toBe('stig á Celsíus');
-    // §C164's family, and ch08's, pinned to VALUES for the same reason as Celsius above.
-    // (resonance has its own test below, pinned to its dated ruling: §C295.)
-    expect(byEn.get('resonance hybrid')).toBe('vokblendingur');
-    expect(byEn.get('Lewis structure')).toBe('Lewis-mynd');
-    // ⚠️ The process and the object are deliberately DIFFERENT stems ([USER] 2026-09-19).
-    expect(byEn.get('hybridization')).toBe('svigrúmablöndun');
-    expect(byEn.get('hybrid orbital')).toBe('blendingssvigrúm');
-    // Reversed to tengisvigrúm ([USER] 2026-10-11, kept 2026-10-29), applied after the S tag.
-    expect(byEn.get('bonding orbital')).toBe('tengisvigrúm');
+describe('datedRulingHolds — the check every dated house-style test uses (§C295)', () => {
+  // Synthetic entries, so these show the check itself can fail and pass, whatever the file holds.
+  const ruling = { en: 'probe', is: 'gamalt', date: '2026-09-04' };
+  const entry = (is, ruled) => [{ en: ['probe'], is, ruled }];
+
+  it('passes an entry that still holds the dated value', () => {
+    expect(datedRulingHolds(entry('gamalt', '2026-09-04 [USER]'), ruling).ok).toBe(true);
   });
 
-  // §C295 ([USER] 2026-12-05): chemistry's wording rulings are provisional, so this pins the DATED
-  // ruling, never the value in force. Entries here are edited in place: a reversal rewrites `is`
-  // and records the new ruling's date in `ruled` (bonding orbital is the worked example). So while
-  // no ruling after 2026-09-19 is recorded, the entry must still hold that ruling's value. A value
-  // changed with no later date recorded is an accident, and this test catches it.
-  it('resonance holds vok, its 2026-09-19 ruling, unless a later ruling is recorded', () => {
-    const RULING = { en: 'resonance', is: 'vok', date: '2026-09-19' };
-    const entry = HOUSE_STYLE_TERMS.find((t) => t.en.includes(RULING.en));
-    expect(entry, `${RULING.en} needs a house-style entry`).toBeTruthy();
-    const laterRulings = (entry.ruled.match(/\d{4}-\d{2}-\d{2}/g) || []).filter(
-      (d) => d > RULING.date
-    );
-    expect(
-      entry.is === RULING.is || laterRulings.length > 0,
-      `${RULING.en} is "${entry.is}", not the ${RULING.date} ruling's "${RULING.is}", and its ` +
-        `ruled stamp ("${entry.ruled}") records no later ruling. A reversal records the new ` +
-        `ruling's date in ruled.`
-    ).toBe(true);
+  it('fails a changed value whose stamp records no later ruling (the accident)', () => {
+    const r = datedRulingHolds(entry('nýtt', '2026-09-04 [USER]'), ruling);
+    expect([r.ok, r.message]).toEqual([false, expect.stringMatching(/records no later ruling/)]);
   });
+
+  it('passes a changed value whose stamp records a later ruling (a reversal)', () => {
+    const reversed = entry('nýtt', '2026-09-04 [USER], reversed 2026-12-06 [USER]');
+    expect(datedRulingHolds(reversed, ruling).ok).toBe(true);
+  });
+
+  it('does not count a date on or before the ruling as a later one', () => {
+    expect(datedRulingHolds(entry('nýtt', '2026-09-01 [USER], 2026-09-04'), ruling).ok).toBe(false);
+  });
+
+  it('fails a missing entry, naming the gap that blocker 7 owns', () => {
+    const r = datedRulingHolds([], ruling);
+    expect([r.ok, r.message]).toEqual([false, expect.stringMatching(/blocker 7/)]);
+  });
+
+  it('houseValue reads the entry’s value, and throws for a missing one', () => {
+    expect(houseValue(entry('nýtt', '2026-09-04'), 'probe')).toBe('nýtt');
+    expect(() => houseValue([], 'probe')).toThrow(/no house-style entry/);
+  });
+});
+
+describe('the ruling itself', () => {
+  // §C295 ([USER] 2026-12-05): chemistry's wording rulings are provisional, so these pin each
+  // DATED ruling, never the value in force. Entries are edited in place: a reversal rewrites `is`
+  // and records the new ruling's date in `ruled` (bonding orbital is the worked example). So while
+  // no later ruling is recorded, the entry must still hold the dated value. A value changed with
+  // no later date recorded is an accident, and these catch it.
+  for (const r of DATED_RULINGS) {
+    it(`${r.en} holds ${r.is}, its ${r.date} ruling, unless a later ruling is recorded`, () => {
+      const { ok, message } = datedRulingHolds(HOUSE_STYLE_TERMS, r);
+      expect(ok, message).toBe(true);
+    });
+  }
 
   it('keeps the NAME and the UNIT PHRASE as separate concepts', () => {
     // Collapsing them breaks one or the other: a bare figure label "Celsius"
@@ -149,13 +182,13 @@ describe('migration 051 — enforcement', () => {
     const [c] = conceptsFor('Celsius');
     expect(c).toBeTruthy();
     expect(c.domain).toBe(HOUSE_STYLE_DOMAIN);
-    expect(icelandicFor('Celsius')).toEqual(['Celsíus']);
+    expect(icelandicFor('Celsius')).toEqual([house('Celsius')]);
   });
 
   it('resolves BOTH English spellings of the unit phrase to one Icelandic', () => {
     migration.up(db);
-    expect(icelandicFor('degree Celsius')).toEqual(['stig á Celsíus']);
-    expect(icelandicFor('degree centigrade')).toEqual(['stig á Celsíus']);
+    expect(icelandicFor('degree Celsius')).toEqual([house('degree Celsius')]);
+    expect(icelandicFor('degree centigrade')).toEqual([house('degree Celsius')]);
     // ...and they are the SAME concept, not two that happen to agree.
     expect(conceptsFor('degree Celsius')[0].id).toBe(conceptsFor('degree centigrade')[0].id);
   });
@@ -171,7 +204,7 @@ describe('migration 051 — enforcement', () => {
     const after = conceptsFor('Celsius');
     expect(after).toHaveLength(1); // no duplicate concepts
     expect(after[0].id).toBe(first); // and the SAME row
-    expect(icelandicFor('Celsius')).toEqual(['Celsíus']);
+    expect(icelandicFor('Celsius')).toEqual([house('Celsius')]);
   });
 
   it("an editor's TERM PREFERENCE survives re-running the migration", () => {
@@ -203,17 +236,21 @@ describe('migration 051 — enforcement', () => {
   });
 
   it('CORRECTS a value that drifted in the database — the revert this exists to prevent', () => {
-    // Someone edits the row by hand, or an old import wrote the other spelling.
-    // The file is the owner, so the next boot puts it back.
+    // Someone edits the row by hand, or an old import wrote the other spelling (Selsíus).
+    // The file is the owner, so the next boot puts it back. §C295: the drift value is the
+    // test's own, so no real reversal of the ruling can coincide with it.
+    const DRIFT = 'rek-prufa';
+    expect(DRIFT).not.toBe(house('Celsius'));
     migration.up(db);
     const conceptId = conceptsFor('Celsius')[0].id;
-    db.prepare(`UPDATE concept_term SET text='Selsíus' WHERE concept_id=? AND lang='is'`).run(
+    db.prepare(`UPDATE concept_term SET text=? WHERE concept_id=? AND lang='is'`).run(
+      DRIFT,
       conceptId
     );
-    expect(icelandicFor('Celsius')).toEqual(['Selsíus']); // control: the drift really happened
+    expect(icelandicFor('Celsius')).toEqual([DRIFT]); // control: the drift really happened
 
     migration.up(db);
-    expect(icelandicFor('Celsius')).toEqual(['Celsíus']);
+    expect(icelandicFor('Celsius')).toEqual([house('Celsius')]);
   });
 
   it('REMOVES a house-style concept that is no longer in the file', () => {
@@ -270,7 +307,7 @@ describe('migration 051 — enforcement', () => {
 });
 
 describe('the resolved glossary a book actually gets', () => {
-  it('carries Celsíus for chemistry — end to end through the real resolver', () => {
+  it('carries the house value of Celsius for chemistry — end to end through the real resolver', () => {
     // 🔴 The only assertion that proves the ruling REACHES the MT wire and the
     // render path. Everything above could pass while the resolver filtered it
     // out by scope, which is precisely how a term can exist and do nothing.
@@ -292,8 +329,8 @@ describe('the resolved glossary a book actually gets', () => {
       census: { strings: ['Celsius', 'degree centigrade'], filesRead: 1, root: '/x' },
     });
     const byEn = new Map(payload.terms.map((t) => [t.english, t]));
-    expect(byEn.get('Celsius')?.icelandic).toBe('Celsíus');
-    expect(byEn.get('degree centigrade')?.icelandic).toBe('stig á Celsíus');
+    expect(byEn.get('Celsius')?.icelandic).toBe(house('Celsius'));
+    expect(byEn.get('degree centigrade')?.icelandic).toBe(house('degree centigrade'));
     // status is load-bearing: buildGlossaryMap drops anything not 'approved',
     // so an unstamped term silently leaves English in published math.
     expect(byEn.get('Celsius')?.status).toBe('approved');
@@ -310,11 +347,10 @@ describe('the resolved glossary a book actually gets', () => {
     // entry's, read from the list 051 enforces, and a recorded reversal keeps this green. The
     // tie's two values are synthetic, so no real reversal can coincide with one of them;
     // production's tie was samsvörun against hermun.
-    const house = HOUSE_STYLE_TERMS.find((t) => t.en.includes('resonance'));
-    expect(house, 'resonance needs a house-style entry').toBeTruthy();
+    const resonance = house('resonance');
     const TIE = ['jafntefli-prufa-a', 'jafntefli-prufa-b'];
     // Without this, a tie value equal to the house value would pass for the wrong reason.
-    expect(TIE).not.toContain(house.is);
+    expect(TIE).not.toContain(resonance);
     for (const is of TIE) {
       const cid = db
         .prepare(
@@ -346,7 +382,7 @@ describe('the resolved glossary a book actually gets', () => {
       census: { strings: ['resonance'], filesRead: 1, root: '/x' },
     });
     const t = payload.terms.find((x) => x.english === 'resonance');
-    expect(t?.icelandic).toBe(house.is);
+    expect(t?.icelandic).toBe(resonance);
     expect(payload.stats.ties).toBe(0);
   });
 });
