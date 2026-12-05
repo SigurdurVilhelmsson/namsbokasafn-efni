@@ -9,6 +9,7 @@
 - **How it was approved:** [USER] was away and asked Claude to finish the design and build without waiting.
   Every choice that would normally be theirs is listed in § *Decisions for [USER]* with the options and the reason,
   for them to confirm or overturn. Until they do, treat those choices as Claude's, not theirs.
+  ✏️ *2026-12-05: [USER] reviewed them: D1–D13 and D15 accepted as picked, D14 overturned (see its note).*
 
 > **FROZEN DESIGN RECORD, banner-dated 2026-12-04.** This file records the design and the reasons for it. Status
 > (built, merged, deployed) lives in the register, never here.
@@ -212,6 +213,8 @@ Playwright E2E is CI's separate job and is not run here unless it can be run loc
 ## 6. Decisions for [USER]
 
 Each was Claude's call while [USER] was away. Overturning one changes the code noted.
+
+✏️ *2026-12-05: [USER], in chat: "I accept D1–D13 and D15 as you picked them, and the three post-D15 picks." D14 was overturned (its note below).*
 
 **D1. Where the setting lives: move it into an MIT module both trees load.** Options: (a) move into
 `tools/lib/served-layer.cjs`, `servedLayer.js` re-exports *(picked)*; (b) restate in `tools/` with an equality test;
