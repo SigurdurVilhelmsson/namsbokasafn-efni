@@ -139,6 +139,39 @@ export function roundTrip(src) {
   return buildCnxml(structure, parsed, equations, src, {}, inlineAttrs).cnxml;
 }
 
+/** Entries listed per category under a differing module, unless `--verbose`. */
+export const DETAIL_CAP = 4;
+
+/**
+ * The detail rows printed under a differing module's summary row: MISSING, ADDED, ATTR, TEXT,
+ * each capped at `DETAIL_CAP` unless `verbose`. A truncated category ends with an
+ * `… N more <CATEGORY> (use --verbose)` row, so the listing never passes for the whole of it
+ * (R3 item 12; the summary row's columns carry each total). The row shape is read by
+ * `scripts/chemistry-autorun-chapter.sh` (`^ +(MISSING|ADDED) `), and the "more" row is written
+ * so that pattern cannot match it.
+ *
+ * @param {{missingEl:string[], addedEl:string[], attrDiff:string[], textDiff:string[]}} d
+ * @param {boolean} [verbose=false]
+ * @returns {string[]}
+ */
+export function detailLines(d, verbose = false) {
+  const cap = verbose ? Infinity : DETAIL_CAP;
+  const rows = [];
+  for (const [label, list, clip] of [
+    ['MISSING', d.missingEl, false],
+    ['ADDED', d.addedEl, false],
+    ['ATTR', d.attrDiff, true],
+    ['TEXT', d.textDiff, true],
+  ]) {
+    for (const x of list.slice(0, cap)) {
+      rows.push(`        ${label.padEnd(8)} ${clip ? x.slice(0, 140) : x}`);
+    }
+    if (list.length > cap)
+      rows.push(`        … ${list.length - cap} more ${label} (use --verbose)`);
+  }
+  return rows;
+}
+
 function main() {
   const [book, ch, ...rest] = process.argv.slice(2);
   const verbose = rest.includes('--verbose');
@@ -183,11 +216,7 @@ function main() {
         `${String(d.attrDiff.length).padStart(10)}${String(d.textDiff.length).padStart(10)}` +
         `   ${JSON.stringify(d.tagCount)}`
     );
-    const cap = verbose ? 1e9 : 4;
-    for (const x of d.missingEl.slice(0, cap)) console.log(`        MISSING  ${x}`);
-    for (const x of d.addedEl.slice(0, cap)) console.log(`        ADDED    ${x}`);
-    for (const x of d.attrDiff.slice(0, cap)) console.log(`        ATTR     ${x.slice(0, 140)}`);
-    for (const x of d.textDiff.slice(0, cap)) console.log(`        TEXT     ${x.slice(0, 140)}`);
+    for (const row of detailLines(d, verbose)) console.log(row);
   }
   console.log(
     differing
