@@ -1,0 +1,391 @@
+/**
+ * §C292: promote-fable-layer composes a unit from its chapter run and a segment re-request
+ * (design docs/superpowers/specs/2026-12-05-c292-fable-segment-rerequest-design.md §5.3–§5.5).
+ *
+ * The segment runs here are made the way the paid run will be made: the real runner
+ * (run-trial.mjs --segment) on a mock transport, then the trial's own promote and report, inside a
+ * temporary trial root that also holds a copy of ch00's committed chapter run. The book is a
+ * temporary copy too, so nothing is written under the real books/ (checked at the end).
+ *
+ * The unit is ch00's only one, m68662. Three named segments cover the three things a named
+ * occurrence can take from a re-request:
+ *   P1  edited by the chapter run, edited again by the re-request → the re-request's text;
+ *   T3  left alone by the chapter run, edited by the re-request   → the re-request's text;
+ *   P2  edited by the chapter run, left out by the re-request      → the input, its tags line gone.
+ */
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { promoteFableLayer, readSources } from '../promote-fable-layer.js';
+import { parseLayerFile } from '../lib/mt-layers.js';
+import {
+  REPO_ROOT,
+  MODEL,
+  readPinnedInputs,
+  unitSegments,
+} from '../../experiments/fable-editor-trial/lib.mjs';
+import { main } from '../../experiments/fable-editor-trial/run-trial.mjs';
+import { promote } from '../../experiments/fable-editor-trial/promote.mjs';
+import { report } from '../../experiments/fable-editor-trial/compare.mjs';
+
+const REAL_BOOK = path.join(REPO_ROOT, 'books', 'efnafraedi-2e');
+const TRIAL = path.join(REPO_ROOT, 'experiments', 'fable-editor-trial');
+const WRITTEN_BY = { tool: 'tools/promote-fable-layer.js', commit: 'test' };
+const NO_HISTORY = {
+  gitShow: (_commit, repoRel) => fs.readFileSync(path.join(REPO_ROOT, repoRel), 'utf8'),
+};
+const CH = 'ch00';
+const STEM = 'm68662';
+const P1 = 'm68662:para:pref-p-001';
+const T3 = 'm68662:title:pref-sec-003-title';
+const P2 = 'm68662:para:pref-p-002';
+const P9 = 'm68662:para:pref-p-009'; // holds a [[b:…]] marker
+const CH00_RUN = readSources().chapters[CH];
+
+const temps = [];
+const tmp = (name) => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), `fable-seg-promote-${name}-`));
+  temps.push(d);
+  return d;
+};
+afterAll(() => {
+  for (const d of temps.splice(0)) fs.rmSync(d, { recursive: true, force: true });
+});
+
+const booksStatus = () =>
+  execFileSync('git', ['status', '--porcelain', '--untracked-files=all', '--', 'books/'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+  });
+
+/** The input text of each ch00 occurrence (what Fable was sent), by occurrence key. */
+const INPUT = new Map(
+  unitSegments(readPinnedInputs(CH, NO_HISTORY).inputs.find((u) => u.stem === STEM)).map((s) => [
+    s.key,
+    s.is,
+  ])
+);
+const TEXT_P1 = INPUT.get(P1).replace(/^\p{L}+/u, 'SEGTOKENA');
+const TEXT_T3 = 'SEGTOKENB um Chemistry 2e';
+
+/** A mock transport answering each sent key from `edits` (key → text); other keys are left out. */
+function transport(edits) {
+  let version = null;
+  return {
+    anthropicVersion: () => version,
+    sdk: () => ({ name: '@anthropic-ai/sdk', version: 'mock' }),
+    async countTokens() {
+      version = '2026-10-21';
+      return { input_tokens: 1000 };
+    },
+    async send(body) {
+      version = '2026-10-21';
+      const doc = JSON.parse(body.messages[0].content);
+      const out = doc.segments
+        .filter((s) => s.key in edits)
+        .map((s) => ({ key: s.key, text: edits[s.key], tags: ['terminology'] }));
+      return {
+        id: 'msg_mock',
+        type: 'message',
+        role: 'assistant',
+        model: MODEL,
+        content: [{ type: 'text', text: JSON.stringify({ edits: out }) }],
+        stop_reason: 'end_turn',
+        stop_sequence: null,
+        usage: { input_tokens: 1000, output_tokens: 10 },
+      };
+    },
+  };
+}
+
+/** Run the real runner on `segments`, then promote and report it into `trialRoot`. */
+async function segmentRun(trialRoot, segments, edits, extraArgs = []) {
+  const records = tmp('records');
+  const out = [];
+  const git = (a) => {
+    if (a[0] === 'ls-files') return 'tracked\0';
+    if (a[0] === 'status') return '';
+    throw new Error(`unexpected git ${a.join(' ')}`);
+  };
+  const code = await main(
+    ['--chapter', CH, ...segments.flatMap((s) => ['--segment', s]), ...extraArgs].concat([
+      '--records',
+      records,
+      '--yes',
+    ]),
+    {
+      stdout: { write: (s) => out.push(s) },
+      git,
+      inputOptions: NO_HISTORY,
+      transport: transport(edits),
+      harness: {
+        harnessCommit: () => 'd'.repeat(40),
+        harnessDirty: () => false,
+        sleep: async () => {},
+      },
+    }
+  );
+  const text = out.join('');
+  const runId = /run (\S+): complete/.exec(text)?.[1];
+  if (!runId) throw new Error(`fixture run did not complete (code ${code}):\n${text}`);
+  promote({ runId, recordsDir: records, destRoot: path.join(trialRoot, 'runs'), env: {} });
+  report({ trialRoot, runId, sampleSize: 4, inputOptions: NO_HISTORY });
+  return runId;
+}
+
+/** A temp `books/efnafraedi-2e` holding only ch00 of the layers the writer reads. */
+function tempBook() {
+  const book = path.join(tmp('book'), 'books', 'efnafraedi-2e');
+  for (const layer of [
+    '02-for-mt',
+    '02-structure',
+    '02-mt-output',
+    '02-mt-selected',
+    '02-mt-revised',
+  ]) {
+    const from = path.join(REAL_BOOK, layer, CH);
+    if (fs.existsSync(from)) fs.cpSync(from, path.join(book, layer, CH), { recursive: true });
+  }
+  return book;
+}
+
+let BEFORE;
+let ROOT; // temp trial root: ch00's chapter run plus the segment runs
+let RUN; // the re-request: P1 and T3 edited, P2 left out
+let RUN_MEDIUM; // the same request at effort medium
+let RUN_MARKERS; // an edit of P9 that drops its marker
+beforeAll(async () => {
+  BEFORE = booksStatus();
+  ROOT = tmp('trial');
+  fs.cpSync(path.join(TRIAL, 'runs', CH00_RUN), path.join(ROOT, 'runs', CH00_RUN), {
+    recursive: true,
+  });
+  fs.cpSync(
+    path.join(TRIAL, 'results', CH00_RUN, 'fe-layer'),
+    path.join(ROOT, 'results', CH00_RUN, 'fe-layer'),
+    { recursive: true }
+  );
+  RUN = await segmentRun(ROOT, [P1, T3, P2], { [P1]: TEXT_P1, [T3]: TEXT_T3 });
+  RUN_MEDIUM = await segmentRun(ROOT, [P1], { [P1]: TEXT_P1 }, ['--effort', 'medium']);
+  RUN_MARKERS = await segmentRun(ROOT, [P9], { [P9]: 'Ekkert merki eftir' });
+}, 120_000);
+
+const entry = (over = {}) => ({
+  run: RUN,
+  segments: [P1, T3, P2],
+  expect: { [P1]: TEXT_P1, [T3]: TEXT_T3, [P2]: INPUT.get(P2) },
+  reason: 'test: re-request three segments',
+  ...over,
+});
+const sourcesWith = (seg, extra = {}) => ({
+  format: 'fable-layer-sources/1',
+  chapters: { [CH]: CH00_RUN },
+  segments: { [`${CH}/${STEM}`]: seg },
+  ...extra,
+});
+const baseSources = { format: 'fable-layer-sources/1', chapters: { [CH]: CH00_RUN } };
+const promoteWith = (bookDir, sources, extra = {}) =>
+  promoteFableLayer({
+    chapters: [CH],
+    bookDir,
+    trialRoot: ROOT,
+    sources,
+    writtenBy: WRITTEN_BY,
+    inputOptions: NO_HISTORY,
+    ...extra,
+  });
+const layerFile = (bookDir, suffix) => path.join(bookDir, '02-mt-fable', CH, `${STEM}-${suffix}`);
+const bodies = (text) => new Map(parseLayerFile(text).records.map((r) => [r.key, r.body]));
+const tagsOf = (bookDir) =>
+  fs
+    .readFileSync(layerFile(bookDir, 'tags.jsonl'), 'utf8')
+    .trim()
+    .split('\n')
+    .map((l) => JSON.parse(l));
+
+describe('a composed unit', () => {
+  it('takes the re-request at the named occurrences and the chapter run everywhere else', () => {
+    const base = tempBook();
+    promoteWith(base, baseSources);
+    const composed = tempBook();
+    promoteWith(composed, sourcesWith(entry()));
+    const b = bodies(fs.readFileSync(layerFile(base, 'segments.is.md'), 'utf8'));
+    const c = bodies(fs.readFileSync(layerFile(composed, 'segments.is.md'), 'utf8'));
+    const differ = [...c.keys()].filter((k) => c.get(k) !== b.get(k));
+    expect(differ.sort()).toEqual([P1, P2, T3].sort());
+    expect([c.get(P1), c.get(T3), c.get(P2)]).toEqual([TEXT_P1, TEXT_T3, INPUT.get(P2)]);
+    // Control: the chapter run really had edited P1 and P2, and left T3 alone.
+    expect([b.get(P1) !== INPUT.get(P1), b.get(P2) !== INPUT.get(P2), b.get(T3)]).toEqual([
+      true,
+      true,
+      INPUT.get(T3),
+    ]);
+  });
+
+  it('credits each tags line to the run whose request sent it', () => {
+    const composed = tempBook();
+    promoteWith(composed, sourcesWith(entry()));
+    const byKey = new Map(tagsOf(composed).map((t) => [t.key, t]));
+    expect([byKey.get(P1).run, byKey.get(P1).requestKey]).toEqual([RUN, `${CH}/${STEM}/s001`]);
+    expect([byKey.get(T3).run, byKey.get(T3).requestKey]).toEqual([RUN, `${CH}/${STEM}/s001`]);
+    expect(byKey.has(P2)).toBe(false);
+    const others = [...byKey.values()].filter((t) => ![P1, T3].includes(t.key));
+    expect(others.length).toBeGreaterThan(0);
+    expect(others.every((t) => t.run === CH00_RUN && t.requestKey === `${CH}/${STEM}/001`)).toBe(
+      true
+    );
+  });
+
+  it('names both runs as used, the re-request with its segments, reason, ruling set and term rule', () => {
+    const composed = tempBook();
+    promoteWith(composed, sourcesWith(entry()));
+    const prov = JSON.parse(fs.readFileSync(layerFile(composed, 'fable.json'), 'utf8'));
+    expect(prov.runs.map((r) => [r.runId, r.used])).toEqual([
+      [CH00_RUN, true],
+      [RUN, true],
+    ]);
+    const seg = prov.runs[1];
+    expect([seg.segments, seg.reason, seg.requestKeys, seg.termsRule]).toEqual([
+      [P1, T3, P2],
+      'test: re-request three segments',
+      [`${CH}/${STEM}/s001`],
+      'all-matching',
+    ]);
+    expect(seg.rulingSet.path).toMatch(/ruling-set-2026-12-05\.json$/);
+    expect(seg.harnessCommit).toBe('d'.repeat(40));
+    expect(prov.counts.changed).toBe(tagsOf(composed).length);
+  });
+});
+
+describe('what promote refuses for a segments entry (and writes nothing)', () => {
+  const refuses = (seg, re, extra) => {
+    const book = tempBook();
+    expect(() => promoteWith(book, sourcesWith(seg, extra))).toThrow(re);
+    expect(fs.existsSync(path.join(book, '02-mt-fable'))).toBe(false);
+  };
+
+  it('a composed text that is not, as a whole value, the expected text', () => {
+    refuses(entry({ expect: { ...entry().expect, [T3]: `${TEXT_T3} ` } }), /expect/);
+  });
+
+  it('an expect that does not name exactly the entry’s segments', () => {
+    const two = Object.fromEntries(Object.entries(entry().expect).filter(([id]) => id !== P2));
+    refuses(entry({ expect: two }), /expect/);
+  });
+
+  it('a named segment the re-request did not send', () => {
+    refuses(
+      entry({ segments: [P1, T3, P2, P9], expect: { ...entry().expect, [P9]: INPUT.get(P9) } }),
+      /not sent/
+    );
+  });
+
+  it('a named segment whose edit was refused for its markers', () => {
+    refuses(
+      { run: RUN_MARKERS, segments: [P9], expect: { [P9]: INPUT.get(P9) }, reason: 'test' },
+      /refused-markers/
+    );
+  });
+
+  it('a re-request run at another effort than the chapter run', () => {
+    refuses(
+      { run: RUN_MEDIUM, segments: [P1], expect: { [P1]: TEXT_P1 }, reason: 'test' },
+      /effort/
+    );
+  });
+
+  it('a unit with both a module override and a segments entry', () => {
+    refuses(entry(), /both/, {
+      modules: { [`${CH}/${STEM}`]: { run: CH00_RUN, reason: 'test' } },
+    });
+  });
+
+  it('an entry naming no unit of its chapter', () => {
+    const book = tempBook();
+    expect(() =>
+      promoteWith(book, { ...baseSources, segments: { [`${CH}/m00000`]: entry() } })
+    ).toThrow(/matches no unit/);
+  });
+
+  // A whole-unit run's keys are NNN like the chapter run's, so its tags lines could be credited to
+  // the wrong run (fable-layer.js finds the first used run holding the key).
+  it('a re-request whose request keys the chapter run also used', () => {
+    const baseText = new Map(
+      parseLayerFile(
+        fs.readFileSync(
+          path.join(TRIAL, 'results', CH00_RUN, 'fe-layer', `${STEM}-segments.is.md`),
+          'utf8'
+        )
+      ).records.map((r) => [r.key, r.body])
+    );
+    refuses(
+      { run: CH00_RUN, segments: [P1], expect: { [P1]: baseText.get(P1) }, reason: 'test' },
+      /in both runs/
+    );
+  });
+
+  it('an entry without a reason', () => {
+    refuses(entry({ reason: '' }), /reason/);
+  });
+});
+
+describe('replacing a unit already in the layer', () => {
+  it('replaces the three files only when they are the chapter run’s own build', () => {
+    const book = tempBook();
+    promoteWith(book, baseSources);
+    const res = promoteWith(book, sourcesWith(entry()));
+    expect(res.replaced.map((p) => path.basename(p)).sort()).toEqual(
+      [`${STEM}-fable.json`, `${STEM}-segments.is.md`, `${STEM}-tags.jsonl`].sort()
+    );
+    const fresh = tempBook();
+    promoteWith(fresh, sourcesWith(entry()));
+    for (const s of ['segments.is.md', 'fable.json', 'tags.jsonl']) {
+      expect(fs.readFileSync(layerFile(book, s), 'utf8')).toBe(
+        fs.readFileSync(layerFile(fresh, s), 'utf8')
+      );
+    }
+  });
+
+  it('a second promote of the composed unit changes nothing', () => {
+    const book = tempBook();
+    promoteWith(book, sourcesWith(entry()));
+    const res = promoteWith(book, sourcesWith(entry()));
+    expect([res.written, res.replaced]).toEqual([[], []]);
+    expect(res.unchanged).toHaveLength(3);
+  });
+
+  it('refuses, touching nothing, when the files are neither build', () => {
+    const book = tempBook();
+    promoteWith(book, baseSources);
+    const file = layerFile(book, 'segments.is.md');
+    const altered = fs.readFileSync(file, 'utf8') + 'x';
+    fs.writeFileSync(file, altered);
+    const tags = fs.readFileSync(layerFile(book, 'tags.jsonl'), 'utf8');
+    expect(() => promoteWith(book, sourcesWith(entry()))).toThrow(/different bytes/);
+    expect(fs.readFileSync(file, 'utf8')).toBe(altered);
+    expect(fs.readFileSync(layerFile(book, 'tags.jsonl'), 'utf8')).toBe(tags);
+  });
+
+  it('a dry run reports the replacement and writes nothing', () => {
+    const book = tempBook();
+    promoteWith(book, baseSources);
+    const before = fs.readFileSync(layerFile(book, 'segments.is.md'), 'utf8');
+    const res = promoteWith(book, sourcesWith(entry()), { dryRun: true });
+    expect(res.replaced).toHaveLength(3);
+    expect(fs.readFileSync(layerFile(book, 'segments.is.md'), 'utf8')).toBe(before);
+  });
+
+  it('control: without a segments entry, different bytes are still never overwritten', () => {
+    const book = tempBook();
+    promoteWith(book, sourcesWith(entry()));
+    expect(() => promoteWith(book, baseSources)).toThrow(/different bytes/);
+  });
+});
+
+describe('the real tree', () => {
+  it('is untouched by every test above', () => {
+    expect(booksStatus()).toBe(BEFORE);
+  });
+});

@@ -13,19 +13,34 @@
  *
  * Which run supplies each chapter (and any module that was re-sent) is the chooser table
  * `experiments/fable-editor-trial/layer-sources.json`.
+ *
+ * A `segments` entry in that table (§C292, design
+ * docs/superpowers/specs/2026-12-05-c292-fable-segment-rerequest-design.md §5.3–§5.5) composes a
+ * unit from its chapter run and a segment re-request (run-trial.mjs --segment): each named
+ * occurrence takes the re-request's answer, every other occurrence the chapter run's, and the
+ * composed text at every named occurrence must equal the entry's `expect`, as a whole value, or
+ * nothing is written. Such a unit's three files are the ONE case where an existing file is
+ * replaced, and only when it is exactly the chapter run's own build (provenance modulo
+ * `writtenBy`): that proves the only change is the declared one.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, isDeepStrictEqual } from 'node:util';
-import { buildRows } from '../experiments/fable-editor-trial/compare.mjs';
-import { REPO_ROOT, TRIAL_DIR, BOOK_DIR } from '../experiments/fable-editor-trial/lib.mjs';
+import { buildRows, feLayerText } from '../experiments/fable-editor-trial/compare.mjs';
+import {
+  REPO_ROOT,
+  TRIAL_DIR,
+  BOOK_DIR,
+  unitSegments,
+} from '../experiments/fable-editor-trial/lib.mjs';
 import {
   LAYER_DIRS,
   resolveSafeDestination,
   readSelectedKeys,
   assertNoRedirect,
+  parseLayerFile,
 } from './lib/mt-layers.js';
 import { buildFableUnit, serializeProvenance } from './lib/fable-layer.js';
 
@@ -37,11 +52,47 @@ const fail = (msg) => {
   throw new Error(`promote-fable-layer: ${msg}`);
 };
 
-/** @returns {{format: string, chapters: Record<string,string>, modules: Record<string,{run: string, reason: string}>}} */
+/**
+ * @returns {{format: string, chapters: Record<string,string>,
+ *   modules?: Record<string,{run: string, reason: string}>,
+ *   segments?: Record<string,{run: string, segments: string[], expect: Record<string,string>, reason: string}>}}
+ */
 export function readSources(file = SOURCES_FILE) {
   const s = JSON.parse(fs.readFileSync(file, 'utf8'));
   if (s.format !== SOURCES_FORMAT) fail(`${file}: format is not ${SOURCES_FORMAT}`);
   return s;
+}
+
+const SEGMENT_ENTRY_FIELDS = ['run', 'segments', 'expect', 'reason'];
+
+/** Refuse a malformed `segments` entry before anything is read. */
+function checkSegmentEntry(key, e) {
+  const where = `segments entry ${key}`;
+  if (!/^(ch\d{2}|appendices)\/[\w-]+$/.test(key))
+    fail(`${where}: the key must be <chapter>/<stem>`);
+  if (!e || typeof e !== 'object' || Array.isArray(e)) fail(`${where}: not an object`);
+  const extra = Object.keys(e).filter((k) => !SEGMENT_ENTRY_FIELDS.includes(k));
+  if (extra.length) fail(`${where}: unknown field(s) ${extra.join(', ')}`);
+  if (typeof e.run !== 'string' || !e.run) fail(`${where}: no run`);
+  if (typeof e.reason !== 'string' || !e.reason.trim()) fail(`${where}: a reason is required`);
+  const ids = e.segments;
+  if (
+    !Array.isArray(ids) ||
+    ids.length === 0 ||
+    ids.some((id) => typeof id !== 'string' || !id) ||
+    new Set(ids).size !== ids.length
+  ) {
+    fail(`${where}: segments must be a non-empty list of distinct segment ids`);
+  }
+  const ex = e.expect;
+  const exKeys = ex && typeof ex === 'object' && !Array.isArray(ex) ? Object.keys(ex) : null;
+  if (
+    !exKeys ||
+    exKeys.length !== ids.length ||
+    !ids.every((id) => exKeys.includes(id) && typeof ex[id] === 'string')
+  ) {
+    fail(`${where}: expect must give one text for each named segment and no other`);
+  }
 }
 
 /** The files whose uncommitted changes would make `writtenBy.commit` a lie. */
@@ -105,15 +156,125 @@ function loadRun({ trialRoot, runId, bookDir, chapterDir, cache, inputOptions })
 const requestKeysFor = (trial, stem) =>
   trial.requests.filter((r) => r.stem === stem).map((r) => r.key);
 
-function planUnit({ built, stem, chapterDir, runs, bookDir, writtenBy, runId }) {
-  const entry = built.units.find((u) => u.unit.stem === stem);
-  if (!entry) fail(`${chapterDir}/${stem}: not in run ${runId}`);
-  const rows = built.rows
+/** One run's rows for a unit, each with the key of the request that sent it. */
+const rowsOf = (built, stem) =>
+  built.rows
     .filter((r) => r.stem === stem)
     .map((r) => {
       const req = built.trial.requests.find((q) => q.stem === stem && q.keys.includes(r.key));
       return { ...r, requestKey: req?.key };
     });
+
+/** The run fields a re-request must share with its chapter run (one prompt, one model, one setting). */
+const SAME_RUN_FIELDS = ['model', 'effort', 'anthropicVersion'];
+
+/**
+ * Compose one unit from its chapter run (`built`) and a segment re-request (`seg`), for the
+ * `segments` entry `e` (design §5.4). Returns the composed rows and accepted texts, the
+ * re-request's `runs` entry, and the named occurrence keys; refuses anything §5.4 lists.
+ */
+function composeUnit({ built, seg, stem, key, e }) {
+  for (const f of SAME_RUN_FIELDS) {
+    if (seg.run[f] !== built.run[f]) {
+      fail(
+        `${key}: re-request run ${e.run} has ${f} ${seg.run[f]}, the chapter run ${built.run[f]}`
+      );
+    }
+  }
+  if (JSON.stringify(seg.run.prompts) !== JSON.stringify(built.run.prompts)) {
+    fail(`${key}: re-request run ${e.run} used another prompt than the chapter run`);
+  }
+  const baseKeys = requestKeysFor(built.trial, stem);
+  const segKeys = requestKeysFor(seg.trial, stem);
+  const shared = segKeys.filter((k) => baseKeys.includes(k));
+  if (shared.length) fail(`${key}: request key(s) ${shared.join(', ')} in both runs`);
+
+  const baseEntry = built.units.find((u) => u.unit.stem === stem);
+  const named = new Set(e.segments);
+  const occurrences = unitSegments(baseEntry.unit);
+  const segmentOf = new Map(occurrences.map((s) => [s.key, s.segmentId]));
+  for (const id of named) {
+    if (!occurrences.some((s) => s.segmentId === id))
+      fail(`${key}: segment ${id} is not in the unit`);
+  }
+  const namedKeys = occurrences.filter((s) => named.has(s.segmentId)).map((s) => s.key);
+  const segRows = new Map(
+    rowsOf(seg, stem)
+      .filter((r) => namedKeys.includes(r.key))
+      .map((r) => [r.key, r])
+  );
+  for (const k of namedKeys) {
+    const row = segRows.get(k);
+    if (!row) fail(`${key}: ${k} was not sent by run ${e.run}`);
+    if (row.status === 'unanswered' || row.status === 'refused-markers') {
+      fail(`${key}: ${k} is ${row.status} in run ${e.run}`);
+    }
+  }
+
+  const byKey = new Map(rowsOf(built, stem).map((r) => [r.key, r]));
+  for (const [k, r] of segRows) byKey.set(k, r);
+  const rows = occurrences.filter((s) => byKey.has(s.key)).map((s) => byKey.get(s.key));
+  const feBodies = new Map(baseEntry.feBodies);
+  const input = new Map(occurrences.map((s) => [s.key, s.is]));
+  for (const k of namedKeys) {
+    const row = segRows.get(k);
+    if (row.status === 'edited') feBodies.set(k, row.fe);
+    else feBodies.delete(k);
+    const text = feBodies.has(k) ? feBodies.get(k) : input.get(k);
+    const want = e.expect[segmentOf.get(k)];
+    if (text !== want) {
+      fail(
+        `${key}: ${k} would read ${JSON.stringify(text)}, not the expected ${JSON.stringify(want)}; ` +
+          'a departing answer stays on record, and a new re-request is the retry'
+      );
+    }
+  }
+  const runEntry = {
+    runId: e.run,
+    used: true,
+    reason: e.reason,
+    segments: [...e.segments],
+    requestKeys: segKeys,
+    rulingSet: seg.run.rulingSet ?? seg.trial.rulingSet ?? null,
+    harnessCommit: seg.run.harnessCommit,
+    termsRule: seg.trial.termsRule ?? null,
+  };
+  return { rows, feBodies, runEntry };
+}
+
+/**
+ * The text a unit's `runs` say it must hold: the used chapter (or override) run's fe-layer file,
+ * with each re-request's named occurrences taken from that run's fe-layer file. The writer checks
+ * its own build against this, and the corpus test checks the committed layer against it.
+ * @param {{trialRoot: string, runs: Array<object>, stem: string}} p
+ * @returns {string}
+ */
+export function expectedFeText({ trialRoot, runs, stem }) {
+  const read = (runId) => {
+    const f = path.join(trialRoot, 'results', runId, 'fe-layer', `${stem}-segments.is.md`);
+    if (!fs.existsSync(f)) fail(`${stem}: the run's fe-layer file is missing: ${f}`);
+    return fs.readFileSync(f, 'utf8');
+  };
+  const used = runs.filter((r) => r.used);
+  const bases = used.filter((r) => !r.segments);
+  if (bases.length !== 1) fail(`${stem}: ${bases.length} used whole-unit runs, need exactly one`);
+  const baseText = read(bases[0].runId);
+  const reruns = used.filter((r) => r.segments);
+  if (reruns.length === 0) return baseText;
+  if (reruns.length > 1) fail(`${stem}: more than one segment re-request is not supported`);
+  const named = new Set(reruns[0].segments);
+  const segBodies = new Map(
+    parseLayerFile(read(reruns[0].runId))
+      .records.filter((r) => named.has(r.segmentId))
+      .map((r) => [r.key, r.body])
+  );
+  return feLayerText(parseLayerFile(baseText), segBodies);
+}
+
+function planUnit({ built, stem, chapterDir, runs, bookDir, writtenBy, runId, composed = null }) {
+  const entry = built.units.find((u) => u.unit.stem === stem);
+  if (!entry) fail(`${chapterDir}/${stem}: not in run ${runId}`);
+  const rows = composed ? composed.rows : rowsOf(built, stem);
   const unanswered = rows.filter((r) => r.status === 'unanswered');
   if (unanswered.length) {
     fail(`${chapterDir}/${stem}: ${unanswered.length} segment(s) unanswered in run ${runId}`);
@@ -132,7 +293,7 @@ function planUnit({ built, stem, chapterDir, runs, bookDir, writtenBy, runId }) 
     chapterDir,
     unit: entry.unit,
     rows,
-    feBodies: entry.feBodies,
+    feBodies: composed ? composed.feBodies : entry.feBodies,
     runs,
     runMeta,
     selectedKeys: readSelectedKeys({ bookDir, chapterDir, stem }),
@@ -160,7 +321,7 @@ function planUnit({ built, stem, chapterDir, runs, bookDir, writtenBy, runId }) 
  *   sources?: object, writtenBy?: {tool: string, commit: string},
  *   git?: {head: () => string, dirtyFiles: () => string[]},
  *   inputOptions?: {gitShow?: (commit: string, repoRel: string) => string}}} [opts]
- * @returns {{written: string[], unchanged: string[], counts: Record<string, object>}}
+ * @returns {{written: string[], replaced: string[], unchanged: string[], counts: Record<string, object>}}
  */
 export function promoteFableLayer({
   chapters,
@@ -174,6 +335,10 @@ export function promoteFableLayer({
 } = {}) {
   const wanted = chapters?.length ? chapters : Object.keys(sources.chapters);
   for (const c of wanted) if (!sources.chapters[c]) fail(`${c}: no run in the chooser table`);
+  for (const [key, e] of Object.entries(sources.segments ?? {})) {
+    checkSegmentEntry(key, e);
+    if (sources.modules?.[key]) fail(`${key}: both a module override and a segments entry`);
+  }
   if (!writtenBy && !dryRun) {
     const dirty = git.dirtyFiles();
     if (dirty.length) {
@@ -185,6 +350,7 @@ export function promoteFableLayer({
   const by = writtenBy ?? { tool: WRITER, commit: git.head() };
   const cache = new Map();
   const usedOverrides = new Set();
+  const usedSegments = new Set();
   const files = [];
   const counts = {};
 
@@ -212,24 +378,34 @@ export function promoteFableLayer({
           { runId: useId, used: true, requestKeys: requestKeysFor(src.trial, stem) },
         ];
       }
-      const out = planUnit({
-        built: src,
-        stem,
-        chapterDir,
-        runs,
-        bookDir,
-        writtenBy: by,
-        runId: useId,
-      });
-      const feFile = path.join(trialRoot, 'results', useId, 'fe-layer', `${stem}-segments.is.md`);
-      if (!fs.existsSync(feFile)) {
-        fail(`${chapterDir}/${stem}: the run's fe-layer file is missing: ${feFile}`);
+      const plan = { built: src, stem, chapterDir, bookDir, writtenBy: by, runId: useId };
+      const segEntry = sources.segments?.[`${chapterDir}/${stem}`];
+      let out;
+      let baseOnly = null;
+      if (segEntry) {
+        const key = `${chapterDir}/${stem}`;
+        usedSegments.add(key);
+        const seg = loadRun({
+          trialRoot,
+          runId: segEntry.run,
+          bookDir,
+          chapterDir,
+          cache,
+          inputOptions,
+        });
+        const composed = composeUnit({ built: src, seg, stem, key, e: segEntry });
+        baseOnly = planUnit({ ...plan, runs });
+        runs = [...runs, composed.runEntry];
+        out = planUnit({ ...plan, runs, composed });
+      } else {
+        out = planUnit({ ...plan, runs });
       }
-      if (fs.readFileSync(feFile, 'utf8') !== out.segmentsText) {
-        fail(`${chapterDir}/${stem}: rebuilt text differs from ${feFile}`);
+      const expected = expectedFeText({ trialRoot, runs, stem });
+      if (expected !== out.segmentsText) {
+        fail(`${chapterDir}/${stem}: rebuilt text differs from the runs' fe-layer files`);
       }
       const dir = path.join(bookDir, LAYER_DIRS.fable, chapterDir);
-      const add = (suffix, content) =>
+      const add = (suffix, content, replaceable) =>
         files.push({
           chapterDir,
           provenance: suffix === 'fable.json',
@@ -239,10 +415,15 @@ export function promoteFableLayer({
             filePath: path.join(dir, `${stem}-${suffix}`),
           }),
           content,
+          replaceable,
         });
-      add('segments.is.md', out.segmentsText);
-      add('fable.json', serializeProvenance(out.provenance));
-      add('tags.jsonl', out.tagsJsonl);
+      add('segments.is.md', out.segmentsText, baseOnly?.segmentsText);
+      add(
+        'fable.json',
+        serializeProvenance(out.provenance),
+        baseOnly ? serializeProvenance(baseOnly.provenance) : undefined
+      );
+      add('tags.jsonl', out.tagsJsonl, baseOnly?.tagsJsonl);
       c.units += 1;
       c.segments += out.provenance.counts.segments;
       c.changed += out.provenance.counts.changed;
@@ -259,6 +440,16 @@ export function promoteFableLayer({
     }
   }
 
+  for (const key of Object.keys(sources.segments ?? {})) {
+    const chapterDir = key.split('/')[0];
+    if (!sources.chapters[chapterDir]) {
+      fail(`segments entry ${key} names a chapter not in the chooser table`);
+    }
+    if (wanted.includes(chapterDir) && !usedSegments.has(key)) {
+      fail(`segments entry ${key} matches no unit of ${chapterDir}`);
+    }
+  }
+
   // No symlink may redirect a write out of the book's own layer directory.
   for (const chapterDir of new Set(files.map((f) => f.chapterDir))) {
     assertNoRedirect(bookDir, LAYER_DIRS.fable, chapterDir);
@@ -266,28 +457,40 @@ export function promoteFableLayer({
 
   // Check every target before writing any: one refusal leaves the tree untouched.
   const written = [];
+  const replaced = [];
   const unchanged = [];
+  const same = (f, existing, content) =>
+    f.provenance ? sameProvenanceModuloWrittenBy(existing, content) : existing === content;
   for (const f of files) {
     if (fs.existsSync(f.path)) {
       const existing = fs.readFileSync(f.path, 'utf8');
-      const same = f.provenance
-        ? sameProvenanceModuloWrittenBy(existing, f.content)
-        : existing === f.content;
-      if (!same) {
-        fail(`${f.path} exists with different bytes; the layer is never overwritten`);
+      if (same(f, existing, f.content)) unchanged.push(f.path);
+      else if (f.replaceable !== undefined && same(f, existing, f.replaceable))
+        replaced.push(f.path);
+      else {
+        fail(
+          `${f.path} exists with different bytes; the layer is never overwritten` +
+            (f.replaceable !== undefined ? ", and it is not the chapter run's own build" : '')
+        );
       }
-      unchanged.push(f.path);
     } else written.push(f.path);
   }
   if (!dryRun) {
     const todo = new Set(written);
+    const swap = new Set(replaced);
     for (const f of files) {
-      if (!todo.has(f.path)) continue;
-      fs.mkdirSync(path.dirname(f.path), { recursive: true });
-      fs.writeFileSync(f.path, f.content, { flag: 'wx' });
+      if (todo.has(f.path)) {
+        fs.mkdirSync(path.dirname(f.path), { recursive: true });
+        fs.writeFileSync(f.path, f.content, { flag: 'wx' });
+      } else if (swap.has(f.path)) {
+        // A temp file beside the target, then a rename: a reader never sees a half-written file.
+        const temp = `${f.path}.${process.pid}.tmp`;
+        fs.writeFileSync(temp, f.content, { flag: 'wx' });
+        fs.renameSync(temp, f.path);
+      }
     }
   }
-  return { written, unchanged, counts };
+  return { written, replaced, unchanged, counts };
 }
 
 function main(argv) {
@@ -308,7 +511,9 @@ function main(argv) {
       );
     }
     console.log(
-      `${values['dry-run'] ? 'would write' : 'wrote'} ${res.written.length} file(s); ${res.unchanged.length} unchanged`
+      `${values['dry-run'] ? 'would write' : 'wrote'} ${res.written.length} file(s), ` +
+        `${values['dry-run'] ? 'would replace' : 'replaced'} ${res.replaced.length}; ` +
+        `${res.unchanged.length} unchanged`
     );
     process.exitCode = 0;
   } catch (err) {
