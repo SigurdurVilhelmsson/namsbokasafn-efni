@@ -166,11 +166,13 @@ function runPipeline({ book, chapter, moduleId, track = 'faithful', userId }) {
       const injectResult = await runInject({ book, chapter, moduleId, track, userId });
       await injectResult.promise;
 
+      // Each step's output is copied BEFORE its failure check: a refusal's reason is in that
+      // output, and the editor reads this job, never the step's (§C153).
       const injectJob = jobs.get(injectResult.jobId);
+      job.output.push(...injectJob.output);
       if (injectJob.status === 'failed') {
         throw new Error(`Inject failed: ${injectJob.error}`);
       }
-      job.output.push(...injectJob.output);
 
       // Auto-advance: injection complete
       advanceChapterStatus(book, chapter, 'injection', { track });
@@ -182,10 +184,10 @@ function runPipeline({ book, chapter, moduleId, track = 'faithful', userId }) {
       await renderResult.promise;
 
       const renderJob = jobs.get(renderResult.jobId);
+      job.output.push(...renderJob.output);
       if (renderJob.status === 'failed') {
         throw new Error(`Render failed: ${renderJob.error}`);
       }
-      job.output.push(...renderJob.output);
 
       // Auto-advance: rendering complete
       advanceChapterStatus(book, chapter, 'rendering', { track });
