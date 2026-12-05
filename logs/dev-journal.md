@@ -1319,3 +1319,48 @@ c05a40ca3 Merge pull request #904 from SigurdurVilhelmsson/docs/register-2026-12
 **Why:** —
 
 ---
+
+## 2026-12-05 16:11 - R3 of the register split: PR #916 (Group 3 report, moot ruling, nine stale register lines) merging once `test` passes; next is your rulings on the 30 chemistry/general items.
+
+**Branch:** docs/register-split-r3 (worktree namsbokasafn-efni-r3; PR #916 merged as a7e01434e)
+**Modified:**
+(clean)
+
+**Recent commits:**
+50db630ad docs(simplify): §6's physics `net` item — the pages carry no `alhæfð runa`, not no `net` label
+f864eb343 docs(simplify): §6 records R3's Group 3 report and [USER]'s moot ruling
+0e10d2c2e docs(register): fix nine stale lines that R3's read of the 2026-09-02 block found
+
+**Why:** —
+
+---
+
+## 2026-12-05 16:30 - PR #917 awaiting CI/merge
+
+**Branch:** fix/c295-layer-sources-review-status (worktree namsbokasafn-efni-c295)
+**Modified:**
+(none — clean)
+
+**Recent commits:**
+8ade3173d docs(register): §C295's layer-sources.json branch is open as PR #917, not merged
+90efb41a5 Merge origin/main (#916 and the 16:00 content backup) into fix/c295-layer-sources-review-status
+033906203 docs(register): §C295's item body follows the built field; freeze finding probed
+
+**Why:** reviewStatus stays in the chooser table and never reaches -fable.json, so confirming a ruling changes no Fable byte: no replace, no re-cut, no new freeze manifest.
+
+---
+
+## 2026-12-05 17:11 - Post-#917 housekeeping
+
+**Branch:** main
+**Modified:**
+ M logs/dev-journal.md
+
+**Recent commits:**
+cd5191e1a Merge pull request #917 from SigurdurVilhelmsson/fix/c295-layer-sources-review-status
+8ade3173d docs(register): §C295's layer-sources.json branch is open as PR #917, not merged
+90efb41a5 Merge origin/main (#916 and the 16:00 content backup) into fix/c295-layer-sources-review-status
+
+**Why:** —
+
+---
