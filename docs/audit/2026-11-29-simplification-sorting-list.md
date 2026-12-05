@@ -201,25 +201,25 @@ keeps it.
 | C92 | 12211 | ✅ CLOSED — NO REFRESH. `lifraen-efnafraedi`'s `01-source` STAYS AT `2a1f8284`, AND THE … | MOVE | moved in slice 3 |
 | C80 | 12833 | ✅ [LEAD] SCOPE RULING FOR THE RE-MT — CHEMISTRY AND ORGANIC, BOTH IN FULL; EARLIER … | STAY |  |
 | C59 | 13103 | ✅ EVERY KNOWN CONSUMER IS FIXED · ⚠️ THE CONDITION STANDS: `chapter-metadata` IS THE ONE … | STAY |  |
-| C1 | 13160 | Appendices support batch — CODE-COMPLETE 2026-07-28 (PR-1 #323 · PR-2 #324 · PR-3 #325 · … | LIFT |  |
-| C3 | 13201 | Corpus/TM durability gap — FIXED 2026-08-06 on `fix/c3-tm-backup-pathspec`. Root … | LIFT |  |
-| C13 | 13306 | `<figure>`-in-`<para>`-in-`<note>` inject bug — reader-visible — [CODE] — P1 — ✅ MERGED … | LIFT |  |
+| C1 | 13160 | Appendices support batch — CODE-COMPLETE 2026-07-28 (PR-1 #323 · PR-2 #324 · PR-3 #325 · … | LIFT | moved in slice 4 |
+| C3 | 13201 | Corpus/TM durability gap — FIXED 2026-08-06 on `fix/c3-tm-backup-pathspec`. Root … | LIFT | moved in slice 4 |
+| C13 | 13306 | `<figure>`-in-`<para>`-in-`<note>` inject bug — reader-visible — [CODE] — P1 — ✅ MERGED … | LIFT | moved in slice 4 |
 | C14 | 13328 | The glossary bridge — SHIPPED 2026-07-27, PR #343 MERGED, main `b09ede00` (branch … | STAY |  |
 | C15 | 13501 | Two status/dashboard reporting defects found while doing C10 (both pre-existing, neither … | MOVE | moved in slice 3 |
 | C17 | 13781 | 🟠 The held biology re-MT would have orphaned 12 editorial edits that existed ONLY in … | MOVE | moved in slice 3 |
-| C23 | 13883 | ✅ A production request that ran past nginx's timeout left NO server-side trace — there … | LIFT |  |
-| C20 | 14035 | ✅ MERGED AND DEPLOYED 2026-08-07 — PR #368 → `main` `12fe0743`, live on prod since … | MOVE | held — see below |
+| C23 | 13883 | ✅ A production request that ran past nginx's timeout left NO server-side trace — there … | LIFT | moved in slice 4 |
+| C20 | 14035 | ✅ MERGED AND DEPLOYED 2026-08-07 — PR #368 → `main` `12fe0743`, live on prod since … | MOVE | moved in slice 4 |
 | C30 | 14112 | ✅ DONE 2026-08-07 — 6 of 7 cleared, the 7th is §C29 and cannot be. `orverufraedi`'s … | MOVE | moved in slice 3 |
 | C36 | 14126 | Terminology concept model, Part A — SHIPPED, inert by construction; eight findings … | STAY |  |
 | C169 | 14344 | ✅ SHIPPED 2026-09-21 (`8a0ff45cb`) — THE MT INVENTS REAL MARKUP INSIDE A FIGURE `alt`, … | MOVE | moved in slice 3 |
 | C174 | 14361 | ✅ CLASS CLOSED 2026-09-22 (`repairSegTags` digit strategy; status → the 2026-09-22 … | MOVE | moved in slice 3 |
 | C197 | 14395 | ✅ CLOSED 2026-10-01 — MERGED AS PR #528 (`60dd70540`) AND DEPLOYED, VERIFIED ON PROD — … | MOVE | moved in slice 3 |
 | C179 | 14586 | ✅ §C173's FIX SET ② SHIPPED 2026-09-22 — `<quote>` NOW SURVIVES AS A CALLOUT. THE LOSS … | MOVE | moved in slice 3 |
-| C177 | 14599 | ✅ §C173's FIX SET ③ SHIPPED 2026-09-22 — THE MODULE TITLE. IT WAS NOT "UNREACHABLE", IT … | LIFT |  |
-| C173 | 14620 | ✅ THE FREE CORPUS-WIDE ROUND-TRIP CENSUS §C126 ASKED FOR, RUN 2026-09-21 — 10 SECONDS, 0 … | MOVE | held — see below |
+| C177 | 14599 | ✅ §C173's FIX SET ③ SHIPPED 2026-09-22 — THE MODULE TITLE. IT WAS NOT "UNREACHABLE", IT … | LIFT | moved in slice 4 |
+| C173 | 14620 | ✅ THE FREE CORPUS-WIDE ROUND-TRIP CENSUS §C126 ASKED FOR, RUN 2026-09-21 — 10 SECONDS, 0 … | MOVE | moved in slice 4 |
 | C52 | 14669 | ✅ FIXED SAME DAY — ORDINARY ENGLISH PROSE GENERATED ~7 FALSE TERMINOLOGY WARNINGS PER … | MOVE | moved in slice 3 |
 | C141 | 14743 | ✅ ALL THREE FIXED: THE RETIRED MANUAL-MT PIPELINE WAS STILL LIVE IN THREE PLACES IN … | MOVE | moved in slice 3 |
-| C145 | 14783 | 🔴 A RED FIDELITY MANIFEST WAS COMMITTED PAST, AND NO LATER STAGE CAN SEE A LOST `<term>` … | LIFT |  |
+| C145 | 14783 | 🔴 A RED FIDELITY MANIFEST WAS COMMITTED PAST, AND NO LATER STAGE CAN SEE A LOST `<term>` … | LIFT | moved in slice 4 |
 | C163 | 14945 | two chemistry ch07 vectors are SUPERSEDED by the published figure; refused, ✅ [USER] … | MOVE | moved in slice 3 |
 | C167 | 14967 | the PRE-BUY term scan — built, and it paid for itself on ch08 before a króna moved — … | MOVE | moved in slice 3 |
 
@@ -241,6 +241,9 @@ keeps it.
     - **C20** records two download-route residuals as "logged, not fixed", and the route's code still has the shape of both: a file removed during the walk makes the browser save a `.zip` holding a JSON error, and a client that disconnects before the handler runs is not detected.
     - **C173** has five organic emphasis losses with "no named mechanism"; 229 nested emphasis elements of different effects left unhandled in organic (the same shape occurs 13 times in 4 chemistry modules); `mark-prefix` and `mark-suffix` dropped at inject, which it said to log in `docs/pipeline/cnxml-fidelity-gaps.md` (not done); and three organic-only notes (T3's manifest covers ch03 only; `group → flokkur` is wrong for organic; `enthalpy change → vermibreyting`).
   - **[USER] ruled on 2026-12-04, in chat: lift both, then propose them for slice 4.** Their open lines are lifted on their own branch (`docs/register-2026-12-04-lift-c20-c173`), the way C125's and C178's were before slice 2: C20's two residuals into §C288, and C173's into §C289 (the render check's id manifest, which limits chemistry too: it covers ch01 and ch03 only) and §C290 (three organic leftovers). C173's fidelity-gaps line is written in `docs/pipeline/cnxml-fidelity-gaps.md` as Gap 9 instead, and `enthalpy change → vermibreyting` needs no ruling (a correction dated 2026-09-23 found chemistry's MT already uses it). Their Done cells stay `held — see below` until slice 4, which is built from `main` after that branch merges, with a fresh full read.
+- **Slice 4, 2026-12-05: the last 8 second-round ids moved** (C1, C3, C13, C20, C23, C145, C173, C177), from `main` at `8120b0a89`. With slice 3, all 14 MOVE ids and all 6 LIFT ids have now moved; the 4 STAY ids stay. Each of the 8 was read in full again before it moved. Every line in them that is still open names its home, in a ✏️ note or in its own text: §C5, §C22, §C118's deferred-work ledger, §C123, §C126, §C149, §C152, §C153, §C156, §C279, and §C281 to §C290. Each is defined outside the 8.
+  - **What the full read found beyond the lift records:** C173's defect ② (`<quote>`) carries no ✏️ note, because §C179 (fix set ②, moved in slice 3) records its fix. C173's line on the two blockers its kickoff handoff omitted was answered by correcting the handoff in the same commit; the blockers themselves are §C123's (exercise `<img alt>`) and §C126's (`table@summary`, its row 4, ruled "translate" on 2026-09-22), not C173's. C145's two-nested `[[b:` markers in organic name no action and leave no residue; the ch16 one is nesting in OpenStax's own source, which the clean-CNXML rule accepts. C1d's follow-ups (2), (4) and (5) record an inert check, a value with no reader, and the reason Task 3 stays.
+  - **Citations of the 8 elsewhere in the register were read,** the 54 lines in superseded ⏩ RESUME blocks included. They resolve through the stubs. Two, in the 2026-09-02 block that R3 keeps in place, name one of the 8 as the record of open work: line 12093 gives C13 as the record of its six follow-ups, and line 12095 says C1's U3b item remains. The archived items' ✏️ notes name where each went (§C284, §C148 and §C149 for C13; §C282 for U3b). The R3 report on that block will meet both.
 
 ### Third round: the 91 superseded ⏩ RESUME blocks (ruled 2026-12-04)
 
