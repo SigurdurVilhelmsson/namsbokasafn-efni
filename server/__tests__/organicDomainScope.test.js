@@ -4,10 +4,10 @@
  * The biology and physics fallback tiers put 872 biology and 475 physics
  * headwords into an organic chemistry textbook's glossary. A full-coverage
  * adversarial audit of the 543 single-word non-chemistry additions confirmed
- * 119 harmful — `ants -> maurar` firing 180 times, 179 of them on
- * reactants/plants/constants/locants, and `activate -> örva` matching
- * `deactivate` and so inverting the chemistry in the electrophilic-aromatic-
- * substitution chapter.
+ * 119 harmful — `ants -> maurar` firing 180 times, 179 of them false matches
+ * inside other words, most of them reactants/plants/constants/locants, and
+ * `activate -> örva` matching `deactivate` and so inverting the chemistry in
+ * the electrophilic-aromatic-substitution chapter.
  *
  * THIS TEST EXISTS BECAUSE THE SAME TRIM HAS ALREADY BEEN REVERTED ONCE. Made
  * in SQL it lasted only until the next restart (two backups 102 seconds apart
