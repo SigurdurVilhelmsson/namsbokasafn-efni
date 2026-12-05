@@ -4,6 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import { parseLayerFile, readBase, LAYER_DIRS, FABLE_SCHEMA } from '../lib/mt-layers.js';
+import { expectedFeText } from '../promote-fable-layer.js';
 
 const require = createRequire(import.meta.url);
 const { listStudyUnits } = require('../../server/lib/studyUnits.js');
@@ -197,15 +198,22 @@ describe('the committed 02-mt-fable layer', () => {
     expect(offenders).toEqual([]);
   });
 
-  it("serves each unit's text byte-identical to the used run's committed fe-layer file", () => {
+  // A unit composed from its chapter run and a segment re-request (§C292) holds the re-request's
+  // fe-layer text at the named occurrences, so the rule is promote's own (expectedFeText): the used
+  // whole-unit run's fe-layer file, with any re-request's named occurrences taken from its file.
+  it("serves each unit's text byte-identical to its used runs' committed fe-layer files", () => {
     const offenders = [];
     let checked = 0;
     for (const u of layer) {
-      const used = readJson(u.provenanceFile).runs.find((r) => r.used);
-      const fe = path.join(TRIAL, 'results', used.runId, 'fe-layer', `${u.stem}-segments.is.md`);
+      const runs = readJson(u.provenanceFile).runs;
       checked += 1;
-      if (!fs.existsSync(fe) || !fs.readFileSync(u.segmentsFile).equals(fs.readFileSync(fe)))
-        offenders.push(u.unit);
+      let want = null;
+      try {
+        want = expectedFeText({ trialRoot: TRIAL, runs, stem: u.stem });
+      } catch {
+        want = null;
+      }
+      if (want === null || fs.readFileSync(u.segmentsFile, 'utf8') !== want) offenders.push(u.unit);
     }
     expect(checked).toBeGreaterThan(0);
     expect(offenders).toEqual([]);
