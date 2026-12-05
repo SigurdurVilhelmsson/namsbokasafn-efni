@@ -481,6 +481,58 @@ describe('validateChapter', () => {
   });
 });
 
+// ─── §C293: the frontmatter check and segment files ─────────────────
+//
+// A segment file carries `<!-- SEG:... -->` markers, never YAML frontmatter. The check skipped only
+// `m<digits>-segments.*`, so a chapter's `chapter-metadata-segments.is.md` failed it, and the
+// server's publish route (which refuses on any validation error) refused every chemistry chapter
+// 1–21. The book is chemistry, so the source folder is its served layer, `02-mt-fable`.
+
+describe('§C293: the frontmatter check skips every segment file, and only those', () => {
+  const BOOK = 'efnafraedi-2e';
+  let tmpDir;
+  let sourceDir;
+
+  beforeEach(() => {
+    tmpDir = createTempDir();
+    ({ sourceDir } = setupBook(tmpDir, BOOK, 1, { track: 'mt-preview' }));
+    addSegmentFile(sourceDir, 'm68663');
+  });
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  const validate = () =>
+    validateChapter({ book: BOOK, chapter: 1, track: 'mt-preview', projectRoot: tmpDir });
+  const frontmatterIssueFiles = (results) =>
+    results.checks.frontmatter.issues.map((issue) => issue.file);
+
+  it('a chapter-metadata segments file passes', async () => {
+    // The real file's shape (books/efnafraedi-2e/02-mt-fable/chNN/chapter-metadata-segments.is.md).
+    addMarkdownFile(
+      sourceDir,
+      'chapter-metadata-segments.is.md',
+      '<!-- SEG:chapter:title:ch01 -->\nEfnafræði: grunnhugtök\n'
+    );
+
+    const results = await validate();
+
+    expect(frontmatterIssueFiles(results)).toEqual([]);
+    expect(results.checks.frontmatter.passed).toBe(true);
+  });
+
+  it('a markdown file with no frontmatter still fails', async () => {
+    addMarkdownFile(sourceDir, 'notes.md', '# Athugasemdir\n\nNo frontmatter here.\n');
+
+    const results = await validate();
+
+    expect(frontmatterIssueFiles(results)).toEqual(['notes.md']);
+    expect(results.checks.frontmatter.issues[0].message).toContain('Missing YAML frontmatter');
+    expect(results.checks.frontmatter.passed).toBe(false);
+  });
+});
+
 // ─── formatResults ──────────────────────────────────────────────────
 
 describe('formatResults', () => {

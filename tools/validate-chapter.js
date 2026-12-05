@@ -138,10 +138,13 @@ const VALIDATORS = {
         return issues;
       }
 
-      // Skip segment files — they use <!-- SEG:... --> format, not YAML frontmatter
+      // Skip segment files — they use <!-- SEG:... --> format, not YAML frontmatter. Every
+      // `*-segments.*` file, not only `m<digits>-segments.*`: a chapter's
+      // `chapter-metadata-segments.is.md` is one too, and failing it refused the server's publish
+      // route for every chapter that has one (§C293).
       const files = fs
         .readdirSync(sourceDir)
-        .filter((f) => f.endsWith('.md') && !f.match(/^m\d+-segments\./));
+        .filter((f) => f.endsWith('.md') && !/-segments\./.test(f));
 
       for (const file of files) {
         const filePath = path.join(sourceDir, file);
