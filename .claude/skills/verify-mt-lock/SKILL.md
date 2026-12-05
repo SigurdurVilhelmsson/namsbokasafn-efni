@@ -126,13 +126,24 @@ another tree. [USER] ruled on 2026-12-05:
   `pf-recut-under-freeze` to fail on `BaseFixedWhileLocked` (`FzCheck`, `FzCreate`, `PfCheck`, `PfWrite`) and prints
   `BY-DESIGN BEHAVIOUR CHANGED` otherwise; the replay's `pf re-cut` does the same on the code, and a `mutate.mjs`
   mutant that refuses a freeze marker too must make it print that line.
+- **A limit, pinned by design: on a frozen unit the refusal cannot see an edit.** An editor's first save on a
+  frozen unit writes no editing marker (`writeMtLock`'s `existsSync` no-op), so the marker stays the freeze
+  marker and the replace goes ahead as a re-cut. Every chemistry unit is frozen (the freeze manifest `freeze-efnafraedi-2e-2026-11-25` records a freeze marker for all 170 units; 170 marker files are tracked; read 2026-12-05, no marker opened), so on chemistry the refusal fires only on a unit nobody froze, and the
+  re-cut authorisation is the only check. `check.sh` pins it as `pf-edit-unseen-under-freeze` (witness
+  `PfNeverWritesAfterEditUnderFreeze`, expected violated: `FzCheck`, `FzCreate`, `SrvSave`, `PfCheck`); the
+  replay's `pf edit unseen under freeze` does the same on the code, and the unit test of the same name. Which
+  signal a re-cut authorisation should use is open, [USER]'s (register §C292).
 - **Two markers stay unseen**, pinned like F1's and F4's residuals, each in a configuration that can produce only that
   one:
   - `pf-residual-lock-between-check-and-write`: a marker written between the check and the write, two filesystem
     calls. Path: `SrvSave`, `PfCheck`, `SrvWrite`, `PfWrite`. Replayed: the marker is written inside the check's
     `existsSync`, and the unit is replaced with it present.
   - `pf-residual-lock-on-another-tree`: promote reads only its own tree, so a marker on prod that the dev tree has not
-    pulled is not seen. Path: `SrvSave`, `SrvWrite`, `PfCheck`, `PfWrite`, `Push`. Replayed with two trees.
+    pulled is not seen. Path: `SrvSave`, `SrvWrite`, `PfCheck`, `PfWrite`, `Push`. Replayed with two trees. This is
+    the normal case, not a corner: editing markers are written on prod and promote runs on a dev tree, so it sees one
+    only after the content backup has pushed it and the dev tree has pulled. `originMarkersMissingHere` in
+    api-translate is the existing shape for closing it.
+  - Neither residual is ruled; both are open, [USER]'s (register §C292).
 
 The replace proof's own guards (a hand edit, another whole-unit run, a dropped record, an undeclared revert) are
 pinned on the real promote by the same test file. The replay makes its composed unit with that test's fixture
@@ -166,7 +177,8 @@ sh server/verification/mt-lock/check.sh
 ```
 
 A clean run ends `OK: rules hold without overlap, known findings pinned, every mutant caught, replay agrees` and exits 0. It runs: the rules with no overlap (must pass); each finding's configuration (must fail on its rule, shortest path
-printed); the freeze re-cut by design (must fail, as a finding does); each fixed finding's configuration (must pass);
+printed); the freeze re-cut by design (must fail, as a finding does), and the edit a frozen unit hides (a witness
+that must be violated); each fixed finding's configuration (must pass);
 five reachability witnesses (the Fable writer's step, its §C292 replace, that replace's refusal for an editing lock,
 the F1 re-read's skip, the F4 fetch's refusal) and, with a `segments` entry, the refusal of bytes that are not the
 recorded build (must pass); the model mutants, each removing one guard the model credits to the code (api-translate's
@@ -207,7 +219,8 @@ under `books/` must never be read, written or deleted.
   step of the path to the action table, then reproduce it in `replay.mjs` on the real functions before calling it a
   finding.
 - **`BY-DESIGN BEHAVIOUR CHANGED`**: promote now refuses, or no longer replaces, a unit holding only a freeze marker
-  (`pf-recut-under-freeze` in the model, `pf re-cut` in the replay). That replace is a re-cut [USER] authorises
+  (`pf-recut-under-freeze` and `pf-edit-unseen-under-freeze` in the model, `pf re-cut` and `pf edit unseen under
+freeze` in the replay). That replace is a re-cut [USER] authorises
   (ruling of 2026-12-05); a change in either direction is theirs to make, so ask before re-pinning.
 - **`PINNED FINDING CHANGED`** or **`NO LONGER REPRODUCES`**: if the code was fixed on purpose, update the action that
   names it, remove the finding from `check.sh`, `replay.mjs` and this file, and keep a guard in `replay.mjs` that the
@@ -233,8 +246,9 @@ its own actions. A new guard needs a replay in `replay.mjs` and, where it can be
   repeated runs of one process; crashes mid-write; `cnxml-extract` re-extracting a frozen unit (it changes the English
   in `02-for-mt`, not the MT, and only warns; `study-freeze check` compares both); the freeze manifest itself; the
   served-version hashing; vefur; whether a unit has been opened (a research-data count that only [USER] reads).
-  Promote reads the unit's MT lock, which the first save or acceptance writes, not whether the unit was opened: a unit
-  opened and never edited has no editing marker, and its replace goes ahead.
+  Promote reads the unit's MT lock, which the first save or acceptance writes on an unfrozen unit, not whether the unit
+  was opened: a unit opened and never edited has no editing marker, and a frozen unit keeps its freeze marker when
+  edited, so in both cases the replace goes ahead.
 - **Which trees the findings need** is part of each finding above. The model does not decide how often two processes
   share a tree; that is a deployment fact.
 

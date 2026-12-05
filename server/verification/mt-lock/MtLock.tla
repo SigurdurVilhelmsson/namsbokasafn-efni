@@ -309,6 +309,12 @@ PfNeverReplaces == base["dev"] = 0
 \* editor's save): the replace's refusal for an editing lock is taken, so the configuration where it
 \* holds does not pass because the refusal cannot fire.
 PfNotLockRefused == "pf" \in Actors => pc["pf"] # "locked"
+\* By design, and a limit (check.sh expects it violated with "pf", "fz", "srv"): on a frozen unit an editor's
+\* first save writes no editing marker (SrvSave's existsSync no-op), so the marker stays the freeze marker and
+\* promote decides to replace a unit someone has edited. The replace is then a re-cut, which [USER]
+\* authorises; promote cannot tell that decision whether the unit was edited.
+PfNeverWritesAfterEditUnderFreeze ==
+  ~(pc["pf"] = "write" /\ edited[TreeOf("pf")] /\ marker[TreeOf("pf")] = "freeze")
 \* Reachability witness (check.sh expects it violated): the F1 re-read's skip is taken, so a passing
 \* run is not passing because the skip branch can never fire.
 AtNotSkipped == "at" \in Actors => pc["at"] # "skipped"

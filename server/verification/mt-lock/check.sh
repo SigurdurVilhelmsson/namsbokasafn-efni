@@ -182,6 +182,17 @@ if [ "$(violated reach-lock-refused)" = "PfNotLockRefused" ]; then
 else
   echo "UNREACHABLE: the replace is never refused for an editing lock, so that guard is untested by the model"; fail=1
 fi
+# by design, and a limit ([USER] 2026-12-05): on a frozen unit an editor's first save leaves the freeze marker,
+# so promote cannot see the edit and replaces (a re-cut [USER] authorises). Every chemistry unit is frozen.
+pf_entry=TRUE; pf_existing=recorded
+{ consts '{"pf", "fz", "srv"}' FALSE TRUE; echo 'INVARIANT PfNeverWritesAfterEditUnderFreeze'; } > "$work/base/pf-edit-unseen-under-freeze.cfg"
+pf_entry=FALSE; pf_existing=other
+run pf-edit-unseen-under-freeze base
+if [ "$(violated pf-edit-unseen-under-freeze)" = "PfNeverWritesAfterEditUnderFreeze" ]; then
+  echo "by design ([USER] 2026-12-05), still so: on a frozen unit an editor's save leaves the freeze marker, and promote replaces, shortest path:"; path pf-edit-unseen-under-freeze
+else
+  echo "BY-DESIGN BEHAVIOUR CHANGED: pf-edit-unseen-under-freeze (got '$(violated pf-edit-unseen-under-freeze)') — promote now sees an edit on a frozen unit; update the skill and ask [USER]"; fail=1
+fi
 # the F1 re-read's skip (MT_LOCKED_DURING_RUN) is taken: a pass is not a skip branch that cannot fire
 { consts '{"at", "srv"}' FALSE FALSE; echo 'INVARIANT AtNotSkipped'; } > "$work/base/reach-skip.cfg"
 run reach-skip base

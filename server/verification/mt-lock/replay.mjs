@@ -529,6 +529,22 @@ const echo = (onCall) => ({
       JSON.stringify(r).slice(0, 160)
     );
   }
+  // by design, and a limit: on a frozen unit an editor's first save writes no editing marker
+  // (writeMtLock leaves any marker alone), so promote cannot see the edit and replaces. Every chemistry
+  // unit is frozen, so there the refusal above never fires; a re-cut is [USER]'s to authorise.
+  {
+    const book = freshBook();
+    lock.writeFreezeLock(mtOf(book));
+    lock.writeMtLock(mtOf(book), { by: 'replay' });
+    const state = lock.freezeLockState(mtOf(book));
+    const r = attempt(book);
+    record(
+      'bydesign',
+      "pf edit unseen under freeze: an editor's save on a frozen unit leaves the freeze marker, and the replace goes ahead",
+      state === 'freeze' && r.replaced === 3,
+      `marker after the save: ${state}; ${JSON.stringify(r).slice(0, 120)}`
+    );
+  }
   // residual: a marker written between promote's check (freezeLockState's existsSync) and its write.
   // The hook fires on the first existsSync of the marker path, which is that check.
   {
