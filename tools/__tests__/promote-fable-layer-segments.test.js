@@ -81,6 +81,7 @@ const INPUT = new Map(
 );
 const TEXT_P1 = INPUT.get(P1).replace(/^\p{L}+/u, 'SEGTOKENA');
 const TEXT_T3 = 'SEGTOKENB um Chemistry 2e';
+const TEXT_P1B = INPUT.get(P1).replace(/^\p{L}+/u, 'SEGTOKENC');
 
 /** A mock transport answering each sent key from `edits` (key → text); other keys are left out. */
 function transport(edits) {
@@ -168,6 +169,8 @@ let ROOT; // temp trial root: ch00's chapter run plus the segment runs
 let RUN; // the re-request: P1 and T3 edited, P2 left out
 let RUN_MEDIUM; // the same request at effort medium
 let RUN_MARKERS; // an edit of P9 that drops its marker
+let RUN2; // a later re-request of P1, edited differently (a ruling reversed again)
+let W2; // a whole-unit run of the unit, no edits (a changed chapter run)
 beforeAll(async () => {
   BEFORE = booksStatus();
   ROOT = tmp('trial');
@@ -187,7 +190,9 @@ beforeAll(async () => {
   RUN = await segmentRun(ROOT, [P1, T3, P2], { [P1]: TEXT_P1, [T3]: TEXT_T3 });
   RUN_MEDIUM = await segmentRun(ROOT, [P1], { [P1]: TEXT_P1 }, ['--effort', 'medium']);
   RUN_MARKERS = await segmentRun(ROOT, [P9], { [P9]: 'Ekkert merki eftir' });
-}, 120_000);
+  RUN2 = await segmentRun(ROOT, [P1], { [P1]: TEXT_P1B });
+  W2 = await segmentRun(ROOT, [], {}, ['--module', STEM]);
+}, 180_000);
 
 const entry = (over = {}) => ({
   run: RUN,
@@ -222,15 +227,40 @@ const tagsOf = (bookDir) =>
     .split('\n')
     .map((l) => JSON.parse(l));
 
-// The corpus test's checks (shared in ./helpers/fable-layer-checks.js), run over a composed unit, so
-// the committed layer's first composed unit is not the first one those checks have seen.
-describe('the corpus checks hold for a composed unit', () => {
+// The corpus test's checks (shared in ./helpers/fable-layer-checks.js), run over a composed unit, a
+// unit re-requested again and a reverted one, so the committed layer's first unit of each kind is
+// not the first one those checks have seen. Each is built fresh: a replace gives the same bytes.
+const revertEntry = () => {
+  const base = tempBook();
+  promoteWith(base, baseSources);
+  const text = bodies(fs.readFileSync(layerFile(base, 'segments.is.md'), 'utf8'));
+  return {
+    run: null,
+    segments: [P1, T3, P2],
+    expect: { [P1]: text.get(P1), [T3]: text.get(T3), [P2]: text.get(P2) },
+    reason: 'test: back to the chapter run',
+    history: [{ run: RUN, segments: [P1, T3, P2], reason: entry().reason }],
+  };
+};
+const laterEntry = () => ({
+  run: RUN2,
+  segments: [P1],
+  expect: { [P1]: TEXT_P1B },
+  reason: 'test: the ruling reversed again',
+  history: [{ run: RUN, segments: [P1, T3, P2], reason: entry().reason }],
+});
+describe.each([
+  ['composed', () => entry(), () => [CH00_RUN, RUN]],
+  ['re-requested again', laterEntry, () => [CH00_RUN, RUN2]],
+  ['reverted', revertEntry, () => [CH00_RUN]],
+])('the corpus checks hold for a %s unit', (_kind, makeEntry, usedRuns) => {
   let book;
   let units;
-  const sources = () => sourcesWith(entry());
+  let sources;
   beforeAll(() => {
+    sources = sourcesWith(makeEntry());
     book = tempBook();
-    promoteWith(book, sources());
+    promoteWith(book, sources);
     units = readLayer(path.join(book, '02-mt-fable'));
   });
   const clean = ({ checked, offenders }) => {
@@ -238,10 +268,10 @@ describe('the corpus checks hold for a composed unit', () => {
     expect(offenders).toEqual([]);
   };
 
-  it('the unit checked is composed: its used runs are the chapter run, then the re-request', () => {
+  it('the unit checked is the one meant: its used runs', () => {
     expect(units.map((u) => u.unit)).toEqual([`${CH}/${STEM}`]);
     const used = readJson(units[0].provenanceFile).runs.filter((r) => r.used);
-    expect(used.map((r) => r.runId)).toEqual([CH00_RUN, RUN]);
+    expect(used.map((r) => r.runId)).toEqual(usedRuns());
   });
   it('provenance hashes match the files', () => clean(provenanceHashOffenders(units)));
   it('every tags line has a run and a requestKey', () => clean(tagsWithoutRunOrKey(units)));
@@ -251,8 +281,8 @@ describe('the corpus checks hold for a composed unit', () => {
   it('no tags line records no change', () => clean(equalHashOffenders(units)));
   it('the text is what the used runs’ fe-layer files say', () =>
     clean(feTextOffenders(units, ROOT)));
-  it('the refused count is the chapter run’s, less re-requested rows', () =>
-    clean(refusedOffenders(units, sources(), ROOT)));
+  it('the refused count is the whole-unit run’s, less re-requested rows', () =>
+    clean(refusedOffenders(units, sources, ROOT)));
 });
 
 describe('a composed unit', () => {
@@ -382,7 +412,7 @@ describe('what promote refuses for a segments entry (and writes nothing)', () =>
 });
 
 describe('replacing a unit already in the layer', () => {
-  it('replaces the three files only when they are the chapter run’s own build', () => {
+  it('replaces the chapter run’s own build with the composed unit', () => {
     const book = tempBook();
     promoteWith(book, baseSources);
     const res = promoteWith(book, sourcesWith(entry()));
@@ -429,8 +459,147 @@ describe('replacing a unit already in the layer', () => {
 
   it('control: without a segments entry, different bytes are still never overwritten', () => {
     const book = tempBook();
-    promoteWith(book, sourcesWith(entry()));
+    promoteWith(book, baseSources);
+    fs.writeFileSync(layerFile(book, 'segments.is.md'), 'altered');
     expect(() => promoteWith(book, baseSources)).toThrow(/different bytes/);
+  });
+});
+
+// [USER] 2026-12-05 (docs/decisions/2026-12-05-chemistry-rulings-provisional-and-reversible.md): a
+// ruling stays reversible, so a composed unit must be replaceable again, by a later re-request or by
+// a declared return to the chapter run, with every earlier re-request kept on record.
+const FILES = ['segments.is.md', 'fable.json', 'tags.jsonl'];
+const THREE = FILES.map((s) => `${STEM}-${s}`).sort();
+const historyOf = (e) => [{ run: e.run, segments: e.segments, reason: e.reason }];
+const later = (over = {}) => ({
+  run: RUN2,
+  segments: [P1],
+  expect: { [P1]: TEXT_P1B },
+  reason: 'test: the ruling reversed again',
+  history: historyOf(entry()),
+  ...over,
+});
+const composedBook = () => {
+  const book = tempBook();
+  promoteWith(book, sourcesWith(entry()));
+  return book;
+};
+const chapterRunText = () => {
+  const base = tempBook();
+  promoteWith(base, baseSources);
+  return { base, text: bodies(fs.readFileSync(layerFile(base, 'segments.is.md'), 'utf8')) };
+};
+const runsOf = (book) =>
+  JSON.parse(fs.readFileSync(layerFile(book, 'fable.json'), 'utf8')).runs.map((r) => [
+    r.runId,
+    r.used,
+  ]);
+const sameFiles = (a, b) =>
+  FILES.every(
+    (s) => fs.readFileSync(layerFile(a, s), 'utf8') === fs.readFileSync(layerFile(b, s), 'utf8')
+  );
+
+describe('a reversal: a composed unit stays replaceable, with its history kept', () => {
+  it('a later re-request replaces a composed unit and keeps the first on record', () => {
+    const book = composedBook();
+    const res = promoteWith(book, sourcesWith(later()));
+    expect(res.replaced.map((p) => path.basename(p)).sort()).toEqual(THREE);
+    const fresh = tempBook();
+    promoteWith(fresh, sourcesWith(later()));
+    expect(sameFiles(book, fresh)).toBe(true);
+    expect(runsOf(book)).toEqual([
+      [CH00_RUN, true],
+      [RUN, false],
+      [RUN2, true],
+    ]);
+    const first = JSON.parse(fs.readFileSync(layerFile(book, 'fable.json'), 'utf8')).runs[1];
+    expect([first.segments, first.reason]).toEqual([entry().segments, entry().reason]);
+    const { text: chapter } = chapterRunText();
+    const now = bodies(fs.readFileSync(layerFile(book, 'segments.is.md'), 'utf8'));
+    expect([now.get(P1), now.get(T3), now.get(P2)]).toEqual([
+      TEXT_P1B,
+      chapter.get(T3),
+      chapter.get(P2),
+    ]);
+  });
+
+  it('a declared revert returns the named occurrences to the chapter run, keeping the re-request on record', () => {
+    const book = composedBook();
+    const { base, text } = chapterRunText();
+    const revert = {
+      run: null,
+      segments: [P1, T3, P2],
+      expect: { [P1]: text.get(P1), [T3]: text.get(T3), [P2]: text.get(P2) },
+      reason: 'test: back to the chapter run',
+      history: historyOf(entry()),
+    };
+    const res = promoteWith(book, sourcesWith(revert));
+    expect(res.replaced.map((p) => path.basename(p)).sort()).toEqual(THREE);
+    for (const s of ['segments.is.md', 'tags.jsonl']) {
+      expect(fs.readFileSync(layerFile(book, s), 'utf8')).toBe(
+        fs.readFileSync(layerFile(base, s), 'utf8')
+      );
+    }
+    expect(runsOf(book)).toEqual([
+      [CH00_RUN, true],
+      [RUN, false],
+    ]);
+  });
+
+  it('refuses a revert whose expect is not the chapter run’s text', () => {
+    const book = composedBook();
+    const revert = {
+      run: null,
+      segments: [P1],
+      expect: { [P1]: TEXT_P1 },
+      reason: 'test',
+      history: historyOf(entry()),
+    };
+    expect(() => promoteWith(book, sourcesWith(revert))).toThrow(/expect/);
+  });
+
+  it('refuses to drop the entry of a composed unit: a revert is declared, with its reason', () => {
+    const book = composedBook();
+    expect(() => promoteWith(book, baseSources)).toThrow(/declare/);
+  });
+
+  it('refuses a replace whose history drops an earlier re-request', () => {
+    const book = composedBook();
+    expect(() => promoteWith(book, sourcesWith(later({ history: undefined })))).toThrow(/history/);
+  });
+
+  it('refuses, touching nothing, when a composed unit was edited by hand', () => {
+    const book = composedBook();
+    const file = layerFile(book, 'segments.is.md');
+    const altered = fs.readFileSync(file, 'utf8').replace('SEGTOKENA', 'HANDEDIT');
+    fs.writeFileSync(file, altered);
+    expect(() => promoteWith(book, sourcesWith(later()))).toThrow(/different bytes/);
+    expect(fs.readFileSync(file, 'utf8')).toBe(altered);
+  });
+
+  it('refuses when the whole-unit run changed: only re-requested occurrences may change', () => {
+    const book = composedBook();
+    expect(() => promoteWith(book, { ...sourcesWith(later()), chapters: { [CH]: W2 } })).toThrow(
+      /whole-unit run/
+    );
+  });
+
+  it('refuses a revert that names no earlier re-request', () => {
+    const book = tempBook();
+    const { text } = chapterRunText();
+    expect(() =>
+      promoteWith(
+        book,
+        sourcesWith({ run: null, segments: [P1], expect: { [P1]: text.get(P1) }, reason: 'test' })
+      )
+    ).toThrow(/history/);
+  });
+
+  it('refuses a history item without a reason', () => {
+    const book = tempBook();
+    expect(() =>
+      promoteWith(book, sourcesWith(later({ history: [{ run: RUN, segments: [P1], reason: '' }] })))
+    ).toThrow(/reason/);
   });
 });
 

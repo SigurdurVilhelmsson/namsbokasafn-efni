@@ -151,9 +151,11 @@ export function feTextOffenders(units, trialRoot) {
 
 /**
  * Each unit counts as refused exactly the rows its whole-unit run (a module override's, else the
- * chapter's) reports as refused-markers, leaving out the occurrences a `segments` entry hands to a
- * re-request (promote refuses a re-request whose named row was refused, so those rows count none).
- * Per unit and per row, from the run's report (`results/<run>/segments.jsonl`).
+ * chapter's) reports as refused-markers, leaving out the occurrences its used re-request answers
+ * (promote refuses a re-request whose named row was refused, so those rows count none). The
+ * re-request is read from the unit's own provenance, not the chooser: a declared revert names
+ * segments but keeps the whole-unit run's rows there. Per unit and per row, from the run's report
+ * (`results/<run>/segments.jsonl`).
  */
 export function refusedOffenders(units, sources, trialRoot) {
   const rowsCache = new Map();
@@ -174,7 +176,8 @@ export function refusedOffenders(units, sources, trialRoot) {
   const offenders = [];
   for (const u of units) {
     const runId = sources.modules?.[u.unit]?.run ?? sources.chapters[u.chapterDir];
-    const named = new Set(sources.segments?.[u.unit]?.segments ?? []);
+    const rerun = readJson(u.provenanceFile).runs.find((r) => r.used && r.segments);
+    const named = new Set(rerun?.segments ?? []);
     const want = rowsOf(runId).filter(
       (r) => r.stem === u.stem && r.status === 'refused-markers' && !named.has(r.segmentId)
     ).length;

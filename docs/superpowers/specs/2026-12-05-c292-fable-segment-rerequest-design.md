@@ -98,6 +98,13 @@ inputs. So Fable is asked again, for those segments only, with the ruled wording
    `<ch>/<stem>`. Each value holds `{ run, segments: [segmentId…], expect: { segmentId: text }, reason }`, and
    `expect` is required for every named segment. The format stays `fable-layer-sources/1`. **This PR does not
    change the committed file**: the freeze manifest hashes it, so its entries land with the re-cut.
+   - ✏️ **Amended 2026-12-05, after [USER] ruled the titles provisional
+     (`docs/decisions/2026-12-05-chemistry-rulings-provisional-and-reversible.md`)** *(picks)*:
+     - an entry may carry `history: [{ run, segments, reason }…]`, the earlier re-requests of the unit. Promote
+       lists each in the unit's `runs` as `used: false`, with its reason, so a reversal keeps the record of what it
+       reverses;
+     - `run: null` declares a revert. The named occurrences go back to the whole-unit run's text, `expect` still
+       gates them, and the entry must list in `history` the re-request it reverts.
 4. **Promote composes a unit from two runs.**
    - The base build is unchanged, including its check against the base run's `fe-layer` file.
    - For a unit with a `segments` entry, each named occurrence takes the segment run's answer: Fable's text if it
@@ -116,6 +123,17 @@ inputs. So Fable is asked again, for those segments only, with the ruled wording
    promote replaces the unit's three files when the existing bytes equal the base-only build (provenance compared
    modulo `writtenBy`). That proves the only change is the declared one. The write goes to a temp file and is then
    renamed. Every other unit keeps "the layer is never overwritten".
+   - ✏️ **Amended 2026-12-05:** as first built, this allowed **one change only**. Once a re-request had landed,
+     a later one (a reversed title) and a return to the chapter run were both refused, which the ruling above
+     forbids. The proof is now *(pick)*:
+     - **the existing files are exactly what promote builds from the runs their own provenance names**
+       (provenance modulo `writtenBy`), so a hand edit is still refused;
+     - **the whole-unit run is the same**, so only re-requested occurrences can change;
+     - **no re-request the existing provenance records is missing from the new `runs`**, so history is never
+       dropped.
+   - Only a unit whose old or new state holds a re-request is in play. Deleting the entry of a composed unit is
+     refused: a revert is declared (`run: null`), with its reason.
+   - The base-only case above is the first instance of this proof.
 6. **The MT-lock model learns the replace step.** `server/verification/mt-lock/MtLock.tla`'s `PfWrite` assumes
    promote never overwrites. A replace step joins it, guarded by the human precondition (re-cut authorised, unit not
    opened), with a mutant, following the `verify-mt-lock` skill.
