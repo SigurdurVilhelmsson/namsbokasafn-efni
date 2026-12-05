@@ -1364,3 +1364,33 @@ cd5191e1a Merge pull request #917 from SigurdurVilhelmsson/fix/c295-layer-source
 **Why:** —
 
 ---
+
+## 2026-12-05 19:36 - R3 register split done: #918–#920 and #922 merged, R3 worktrees removed; deploy still pending
+
+**Branch:** main (local `cd5191e1a`, behind `origin/main` `b4b214197`)
+**Modified:**
+ M logs/dev-journal.md
+
+**Recent commits:**
+b4b214197 Merge pull request #921 from SigurdurVilhelmsson/fix/c295-dated-test-pins
+ec9d6e0ce Merge pull request #922 from SigurdurVilhelmsson/docs/register-split-r3-move
+ebae95c57 docs(register): the compute-glossary-subset fix is open as PR #923
+
+**Why:** —
+
+---
+
+## 2026-12-05 20:22 - §C295 blocker 5 part 1 (#921), the compute-glossary-subset test fix (#923) and their register entries (#924) merged; no deploy needed, worktrees cleaned up
+
+**Branch:** main
+**Modified:**
+ M logs/dev-journal.md
+
+**Recent commits:**
+f6cf5721a Merge pull request #923 from SigurdurVilhelmsson/fix/glossary-subset-test-execfile
+b4b214197 Merge pull request #921 from SigurdurVilhelmsson/fix/c295-dated-test-pins
+ec9d6e0ce Merge pull request #922 from SigurdurVilhelmsson/docs/register-split-r3-move
+
+**Why:** —
+
+---
