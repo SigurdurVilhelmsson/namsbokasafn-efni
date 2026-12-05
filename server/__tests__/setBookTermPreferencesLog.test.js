@@ -6,8 +6,10 @@
 // PREFERENCES in server/scripts/set-book-term-preferences.js is an append-only log. A later entry
 // for a headword supersedes the one in force and names it (`replaces`); `icelandic: null` removes
 // the preference; an entry whose Icelandic equals what it replaces changes only its reviewStatus.
-// The script replaces or deletes only a row the log itself ruled, never an editor's answer, and
-// every write is guarded on the row it read.
+// The script replaces or deletes only a row holding a term an earlier entry of that headword ruled,
+// and refuses any other row; every write is guarded on the row it read. The table records no
+// author, so an editor's row holding such a term cannot be told from the script's own (the dry run
+// names each replace and delete).
 //
 // Every entry here is synthetic, so no test pins a ruled value as current.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
@@ -199,7 +201,7 @@ describe('a confirmation changes no row', () => {
   });
 });
 
-describe('it never replaces or deletes an answer the log did not write', () => {
+describe('it never replaces or deletes a term the log did not rule for the headword', () => {
   it('a replace refuses a row holding a term no entry ruled, and nothing is written', () => {
     seed();
     editorRow(termId(ownConcept(), 'HEAD vacancy'));

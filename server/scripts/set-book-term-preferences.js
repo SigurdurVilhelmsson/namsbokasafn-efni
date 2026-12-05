@@ -18,7 +18,8 @@
  * migration re-asserting these rows on every boot could not tell its rows from an editor's and
  * would overwrite a later editorial choice for these words. So this is a guarded, reviewable,
  * dry-run-by-default script, as the 2026-09 `atom → atóm` rows were. It refuses to overwrite a
- * different preference, and it is idempotent: run it again after an Íðorðabankinn re-import, which
+ * preference holding a term this log never ruled for that headword, and it is idempotent: run it
+ * again after an Íðorðabankinn re-import, which
  * drops a preference only when its term is removed upstream and then says so loudly
  * (run-concept-import.js, "EDITOR PREFERENCE(S) DROPPED").
  *
@@ -34,8 +35,11 @@
  *     with the same Icelandic and concept as the one it replaces, and changes no row.
  * Only the entry in force per headword is applied. Its row is inserted when absent; REPLACED or
  * DELETED only when it holds a term an earlier entry of that headword ruled (matched on the
- * concept's Íðorðabankinn id and the exact Icelandic), so an editor's answer is never touched;
- * each such write is guarded on the term it read and must change exactly one row.
+ * concept's Íðorðabankinn id and the exact Icelandic); a row holding any other term is refused,
+ * as before. Each such write is guarded on the term it read and must change exactly one row.
+ * ⚠️ The table records no author, so a row an editor set to a term an earlier entry ruled cannot
+ * be told from this script's own, and is replaced or deleted too. The dry run lists every such row
+ * as `replace` or `delete` with `(was term N)`: read it before `--apply`.
  *
  * ── HOW EACH ENTRY IS FOUND ─────────────────────────────────────────────────────
  * By the concept's ÍÐORÐABANKINN id, never by our local concept or term id: local ids are
