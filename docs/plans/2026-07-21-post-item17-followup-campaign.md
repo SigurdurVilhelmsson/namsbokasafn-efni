@@ -4,10 +4,10 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
-### ⏸ parked for [USER] (2026-12-05, overnight) — §C295's remaining blockers (3, 4, 6, 7, 9) each need your decision; nothing below is built
+### ⏸ parked for [USER] (2026-12-05, overnight) — §C295's remaining blockers (3, 4, 6, 7, 9) each need your decision, and so do two choices in tonight's backlog builds (P6 onward); nothing for P1–P5 is built
 
 - **Why parked.** Your overnight word (2026-12-05): "When you reach a point that needs my decision, don't stop. Park it fully prepared so I can answer in the morning". §C295 already lists blockers 3, 4, 6 and 7 as yours to choose, and blocker 9's file as yours. Each premise below was re-measured or re-read tonight on this branch. Blockers 1, 2 and 5 (first part) are merged. Blocker 8 is open as #926, and the rest of blocker 5 is in the entry below.
-- **Suggested order:** P1, then P2's (6d) and (6a), P3 (a), and P2's (6b) trace. P4 and P5 can wait for a reversal that needs them.
+- **Suggested order:** P1, then P2's (6d) and (6a), P3 (a), and P2's (6b) trace. P4 and P5 can wait for a reversal that needs them. P6 onward are independent of §C295 and of each other.
 - **P1: blocker 7, how a WITHDRAWN house-style ruling is recorded.** This is what blocker 5's leftovers wait on.
   - **Context.** `houseStyleTerms.js` records a CHANGED ruling: a new `is`, with the new date in `ruled`. It cannot record a withdrawn one. Migration 051 reads a missing entry as retired and deletes its concept on the next boot. The trigonal-planar precedent deleted the entry and edited the test, and the file now says not to re-add it.
   - **Options.**
@@ -40,6 +40,59 @@
 - **P5: blocker 4, the twelve kept figure copies with no data source.**
   - Options: (a) transcribe each kept copy's wording into a record now (free, by reading the SVGs); (b) wait until one of them is reversed, then un-keep it and buy; (c) build an un-retire mode.
   - **Recommendation: (b).** A record nobody reads goes stale, and the copies are kept for reasons the figure register owns.
+- **P6: §C285, the log level for a client that disconnects mid-request.** Built tonight at warn, on branch `fix/c285-client-abort-log-level`.
+  - **Context.** Production logs at info and above, so warn and info are both recorded. Warn keeps the event in a warn-and-above view; info files it as routine traffic. multer's own abort is a bare `Error('Request aborted')` with neither `type` nor `code`, so it is not matched and stays at error.
+  - **Options.** (a) warn, as built; (b) info; (c) warn, and also match multer's abort.
+  - **Recommendation: (a).** Either level is a one-word change. (c) would have to key on multer's message string, which a multer upgrade can change without notice.
+  - **Leads to.** (a) nothing more; (b) one word and the test's expectation, on that branch; (c) a test-first follow-up on that branch.
+- **P7: §C153, how "Vista + Birta" shows a refusal's reason.** The server half is built tonight, on branch `fix/c153-pipeline-failure-output`.
+  - **Context.** The pipeline panel ("Innsetja + Birta") now prints the failed step's whole output, reason included. "Vista + Birta" shows only the job's last six lines, in the failed badge's hover title, which an editor has to hover over to see. By code read, those six lines hold an inject SKIPPED's counts. They do not hold a thrown FAILED's reason, because the server runs inject with `--verbose`, so a stack trace and at least three summary lines follow it. They do not hold a render refusal either, because the chapter render goes on after it.
+  - **Options.** (a) a visible "show output" control on the failed badge that opens the job's whole output, as the panel prints it; (b) the server copies the failed step's refusal lines into `job.error`, which the badge and the panel both show first, keyed on the tools' wording (`SKIPPED —`, `FAILED —`, `failed to render`); (c) leave it as built.
+  - **Recommendation: (a).** It shows everything, and it does not tie the server to the tools' wording, which (b) would.
+  - **Leads to.** (a) a client change in `segment-editor.js` with an E2E check; (b) a test-first server change plus a test pinning the three phrases; (c) nothing.
+
+### ⏭ 2026-12-05 (§C153 built test-first: a failed step's output reaches the pipeline job, so the panel shows a refusal's reason, on branch `fix/c153-pipeline-failure-output`, cut from `main` `768b34220` with the §C285 branch merged in; not merged) — ADVANCES §C153; CHANGES NO OTHER ENTRY
+
+- **Taken from the register's open items on [USER]'s overnight word, 2026-12-05 (the backlog is the register's open items, the smallest buildable without a ruling, test-first, each on its own branch).** **`28d8f8a70`.**
+- **What changes.** `runPipeline` (`server/services/pipelineService.js`) copies each step's output into its own job before the failure check, for inject and for render. A failed run still stops at the failed step, advances no stage, and sets the same `job.error`.
+- **What the editor sees after it** (by code read):
+  - the pipeline panel ("Innsetja + Birta") prints the job's whole output, so the failed step's reason appears above the error line. This is the path the fix serves;
+  - "Vista + Birta" still shows only the job's last six lines, in the failed badge's hover title. They now come from the failed step, but they hold an inject SKIPPED's counts and not a thrown FAILED's reason or a render refusal (P7 above gives why). That is **parked as P7**.
+- **Checked** (details in `28d8f8a70`'s message):
+  - RED first, with the service's spawn seam given a fake tool and `transitionStage` stubbed, so no tracked `status.json` is written (`git status` checked);
+  - a control where both steps succeed; a mutant on each copy turns its test red;
+  - no E2E spec drives the badge or the pipeline output (grep);
+  - the full `npm test` exited 0 at `7674493ff`, the end of tonight's chain: this branch merged with the later ones and the short-label fixtures branch, before their register edits. Read from its logged exit line. `npm test` is vitest only: E2E is a separate CI job, not run locally.
+- **The §C285 branch is merged in**, so the register entries cannot conflict. This branch merges after #926, blocker 5's PR, §C296's PR and §C285's PR.
+- **To be pushed and opened as a ready PR** on [USER]'s overnight word of 2026-12-05 (push and open ready PRs; never merge or deploy).
+
+### ⏭ 2026-12-05 (§C285 built test-first: a client that disconnects mid-request is logged at warn, not error, on branch `fix/c285-client-abort-log-level`, cut from `main` `768b34220` with the §C296 branch merged in; not merged) — ADVANCES §C285; CHANGES NO OTHER ENTRY
+
+- **Taken from the register's open items on [USER]'s overnight word, 2026-12-05 (the backlog is the register's open items, the smallest buildable without a ruling, test-first, each on its own branch).** **`7973f2330`.**
+- **What changes.** `server/middleware/errorHandler.js` writes an error whose `type` is `request.aborted` (the body parser's, raw-body's) at warn, under "Request aborted by the client". It keeps the same no-body shaping as any parser error, and a research path still logs no path. Production logs at info and above, so it is still recorded. Every other error, a parse failure included, stays at error. The response is unchanged.
+- **Keyed on `type`, not on `code: 'ECONNABORTED'`:** an outbound HTTP client gives its own timeouts that code, and those are server-side failures. Nothing in `server/` or its dependencies raises `ECONNABORTED` today (grep). multer's own abort is not matched and stays at error (P6 above).
+- **Checked** (details in `7973f2330`'s message):
+  - RED first, with raw-body's own abort error (a precondition pins its shape);
+  - two controls stay at error: a parse failure, and an `ECONNABORTED` with no `type`. The second was red against a first version keyed on `type || code`, which is why the predicate is `type` alone;
+  - mutants on detection, a widened predicate, level, message and the research-path shaping each turn tests red;
+  - `researchTicksRoutes.test.js` filters on the old message, for parse failures only, so it is unaffected; no E2E spec reads the message (grep);
+  - the full `npm test` exited 0 at `7674493ff`, the end of tonight's chain: this branch merged with the later ones and the short-label fixtures branch, before their register edits. Read from its logged exit line. `npm test` is vitest only: E2E is a separate CI job, not run locally.
+- **The level is parked as P6** in the ⏸ entry above.
+- **The §C296 branch is merged in**, so the register entries cannot conflict. This branch merges after #926, blocker 5's PR and §C296's PR.
+- **To be pushed and opened as a ready PR** on [USER]'s overnight word of 2026-12-05 (push and open ready PRs; never merge or deploy).
+
+### ⏭ 2026-12-05 (§C296 built test-first: the free round-trip and oracle checks' own verdicts and exit codes are tested, on branch `test/c296-qc-tool-verdicts`, cut from `main` `768b34220` with the blocker-5 branch merged in; not merged) — ADVANCES §C296; CHANGES NO OTHER ENTRY
+
+- **Taken from the register's open items on [USER]'s overnight word, 2026-12-05 (the backlog is the register's open items, the smallest buildable without a ruling, test-first, each on its own branch).** **`b79c6b717`.**
+- **What changes.** Each tool's `main()` becomes a one-line wrapper over an exported `run(argv, opts)`, which prints the same report and returns the exit code. `opts.root` reads a fixture tree. T2's `opts.roundTrip` and T3's `opts.render` default to the real steps, and a test passes a damaged or blind one. `tools/__tests__/qc-tool-verdicts.test.js` drives every verdict on a fixture built from copies of chemistry `m68663`. One CLI spawn per tool shows the process exits with what `run()` returns.
+- **Why fixtures:** no chemistry chapter round-trips identically today (the `<meaning>` id rewrite), so a test on a real chapter could pin only "differs".
+- **Checked** (per-probe results in `b79c6b717`'s message):
+  - RED first;
+  - the real CLIs are byte-identical before and after on chemistry ch01–ch03: stdout and exit code, plain, `--verbose`, `--control`, an unknown chapter and usage;
+  - a mutant on each verdict path turns the test red. One mutant survived the first version (the control's verdict hard-wired to pass), and the CONTROL FAILS test was added for it, red first;
+  - the full `npm test` exited 0 at `7674493ff`, the end of tonight's chain: this branch merged with the later ones and the short-label fixtures branch, before their register edits. Read from its logged exit line. `npm test` is vitest only: E2E is a separate CI job, not run locally.
+- **The blocker-5 branch is merged in**, so the register entries cannot conflict. This branch merges after #926 and blocker 5's PR.
+- **To be pushed and opened as a ready PR** on [USER]'s overnight word of 2026-12-05 (push and open ready PRs; never merge or deploy).
 
 ### ⏭ 2026-12-05 (§C295 blocker 5, the rest: the house-style and short-label tests re-pinned test-first on branch `fix/c295-dated-test-pins-rest`, cut from `main` `768b34220` with PR #926's branch merged in; not merged) — ADVANCES §C295; CHANGES NO OTHER ENTRY
 
@@ -982,7 +1035,7 @@
 - **Lifted from §C118's deferred-work ledger** (⑩, in the 2026-09-02 ⏩ RESUME block), so it survives the block's move to the archive. Its trigger there: "before either tool's output is cited in a merge or spend decision by someone who did not run it."
 - **Re-checked 2026-12-05 on `main` (`cd5191e1a`): unchanged.** `tools/source-roundtrip-check.js` sets exit code 1 when any module differs from `01-source`, and `tools/render-oracle-check.js` sets 1 when a match fails (each sets 2 on a usage error). Nine test files name one of the tools, and none runs either CLI or asserts its exit code. The ones that import from them use a helper (`roundTrip`, `renderEnglishRoundTrip`) as a harness for another fix, and `render-oracle-control.test.js` covers only which block a `--control` run drops.
 - **Why it matters:** CLAUDE.md names these two as the free, source-anchored checks to run before spending, and the per-chapter loop plan runs both. A change that made either tool print ✅ and exit 0 over a real difference would leave every test green.
-- **Not built.**
+- ✏️ **Built 2026-12-05, test-first, on branch `test/c296-qc-tool-verdicts`** (`b79c6b717`, not merged; the 2026-12-05 RESUME entry that records the build): each tool exports a `run()` that returns its exit code, and a new test drives every verdict on a fixture.
 
 #### §C297 (NEW, 2026-12-05) — inject's fidelity manifest is built from the committed `03-translated` tree, so a module inject refuses is reported from its old file; lifted from the 2026-09-02 ⏩ RESUME block, not built
 - **Lifted from the 2026-09-02 ⏩ RESUME block** (its "THE MASKING, MEASURED" bullet, from §C118 Step 2), which was its only home, so it survives the block's move to the archive.
@@ -1041,7 +1094,7 @@
   - **"Innsetja" and "Birta"** in the pipeline panel each run one step (`runInject`, `runRender`). The panel prints that job's output, which `pipelineService` collects from stdout and stderr, so a refusal's text does reach the head editor there (that code dates from 2026-03-24).
   - **"Innsetja + Birta"** in the panel and **"Vista + Birta"** both run `runPipeline`. When a step fails, `runPipeline` throws `Inject failed: …` or `Render failed: …` before it copies that step's output into its own job, so the refusal's text never leaves the server. The editor sees `job.error`, which for a non-zero exit reads `Process exited with code N`. The panel shows it as a line. "Vista + Birta" shows it only in the failed badge's hover `title` (the badge's text names the phase), together with the job's last six output lines, none of which come from the failed step.
 - **§C145's words:** "A gate whose reason only a developer can read is half a gate", and the fix is "server-side UX, not marker handling".
-- **Not built.**
+- ✏️ **Built 2026-12-05, test-first, on branch `fix/c153-pipeline-failure-output`** (`28d8f8a70`, not merged; the 2026-12-05 RESUME entry that records the build): the server half, so the pipeline panel shows the failed step's reason. How "Vista + Birta" shows it is parked as P7.
 
 #### §C281 (NEW, 2026-12-04) — the two localization notification links cannot open the unit: one names the wrong page, and the right page drops the link's query; latent while notifications stay hidden; lifted from C1, not built
 - **Lifted from C1's "C1c follow-ups logged", items (3) and (4)**, so they survive C1's move to the closed-items archive.
@@ -1086,7 +1139,7 @@
 - **Re-checked 2026-12-04 (code read): unchanged.** `server/middleware/errorHandler.js` logs every error that reaches it with `log.error(…, 'Unhandled request error')`, and nothing sets a client abort (`BadRequestError: request aborted`, `ECONNABORTED`) apart.
 - **C23's words:** "A client going away is not a server error, so this inflates the ERROR channel on exactly the events C23 makes visible." C23 rated it log noise that blocks nothing.
 - **Not lifted with it:** C23's memory spike, which §C24 explained (one production call peaked at 1,167 MB).
-- **Not built.**
+- ✏️ **Built 2026-12-05, test-first, on branch `fix/c285-client-abort-log-level`** (`7973f2330`, not merged; the 2026-12-05 RESUME entry that records the build): a client abort is logged at warn under its own message. The level is parked as P6.
 
 #### §C286 (NEW, 2026-12-04) — the render's `terms: n/n` line cannot see a lost term, because its denominator shrinks with the loss; lifted from §C145 (③), not built
 - **Lifted from §C145's ③**, so it survives §C145's move to the closed-items archive.
