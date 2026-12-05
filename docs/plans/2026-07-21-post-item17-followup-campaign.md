@@ -4,6 +4,16 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
+### ⏭ 2026-12-05 (§C292 built test-first on branch `fix/c292-fable-title-rerequest`, local, not pushed; [USER] ruled that chemistry's wording rulings are provisional and must stay reversible, and that promote refuses the replace under an editing marker; the audit [USER] asked for, reported before any other change) — ADVANCES §C292; ADDS §C295; CHANGES NO OTHER ENTRY
+
+- **[USER]'s ruling, 2026-12-05:** chemistry's wording rulings (terms, chapter and section titles, math and equation labels, figure text and localizations) are [USER]'s best judgment at the time, not final. Review may reverse any of them, and so may the wider audience after it (the Icelandic Chemical Society, other teachers and chemists), so nothing may lock one in. Answers the same day: all four kinds are in scope; a ruling's status lives as a field in the data; audit and report first, changing nothing but the §C292 replace; a reversal is a new superseding entry. Record: [`docs/decisions/2026-12-05-chemistry-rulings-provisional-and-reversible.md`](../decisions/2026-12-05-chemistry-rulings-provisional-and-reversible.md).
+- **§C292 built, nothing paid, nothing written under `books/`:** the compiled set with the three title rows (`f56c6aa76`); the runner's `--segment` (`12f081dd9`); promote composes a unit from its chapter run and a re-request (`a80d3ba3e`), with the corpus checks shared and run over composed units (`a34662246`, `0dca06948`).
+  - **The replace allowed one change only, and the ruling forbids that.** Fixed in `7b1fdc3ef`: any build the unit's own provenance records may be replaced, every earlier re-request stays on record (`used: false`), and a revert to the chapter run is declared (`run: null`). Two tests that pinned the ruling set's date were unpinned (`8f7051fef`, `d068597ff`).
+  - **[USER] ruled the replace under a marker, 2026-12-05:** "make promote-fable-layer.js refuse the §C292 replace when the unit's MT lock (an editing marker) is present … The freeze-marker case stays a re-cut I authorise." Built test-first in `fda9d0cc9`. The MT-lock model pins the fix, its mutant and the freeze re-cut (by design), plus two residuals: a marker written between promote's check and its write, and one on another tree (`1223459c0`, `5fc946632`; skill sync commit `fda9d0cc9`).
+- **The audit:** [`docs/audit/2026-12-05-chemistry-rulings-reversibility-audit.md`](../audit/2026-12-05-chemistry-rulings-reversibility-audit.md) (`9446119d7`), frozen evidence → the new **§C295**.
+- **A CLAUDE.md rule is proposed to [USER], not applied** (CLAUDE.md is not edited unattended).
+- **Still [USER]'s, in order:** review of the branch; then a PR; then the paid re-request of the five segments and the re-cut that supersedes `freeze-efnafraedi-2e-2026-11-25`; §C295's choices.
+
 ### ⏭ 2026-12-05 ([USER] ruled §C292's route; design written on branch `fix/c292-fable-title-rerequest`, cut from `main` with the two held docs commits; the build paused on §C294, then resumed after [USER]'s §5.1 ruling; local, not pushed) — ADVANCES §C292; ADDS §C294; CHANGES NO OTHER ENTRY
 
 - **[USER]'s rulings, 2026-12-05:** approach A, re-request the five segments, outline lines included; *atom → atóm* stands. Nothing paid is to run.
@@ -116,6 +126,7 @@
 - ✏️ **Ruled 2026-12-05 ([USER]), design §5.1:** option (i), only the five re-requests carry every matching ruling, satisfied ones included; whole-unit requests keep the work list's rule (§C294).
 - ✏️ **Ruled 2026-12-05 ([USER]):** approach A, the five segments with the outline lines, design [`docs/superpowers/specs/2026-12-05-c292-fable-segment-rerequest-design.md`](../superpowers/specs/2026-12-05-c292-fable-segment-rerequest-design.md); *atom → atóm* stands, so the bullet below is answered.
 - **Also [USER]'s:** `atom → atóm` is in the set as `book-preference` + `verdict`, its first source marked "(not ruled)". Fable replaced *frumeind-* in 391 of its 392 occurrences in pure MT (counted segment by segment, 2026-12-05), including the ch02 title (*Atóm, sameindir og jónir*). Rule whether *atóm* is the book's word before the preview publishes it.
+- ✏️ **Built 2026-12-05, test-first, on branch `fix/c292-fable-title-rerequest`** (local, not pushed; the commits are in the newest RESUME entry). Promote's replace keeps a ruling reversible, and refuses while the unit holds an editing marker ([USER]'s ruling of the same day). Not run: the paid re-request and the re-cut, both [USER]'s.
 - **Not §C291's:** §C291 renders nothing into `books/`, and its slugs stay off Fable's titles (D2), so no URL depends on this.
 - **Blocks:** plan 2026-10-10 4.5's whole-book rebuild, with §C291.
 
@@ -131,6 +142,22 @@
   - The instrument (a script plus its output) is off-repo for now, in the session's measurement folder; promote it before a report cites it.
 - ✏️ **Ruled for §C292 only ([USER], 2026-12-05):** option (i), only the five re-requests carry every matching ruling, satisfied ones included; whole-unit requests keep the work list's rule. The question below is still open for every other request.
 - **Open, [USER]'s:** whether future Fable requests should carry every matching ruling, satisfied ones included (a runner change that also changes what a re-run costs and sends), and whether the real departures among the 60 join a re-request after triage. §C292's re-request does not wait on either.
+
+#### §C295 (NEW, 2026-12-05) — chemistry's wording rulings are provisional and must stay reversible: what blocks a reversal today, and where a status field can live
+- **What:** [USER]'s ruling of 2026-12-05 ([record](../decisions/2026-12-05-chemistry-rulings-provisional-and-reversible.md)) asks that each term, title, math-label and figure-text ruling can be changed in one documented place, with the earlier value and its reason kept, the tests still passing after a reversal, and every ruling marked provisional where it is recorded. The audit, reported before any change: [`docs/audit/2026-12-05-chemistry-rulings-reversibility-audit.md`](../audit/2026-12-05-chemistry-rulings-reversibility-audit.md).
+- **Found, ranked (the audit's list):**
+  1. the ruling-set compiler refuses any later amendment of a removed headword, and any ruling on a held one;
+  2. book term preferences have no change or remove path and keep no history;
+  3. the ruled titles sit in pure MT, which decides URLs and may not be edited; the slug map drops the middle of a chain; vefur's redirect rows are hand-kept;
+  4. twelve kept figure copies have no data source behind their wording;
+  5. tests pin live ruled values (house-style terms, a book preference, the short-label rulings, `rate → hraði`, and in vefur the ruled 10.5 slug);
+  6. one ruling sits in several unlinked stores (house-style terms and the compiled set; the math map and `equation-text.json`; the map and the short-label allowlist; two "current ruling set" pointers);
+  7. history is lost on write (migration 051's cascading deletes, figure approval, the math map and figure config edited in place);
+  8. `RULED_ENGLISH_SHORT_LABELS` marks rulings as settled;
+  9. no store has a provisional field, and the export's `status` cannot carry one.
+- **Fixed on the §C292 branch:** the replace that allowed one change (`7b1fdc3ef`) and the two tests that pinned the ruling set's date (`8f7051fef`, `d068597ff`).
+- **Open, [USER]'s:** which of the nine to fix, and in what order; the status field's states, and the per-book file the audit proposes for the stores that cannot hold it inline (the math map, figure sidecars, the export); whether a confirmed review is a new entry; the proposed CLAUDE.md rule.
+- **Blocks:** nothing in the release order; it bears on every change to a store that holds a chemistry ruling.
 
 #### §C293 (NEW, 2026-12-05; FIXED IN `269dec983`, MERGED AS #910 AND DEPLOYED 2026-12-05) — the server's publish route refuses every chemistry chapter 1–21: `validate-chapter`'s `frontmatter` check reads a segment file as markdown with no frontmatter
 - **What:** `validate-chapter.js`'s `frontmatter` check (severity error) skips files named `m<digits>-segments.*` and reads every other `.md` in the track's source folder. `chapter-metadata-segments.is.md` is a segment file (`<!-- SEG:chapter:title:chNN -->`), so it fails "Missing YAML frontmatter". `publicationService.publishChapter` refuses on any validation error. Measured 2026-12-05 over all 23 chemistry units with `--track mt-preview`, at `ec2fe224e` and on the §C291 branch: chapters 1–21 each fail with this one error; ch00 and the appendices, which have no such file, pass. Both `02-mt-output` and `02-mt-fable` hold the file, so §C291 neither causes nor changes it.
