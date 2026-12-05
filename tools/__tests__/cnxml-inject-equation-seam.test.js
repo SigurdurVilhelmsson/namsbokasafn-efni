@@ -10,6 +10,16 @@
 // <m:mtext>rate</m:mtext> labels, one reachable only via the inline [[MATH:N]] →
 // equations-object path, and one inside a standalone
 // <equation id="fs-idm243742160"> sliced straight from originalCnxml.
+//
+// §C295 ([USER] 2026-12-05): chemistry's math-label rulings are provisional, so this test owns
+// its label instead of riding on a ruled one. It asserted `rate` → `hraði`, which rests on two
+// live rulings: the map's value (the lead's 2026-07-05 choice) and `rate`'s place on
+// LOCALIZABLE_SHORT_LABELS ([USER] 2026-09-04). Reversing either turned it red. Planting the
+// dated value in the copy's map survives the first reversal and not the second, because a
+// 4-character label keeps its English unless allow-listed. So the copy carries a test-owned
+// label at both of m68786's `rate` sites: in 01-source (the standalone path) and in the generated
+// 02-structure equations file (the inline path). It is 9 characters, so no short-label rule
+// applies, and it maps to a sentinel that occurs nowhere in the book.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { execSync } from 'child_process';
 import { readFileSync, writeFileSync, existsSync, cpSync, rmSync, mkdtempSync } from 'fs';
@@ -41,8 +51,32 @@ function run(cmd) {
   return execSync(cmd, { cwd: ROOT, encoding: 'utf8', timeout: 60_000 });
 }
 
+const PROBE = 'seamprobe';
+const SENTINEL = 'saumprufa';
+const leaf = (text) => `<m:mtext>${text}</m:mtext>`;
+const countOf = (s, needle) => s.split(needle).length - 1;
+
+/** Replace every `rate` label leaf in one copied file with the probe; returns how many. */
+function plantProbe(relPath) {
+  const p = join(BOOKS, relPath);
+  const before = readFileSync(p, 'utf8');
+  const n = countOf(before, leaf('rate'));
+  writeFileSync(p, before.split(leaf('rate')).join(leaf(PROBE)), 'utf8');
+  return n;
+}
+
 describe('originalCnxml math-label substitution seam (standalone <equation>)', () => {
   it('substitutes the English math label inside a standalone <equation> block (m68786, ch12)', () => {
+    // Control: the probe must be absent before planting and actually planted, or every
+    // assertion below could pass on a module that no longer has these sites.
+    const mapPath = join(BOOKS, 'math-label-map.json');
+    const map = JSON.parse(readFileSync(mapPath, 'utf8'));
+    expect(map[PROBE], `${PROBE} must not be in the real map`).toBeUndefined();
+    map[PROBE] = SENTINEL;
+    writeFileSync(mapPath, JSON.stringify(map, null, 2) + '\n', 'utf8');
+    expect(plantProbe(join('01-source', 'ch12', 'm68786.cnxml'))).toBe(2);
+    expect(plantProbe(join('02-structure', 'ch12', 'm68786-equations.json'))).toBe(2);
+
     run(`node ${join(TOOLS, 'cnxml-inject.js')} --book efnafraedi-2e --chapter 12 --module m68786`);
 
     const outputPath = join(BOOKS, '03-translated', 'mt-preview', 'ch12', 'm68786.cnxml');
@@ -52,21 +86,19 @@ describe('originalCnxml math-label substitution seam (standalone <equation>)', (
 
     // The standalone equation (never touches the `equations` object at emit time —
     // it's sliced verbatim from originalCnxml by buildEquation) must have its
-    // English math label substituted.
+    // English math label substituted. Keyed on the element's id, never on prose.
     const equationMatch = cnxml.match(/<equation id="fs-idm243742160"[\s\S]*?<\/equation>/);
     expect(
       equationMatch,
       'standalone <equation id="fs-idm243742160"> not found in output'
     ).not.toBeNull();
-    expect(equationMatch[0]).toContain('<m:mtext>hraði</m:mtext>');
-    expect(equationMatch[0]).not.toContain('<m:mtext>rate</m:mtext>');
+    expect(equationMatch[0]).toContain(leaf(SENTINEL));
+    expect(equationMatch[0]).not.toContain(leaf(PROBE));
 
     // The inline [[MATH:N]] occurrence (routed through the equations object) should
     // also be substituted — confirming both paths agree, not just the fixed one.
-    const bareRateLabels = (cnxml.match(/<m:mtext>rate<\/m:mtext>/g) || []).length;
-    expect(bareRateLabels).toBe(0);
-    const hradiLabels = (cnxml.match(/<m:mtext>hraði<\/m:mtext>/g) || []).length;
-    expect(hradiLabels).toBeGreaterThanOrEqual(2);
+    expect(countOf(cnxml, leaf(PROBE))).toBe(0);
+    expect(countOf(cnxml, leaf(SENTINEL))).toBe(2);
   });
 });
 
