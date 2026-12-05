@@ -14,8 +14,13 @@ const require = createRequire(import.meta.url);
 const freshMigratedDb = require('./helpers/freshMigratedDb');
 const conceptResolver = require('../lib/conceptResolver');
 const { HOUSE_STYLE_TERMS } = require('../lib/houseStyleTerms');
+const { datedRulingHolds, houseValue } = require('./helpers/datedRuling');
 
-/** Each ruled head and the Icelandic [USER] chose. */
+/**
+ * Each ruled head and the Icelandic [USER] chose on 2026-09-23. DATED (§C295, [USER] 2026-12-05):
+ * the rulings are provisional, so `is` is a record and the resolution tests expect whatever the
+ * entry holds now.
+ */
 const RULED = [
   { en: 'line-bond structure', is: 'strikamynd' },
   // Singular tengi-: [USER] ruled the plural first, then reverted it for consistency.
@@ -23,7 +28,12 @@ const RULED = [
   { en: 'bond length', is: 'tengilengd' },
   { en: 'condensed structure', is: 'þéttformúla' },
   { en: 'condensed formula', is: 'þéttformúla' },
-];
+].map((r) => ({ ...r, date: '2026-09-23' }));
+
+/** The value 051 enforces for `en` today. */
+const house = (en) => houseValue(HOUSE_STYLE_TERMS, en);
+/** A competitor of the test's own, so no real reversal can coincide with it (§C295). */
+const RIVAL = 'keppinautur-prufa';
 
 let db;
 beforeEach(() => {
@@ -47,9 +57,14 @@ const resolveIn = (book, english) =>
 
 describe('2026-09-23 house-style rulings (organic ch01 pre-buy)', () => {
   for (const r of RULED) {
-    it(`${r.en} resolves to ${r.is} in organic's own scope`, () => {
+    it(`${r.en} holds ${r.is}, its ${r.date} ruling, unless a later ruling is recorded`, () => {
+      const { ok, message } = datedRulingHolds(HOUSE_STYLE_TERMS, r);
+      expect(ok, message).toBe(true);
+    });
+
+    it(`${r.en} resolves to the value its entry holds in organic's own scope`, () => {
       // The book the ruling was made for — not merely "a house row exists".
-      expect(resolveIn('lifraen-efnafraedi', r.en).winner?.text).toBe(r.is);
+      expect(resolveIn('lifraen-efnafraedi', r.en).winner?.text).toBe(house(r.en));
     });
   }
 
@@ -60,14 +75,16 @@ describe('2026-09-23 house-style rulings (organic ch01 pre-buy)', () => {
     );
   });
 
-  it('the bond rulings beat the MINORITY forms the model also writes, as same-domain rows', () => {
+  it('the bond rulings beat same-domain rows, as they beat the MINORITY forms the model writes', () => {
     // The committed MT writes tengihorn/tengilengd mostly, and tengishorn /
-    // tengisfjarlægð sometimes. Seed the minority forms as chemistry-domain
-    // competitors: the house row must win by §C164's tie-break.
-    seedCompetitor('bond angle', 'tengishorn', 'chemistry');
-    seedCompetitor('bond length', 'tengisfjarlægð', 'chemistry');
-    expect(resolveIn('lifraen-efnafraedi', 'bond angle').winner?.text).toBe('tengihorn');
-    expect(resolveIn('lifraen-efnafraedi', 'bond length').winner?.text).toBe('tengilengd');
+    // tengisfjarlægð sometimes. Those minority forms are the record; the seeded
+    // chemistry-domain competitors are the test's own (§C295), and the house row
+    // must win by §C164's tie-break.
+    for (const en of ['bond angle', 'bond length']) {
+      expect(RIVAL).not.toBe(house(en));
+      seedCompetitor(en, RIVAL, 'chemistry');
+      expect(resolveIn('lifraen-efnafraedi', en).winner?.text).toBe(house(en));
+    }
   });
 
   it('every head this batch adds is a shape the export census can carry (§C187)', () => {
