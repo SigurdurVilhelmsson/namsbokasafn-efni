@@ -54,7 +54,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { loadMathLabelResolver, resolveLabel } from '../lib/math-label-substitute.js';
-import { DEFAULT_STOPLIST } from '../lib/math-label-inventory.js';
+import { DEFAULT_STOPLIST, LOCALIZABLE_SHORT_LABELS } from '../lib/math-label-inventory.js';
 
 const REPO_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const BOOKS_DIR = path.join(REPO_ROOT, 'books');
@@ -186,10 +186,22 @@ describe('resolveLabel: the symbol guard, unit level', () => {
     });
   });
 
-  it('mol → mól still works: a 3-char non-stoplisted token is a word, not a symbol', () => {
+  it('an allow-listed 3-char label reaches the glossary: the guard does not capture a word', () => {
     // DEFAULT_STOPLIST's docstring calls `mol` out by name as deliberately absent,
-    // because it localises. The guard must not capture it.
-    expect(resolveLabel('mol', { glossaryMap })).toEqual({ value: 'mól', source: 'glossary' });
+    // because it localises. The guard must not capture such a label. Which labels
+    // localise is a ruling, and rulings are provisional (§C295, [USER] 2026-12-05),
+    // so the label is read from the allowlist as it stands (`mol` while it is on it)
+    // and the glossary value is the test's own.
+    const word = LOCALIZABLE_SHORT_LABELS.has('mol')
+      ? 'mol'
+      : [...LOCALIZABLE_SHORT_LABELS].find((l) => [...l].length === 3 && !DEFAULT_STOPLIST.has(l));
+    expect(word, 'the allowlist holds no 3-char label, so this test is vacuous').toBeTruthy();
+    expect(DEFAULT_STOPLIST.has(word)).toBe(false);
+    const ownMap = new Map([[word, 'prufugildi']]);
+    expect(resolveLabel(word, { glossaryMap: ownMap })).toEqual({
+      value: 'prufugildi',
+      source: 'glossary',
+    });
   });
 
   it('a multi-word phrase is still translated', () => {
