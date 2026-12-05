@@ -92,6 +92,12 @@ efni keeps emitting the inline `(e. …)` gloss until vefur ships. **Tell efni w
 only then does efni flip `annotateEn` to default off and retire `annotateInlineTerms`, which is
 the cause of register defect ⑰.
 
+✏️ **2026-12-05: the `<dt>` choice above is settled, and that does not clear the flip.** [USER]
+ruled (i) on 2026-10-03: vefur widened its gloss selector to `dt[data-en]` (vefur #241, deployed
+2026-10-03), and efni needs no change. Blockers found after this contract was written are recorded
+in [the register's archive](../history/2026-12-05-register-superseded-resume-blocks.md#g1-11231);
+read them before turning `annotateEn` off.
+
 ## Two structural limits — do not write a reach test against an impossible 100%
 
 - **2 of 854** in-content chemistry `<term>` carry no id in READ-ONLY `01-source`
