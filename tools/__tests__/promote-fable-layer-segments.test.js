@@ -20,6 +20,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { promoteFableLayer, readSources } from '../promote-fable-layer.js';
 import { parseLayerFile } from '../lib/mt-layers.js';
+import { writeMtLock, writeFreezeLock, freezeLockState, mtLockPathFor } from '../lib/mt-lock.cjs';
 import {
   REPO_ROOT,
   MODEL,
@@ -600,6 +601,104 @@ describe('a reversal: a composed unit stays replaceable, with its history kept',
     expect(() =>
       promoteWith(book, sourcesWith(later({ history: [{ run: RUN, segments: [P1], reason: '' }] })))
     ).toThrow(/reason/);
+  });
+});
+
+// [USER], 2026-12-05: a unit editors have opened keeps its Fable text. Its MT lock (an editing
+// marker, or any marker whose bytes are not the freeze body, an unreadable one included) refuses the
+// §C292 replace. A freeze marker alone does not, because replacing a frozen unit is a re-cut that
+// [USER] authorises. These books are copied WITHOUT any .locked file, so each test plants the marker
+// it is about. (tempBook()'s copy carries m68662's real freeze marker, copied and never opened, which
+// is why the replace tests above pass under this rule.)
+const unlockedBook = () => {
+  const book = path.join(tmp('unlocked'), 'books', 'efnafraedi-2e');
+  for (const layer of [
+    '02-for-mt',
+    '02-structure',
+    '02-mt-output',
+    '02-mt-selected',
+    '02-mt-revised',
+  ]) {
+    const from = path.join(REAL_BOOK, layer, CH);
+    if (fs.existsSync(from)) {
+      fs.cpSync(from, path.join(book, layer, CH), {
+        recursive: true,
+        filter: (src) => !src.endsWith('.locked'),
+      });
+    }
+  }
+  return book;
+};
+const mtOf = (book, stem = STEM) => path.join(book, '02-mt-output', CH, `${stem}-segments.is.md`);
+const snapshot = (book) => FILES.map((s) => fs.readFileSync(layerFile(book, s), 'utf8'));
+const LOCKED = /locked for editing/;
+
+describe('an opened unit: its MT lock refuses the replace, a freeze marker does not', () => {
+  it('the books here hold no marker until a test plants one (and do hold the MT file)', () => {
+    const book = unlockedBook();
+    expect([freezeLockState(mtOf(book)), fs.existsSync(mtOf(book))]).toEqual(['absent', true]);
+  });
+
+  it('control: with no marker, the replace goes ahead', () => {
+    const book = unlockedBook();
+    promoteWith(book, baseSources);
+    const r = promoteWith(book, sourcesWith(entry()));
+    expect(r.replaced.map((p) => path.basename(p)).sort()).toEqual(THREE);
+  });
+
+  it('an editing marker refuses it, naming the marker, and leaves files and marker as they were', () => {
+    const book = unlockedBook();
+    promoteWith(book, baseSources);
+    writeMtLock(mtOf(book), { by: 'test' });
+    const before = snapshot(book);
+    expect(() => promoteWith(book, sourcesWith(entry()))).toThrow(
+      /locked for editing.*m68662-segments\.locked/
+    );
+    expect([snapshot(book), freezeLockState(mtOf(book))]).toEqual([before, 'foreign']);
+  });
+
+  it('a dry run refuses it the same way', () => {
+    const book = unlockedBook();
+    promoteWith(book, baseSources);
+    writeMtLock(mtOf(book), { by: 'test' });
+    expect(() => promoteWith(book, sourcesWith(entry()), { dryRun: true })).toThrow(LOCKED);
+  });
+
+  it('a declared revert is a replace, and is refused under it too', () => {
+    const book = unlockedBook();
+    promoteWith(book, sourcesWith(entry()));
+    writeMtLock(mtOf(book), { by: 'test' });
+    expect(() => promoteWith(book, sourcesWith(revertEntry()))).toThrow(LOCKED);
+  });
+
+  it('an unreadable marker refuses it (read as locked: the safe direction)', () => {
+    const book = unlockedBook();
+    promoteWith(book, baseSources);
+    fs.writeFileSync(mtLockPathFor(mtOf(book)), '');
+    expect(() => promoteWith(book, sourcesWith(entry()))).toThrow(LOCKED);
+  });
+
+  it('a freeze marker does not: replacing a frozen unit is a re-cut, and the marker stays', () => {
+    const book = unlockedBook();
+    promoteWith(book, baseSources);
+    expect(writeFreezeLock(mtOf(book))).toBe('written');
+    expect(promoteWith(book, sourcesWith(entry())).replaced.length).toBe(3);
+    expect(freezeLockState(mtOf(book))).toBe('freeze');
+  });
+
+  it('an editing marker does not stop a promote that changes nothing', () => {
+    const book = unlockedBook();
+    promoteWith(book, sourcesWith(entry()));
+    writeMtLock(mtOf(book), { by: 'test' });
+    const r = promoteWith(book, sourcesWith(entry()));
+    expect([r.replaced, r.unchanged.length]).toEqual([[], 3]);
+  });
+
+  it("another unit's editing marker does not stop this unit's replace", () => {
+    const book = unlockedBook();
+    promoteWith(book, baseSources);
+    writeMtLock(mtOf(book, 'm00000'), { by: 'test' });
+    expect(promoteWith(book, sourcesWith(entry())).replaced.length).toBe(3);
   });
 });
 

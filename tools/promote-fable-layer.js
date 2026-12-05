@@ -26,6 +26,12 @@
  * 2026-12-05, docs/decisions/2026-12-05-chemistry-rulings-provisional-and-reversible.md): a later
  * re-request, or a declared revert (`run: null`) to the chapter run, replaces a composed unit, and
  * each earlier re-request stays in the unit's `runs` as `used: false`, with its reason.
+ *
+ * A replace is refused while the unit's MT lock (`02-mt-output/<chapter>/<stem>-segments.locked`)
+ * holds anything but the freeze marker ([USER] 2026-12-05): a unit someone has edited keeps the Fable
+ * text the edits were made on. A freeze marker alone does not refuse it, because replacing a frozen
+ * unit is a re-cut, which [USER] authorises. Writing new files and leaving identical ones alone read
+ * no marker. The MT-lock model (server/verification/mt-lock/) checks this against every other writer.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -47,6 +53,7 @@ import {
   parseLayerFile,
 } from './lib/mt-layers.js';
 import { buildFableUnit, serializeProvenance } from './lib/fable-layer.js';
+import { freezeLockState, mtLockPathFor } from './lib/mt-lock.cjs';
 
 const SOURCES_FILE = path.join(REPO_ROOT, TRIAL_DIR, 'layer-sources.json');
 const SOURCES_FORMAT = 'fable-layer-sources/1';
@@ -526,6 +533,8 @@ export function promoteFableLayer({
         files.push({
           chapterDir,
           provenance: suffix === 'fable.json',
+          // the unit's MT lock is keyed on its pure-MT file, as the server's first save keys it
+          mtOutput: path.join(bookDir, LAYER_DIRS.pure, chapterDir, `${stem}-segments.is.md`),
           path: target(suffix),
           content,
           replaceable,
@@ -571,13 +580,30 @@ export function promoteFableLayer({
   const unchanged = [];
   const same = (f, existing, content) =>
     f.provenance ? sameProvenanceModuloWrittenBy(existing, content) : existing === content;
+  // [USER], 2026-12-05: a unit someone has edited keeps its Fable text. Its MT lock refuses the
+  // replace: freezeLockState 'foreign' is an editing marker, or any marker whose bytes are not the
+  // freeze body, an unreadable one included. A freeze marker alone does not refuse it, because
+  // replacing a frozen unit is a re-cut that [USER] authorises. Read once per unit, here, after every
+  // unit is built and before any write; the path is named, the marker's body never is.
+  const lockStates = new Map();
+  const lockedForEditing = (f) => {
+    if (!lockStates.has(f.mtOutput)) lockStates.set(f.mtOutput, freezeLockState(f.mtOutput));
+    return lockStates.get(f.mtOutput) === 'foreign';
+  };
   for (const f of files) {
     if (fs.existsSync(f.path)) {
       const existing = fs.readFileSync(f.path, 'utf8');
       if (same(f, existing, f.content)) unchanged.push(f.path);
-      else if (f.replaceable !== undefined && same(f, existing, f.replaceable))
+      else if (f.replaceable !== undefined && same(f, existing, f.replaceable)) {
+        if (lockedForEditing(f)) {
+          fail(
+            `${f.path} is not replaced: its unit is locked for editing ` +
+              `(${mtLockPathFor(f.mtOutput)} holds a marker that is not the freeze marker), and ` +
+              'promote never replaces the Fable text of a unit someone has edited'
+          );
+        }
         replaced.push(f.path);
-      else {
+      } else {
         fail(
           `${f.path} exists with different bytes; the layer is never overwritten` +
             (f.refusal
