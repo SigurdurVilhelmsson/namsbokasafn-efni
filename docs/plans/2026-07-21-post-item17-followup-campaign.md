@@ -68,7 +68,8 @@
 - **One test is added to keep the coverage the long labels take away:** a capitalized allow-listed label is looked up lowercase on the allowlist. It reads the label from the allowlist (`rate` while it is on it). Before, `Rate` and `Acid` covered that lookup; with both moved to long labels, the case-sensitive mutant below would otherwise have survived.
 - **Checked** (details in `c0e430c7e`'s message), on the six files that read the sets, each probe from golden copies, restored and compared byte for byte:
   - `rate` off the allowlist, `ice` off, `dep` and `tet` localized: green;
-  - the allowlist emptied: only vacuity controls red, each with its own message (the keep-english file's two, and three of the tests above);
+  - the allowlist emptied: only vacuity controls red. Three are the tests above, each failing with its own "this test is vacuous" message; the keep-english file's two fail with a bare `expected 0 to be greater than 0`, and their titles say what they check;
+  - `qc-tool-verdicts.test.js` (§C296's, #928), which imports the inventory but was not yet in the population when the probe first ran, stays green under both whole-set reversals;
   - every ruled-English label localized: only `chapter-term-check.test.js`'s non-vacuity check red; its agreement assertion held;
   - mutants in `resolveLabel`, each red: the allowlist ignored; the allowlist looked up case-sensitively (the new test); the short default bypassed on the glossary route;
   - the four changed files also pass in their old versions at the §C153 tip, so the earlier branches do not depend on this one;
