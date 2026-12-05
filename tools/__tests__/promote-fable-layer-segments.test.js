@@ -29,6 +29,18 @@ import {
 import { main } from '../../experiments/fable-editor-trial/run-trial.mjs';
 import { promote } from '../../experiments/fable-editor-trial/promote.mjs';
 import { report } from '../../experiments/fable-editor-trial/compare.mjs';
+import {
+  readJson,
+  readLayer,
+  provenanceHashOffenders,
+  tagsWithoutRunOrKey,
+  untaggedNotBase,
+  beforeHashOffenders,
+  afterHashOffenders,
+  equalHashOffenders,
+  feTextOffenders,
+  refusedOffenders,
+} from './helpers/fable-layer-checks.js';
 
 const REAL_BOOK = path.join(REPO_ROOT, 'books', 'efnafraedi-2e');
 const TRIAL = path.join(REPO_ROOT, 'experiments', 'fable-editor-trial');
@@ -167,6 +179,11 @@ beforeAll(async () => {
     path.join(ROOT, 'results', CH00_RUN, 'fe-layer'),
     { recursive: true }
   );
+  // the run's report rows, which the corpus checks' refused count reads
+  fs.copyFileSync(
+    path.join(TRIAL, 'results', CH00_RUN, 'segments.jsonl'),
+    path.join(ROOT, 'results', CH00_RUN, 'segments.jsonl')
+  );
   RUN = await segmentRun(ROOT, [P1, T3, P2], { [P1]: TEXT_P1, [T3]: TEXT_T3 });
   RUN_MEDIUM = await segmentRun(ROOT, [P1], { [P1]: TEXT_P1 }, ['--effort', 'medium']);
   RUN_MARKERS = await segmentRun(ROOT, [P9], { [P9]: 'Ekkert merki eftir' });
@@ -204,6 +221,39 @@ const tagsOf = (bookDir) =>
     .trim()
     .split('\n')
     .map((l) => JSON.parse(l));
+
+// The corpus test's checks (shared in ./helpers/fable-layer-checks.js), run over a composed unit, so
+// the committed layer's first composed unit is not the first one those checks have seen.
+describe('the corpus checks hold for a composed unit', () => {
+  let book;
+  let units;
+  const sources = () => sourcesWith(entry());
+  beforeAll(() => {
+    book = tempBook();
+    promoteWith(book, sources());
+    units = readLayer(path.join(book, '02-mt-fable'));
+  });
+  const clean = ({ checked, offenders }) => {
+    expect(checked).toBeGreaterThan(0);
+    expect(offenders).toEqual([]);
+  };
+
+  it('the unit checked is composed: its used runs are the chapter run, then the re-request', () => {
+    expect(units.map((u) => u.unit)).toEqual([`${CH}/${STEM}`]);
+    const used = readJson(units[0].provenanceFile).runs.filter((r) => r.used);
+    expect(used.map((r) => r.runId)).toEqual([CH00_RUN, RUN]);
+  });
+  it('provenance hashes match the files', () => clean(provenanceHashOffenders(units)));
+  it('every tags line has a run and a requestKey', () => clean(tagsWithoutRunOrKey(units)));
+  it('every untagged segment serves the base text', () => clean(untaggedNotBase(units, book)));
+  it('every beforeSha256 is the base body hash', () => clean(beforeHashOffenders(units, book)));
+  it('every afterSha256 is the served body hash', () => clean(afterHashOffenders(units)));
+  it('no tags line records no change', () => clean(equalHashOffenders(units)));
+  it('the text is what the used runs’ fe-layer files say', () =>
+    clean(feTextOffenders(units, ROOT)));
+  it('the refused count is the chapter run’s, less re-requested rows', () =>
+    clean(refusedOffenders(units, sources(), ROOT)));
+});
 
 describe('a composed unit', () => {
   it('takes the re-request at the named occurrences and the chapter run everywhere else', () => {
