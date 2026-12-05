@@ -22,8 +22,13 @@ const {
   HOUSE_STYLE_DOMAIN,
   HOUSE_STYLE_TERMS,
 } = require('../lib/houseStyleTerms');
+const { datedRulingHolds, houseValue } = require('./helpers/datedRuling');
 
-/** Every ruling that required a concept-model change, and the form it replaces. */
+/**
+ * Every ruling that required a concept-model change, and the form it replaces. Each is DATED
+ * (§C295, [USER] 2026-12-05): the rulings are provisional, so `is` is the 2026-09-21 value,
+ * a record, and the tests below expect whatever the entry holds now.
+ */
 const RULED = [
   { en: 'hydrocarbon', is: 'vetniskolefni', supersedes: 'vetniskol', wasDomain: 'physics' },
   { en: 'laser', is: 'leysir', supersedes: 'ljósleysir', wasDomain: 'physics' },
@@ -32,7 +37,12 @@ const RULED = [
   { en: 'phase transition', is: 'fasabreyting', supersedes: 'hamskipti', wasDomain: 'physics' },
   { en: 'carbon monoxide', is: 'kolmónoxíð', supersedes: 'koleinoxíð', wasDomain: 'biology' },
   { en: 'submerged', is: 'á kafi', supersedes: 'í kafi', wasDomain: 'biology' },
-];
+].map((r) => ({ ...r, date: '2026-09-21' }));
+
+/** The value 051 enforces for `en` today. */
+const house = (en) => houseValue(HOUSE_STYLE_TERMS, en);
+/** A competitor of the test's own, so no real reversal can coincide with it (§C295). */
+const RIVAL = 'keppinautur-prufa';
 
 /** Ruled 2026-09-21 but needing NO entry: the stored lemma was already right. */
 const ALREADY_CORRECT = ['porous', 'complementary color', 'square planar', 'decay'];
@@ -70,8 +80,13 @@ describe('2026-09-21 house-style rulings', () => {
   });
 
   for (const r of RULED) {
-    it(`${r.en} resolves to the ruled ${r.is}`, () => {
-      expect(houseIcelandicFor(r.en)?.text).toBe(r.is);
+    it(`${r.en} holds ${r.is}, its ${r.date} ruling, unless a later ruling is recorded`, () => {
+      const { ok, message } = datedRulingHolds(HOUSE_STYLE_TERMS, r);
+      expect(ok, message).toBe(true);
+    });
+
+    it(`${r.en} reaches the database as the value its entry holds`, () => {
+      expect(houseIcelandicFor(r.en)?.text).toBe(house(r.en));
     });
   }
 
@@ -166,9 +181,10 @@ describe('2026-09-21 house-style rulings', () => {
       expect(r.reason).toBe('head-form');
     });
 
-    it('submerged beats its biology incumbent too', () => {
-      seedCompetitor('submerged', 'í kafi', 'biology');
-      expect(resolveIn('submerged').winner?.text).toBe('á kafi');
+    it('submerged beats a biology incumbent too (production’s was í kafi)', () => {
+      expect(RIVAL).not.toBe(house('submerged'));
+      seedCompetitor('submerged', RIVAL, 'biology');
+      expect(resolveIn('submerged').winner?.text).toBe(house('submerged'));
     });
   });
 

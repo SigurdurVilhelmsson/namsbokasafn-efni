@@ -6,6 +6,11 @@
  *
  * Each check carries a POSITIVE control on the defect that motivated it: `enthalpy` on the
  * kept glossary-off probe, and `rxn` against the allowlist as it was before 2026-09-19.
+ *
+ * ⚠️ The short-label tests pass their own overlay, allowlist and ruled set (§C295, [USER]
+ * 2026-12-05): chemistry's wording rulings are provisional, so a test that read the live
+ * `math-label-map.json`, `LOCALIZABLE_SHORT_LABELS` or `RULED_ENGLISH_SHORT_LABELS` would turn
+ * red on the first correct reversal. They read only `01-source`, which never changes.
  */
 
 import { describe, it, expect } from 'vitest';
@@ -20,9 +25,11 @@ import {
   headwordSpans,
   glossaryCoverage,
   findSuppressedShortLabels,
+  formatShortLabelReport,
   chapterMathTokens,
 } from '../lib/chapter-term-check.js';
 import { parseSegmentsMap } from '../lib/seg-markers.cjs';
+import { REVIEW_STATUSES } from '../lib/review-status.cjs';
 import { loadGlossary } from '../api-translate.js';
 import { bookToDomain } from '../lib/book-rendering-config.js';
 import {
@@ -263,28 +270,96 @@ describe('(b) findSuppressedShortLabels', () => {
   const { overlay, glossaryMap } = loadMathLabelResolver(CHEM);
   const ch05 = chapterMathTokens(path.join(CHEM, '01-source/ch05'));
 
+  // The map and allowlist as they stood on 2026-09-19, the day the motivating defect was found
+  // (ch05's re-render turned published `hvarf` into `rxn`). Dated, so a later reversal of
+  // either leaves these tests green; ch05's `01-source` supplies the real tokens.
+  const OVERLAY_2026_09_19 = { rxn: 'hvarf', mol: 'mól' };
+  const ALLOWLIST_BEFORE_2026_09_19 = new Set(['mol']);
+  const ALLOWLIST_FROM_2026_09_19 = new Set(['mol', 'rxn']);
+
   it('🔴 POSITIVE CONTROL — flags rxn against the allowlist as it stood before 2026-09-19', () => {
-    const before = new Set([...LOCALIZABLE_SHORT_LABELS].filter((t) => t !== 'rxn'));
-    const rows = findSuppressedShortLabels(ch05, { overlay, glossaryMap, allowlist: before });
+    const rows = findSuppressedShortLabels(ch05, {
+      overlay: OVERLAY_2026_09_19,
+      allowlist: ALLOWLIST_BEFORE_2026_09_19,
+    });
     expect(rows.find((r) => r.label === 'rxn')).toMatchObject({ via: 'overlay', value: 'hvarf' });
   });
 
-  it('does not flag rxn under the current allowlist', () => {
-    const rows = findSuppressedShortLabels(ch05, { overlay, glossaryMap });
+  it('does not flag rxn once it is on the allowlist, as it has been since 2026-09-19', () => {
+    const rows = findSuppressedShortLabels(ch05, {
+      overlay: OVERLAY_2026_09_19,
+      allowlist: ALLOWLIST_FROM_2026_09_19,
+    });
     expect(rows.map((r) => r.label)).not.toContain('rxn');
   });
 
-  it('marks a label the 2026-09-04 ruling named as already ruled, not as a new question', () => {
-    const ch17 = chapterMathTokens(path.join(CHEM, '01-source/ch17'));
-    const cell = findSuppressedShortLabels(ch17, { overlay, glossaryMap }).find(
-      (r) => r.label === 'cell'
-    );
-    expect(cell.ruled).toBe(true);
+  it('never flags an allow-listed label (mol)', () => {
+    const rows = findSuppressedShortLabels(ch05, {
+      overlay: OVERLAY_2026_09_19,
+      allowlist: ALLOWLIST_FROM_2026_09_19,
+    });
+    expect(rows.map((r) => r.label)).not.toContain('mol');
   });
 
-  it('never flags an allow-listed label (mol)', () => {
-    const rows = findSuppressedShortLabels(ch05, { overlay, glossaryMap });
-    expect(rows.map((r) => r.label)).not.toContain('mol');
+  it('CONTROL: mol is flagged when it is off the allowlist, so the test above can fail', () => {
+    const rows = findSuppressedShortLabels(ch05, {
+      overlay: OVERLAY_2026_09_19,
+      allowlist: new Set(),
+    });
+    expect(rows.map((r) => r.label)).toContain('mol');
+  });
+
+  describe('a ruled label stays off the ask list, carrying its review status (§C295)', () => {
+    // `qzx` is a test-owned label: no book carries it, so no ruling can ever reach it.
+    const token = [{ text: 'qzx', context: 'E_qzx' }];
+    const ctx = (ruledEnglish) => ({ overlay: { qzx: 'kúx' }, allowlist: new Set(), ruledEnglish });
+    const row = (ruledEnglish) => findSuppressedShortLabels(token, ctx(ruledEnglish))[0];
+
+    it('marks a ruled label as ruled, with its entry’s provisional status', () => {
+      const ruled = new Map([['qzx', { ruled: '2026-09-04 [USER]', reviewStatus: 'provisional' }]]);
+      expect(row(ruled)).toMatchObject({ label: 'qzx', ruled: true, reviewStatus: 'provisional' });
+    });
+
+    it('carries a confirmed status through unchanged', () => {
+      const ruled = new Map([['qzx', { ruled: '2026-09-04 [USER]', reviewStatus: 'confirmed' }]]);
+      expect(row(ruled)).toMatchObject({ ruled: true, reviewStatus: 'confirmed' });
+    });
+
+    it('reads a ruled label with no recorded status as provisional, never confirmed', () => {
+      expect(row(new Set(['qzx']))).toMatchObject({ ruled: true, reviewStatus: 'provisional' });
+    });
+
+    it('CONTROL: the same label with no ruling is a new question, with no status', () => {
+      expect(row(new Map())).toMatchObject({ ruled: false, reviewStatus: null });
+    });
+
+    it('lists the unruled labels first', () => {
+      const tokens = [
+        { text: 'qzx', context: '' },
+        { text: 'qzy', context: '' },
+      ];
+      const rows = findSuppressedShortLabels(tokens, {
+        overlay: { qzx: 'kúx', qzy: 'kúy' },
+        allowlist: new Set(),
+        ruledEnglish: new Map([['qzx', { reviewStatus: 'provisional' }]]),
+      });
+      expect(rows.map((r) => [r.label, r.ruled])).toEqual([
+        ['qzy', false],
+        ['qzx', true],
+      ]);
+    });
+
+    // The default reads the live constant. It checks each entry against itself, so it pins no
+    // label and no status: a reversal or a confirmation leaves it green.
+    it('by default reads each label of RULED_ENGLISH_SHORT_LABELS with that entry’s status', () => {
+      for (const [label, entry] of RULED_ENGLISH_SHORT_LABELS) {
+        const rows = findSuppressedShortLabels([{ text: label, context: '' }], {
+          overlay: { [label]: `${label}-x` },
+          allowlist: new Set(),
+        });
+        expect(rows[0], label).toMatchObject({ ruled: true, reviewStatus: entry.reviewStatus });
+      }
+    });
   });
 
   describe('the glossary tier — no chemistry chapter reaches it today, so it is tested here', () => {
@@ -306,9 +381,24 @@ describe('(b) findSuppressedShortLabels', () => {
   });
 
   it('RULED_ENGLISH_SHORT_LABELS and the allowlist are disjoint', () => {
-    expect([...RULED_ENGLISH_SHORT_LABELS].filter((t) => LOCALIZABLE_SHORT_LABELS.has(t))).toEqual(
-      []
-    );
+    const labels = [...RULED_ENGLISH_SHORT_LABELS.keys()];
+    // CONTROL: the keys are labels, so the filter below compares labels, not [key, entry] pairs
+    // (spreading a Map yields pairs, which no allowlist holds, and would pass vacuously).
+    expect(labels.every((t) => typeof t === 'string')).toBe(true);
+    expect(labels.filter((t) => LOCALIZABLE_SHORT_LABELS.has(t))).toEqual([]);
+  });
+
+  // §C295: each ruling keeps its date and authority beside it, and a review status from the two
+  // values review-status.cjs owns. The test asserts the shape, never which status, so a
+  // confirmation (a new value in `reviewStatus`) leaves it green.
+  it('each RULED_ENGLISH_SHORT_LABELS entry records its ruling date and a review status', () => {
+    for (const [label, entry] of RULED_ENGLISH_SHORT_LABELS) {
+      expect([label, entry.ruled], label).toEqual([
+        label,
+        expect.stringMatching(/^\d{4}-\d{2}-\d{2} /),
+      ]);
+      expect(REVIEW_STATUSES, label).toContain(entry.reviewStatus);
+    }
   });
 
   // Two implementations of one rule must agree ON THE CORPUS (CLAUDE.md): the overlay tier
@@ -338,6 +428,63 @@ describe('(b) findSuppressedShortLabels', () => {
   });
 });
 
+describe('formatShortLabelReport — what each chapter’s review prints for (b)', () => {
+  const r = (label, ruled, reviewStatus) => ({
+    label,
+    via: 'overlay',
+    value: `${label}-is`,
+    count: 2,
+    context: `E_${label}`,
+    ruled,
+    reviewStatus,
+  });
+  const lines = (labels) => formatShortLabelReport(labels, { letter: 'b' });
+  const lineFor = (labels, label) => lines(labels).find((l) => l.includes(` ${label} → `));
+
+  it('marks a provisional ruling as ruled and provisional', () => {
+    expect(lineFor([r('qzx', true, 'provisional')], 'qzx')).toMatch(
+      /^ {2}ruled, provisional +qzx → qzx-is/
+    );
+  });
+
+  it('marks a confirmed ruling as ruled and confirmed, read from the row', () => {
+    expect(lineFor([r('qzx', true, 'confirmed')], 'qzx')).toMatch(/^ {2}ruled, confirmed +qzx → /);
+  });
+
+  it('asks about an unruled label', () => {
+    expect(lineFor([r('qzy', false, null)], 'qzy')).toMatch(/^ {2}❓ ASK +qzy → /);
+  });
+
+  // The rows list confirmed first: the heading follows REVIEW_STATUSES' order, not the rows'.
+  it('counts unruled and ruled labels in its heading, ruled ones by review status', () => {
+    const rows = [
+      r('qzy', false, null),
+      r('qzw', true, 'confirmed'),
+      r('qzx', true, 'provisional'),
+    ];
+    expect(lines(rows)[0]).toBe(
+      '(b) short math labels kept English though a map translates them — 1 unruled, ' +
+        '2 already ruled (1 provisional, 1 confirmed)'
+    );
+  });
+
+  it('prints a plain count when nothing is ruled', () => {
+    expect(lines([r('qzy', false, null)])[0]).toMatch(/— 1 unruled, 0 already ruled$/);
+  });
+
+  it('tells the reader a provisional ruling can be re-opened, only when one is listed', () => {
+    const reopen = /re-opens/;
+    expect([
+      lines([r('qzx', true, 'provisional')]).some((l) => reopen.test(l)),
+      lines([r('qzx', true, 'confirmed')]).some((l) => reopen.test(l)),
+    ]).toEqual([true, false]);
+  });
+
+  it('keeps the instruction for open questions', () => {
+    expect(lines([r('qzy', false, null)]).at(-1)).toMatch(/rules each ❓/);
+  });
+});
+
 describe('the CLI', () => {
   const tool = path.join(ROOT, 'tools/chapter-term-check.js');
   const run = (...a) => spawnSync(process.execPath, [tool, ...a], { encoding: 'utf8' });
@@ -349,6 +496,16 @@ describe('the CLI', () => {
       /\(a\) glossary subset/.test(r.stdout),
       /\(b\) short math labels/.test(r.stdout),
     ]).toEqual([0, true, true]);
+  });
+
+  // The CLI prints through formatShortLabelReport. Pins no label: every ruled line must carry a
+  // review status, whichever labels are ruled today (none ruled would leave it vacuous, not red).
+  it('prints each ruled short label with its review status, never a bare "ruled"', () => {
+    const r = run('--book', 'efnafraedi-2e', '--chapter', '17', '--pre-buy');
+    const ruledLines = r.stdout.split('\n').filter((l) => /^ {2,4}ruled\b/.test(l));
+    expect(r.status).toBe(0);
+    for (const l of ruledLines)
+      expect(l).toMatch(new RegExp(`^ {2}ruled, (${REVIEW_STATUSES.join('|')}) +\\S+ → `));
   });
 
   it('exits 2 without --chapter', () => {

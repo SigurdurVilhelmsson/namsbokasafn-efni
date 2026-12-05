@@ -13,6 +13,8 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { errorHandler } = require('../middleware/errorHandler');
 const { MulterError } = require('multer');
+const getRawBody = require('raw-body');
+const { Readable } = require('node:stream');
 const logger = require('../lib/logger');
 const { isResearchPath } = require('../lib/researchLogRules');
 
@@ -190,6 +192,87 @@ describe('errorHandler logs no request body and no parse message (§C268; resear
     expect(run('/api/probe', err)).toEqual([
       [{ err, method: 'POST', path: '/api/probe' }, 'Unhandled request error'],
     ]);
+  });
+});
+
+describe('a client that goes away is logged at warn, not error (§C285)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  /** The error the body parser really raises when the client disconnects mid-body (raw-body). */
+  const abortError = () => {
+    const stream = new Readable({ read() {} });
+    const pending = getRawBody(stream, { length: 10 });
+    stream.emit('aborted');
+    return pending.then(
+      () => {
+        throw new Error('raw-body resolved; expected an abort');
+      },
+      (err) => err
+    );
+  };
+  /** Run the handler at `path` and return what each level logged. */
+  const levels = (path, err) => {
+    const error = vi.spyOn(logger, 'error').mockImplementation(() => {});
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
+    const res = { status: () => res, json: () => res };
+    errorHandler(err, { method: 'POST', path }, res, () => {});
+    return { error: error.mock.calls, warn: warn.mock.calls };
+  };
+  const KIND = {
+    method: 'POST',
+    errType: 'request.aborted',
+    errorCode: 'ECONNABORTED',
+    status: 400,
+  };
+
+  it('PRECONDITION: the abort is the body parser’s own error, not a stand-in', async () => {
+    const err = await abortError();
+    expect([err.name, err.type, err.code, err.status]).toEqual([
+      'BadRequestError',
+      'request.aborted',
+      'ECONNABORTED',
+      400,
+    ]);
+  });
+
+  it('logs a client abort at warn with its path and kind, and nothing at error', async () => {
+    expect(levels('/api/probe', await abortError())).toEqual({
+      error: [],
+      warn: [[{ ...KIND, path: '/api/probe' }, 'Request aborted by the client']],
+    });
+  });
+
+  it('a client abort on a research path logs no path (spec §7.14)', async () => {
+    expect(levels('/api/research/ticks', await abortError())).toEqual({
+      error: [],
+      warn: [[KIND, 'Request aborted by the client']],
+    });
+  });
+
+  it('control: a body parse failure, a client error that is not an abort, stays at error', () => {
+    const err = Object.assign(new SyntaxError('bad json'), {
+      type: 'entity.parse.failed',
+      status: 400,
+    });
+    const logged = levels('/api/probe', err);
+    expect(logged.warn).toEqual([]);
+    expect(logged.error).toHaveLength(1);
+  });
+
+  it('control: an ECONNABORTED that is not the body parser’s (no `type`) stays at error', () => {
+    // The shape an outbound HTTP client gives its own timeout: a server-side failure, so it must
+    // not be filed as a client that went away. Only the body parser's `request.aborted` is that.
+    const err = Object.assign(new Error('timeout of 5000ms exceeded'), { code: 'ECONNABORTED' });
+    const logged = levels('/api/probe', err);
+    expect(logged.warn).toEqual([]);
+    expect(logged.error).toHaveLength(1);
+  });
+
+  it('answers the abort as before: a 400 carrying its name and message', async () => {
+    expect(handle(await abortError())).toEqual({
+      status: 400,
+      body: { error: 'BadRequestError', message: 'request aborted' },
+    });
   });
 });
 

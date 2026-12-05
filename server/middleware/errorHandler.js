@@ -61,12 +61,21 @@ function errorHandler(err, req, res, _next) {
   const fullPath = typeof req.originalUrl === 'string' ? req.originalUrl.split('?')[0] : req.path;
   const carriesBody =
     typeof err.type === 'string' || Object.prototype.hasOwnProperty.call(err, 'body');
+  // A client that disconnects before its request body arrives (the body parser's `request.aborted`)
+  // is not a server error, so it is logged at warn under its own message and the ERROR channel keeps
+  // meaning "the server failed" (§C285, from C23). It carries `type`, so it takes the same no-body
+  // shaping as any parser error. Keyed on `type`, not on `code: 'ECONNABORTED'`, which an outbound
+  // HTTP client also gives its own timeouts, a server-side failure. multer's own abort (a bare
+  // `Error('Request aborted')`) is not matched and stays at error.
+  const clientAborted = err.type === 'request.aborted';
+  const write = clientAborted ? log.warn.bind(log) : log.error.bind(log);
+  const message = clientAborted ? 'Request aborted by the client' : 'Unhandled request error';
   if (isResearchPath(fullPath) || isResearchPath(req.path)) {
-    log.error(kind, 'Unhandled request error');
+    write(kind, message);
   } else if (carriesBody) {
-    log.error({ ...kind, path: req.path }, 'Unhandled request error');
+    write({ ...kind, path: req.path }, message);
   } else {
-    log.error({ err, method: req.method, path: req.path }, 'Unhandled request error');
+    write({ err, method: req.method, path: req.path }, message);
   }
 
   // Handle multer errors

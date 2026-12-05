@@ -29,6 +29,7 @@ import { chapterTermCandidates } from './lib/chapter-term-plan.js';
 import {
   glossaryCoverage,
   findSuppressedShortLabels,
+  formatShortLabelReport,
   chapterMathTokens,
 } from './lib/chapter-term-check.js';
 
@@ -289,20 +290,9 @@ function main() {
   }
   // The short-label check reads `01-source`, so it is equally valid before a buy: it is
   // printed in BOTH modes, lettered (b) after the buy and (c) before it.
-  const open = labels.filter((l) => !l.ruled);
   console.log(
-    `\n(${args.preBuy ? 'c' : 'b'}) short math labels kept English though a map translates them — ${open.length} unruled, ` +
-      `${labels.length - open.length} already ruled`
+    '\n' + formatShortLabelReport(labels, { letter: args.preBuy ? 'c' : 'b' }).join('\n')
   );
-  for (const l of labels) {
-    console.log(
-      `  ${l.ruled ? '  ruled  ' : '❓ ASK   '} ${l.label} → ${l.value}  (via ${l.via}, ×${l.count})  in: ${l.context}`
-    );
-  }
-  if (open.length)
-    console.log(
-      '  → [USER] rules each ❓; localizing means adding it to LOCALIZABLE_SHORT_LABELS, then re-INJECT.'
-    );
   process.exitCode = 0;
 }
 
