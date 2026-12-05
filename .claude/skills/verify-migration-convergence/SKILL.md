@@ -164,7 +164,7 @@ There is no FIX change any more: nothing is pinned, so there is no pin for one t
 
 **Sync commit: `3f30eda56`.** The check was last confirmed to drive the code below at this commit (moved from
 `5ee99b0b1` for §C295, 2026-12-05: migration 062, and `houseStyleTerms.js` entries gained a `reviewStatus` field that
-migration 051 does not read; a full `check.js` run at that tree converged at all 373 crash points).
+migration 051 does not read).
 
 | What | Code (open it to check) |
 |---|---|
