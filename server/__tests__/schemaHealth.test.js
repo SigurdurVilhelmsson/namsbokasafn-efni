@@ -209,11 +209,14 @@ describe('EXPECTED_SCHEMA', () => {
         'accepted_suggestions',
       ],
       segment_acceptances: ['served_version_id', 'occurrence'],
+      book_glossary_exclusion: ['review_status'],
+      book_glossary_entry: ['review_status'],
     });
     expect(EXPECTED_SCHEMA.indexes).toEqual([
       'idx_served_text_versions_key',
       'idx_book_glossary_entry_book',
       'idx_book_glossary_change_book',
+      'idx_book_glossary_review_book',
     ]);
   });
 

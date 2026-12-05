@@ -159,6 +159,21 @@ const EXPECTED_SCHEMA = deepFreeze({
     retention_runs: ['kind', 'done_at_ms', 'rows_changed'],
     // G1.13 (migration 060): the licence-clause record, kept permanently
     editor_licence_clauses: ['id', 'user_id', 'signed_on', 'recorded_by', 'recorded_at_ms'],
+    // §C295 (migration 062): the append-only record of each layer row's review-status change
+    book_glossary_review: [
+      'id',
+      'book_id',
+      'target',
+      'target_id',
+      'english',
+      'concept_id',
+      'before',
+      'after',
+      'at',
+      'by',
+      'reason',
+      'source',
+    ],
   },
   // An existing table → the columns the migrations add to it.
   columns: {
@@ -171,11 +186,15 @@ const EXPECTED_SCHEMA = deepFreeze({
       'accepted_suggestions',
     ],
     segment_acceptances: ['served_version_id', 'occurrence'],
+    // §C295 (migration 062): whether a review has confirmed the row
+    book_glossary_exclusion: ['review_status'],
+    book_glossary_entry: ['review_status'],
   },
   indexes: [
     'idx_served_text_versions_key',
     'idx_book_glossary_entry_book',
     'idx_book_glossary_change_book',
+    'idx_book_glossary_review_book',
   ],
   // A table → the values its `layer` CHECK must admit. Migration 061: the Fable layer.
   layerChecks: {

@@ -11,6 +11,12 @@
  * with its history row and both `before_json` and `after_json`; `historyFor` reads a headword's
  * history (plan ruling P10).
  *
+ * Review status (§C295, design 2026-12-05-c295-reversible-rulings §5): every exclusion and entry is
+ * `provisional` or `confirmed` (review_status, migration 062). `setReviewStatus` changes it and writes
+ * one book_glossary_review row in the same transaction, and NO book_glossary_change row: a
+ * confirmation changes no exported term, so it must not move lastLayerChangeId, which the export
+ * holds on. `changeEntry` resets a changed entry to provisional. An exclusion has no change path.
+ *
  * Record: `buildBookGlossaryRecord` builds books/<book>/glossary/book-glossary.json's content,
  * `writeBookGlossaryRecord` writes it when it changed, and `createBookGlossaryRecordFn` is the
  * `recordFn` the glossary export (server/scripts/export-terminology.js) calls for each book.
@@ -31,6 +37,7 @@ const {
 } = require('./bookGlossaryRules');
 const { SCOPE } = require('./editorialRetentionScope');
 const { surveyStrip, stripTable } = require('./retentionStrip');
+const { REVIEW_STATUSES } = require('../../tools/lib/review-status.cjs');
 
 /** Every refusal code the write API (and the routes built on it) can throw. */
 const REFUSALS = Object.freeze([
@@ -420,7 +427,7 @@ function changeEntry(db, a) {
     throw refuse('an entry needs an Icelandic term', 'invalid');
   return db.transaction(() => {
     const bookId = bookIdOf(db, a.book);
-    ownEntry(db, bookId, a.conceptId);
+    const own = ownEntry(db, bookId, a.conceptId);
     const oldForms = entryForms(db, a.conceptId);
     const oldIs = entryIcelandic(db, a.conceptId);
     const oldKeys = new Set(oldForms.map((r) => matchKey(r.text)));
@@ -480,8 +487,9 @@ function changeEntry(db, a) {
       "INSERT INTO concept_term (concept_id, lang, text, rank, source) VALUES (?,'en',?,1,?)"
     );
     for (const f of added) ins.run(a.conceptId, f, BOOK_LAYER_SOURCE);
+    // §C295: a changed value was not reviewed, so the entry is provisional again (design §5).
     db.prepare(
-      'UPDATE book_glossary_entry SET updated_by = ?, updated_at = ? WHERE concept_id = ?'
+      "UPDATE book_glossary_entry SET updated_by = ?, updated_at = ?, review_status = 'provisional' WHERE concept_id = ?"
     ).run(a.by, at, a.conceptId);
 
     // Read back in the record's order, so one row's `after` equals the next row's `before`.
@@ -495,12 +503,14 @@ function changeEntry(db, a) {
       {
         english: newForms,
         icelandic: icelandicChanged ? a.icelandic : oldIs.text,
+        reviewStatus: 'provisional',
         ...(houseStyle.length > 0 ? { houseStyleOverride: houseStyle } : {}),
       },
       {
         english: oldForms.map((r) => r.text),
         icelandic: oldIs.text,
         inflections: inflectionList(oldIs.inflections),
+        reviewStatus: own.review_status,
       }
     );
     return { status: 'changed', conceptId: a.conceptId, icelandicChanged, changeId };
@@ -574,6 +584,84 @@ function removeEntry(db, a) {
   })();
 }
 
+/**
+ * Set whether a review has confirmed one of the book's exclusions or entries (§C295; design
+ * 2026-12-05-c295-reversible-rulings §5). The column and one book_glossary_review row are written in
+ * one transaction. No book_glossary_change row is written (design call C8): a confirmation changes
+ * no exported term, so it must not move lastLayerChangeId, which the unattended export holds on.
+ * Setting the status a row already has refuses ('invalid'), so every review row records a change.
+ *
+ * @param {object} db
+ * @param {{book:string, exclusionId?:number, conceptId?:number, reviewStatus:string, reason:string, source:string, by:string, at?:string}} a
+ *   exactly one of exclusionId (an exclusion) and conceptId (an entry)
+ * @returns {{status:'set', reviewId:number}}
+ */
+function setReviewStatus(db, a) {
+  const at = a.at || new Date().toISOString();
+  if (!REVIEW_STATUSES.includes(a.reviewStatus)) {
+    throw refuse(`reviewStatus must be one of ${REVIEW_STATUSES.join(', ')}`, 'invalid');
+  }
+  if ((a.exclusionId == null) === (a.conceptId == null)) {
+    throw refuse('name exactly one of exclusionId and conceptId', 'invalid');
+  }
+  return db.transaction(() => {
+    const bookId = bookIdOf(db, a.book);
+    let t;
+    if (a.exclusionId != null) {
+      const ex = db
+        .prepare('SELECT * FROM book_glossary_exclusion WHERE id = ? AND book_id = ?')
+        .get(a.exclusionId, bookId);
+      if (!ex) throw refuse(`exclusion ${a.exclusionId} is not this book's`, 'not-found');
+      t = {
+        target: 'exclusion',
+        update: 'UPDATE book_glossary_exclusion SET review_status = ? WHERE id = ?',
+        id: ex.id,
+        english: ex.english,
+        conceptId: ex.concept_id,
+        before: ex.review_status,
+      };
+    } else {
+      const en = ownEntry(db, bookId, a.conceptId);
+      // A dangling entry (its concept already gone) has no forms, and can still be reviewed.
+      const first = entryForms(db, a.conceptId)[0];
+      t = {
+        target: 'entry',
+        update: 'UPDATE book_glossary_entry SET review_status = ? WHERE concept_id = ?',
+        id: en.concept_id,
+        english: first ? first.text : '',
+        conceptId: en.concept_id,
+        before: en.review_status,
+      };
+    }
+    if (t.before === a.reviewStatus) {
+      throw refuse(`the ${t.target} is already ${a.reviewStatus}`, 'invalid');
+    }
+    db.prepare(t.update).run(a.reviewStatus, t.id);
+    const reviewId = Number(
+      db
+        .prepare(
+          `INSERT INTO book_glossary_review
+             (book_id, target, target_id, english, concept_id, before, after, at, by, reason, source)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?)`
+        )
+        .run(
+          bookId,
+          t.target,
+          t.id,
+          t.english,
+          t.conceptId,
+          t.before,
+          a.reviewStatus,
+          at,
+          a.by,
+          a.reason,
+          a.source
+        ).lastInsertRowid
+    );
+    return { status: 'set', reviewId };
+  })();
+}
+
 const RECORD_FILE = 'book-glossary.json';
 
 /**
@@ -628,8 +716,11 @@ function historyFor(db, bookSlug, english) {
 
 /**
  * The layer's committed record for one book (spec §5.4), or null when the book has no row in any
- * of the three tables. Cumulative: the whole history every time, so a manual export between two
+ * of the four tables. Cumulative: the whole history every time, so a manual export between two
  * cron runs cannot lose rows. An excluded row's Icelandic is NOT carried (licence note, §5.4).
+ *
+ * §C295: each exclusion and entry carries its `reviewStatus`, and `reviews` lists every
+ * book_glossary_review row, oldest first, its `by` and `at` written as the history's are.
  *
  * `dangling`: single-concept exclusions whose concept is missing, merged or no longer carries
  * the English; entries whose concept is missing or merged. Merged concepts are listed because
@@ -665,7 +756,10 @@ function buildBookGlossaryRecordBody(db, bookSlug) {
   const hist = db
     .prepare('SELECT * FROM book_glossary_change WHERE book_id = ? ORDER BY id')
     .all(bookId);
-  if (ex.length === 0 && en.length === 0 && hist.length === 0) return null;
+  const reviews = db
+    .prepare('SELECT * FROM book_glossary_review WHERE book_id = ? ORDER BY id')
+    .all(bookId);
+  if (ex.length === 0 && en.length === 0 && hist.length === 0 && reviews.length === 0) return null;
 
   const conceptRow = db.prepare('SELECT domain, merged_into FROM concept WHERE id = ?');
   const dangling = [];
@@ -706,6 +800,7 @@ function buildBookGlossaryRecordBody(db, bookSlug) {
       createdAt: recordDay(e.created_at),
       updatedBy: e.updated_by === null ? null : recordLabelFor(e.updated_by),
       updatedAt: recordDay(e.updated_at),
+      reviewStatus: e.review_status,
     };
   });
   entries.sort((a, b) =>
@@ -728,6 +823,7 @@ function buildBookGlossaryRecordBody(db, bookSlug) {
       source: e.source,
       createdBy: recordLabelFor(e.created_by),
       createdAt: recordDay(e.created_at),
+      reviewStatus: e.review_status,
     })),
     entries,
     history: hist.map((h) => ({
@@ -740,6 +836,18 @@ function buildBookGlossaryRecordBody(db, bookSlug) {
       after: withoutInflections(parseJson(h.after_json)),
       reason: h.reason,
       source: h.source,
+    })),
+    reviews: reviews.map((r) => ({
+      id: r.id,
+      at: recordDay(r.at),
+      by: recordLabelFor(r.by),
+      target: r.target,
+      english: r.english,
+      conceptId: r.concept_id,
+      before: r.before,
+      after: r.after,
+      reason: r.reason,
+      source: r.source,
     })),
     dangling,
   };
@@ -966,6 +1074,7 @@ module.exports = {
   removeExclusion,
   changeEntry,
   removeEntry,
+  setReviewStatus,
   historyFor,
   parseJson,
   buildBookGlossaryRecord,

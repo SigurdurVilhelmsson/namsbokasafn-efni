@@ -34,6 +34,7 @@ const {
   addExclusion,
   addEntry,
   changeEntry,
+  setReviewStatus,
   buildBookGlossaryRecord,
   C19_LOAD_LABEL,
 } = require('../lib/bookGlossaryLayer');
@@ -571,6 +572,32 @@ describe('editorialRetention: the public glossary record is unchanged by the str
     expect(entry.created_by).toMatch(/^fjarlægt-/);
     expect(entry.updated_by).toMatch(/^fjarlægt-/);
     expect(db.prepare('SELECT COUNT(*) FROM book_glossary_change').pluck().get()).toBe(5); // no history row added
+  });
+
+  // §C295: a confirmation is a row of book_glossary_review, whose `by` names a person as the change table's does.
+  it('a review row is stripped through the layer too, and the record is still the same', () => {
+    const ex = addExclusion(db, {
+      ...base,
+      english: 'Function',
+      by: ACCT,
+      at: '2028-05-01T10:00:00.000Z',
+    });
+    setReviewStatus(db, {
+      ...base,
+      exclusionId: ex.id,
+      reviewStatus: 'confirmed',
+      by: ACCT2,
+      at: '2028-05-04T10:00:00.000Z',
+    });
+    const before = withoutGenerated(buildBookGlossaryRecord(db, BOOK));
+    expect(before.reviews.map((r) => r.by)).toEqual(['aðalritstjóri']); // control: the review is in the record
+
+    applyStep(db, 'named', AT);
+
+    expect(withoutGenerated(buildBookGlossaryRecord(db, BOOK))).toEqual(before);
+    const review = db.prepare('SELECT id, by, at FROM book_glossary_review').get();
+    expect(review).toEqual({ id: review.id, by: `fjarlægt-${review.id}`, at: '2028-05-04' });
+    expect(db.prepare('SELECT COUNT(*) FROM book_glossary_review').pluck().get()).toBe(1); // no review row added
   });
 });
 

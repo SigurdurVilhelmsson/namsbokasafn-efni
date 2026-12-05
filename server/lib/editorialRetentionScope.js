@@ -174,6 +174,12 @@ const SCOPE = deepFreeze({
     person: [text('by', 'at')],
     times: ['at'],
   },
+  book_glossary_review: {
+    action: 'strip',
+    via: 'layer',
+    person: [text('by', 'at')],
+    times: ['at'],
+  },
   registered_books: {
     action: 'strip',
     person: [text('registered_by', 'registered_at')],

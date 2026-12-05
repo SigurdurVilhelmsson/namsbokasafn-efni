@@ -61,13 +61,18 @@ function exclusion(db, matchKey, conceptId) {
 
 describe('migration 058: the book glossary layer', () => {
   it('a fresh migrated DB has the three layer tables with their columns', () => {
+    // Columns a later migration adds, after 058's own: 062 (§C295) adds review_status.
+    const ADDED_LATER = {
+      book_glossary_exclusion: ['review_status'],
+      book_glossary_entry: ['review_status'],
+    };
     const { db } = freshMigratedDb();
     for (const [table, cols] of Object.entries(COLUMNS)) {
       const names = db
         .prepare(`PRAGMA table_info(${table})`)
         .all()
         .map((c) => c.name);
-      expect(names).toEqual(cols);
+      expect(names).toEqual([...cols, ...(ADDED_LATER[table] || [])]);
     }
   });
 

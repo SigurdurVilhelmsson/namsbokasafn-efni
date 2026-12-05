@@ -212,6 +212,21 @@ function plantAll(db, { at = AT, atMs = AT_MS, tag = 'A' } = {}) {
     'book_glossary_change',
     scoped('book_glossary_change', { ...layer, action: 'exclude', english: `Planted-${tag}` })
   );
+  rows.book_glossary_review = insert(
+    db,
+    'book_glossary_review',
+    scoped('book_glossary_review', {
+      book_id: bookId,
+      target: 'exclusion',
+      target_id: rows.book_glossary_exclusion,
+      english: `Planted-${tag}`,
+      concept_id: 0,
+      before: 'provisional',
+      after: 'confirmed',
+      reason: 'r',
+      source: 's',
+    })
+  );
   rows.feedback = insert(db, 'feedback', scoped('feedback', { type: 'bug', message: 'm' }));
   rows.feedback_responses = insert(
     db,

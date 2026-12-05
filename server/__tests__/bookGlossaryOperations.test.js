@@ -186,8 +186,13 @@ describe('changeEntry', () => {
       english: ['zcell'],
       icelandic: 'zsella',
       inflections: ['zbeyging1'],
+      reviewStatus: 'provisional',
     });
-    expect(JSON.parse(h.after_json)).toEqual({ english: ['zcell'], icelandic: 'zfruma' });
+    expect(JSON.parse(h.after_json)).toEqual({
+      english: ['zcell'],
+      icelandic: 'zfruma',
+      reviewStatus: 'provisional',
+    });
     expect(
       db.prepare('SELECT * FROM book_glossary_entry WHERE concept_id = ?').get(e.conceptId)
     ).toMatchObject({ updated_by: 'editor2', updated_at: LATER });
@@ -209,6 +214,7 @@ describe('changeEntry', () => {
     expect(JSON.parse(h.after_json)).toEqual({
       english: ['zcellb', 'zcellc'],
       icelandic: 'zsella',
+      reviewStatus: 'provisional',
     });
   });
 
@@ -520,8 +526,13 @@ describe('historyFor', () => {
       by: 'tester',
       action: 'entry-change',
       english: 'zcell',
-      before: { english: ['zcell', 'zcells'], icelandic: 'zsella', inflections: null },
-      after: { english: ['zcell', 'zcells'], icelandic: 'zfruma' },
+      before: {
+        english: ['zcell', 'zcells'],
+        icelandic: 'zsella',
+        inflections: null,
+        reviewStatus: 'provisional',
+      },
+      after: { english: ['zcell', 'zcells'], icelandic: 'zfruma', reviewStatus: 'provisional' },
       reason: 'because',
       source: 'test',
     });
