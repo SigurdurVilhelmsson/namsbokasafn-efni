@@ -28,9 +28,12 @@
  * each earlier re-request stays in the unit's `runs` as `used: false`, with its reason.
  *
  * A replace is refused while the unit's MT lock (`02-mt-output/<chapter>/<stem>-segments.locked`)
- * holds anything but the freeze marker ([USER] 2026-12-05): a unit someone has edited keeps the Fable
- * text the edits were made on. A freeze marker alone does not refuse it, because replacing a frozen
- * unit is a re-cut, which [USER] authorises. Writing new files and leaving identical ones alone read
+ * holds anything but the freeze marker ([USER] 2026-12-05): an editing marker means someone has
+ * edited or accepted the unit. A freeze marker alone does not refuse it, because replacing a frozen
+ * unit is a re-cut, which [USER] authorises. ⚠️ On a frozen unit an editor's first save writes no
+ * editing marker (writeMtLock leaves any marker alone), so promote cannot see an edit there. Every
+ * chemistry unit is frozen, so for chemistry the re-cut authorisation is the only check, and this
+ * refusal fires only on a unit nobody froze. Writing new files and leaving identical ones alone read
  * no marker. The MT-lock model (server/verification/mt-lock/) checks this against every other writer.
  */
 import fs from 'node:fs';
@@ -580,11 +583,12 @@ export function promoteFableLayer({
   const unchanged = [];
   const same = (f, existing, content) =>
     f.provenance ? sameProvenanceModuloWrittenBy(existing, content) : existing === content;
-  // [USER], 2026-12-05: a unit someone has edited keeps its Fable text. Its MT lock refuses the
-  // replace: freezeLockState 'foreign' is an editing marker, or any marker whose bytes are not the
-  // freeze body, an unreadable one included. A freeze marker alone does not refuse it, because
-  // replacing a frozen unit is a re-cut that [USER] authorises. Read once per unit, here, after every
-  // unit is built and before any write; the path is named, the marker's body never is.
+  // [USER], 2026-12-05: the unit's MT lock refuses the replace when it is an editing marker:
+  // freezeLockState 'foreign' (an editing marker, or any marker whose bytes are not the freeze body,
+  // an unreadable one included). A freeze marker alone does not refuse it, because replacing a frozen
+  // unit is a re-cut that [USER] authorises; an edit to a frozen unit leaves the freeze marker, so it
+  // is not seen here (see the header). Read once per unit, here, after every unit is built and before
+  // any write; the path is named, the marker's body never is.
   const lockStates = new Map();
   const lockedForEditing = (f) => {
     if (!lockStates.has(f.mtOutput)) lockStates.set(f.mtOutput, freezeLockState(f.mtOutput));
@@ -599,7 +603,7 @@ export function promoteFableLayer({
           fail(
             `${f.path} is not replaced: its unit is locked for editing ` +
               `(${mtLockPathFor(f.mtOutput)} holds a marker that is not the freeze marker), and ` +
-              'promote never replaces the Fable text of a unit someone has edited'
+              'promote does not replace the Fable text of a unit locked for editing'
           );
         }
         replaced.push(f.path);

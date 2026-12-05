@@ -545,9 +545,8 @@ describe('a reversal: a composed unit stays replaceable, with its history kept',
   });
 });
 
-// [USER], 2026-12-05: a unit editors have opened keeps its Fable text. Its MT lock (an editing
-// marker, or any marker whose bytes are not the freeze body, an unreadable one included) refuses the
-// §C292 replace. A freeze marker alone does not, because replacing a frozen unit is a re-cut that
+// [USER], 2026-12-05: the unit's MT lock, when it is an editing marker (or any marker whose bytes are
+// not the freeze body, an unreadable one included), refuses the §C292 replace. A freeze marker alone does not, because replacing a frozen unit is a re-cut that
 // [USER] authorises. These books are copied WITHOUT any .locked file, so each test plants the marker
 // it is about. (tempBook()'s copy carries m68662's real freeze marker, copied and never opened, which
 // is why the replace tests above pass under this rule.)
@@ -625,6 +624,20 @@ describe('an opened unit: its MT lock refuses the replace, a freeze marker does 
     expect(writeFreezeLock(mtOf(book))).toBe('written');
     expect(promoteWith(book, sourcesWith(entry())).replaced.length).toBe(3);
     expect(freezeLockState(mtOf(book))).toBe('freeze');
+  });
+
+  // By design, and a limit to know: an editor's first save on a frozen unit writes no editing marker
+  // (writeMtLock leaves any existing marker alone), so the marker stays the freeze marker and promote
+  // cannot see the edit. Every chemistry unit is frozen, so on chemistry this refusal fires only on a
+  // unit frozen by nobody. Whether such a unit was edited is a question for [USER] when authorising a
+  // re-cut, not one promote can answer.
+  it("on a frozen unit, an editor's first save leaves the freeze marker, and the replace goes ahead", () => {
+    const book = unlockedBook();
+    promoteWith(book, baseSources);
+    writeFreezeLock(mtOf(book));
+    writeMtLock(mtOf(book), { by: 'test' });
+    expect(freezeLockState(mtOf(book))).toBe('freeze');
+    expect(promoteWith(book, sourcesWith(entry())).replaced.length).toBe(3);
   });
 
   it('an editing marker does not stop a promote that changes nothing', () => {
