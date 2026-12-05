@@ -62,7 +62,7 @@ provenance, the editor's research layers) and are correct as they are.
 | `server/services/publicationService.js` `TRACK_SOURCE_DIRS` | the readiness check before a publish | **changed** |
 | `tools/cnxml-inject.js` default `sourceDir` and `SOURCE_DIR_FOR_TRACK` | what a bare CLI inject reads; the dir its refusal message suggests | **changed** |
 | `tools/validate-chapter.js` `TRACKS['mt-preview'].sourceDir` | the pre-publish validation the server spawns (`validateBeforePublish`) | **changed** (not in the register's list) |
-| `tools/lib/module-sections.js` `segDirs` | each page's title, and from it the **URL slug**, the chapter's contents label and the text of links to the page | **changed** (not in the register's list; see D2) |
+| `tools/lib/module-sections.js` `segDirs` | each page's title, and from it the **URL slug**, the chapter's contents label and the text of links to the page | **changed** for labels only, not slugs (not in the register's list; see D2) |
 | `tools/cnxml-inject.js` `loadModuleInputs` → `resolveRestorePolicy({ mtOutputChapterDir })` | the marker-restore policy, from the MT *producer's* provenance sidecar | unchanged: the producer is still `api-translate`; `-provenance.json` lives only in `02-mt-output`, and the Fable layer's own provenance is `-fable.json` |
 | `server/routes/publication.js` (overview route) | which chapters exist, by listing `02-mt-output/ch*` | unchanged: it lists chapters, not text, and the Fable layer holds the same 170 units in the same chapter folders (measured) |
 | `server/routes/books.js` `'is-md'` download | a raw download of the MT files | unchanged: it is a download of the MT layer by name, not the preview |
@@ -71,7 +71,7 @@ provenance, the editor's research layers) and are correct as they are.
 The page **heading** is not on this list because it already follows the injected text: `renderModule` takes
 `doc.title` from the injected CNXML (`tools/cnxml-render.js`, `options.titleOverride || doc.title`). That is why
 module-sections matters: if it stayed on MT, a page would say "Fríorka" in its heading and "Frjáls orka" in the
-contents list, its links and its URL.
+contents list and its links.
 
 ### Measured: what changes when chemistry injects from the Fable layer
 
@@ -97,8 +97,10 @@ The differences:
 ### Measured: the URLs that change if titles follow Fable
 
 Fable changed 19 of 149 module titles and 5 of 21 chapter titles. Of chemistry's 128 non-introduction pages,
-**19 get a new slug** (14 chapter sections, 5 appendices), for example ch16 m68819 `frjals-orka → friorka`, ch09 m68758
-`hreyfiorkukenningin → kvikfraedi-sameinda`. Introductions keep the slug `introduction`.
+**19 would get a new slug** (14 chapter sections, 5 appendices) if slugs followed Fable, for example ch16 m68819
+`frjals-orka → friorka`, ch09 m68758 `hreyfiorkukenningin → kvikfraedi-sameinda`. Introductions keep the slug
+`introduction`. Under D2 as revised (option (c)), **none of them changes**: slugs stay on the reviewed-then-pure-MT
+titles.
 
 ## 4. Approaches considered (where the mapping lives)
 
@@ -144,8 +146,9 @@ saying where the setting now lives. Its existing test keeps passing unchanged.
   explicit `--source-dir` whose track is `mt-preview` but which is not the book's served directory is refused before
   any write, unless `--allow-unserved-source` is given, which prints a warning and goes ahead.
 - `validate-chapter.js`: the `mt-preview` track's `sourceDir` comes from `trackSourceDirFor(book, …)`.
-- `module-sections.js`: titles are read from `03-faithful-translation`, then the served directory, then `02-mt-output`
-  (first hit wins; duplicates removed, so other books read exactly what they read today).
+- `module-sections.js`: **labels** (`titleIs`, the chapter title) are read from `03-faithful-translation`, then the
+  served directory, then `02-mt-output` (first hit wins; duplicates removed, so other books read exactly what they read
+  today). The **slug** keeps reading `03-faithful-translation`, then `02-mt-output` (D2, option (c)).
 
 ### 5.3 Tests (each seen red first)
 
@@ -161,15 +164,20 @@ saying where the setting now lives. Its existing test keeps passing unchanged.
    pattern of `cnxml-inject-faithful-track-guard.test.js`): m68663's title carries a different token in
    `02-mt-output` and `02-mt-fable`.
    - A bare inject writes the Fable token, read as the whole value of the id-keyed title element, and not the MT token.
-   - The same module rendered into the throwaway tree carries the Fable token as the page heading's whole value.
-   - `--source-dir 02-mt-output` is refused before any write and names `02-mt-fable` and `--allow-unserved-source`.
+   - The same module, rendered in memory from the injected file (`renderCnxmlToHtml`), carries the Fable token as the
+     page heading's whole value.
+   - `--source-dir 02-mt-output`, `02-mt-output/` and `02-mt-revised` are refused before any write (no output, no
+     residue report, `translation-errors.json` byte-identical) and name `02-mt-fable` and `--allow-unserved-source`.
    - With `--allow-unserved-source` it writes the MT token (the control that the instrument sees MT text).
    - A non-chemistry book (biology ch03) still injects its `02-mt-output` text by default.
-4. `tools/__tests__/module-sections-served-layer.test.js`, on the real corpus: for ch16 m68819, chemistry's title is
-   the Fable file's value and differs from the MT file's (a precondition read at test time, never hard-coded), and
-   its slug follows it; a module whose title is the same in both layers is the control.
+4. `tools/__tests__/module-sections-served-layer.test.js`, on the real corpus: for ch16 m68819, chemistry's label is
+   the Fable file's value and differs from the MT file's (a precondition read at test time, never hard-coded), while
+   its slug is still made from the MT title; ch11's chapter title follows Fable; a module whose title is the same in
+   both layers is the control; and no chemistry slug differs from the one its reviewed-or-pure-MT title gives.
 5. `cnxml-inject-faithful-track-guard.test.js` goes red by design: its chemistry fixture copies only `02-mt-output` and
    expects that directory in its messages. It is updated to copy `02-mt-fable` and expect the served directory.
+   `validateChapterAppendices.test.js` read `TRACKS['mt-preview'].sourceDir`, which no longer exists; it reads
+   `trackConfigFor(book, track)` instead.
 
 ### 5.4 Checks before calling it done
 
@@ -188,15 +196,25 @@ direction (server loading `tools/lib`) is already used. *What it costs:* about t
 from AGPL to MIT; the project owns them, so that is a choice, not a licence problem. Overturning it means approach 2 in
 §4.
 
-**D2. Page titles, and therefore URLs, follow the Fable layer.** Options: (a) titles follow the served layer *(picked)*;
-(b) titles stay on pure MT. *Why (a):* the page heading already follows the injected text, so (b) leaves 19 pages
-whose heading disagrees with their contents-list entry, their incoming links and their URL. *What it costs:* those 19
-URLs change at the rebuild (list in §3). The release order already includes recomputing redirect rows from the final
-titles and landing them in vefur before the sync; vefur's redirect for a page only activates once its target is
-published, so readers see no 404 if that step is followed. Overturning it means removing the served directory from
-module-sections' list.
+**D2. Page labels follow the Fable layer; URLs do not.** *Revised 2026-12-04, after reading the 2026-09-27 title
+rulings.* Options: (a) labels and slugs both follow the served layer; (b) labels and slugs both stay on pure MT;
+(c) labels follow the served layer, slugs stay on reviewed-then-pure-MT *(picked)*.
+- *Why not (b):* the page heading already follows the injected text, so (b) leaves 19 pages whose heading disagrees with
+  their contents-list entry and the text of every link to them.
+- *Why not (a), which was the first pick:* a slug is a published URL, and Fable's titles are not ruled. Three of the 19
+  overrule [USER]'s 2026-09-27 title rulings
+  (`docs/decisions/2026-09-27-chemistry-terms-and-titles-ruling-sheet.md`: ch11 *Lausnir og svif* → Fable *Lausnir og
+  kvoður*; 10.6 *Grindargerðir …* → *Grindarbyggingar …*; 18.12 *… eðalgastegunda* → *… eðallofttegunda*). Under (a)
+  those would become URLs, each needing a redirect now and another when D10 puts the ruled wording back.
+- *What (c) costs:* a page's URL and its heading can differ in wording (ch16 m68819 is headed "Fríorka" at
+  `…/frjals-orka`). Readers see the heading, not the slug, and the slug can move later in one deliberate step, with
+  redirects, once titles are settled.
+- *Overturning it:* to (a), make the slug read the label list (one line in `buildModuleSections`), and recompute the
+  redirect rows for vefur before the sync; to (b), remove the served directory from the label list.
 - *Noticed while measuring, for the term-consistency leg:* Fable titles ch16 m68819 "Fríorka" but ch17 m68824
-  "Spenna, frjáls orka og jafnvægi", so one concept has two names in neighbouring titles. Not §C291's to fix.
+  "Spenna, frjáls orka og jafnvægi", so one concept has two names in neighbouring titles. The ruled direction is
+  *fríorka* (`gibbs-free-energy-change` → *Breyting á Gibbs fríorku* and `standard-free-energy-change` →
+  *staðalfríorkubreyting* in Fable's ruling set), so 17.4's title is the outlier. Not §C291's to fix.
 
 **D3. An explicit `--source-dir` that is not the book's served layer is refused for the preview track, with a
 deliberate escape.** Options: (a) allow it silently (today); (b) warn and go ahead; (c) refuse with no way through;
@@ -233,10 +251,54 @@ by itself.
 test and documented in `simplified-workflow.md`; a CLAUDE.md line would restate it. If [USER] wants one, a single line
 under § *Extract-Inject-Render Pipeline* pointing to `tools/lib/served-layer.cjs` is enough.
 
+**D10. Fable's three title overrides block the 4.5 rebuild and the sync, not §C291.** §C291 changes which layer the
+preview reads; it renders nothing into `books/`. Measured on Fable's own run record
+(`books/efnafraedi-2e/02-mt-fable/ch11/chapter-metadata-fable.json`), whose `rulingSet` is
+`experiments/terminology-consistency/results/2026-11-02/ruling-set-2026-11-02.json` (sha256 matches the file):
+- **ch11 *kvoður*: Fable departed from a ruling it was given.** The set has `colloid → svif`. In ch11 Fable wrote
+  *svif* 41 times (pure MT had 6) and *kvoð-* exactly once, in the chapter title. That is a detected one-off defect.
+- **10.6 and 18.12: Fable was never given those rulings.** The set holds no row for *Grindargerð-* or *eðalgas-*. The
+  2026-09-27 sheet ruled both titles "kept live" (following *crystalline solid*, *noble gas*), and that never became a
+  row in the set Fable read.
+- *Correction to the earlier chat:* `frumeind → atóm` (392 of 393) is not Fable overruling anything. The set has
+  `atom → atóm`, competitor *frumeind*, as `book-preference` + `verdict`; its first source is marked "(not ruled)". So
+  Fable followed its input; whether that input is [USER]'s ruling is the open question.
+
+Options: (i) re-request those segments through the Fable layer, the ruled wording added to the request, recorded as a
+new run in each unit's record (the layer already records several runs and re-requested segments per unit:
+`tools/lib/fable-layer.js`) *(picked)*; (ii) publish Fable's titles in the preview and fix them in the editors' layer;
+(iii) a title overlay at inject or render. *Why (i):* standing guidance is that a detected sporadic defect is retried,
+not coded around ([USER]); a ruling is code; (ii) publishes wording [USER] ruled against; (iii) is a second mechanism
+for one layer's defect, the shape CLAUDE.md forbids for figures and rulings. Not done here: it is a paid run, and
+[USER] decides what gets bought. **For [USER]:** also rule whether `atom → atóm` (a book preference, not marked as
+ruled) is the book's word, because the preview would publish *atóm* in 392 places, including the ch02 title.
+
+**D11. No separate implementation-plan document.** The brainstorming process normally writes a plan after the design.
+§5 of this file is already a task list at that level (files, functions, tests), and [USER] was away, so a second
+document would have restated §5. The build followed §5 in order, tests first.
+
+**D12. What only [USER] can check, and what is outside §C291.** Not checked here, because they live in the
+git-excluded `docs/grants/` or need [USER]'s judgement:
+- that the research consent text and the funder's terms allow publishing the AI-edited layer as the preview;
+- the preview's credit wording for an AI-edited layer, the D.3 notice, the SD10(a) check of Miðeind's terms, and the
+  `metadata.json` method value. These belong to the release, which the register orders after §C291.
+
+**D13. The `--track mt-preview` default changes for chemistry, by design.** A bare `--track mt-preview` inject of
+chemistry now reads `02-mt-fable`. The faithful-track guard test said otherwise and was updated (§5.3, test 5).
+Overturning D3 or the decision record would not change this; only changing the setting would.
+
 ## 7. Left to the builder (Claude's calls, minor)
 
 - The flag name `--allow-unserved-source`, and the refusal's wording.
 - `simplified-workflow.md`: correct the MT-preview commands, the "editor falls back to `02-mt-output`" lines (for
   chemistry the editor serves `02-mt-fable`), and replace the banner section, which no efni code produces, with what
   readers actually see (vefur's preview note).
-- A trailing `/` on `--source-dir` is ignored when comparing against the served directory.
+- A trailing `/` on `--source-dir` is ignored when comparing against the served directory, and so is a leading
+  `./`. Any other spelling of the served directory (an absolute path, say) is refused like any other directory, so
+  the refusal fails closed.
+- `validate-chapter.js`'s exported `TRACKS` keeps only `pubDir`, so nothing can read a stale source directory from it;
+  `trackConfigFor(book, track)` adds the source.
+- The refusal also applies to other books: biology with `--source-dir 02-mt-revised` is refused the same way, since its
+  served layer is `02-mt-output`.
+- A mutation check (nine mutants, each putting one site back on its own answer) turned a test red for every mutant;
+  it is not committed (the script lives in the session scratchpad).
