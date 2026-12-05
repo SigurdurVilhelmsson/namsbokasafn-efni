@@ -13,7 +13,7 @@
   - 🔴 **Measured afterwards: on chemistry this refusal never fires.** An editor's first save on a frozen unit writes no editing marker (`writeMtLock` leaves any marker alone), so the marker stays the freeze marker and the replace goes ahead as a re-cut. The freeze manifest `freeze-efnafraedi-2e-2026-11-25` records a freeze marker for all 170 chemistry units (read without opening a marker). So for chemistry the re-cut authorisation is the only check, and promote cannot tell it whether a unit was edited. Pinned by design in the test, the model and the replay; the wording that said "a unit someone has edited keeps its Fable text" is corrected.
   - ✅ **[USER] ruled the same day:** "I choose (c), the re-cut decision alone settles whether a unit was edited, and I accept both residuals as they are." So no edited-or-not signal is built, and the two pinned residuals (a marker written mid-promote; a marker on production the dev tree has not pulled) stay as they are, still pinned so a change in either is seen. Recorded in §C292 and the `verify-mt-lock` skill.
 - **The audit:** [`docs/audit/2026-12-05-chemistry-rulings-reversibility-audit.md`](../audit/2026-12-05-chemistry-rulings-reversibility-audit.md) (`9446119d7`), frozen evidence → the new **§C295**.
-- **A CLAUDE.md rule is proposed to [USER], not applied** (CLAUDE.md is not edited unattended).
+- ✅ **The CLAUDE.md rule is in, as proposed, on [USER]'s instruction of the same day** (`5ccd2c74f`, CLAUDE.md § *Chemistry's wording rulings are provisional*).
 - **Still [USER]'s, in order:** review of the branch; then a PR; then the paid re-request of the five segments and the re-cut that supersedes `freeze-efnafraedi-2e-2026-11-25`; §C295's choices.
 
 ### ⏭ 2026-12-05 ([USER] ruled §C292's route; design written on branch `fix/c292-fable-title-rerequest`, cut from `main` with the two held docs commits; the build paused on §C294, then resumed after [USER]'s §5.1 ruling; local, not pushed) — ADVANCES §C292; ADDS §C294; CHANGES NO OTHER ENTRY
@@ -161,7 +161,8 @@
   8. `RULED_ENGLISH_SHORT_LABELS` marks rulings as settled;
   9. no store has a provisional field, and the export's `status` cannot carry one.
 - **Fixed on the §C292 branch:** the replace that allowed one change (`7b1fdc3ef`) and the two tests that pinned the ruling set's date (`8f7051fef`, `d068597ff`).
-- **Open, [USER]'s:** which of the nine to fix, and in what order; the status field's states, and the per-book file the audit proposes for the stores that cannot hold it inline (the math map, figure sidecars, the export); whether a confirmed review is a new entry; the proposed CLAUDE.md rule.
+- **Open, [USER]'s:** which of the nine to fix, and in what order; the status field's states, and the per-book file the audit proposes for the stores that cannot hold it inline (the math map, figure sidecars, the export); whether a confirmed review is a new entry.
+- **The durable rule is in CLAUDE.md** (§ *Chemistry's wording rulings are provisional*, `5ccd2c74f`), added as proposed on [USER]'s instruction, 2026-12-05.
 - **Blocks:** nothing in the release order; it bears on every change to a store that holds a chemistry ruling.
 
 #### §C293 (NEW, 2026-12-05; FIXED IN `269dec983`, MERGED AS #910 AND DEPLOYED 2026-12-05) — the server's publish route refuses every chemistry chapter 1–21: `validate-chapter`'s `frontmatter` check reads a segment file as markdown with no frontmatter
