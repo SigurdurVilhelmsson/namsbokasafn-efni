@@ -154,7 +154,7 @@ pinned on the real promote by the same test file. The replay makes its composed 
 ## Does your change touch the verified code?
 
 ```sh
-git diff --stat 4547da355 -- tools/lib/mt-lock.cjs tools/api-translate.js \
+git diff --stat ff1c9c3b4 -- tools/lib/mt-lock.cjs tools/api-translate.js \
   server/services/segmentEditorService.js server/services/acceptanceService.js \
   server/scripts/study-freeze.js scripts/backfill-mt-locks.js \
   server/e2e/helpers/mt-lock-sweep.js server/e2e/global-setup.js server/e2e/global-teardown.js \
@@ -256,10 +256,13 @@ its own actions. A new guard needs a replay in `replay.mjs` and, where it can be
 
 ## Coverage record
 
-**Sync commit: `4547da355`** (2026-12-05; moved from `fda9d0cc9`, [USER]'s ruling on the replace under a marker, which
-had moved from `8f7051fef`, itself moved from `03bd44a49`). The model and replay were last confirmed to describe the code
-below at this commit. From `fda9d0cc9` only `tools/promote-fable-layer.js` changed, in comments and the refusal message's
-wording; no step changed. `check.sh` and `mutate.mjs` ran on it.
+**Sync commit: `ff1c9c3b4`** (2026-12-05; moved from `4547da355`, §C295's `reviewStatus` on a `segments` entry, which had
+moved from `fda9d0cc9`, [USER]'s ruling on the replace under a marker, which had moved from `8f7051fef`, itself moved from
+`03bd44a49`). The model and replay were last confirmed to describe the code below at this commit. From `4547da355` only
+`tools/promote-fable-layer.js` changed: `checkSegmentEntry` accepts an optional `reviewStatus` and refuses any other value
+before anything is read. The status reaches no provenance, so it decides nothing `PfCheck` or `PfWrite` reads; no step
+changed. `check.sh` and `mutate.mjs` ran on it. From `fda9d0cc9` to `4547da355` only `tools/promote-fable-layer.js`
+changed, in comments and the refusal message's wording; no step changed. `check.sh` and `mutate.mjs` ran on it.
 From `8f7051fef` only `tools/promote-fable-layer.js` changed: its check phase reads the unit's lock before a replace
 (now `PfCheck`, with the write in `PfWrite`). From `03bd44a49` to `8f7051fef` two covered files changed:
 `tools/promote-fable-layer.js` (the §C292 replace) and `scripts/git-backup.sh` (§C254 D1's writers' lock and §C283's
