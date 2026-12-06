@@ -74,7 +74,7 @@
 - **Effect on `scripts/chemistry-autorun-chapter.sh`**, the one reader that gates on the manifest. It reads the manifest its last inject wrote, and on every path but one that run refuses nothing (a clean chapter run, or a single-module `--allow-incomplete` triage run). The exception is a known ⑰ module whose `--no-annotate-en` re-run comes out SKIPPED with no module triaged after it: the script used to render its old file under a green manifest, and now halts. Measured on temporary copies of the four ⑰ modules: each injects COMPLETE under `--no-annotate-en` today and refuses nothing, and each default run FAILs and is listed (control), so the halt does not fire on today's tree. Why the script never writes such a module is a defect of its own, now recorded under §C299.
 - **Checked** (details in `5fc057eb5`'s message):
   - RED first: four unit tests in `update-translation-errors.test.js`, and a new `inject-refused-manifest.test.js` that runs the real CLI from a temporary working directory on copies of chemistry `m68663`'s inputs (read-only; the unit's MT lock file is never copied or read; nothing is written under the real `books/`): a clean run (control), a SKIPPED run over a good old file, and a FAILED run;
-  - every fixture input is tracked by git, so the test reads the same files in CI;
+  - every fixture input is tracked by git, so the test reads the same files in CI. The clean-run control reads `m68663`'s live MT, Fable and structure files, so a re-extract or re-cut of chemistry ch01 can turn it red with the fix intact: read a red control as fixture drift first. §C292's re-request and re-cut name other modules (`m68760`, `m68773`, `m68783`, `m68828`);
   - seven mutants, each red, restored from golden copies and compared byte for byte;
   - every test file related to the two changed sources by import passes;
   - the full `npm test` exited 0 at `5cc4e93c2`, this branch's tip before this line was filled, read from its logged exit line. `npm test` is vitest only: E2E is a separate CI job, not run locally, and no E2E spec or helper reads the manifest or the summary line (grep).
@@ -100,7 +100,7 @@
   - the four changed files also pass in their old versions at the §C153 tip, so the earlier branches do not depend on this one;
   - the full `npm test` exited 0 at `7674493ff`, this branch's tip before this register edit, read from its logged exit line. `npm test` is vitest only: E2E is a separate CI job, not run locally.
 - **Not changed: the vacuity controls.** The keep-english file's "the allowlist is non-empty" check and `chapter-term-check.test.js`'s non-vacuity check go red only when a reversal leaves them no population to check, which is what they are for.
-- **The §C153 branch is merged in**, so it holds every branch from tonight and the register entries cannot conflict. This branch merges last, after #926, blocker 5's PR, §C296's PR, §C285's PR and §C153's PR.
+- **The §C153 branch is merged in**, so it holds every branch from tonight and the register entries cannot conflict. This branch merges after #926, blocker 5's PR, §C296's PR, §C285's PR and §C153's PR, and before #932 (§C297), which was cut from its tip.
 - **Pushed and opened as ready [PR #931](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/931)** on [USER]'s overnight word of 2026-12-05 (push and open ready PRs; never merge or deploy).
 
 ### ⏭ 2026-12-05 (§C153 built test-first: a failed step's output reaches the pipeline job, so the panel shows a refusal's reason, on branch `fix/c153-pipeline-failure-output`, cut from `main` `768b34220` with the §C285 branch merged in; open as PR #930, not merged) — ADVANCES §C153; CHANGES NO OTHER ENTRY
@@ -114,7 +114,7 @@
   - RED first, with the service's spawn seam given a fake tool and `transitionStage` stubbed, so no tracked `status.json` is written (`git status` checked);
   - a control where both steps succeed; a mutant on each copy turns its test red;
   - no E2E spec drives the badge or the pipeline output (grep);
-  - the full `npm test` exited 0 at `7674493ff`, the end of tonight's chain: this branch merged with the later ones and the short-label fixtures branch, before their register edits. Read from its logged exit line. `npm test` is vitest only: E2E is a separate CI job, not run locally.
+  - the full `npm test` exited 0 at `7674493ff`, #931's branch tip: this branch merged with the later ones and the short-label fixtures branch, before their register edits. Read from its logged exit line. `npm test` is vitest only: E2E is a separate CI job, not run locally.
 - **The §C285 branch is merged in**, so the register entries cannot conflict. This branch merges after #926, blocker 5's PR, §C296's PR and §C285's PR.
 - **Pushed and opened as ready [PR #930](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/930)** on [USER]'s overnight word of 2026-12-05 (push and open ready PRs; never merge or deploy).
 
@@ -128,7 +128,7 @@
   - two controls stay at error: a parse failure, and an `ECONNABORTED` with no `type`. The second was red against a first version keyed on `type || code`, which is why the predicate is `type` alone;
   - mutants on detection, a widened predicate, level, message and the research-path shaping each turn tests red;
   - `researchTicksRoutes.test.js` filters on the old message, for parse failures only, so it is unaffected; no E2E spec reads the message (grep);
-  - the full `npm test` exited 0 at `7674493ff`, the end of tonight's chain: this branch merged with the later ones and the short-label fixtures branch, before their register edits. Read from its logged exit line. `npm test` is vitest only: E2E is a separate CI job, not run locally.
+  - the full `npm test` exited 0 at `7674493ff`, #931's branch tip: this branch merged with the later ones and the short-label fixtures branch, before their register edits. Read from its logged exit line. `npm test` is vitest only: E2E is a separate CI job, not run locally.
 - **The level is parked as P6** in the ⏸ entry above.
 - **The §C296 branch is merged in**, so the register entries cannot conflict. This branch merges after #926, blocker 5's PR and §C296's PR.
 - **Pushed and opened as ready [PR #929](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/929)** on [USER]'s overnight word of 2026-12-05 (push and open ready PRs; never merge or deploy).
@@ -142,7 +142,7 @@
   - RED first;
   - the real CLIs are byte-identical before and after on chemistry ch01–ch03: stdout and exit code, plain, `--verbose`, `--control`, an unknown chapter and usage;
   - a mutant on each verdict path turns the test red. One mutant survived the first version (the control's verdict hard-wired to pass), and the CONTROL FAILS test was added for it, red first;
-  - the full `npm test` exited 0 at `7674493ff`, the end of tonight's chain: this branch merged with the later ones and the short-label fixtures branch, before their register edits. Read from its logged exit line. `npm test` is vitest only: E2E is a separate CI job, not run locally.
+  - the full `npm test` exited 0 at `7674493ff`, #931's branch tip: this branch merged with the later ones and the short-label fixtures branch, before their register edits. Read from its logged exit line. `npm test` is vitest only: E2E is a separate CI job, not run locally.
 - **The blocker-5 branch is merged in**, so the register entries cannot conflict. This branch merges after #926 and blocker 5's PR.
 - **Pushed and opened as ready [PR #928](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/928)** on [USER]'s overnight word of 2026-12-05 (push and open ready PRs; never merge or deploy).
 
