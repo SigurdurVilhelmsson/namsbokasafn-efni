@@ -8,7 +8,8 @@
 //
 // The withdrawn list is checked too, which goes beyond (6a)'s wording: a withdrawal is the other way
 // a ruling changes (blocker 7), so the set may not still hold a withdrawn value unless the withdrawal
-// is later than the set.
+// is later than the set, or a house-style ruling later than the withdrawal re-added the head (the
+// entry check then compares that head).
 //
 // One direction only: the set holds hundreds of rulings that have no house-style entry, and that is
 // expected.
@@ -57,19 +58,25 @@ function entryDrift(terms, rulings, setDate) {
 
 /**
  * Withdrawn values the set still holds, per English form, compared without case. A withdrawal
- * later than the set is lifted.
+ * later than the set is lifted, and so is a form whose house-style entry is ruled later than the
+ * withdrawal: a re-added head, as withdrawalConflicts (helpers/datedRuling.js) reads one, which
+ * entryDrift compares instead, whatever value it was re-added to.
  * @param {readonly {en: string[], was: string, withdrawn: string}[]} withdrawn
  * @param {readonly {enNorm: string, is: string}[]} rulings
  * @param {string} setDate YYYY-MM-DD
+ * @param {readonly {en: string[], ruled: string}[]} terms the house-style entries in force
  * @returns {{ drift: string[], compared: number, lifted: number }}
  */
-function withdrawalDrift(withdrawn, rulings, setDate) {
+function withdrawalDrift(withdrawn, rulings, setDate, terms) {
   const byNorm = new Map(rulings.map((r) => [r.enNorm, r]));
   const out = { drift: [], compared: 0, lifted: 0 };
   for (const w of withdrawn) {
-    const lift = laterThan(w.withdrawn, setDate);
+    const afterSet = laterThan(w.withdrawn, setDate);
+    const withdrawnOn = newestDate(w.withdrawn) ?? '';
     for (const en of w.en) {
-      if (lift) {
+      const entry = terms.find((t) => t.en.some((e) => normEn(e) === normEn(en)));
+      const readded = entry !== undefined && laterThan(entry.ruled, withdrawnOn);
+      if (afterSet || readded) {
         out.lifted += 1;
         continue;
       }
@@ -143,13 +150,40 @@ describe('house style agrees with the newest compiled ruling set (§C295 (6a))',
       { en: ['gamma'], was: 'gamma', withdrawn: '2026-12-01 [X]' },
       { en: ['Alpha'], was: 'alfa', withdrawn: '2026-12-06 [X]' },
     ];
-    const r = withdrawalDrift(withdrawn, rulings, D);
+    const r = withdrawalDrift(withdrawn, rulings, D, []);
     expect(r.drift.map((d) => d.split(':')[0])).toEqual(['alpha']);
     expect([r.compared, r.lifted]).toEqual([3, 1]);
   });
 
-  it('no withdrawn value is still in the set, unless withdrawn later than the set', () => {
-    const r = withdrawalDrift(WITHDRAWN_HOUSE_STYLE_TERMS, set.rulings, SET_DATE);
+  // A head re-added by a later ruling (allowed: houseStyleTerms.js keeps the withdrawal record, and
+  // withdrawalConflicts reads such a head as re-added) is the entry check's to compare, even when
+  // it is re-added to the withdrawn value: otherwise the two checks would demand opposite sets.
+  it('CONTROL: a withdrawn head re-added by a house-style ruling later than the withdrawal is lifted; one dated the withdrawal day is not', () => {
+    const D = '2026-12-05';
+    const rulings = [
+      { enNorm: 'alpha', is: 'alfa' },
+      { enNorm: 'beta', is: 'beta' },
+    ];
+    const withdrawn = [
+      { en: ['alpha'], was: 'alfa', withdrawn: '2026-10-11 [X]' },
+      { en: ['beta'], was: 'beta', withdrawn: '2026-10-11 [X]' },
+    ];
+    const terms = [
+      { en: ['Alpha'], is: 'alfa', ruled: '2026-09-21 [X], 2026-12-01 [X]' },
+      { en: ['beta'], is: 'beta', ruled: '2026-10-11 [X]' },
+    ];
+    const r = withdrawalDrift(withdrawn, rulings, D, terms);
+    expect(r.drift.map((d) => d.split(':')[0])).toEqual(['beta']);
+    expect([r.compared, r.lifted]).toEqual([1, 1]);
+  });
+
+  it('no withdrawn value is still in the set, unless withdrawn later than the set or re-added later than the withdrawal', () => {
+    const r = withdrawalDrift(
+      WITHDRAWN_HOUSE_STYLE_TERMS,
+      set.rulings,
+      SET_DATE,
+      HOUSE_STYLE_TERMS
+    );
     expect(r.drift, REMEDY).toEqual([]);
     expect(r.compared + r.lifted).toBe(formsOf(WITHDRAWN_HOUSE_STYLE_TERMS));
   });
