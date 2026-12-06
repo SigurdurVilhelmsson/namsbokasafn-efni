@@ -69,9 +69,13 @@ const HOUSE_STYLE_DOMAIN = 'chemistry';
  *
  * `reviewStatus` (§C295, [USER] 2026-12-05) says whether a review has confirmed
  * the ruling: provisional or confirmed (tools/lib/review-status.cjs owns the two
- * values). Every entry started provisional. Confirming or reversing one edits the
+ * values). Every entry started provisional. Confirming or changing one edits the
  * entry, and git keeps the earlier value and its reason. Nothing reads it yet:
  * migration 051 takes `en` and `is` only.
+ *
+ * ⚠️ WITHDRAWING one is different: the entry leaves this list and goes to
+ * WITHDRAWN_HOUSE_STYLE_TERMS below, which keeps its earlier value and reason
+ * (§C295 blocker 7, [USER] 2026-12-06). 051 reads a missing entry as retired.
  */
 const HOUSE_STYLE_TERMS = Object.freeze([
   Object.freeze({
@@ -457,9 +461,11 @@ const HOUSE_STYLE_TERMS = Object.freeze([
   // chemistry glossary's form, which is the Íðorðabankinn row it used to beat
   // (Record: docs/decisions/2026-10-11-chemistry-finish-preparation-answers.md).
   // A ruling that matches the stored lemma gets NO entry, so the entry was
-  // deleted, and 051 retires its concept on the next boot. Do not re-add it: the
-  // 2026-09-21 test pins the reversal, and §C164's same-domain tie-break keeps a
-  // real-entry test in `bent` (houseStyleTerms2026-09-27.test.js).
+  // withdrawn, and 051 retires its concept on the next boot. Its earlier value
+  // and reason are kept in WITHDRAWN_HOUSE_STYLE_TERMS below. Re-adding it here
+  // is a new ruling, so the entry's `ruled` must carry a date later than the
+  // withdrawal; the withdrawal record stays. §C164's same-domain tie-break keeps
+  // a real-entry test in `bent` (houseStyleTerms2026-09-27.test.js).
   // ─────────────────────────────────────────────────────────────────────────
   Object.freeze({
     en: Object.freeze(['submerged']),
@@ -699,6 +705,53 @@ const HOUSE_STYLE_TERMS = Object.freeze([
   }),
 ]);
 
+/**
+ * WITHDRAWN house-style rulings (§C295 blocker 7, [USER] 2026-12-06, answering P1 with
+ * option (a)). Chemistry's wording rulings are provisional, and a reversal is a new
+ * superseding entry that keeps the earlier value and its reason (CLAUDE.md § Chemistry's
+ * wording rulings are provisional). A CHANGED ruling is recorded in its entry above. A
+ * WITHDRAWN one cannot be: 051 reads a missing entry as retired and deletes its concept on
+ * the next boot. So a withdrawal removes the entry from HOUSE_STYLE_TERMS and records it
+ * here, and 051 never reads this list, so neither a migration nor a deploy changes.
+ *
+ * Each record is the entry as it stood when it was withdrawn (its head forms, the value it
+ * held as `was`, its `ruled` stamp and its `why`), plus `withdrawn`, the date and
+ * authority, and `withdrawnWhy`, the reason. The list is history: a record stays when a
+ * later ruling re-adds its head, and that entry's `ruled` then carries a date later than
+ * the withdrawal.
+ *
+ * ⚠️ Not every ruling with no entry is a withdrawal. A ruling that matched the stored lemma
+ * from the start, or holds a term off the wire, never had an entry; the dated tests record
+ * those (`ALREADY_CORRECT` and `HELD` in houseStyleTerms2026-09-21.test.js, for example).
+ */
+const WITHDRAWN_HOUSE_STYLE_TERMS = Object.freeze([
+  Object.freeze({
+    en: Object.freeze(['trigonal planar']),
+    was: 'þríhyrnt flatt',
+    ruled: '2026-09-21 [USER]',
+    why:
+      '🔴 THE ONLY ENTRY IN THIS FILE THAT OVERRIDES A FORM THE MODEL ALREADY PRODUCES, AND IT IS ' +
+      'RECORDED THAT WAY ON PURPOSE. The incumbent `þríhyrningslaga flatt` is ALREADY a chemistry ' +
+      'row and the MT writes `þríhyrningslaga` 36 times; the ruled `þríhyrnt flatt` appears 0 ' +
+      "times. That is §C73's second test failing on the RULING rather than on the incumbent — " +
+      '[USER] ruled it deliberately, as with `radioactive decay → geislasundrun` on 2026-09-20. ' +
+      '⚠️ MECHANISM DIFFERS FROM EVERY ENTRY ABOVE: the incumbent is in the SAME domain, so this ' +
+      "does not win by domain priority. It wins by §C164's tie-break in " +
+      '`conceptResolver.resolveCandidates` — among candidates at the best position, if the texts ' +
+      'differ and exactly one is house-style, the house one wins. ⚠️ Reaches ch18/19/20 (14 EN ' +
+      'occurrences) for free; ch07 and ch08 are already bought and hold 43 more, which is an ' +
+      'editor substitution or a re-buy, not something this row repairs.',
+    withdrawn: '2026-10-11 [USER]',
+    withdrawnWhy:
+      "[USER] chose the official chemistry glossary's form, þríhyrningslaga flatt, reversing the " +
+      '2026-09-21 þríhyrnt flatt (D4b of docs/decisions/2026-10-11-chemistry-finish-preparation-answers.md). ' +
+      'That form is the stored Íðorðabankinn row (concept 5199, EFNAFR), and a ruling that matches ' +
+      'the stored lemma gets no house-style entry, so the entry was deleted and 051 retired its ' +
+      'concept on the next boot. Recorded here on 2026-12-06 (§C295 blocker 7); the deletion was ' +
+      '13c3e2cc1.',
+  }),
+]);
+
 /** The marker 051 uses to find and manage its own rows. Not an Íðorðabankinn source. */
 const HOUSE_STYLE_SOURCE = 'house-style';
 
@@ -748,6 +801,7 @@ function countImportedTerms(db) {
 
 module.exports = {
   HOUSE_STYLE_TERMS,
+  WITHDRAWN_HOUSE_STYLE_TERMS,
   HOUSE_STYLE_DOMAIN,
   HOUSE_STYLE_SOURCE,
   BOOK_LAYER_SOURCE,

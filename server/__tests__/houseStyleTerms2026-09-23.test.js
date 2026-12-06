@@ -13,13 +13,13 @@ import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const freshMigratedDb = require('./helpers/freshMigratedDb');
 const conceptResolver = require('../lib/conceptResolver');
-const { HOUSE_STYLE_TERMS } = require('../lib/houseStyleTerms');
-const { datedRulingHolds, houseValue } = require('./helpers/datedRuling');
+const { HOUSE_STYLE_TERMS, WITHDRAWN_HOUSE_STYLE_TERMS } = require('../lib/houseStyleTerms');
+const { datedRulingHolds, houseState, absenceHolds } = require('./helpers/datedRuling');
 
 /**
  * Each ruled head and the Icelandic [USER] chose on 2026-09-23. DATED (§C295, [USER] 2026-12-05):
  * the rulings are provisional, so `is` is a record and the resolution tests expect whatever the
- * entry holds now.
+ * entry holds now, or, once a withdrawal is recorded (blocker 7), no house row.
  */
 const RULED = [
   { en: 'line-bond structure', is: 'strikamynd' },
@@ -30,8 +30,9 @@ const RULED = [
   { en: 'condensed formula', is: 'þéttformúla' },
 ].map((r) => ({ ...r, date: '2026-09-23' }));
 
-/** The value 051 enforces for `en` today. */
-const house = (en) => houseValue(HOUSE_STYLE_TERMS, en);
+/** The ruling `r` now: its entry's value, or recorded as withdrawn. Throws for neither. */
+const state = (r) => houseState(HOUSE_STYLE_TERMS, WITHDRAWN_HOUSE_STYLE_TERMS, r);
+const ruling = (en) => RULED.find((r) => r.en === en);
 /** A competitor of the test's own, so no real reversal can coincide with it (§C295). */
 const RIVAL = 'keppinautur-prufa';
 
@@ -57,14 +58,16 @@ const resolveIn = (book, english) =>
 
 describe('2026-09-23 house-style rulings (organic ch01 pre-buy)', () => {
   for (const r of RULED) {
-    it(`${r.en} holds ${r.is}, its ${r.date} ruling, unless a later ruling is recorded`, () => {
-      const { ok, message } = datedRulingHolds(HOUSE_STYLE_TERMS, r);
+    it(`${r.en} holds ${r.is}, its ${r.date} ruling, unless a later ruling or a withdrawal is recorded`, () => {
+      const { ok, message } = datedRulingHolds(HOUSE_STYLE_TERMS, WITHDRAWN_HOUSE_STYLE_TERMS, r);
       expect(ok, message).toBe(true);
     });
 
-    it(`${r.en} resolves to the value its entry holds in organic's own scope`, () => {
-      // The book the ruling was made for — not merely "a house row exists".
-      expect(resolveIn('lifraen-efnafraedi', r.en).winner?.text).toBe(house(r.en));
+    it(`${r.en} resolves to the value its entry holds in organic's own scope, or to nothing once withdrawn`, () => {
+      // The book the ruling was made for — not merely "a house row exists". Nothing else is
+      // seeded, so once the ruling is withdrawn nothing resolves.
+      const s = state(r);
+      expect(resolveIn('lifraen-efnafraedi', r.en).winner?.text).toBe(s.inForce ? s.is : undefined);
     });
   }
 
@@ -81,9 +84,13 @@ describe('2026-09-23 house-style rulings (organic ch01 pre-buy)', () => {
     // chemistry-domain competitors are the test's own (§C295), and the house row
     // must win by §C164's tie-break.
     for (const en of ['bond angle', 'bond length']) {
-      expect(RIVAL).not.toBe(house(en));
+      const s = state(ruling(en));
+      expect(RIVAL).not.toBe(s.is);
       seedCompetitor(en, RIVAL, 'chemistry');
-      expect(resolveIn('lifraen-efnafraedi', en).winner?.text).toBe(house(en));
+      const res = resolveIn('lifraen-efnafraedi', en);
+      // Once withdrawn, no house row is in the race and the rival stands alone.
+      if (s.inForce) expect(res.winner?.text).toBe(s.is);
+      else expect([res.winner?.text, res.reason]).toEqual([RIVAL, 'head-form']);
     }
   });
 
@@ -94,18 +101,20 @@ describe('2026-09-23 house-style rulings (organic ch01 pre-buy)', () => {
     // would be a ruling that can never reach the wire.
     const heads = RULED.map((r) => r.en);
     for (const h of heads) expect(h).toMatch(/^[A-Za-z][A-Za-z-]*( [a-z]+)?$/);
-    // …and each is really in the file (guards against the list above drifting).
-    const ens = new Set(HOUSE_STYLE_TERMS.flatMap((e) => e.en));
-    for (const h of heads) expect(ens.has(h)).toBe(true);
+    // …and each is really in the file, or recorded as withdrawn (guards against the list above
+    // drifting; houseState throws for a head that is neither).
+    for (const r of RULED) expect(state(r).inForce || state(r).withdrawal).toBeTruthy();
   });
 
-  it('CONTROL: `atom` was ruled atóm for organic but deliberately got NO house-style entry', () => {
+  it('CONTROL: `atom` was ruled atóm for organic but deliberately got NO house-style entry, unless a later ruling added one', () => {
     // A house-style row is global to the chemistry domain and reaches 5 of 6 books'
     // chains; the ruling is per book. It belongs in book_term_preference (an editor
     // action on prod), exactly as chemistry's own atom → atóm does — and ch01's buy
-    // keeps `atom` off the wire, so the buy does not wait for it.
-    const ens = new Set(HOUSE_STYLE_TERMS.flatMap((e) => e.en));
-    expect(ens.has('atom')).toBe(false);
-    expect(ens.has('atomic orbital')).toBe(false);
+    // keeps `atom` off the wire, so the buy does not wait for it. §C295: having no entry is
+    // itself a provisional ruling, so a later ruling may add one.
+    for (const en of ['atom', 'atomic orbital']) {
+      const { ok, message } = absenceHolds(HOUSE_STYLE_TERMS, { en, date: '2026-09-23' });
+      expect(ok, message).toBe(true);
+    }
   });
 });
