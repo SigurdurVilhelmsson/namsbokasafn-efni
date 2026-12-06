@@ -173,23 +173,38 @@ export function detailLines(d, verbose = false) {
 }
 
 function main() {
-  const [book, ch, ...rest] = process.argv.slice(2);
+  process.exitCode = run(process.argv.slice(2));
+}
+
+/**
+ * The whole CLI run: prints the report and RETURNS the exit code (0 every module round-trips
+ * identically; 1 any module differs or fails to build; 2 a usage error). `main()` only sets
+ * `process.exitCode` from it, so a test can drive both verdicts on a fixture tree (§C296).
+ *
+ * @param {string[]} argv  `<book-slug> <chapter-dir> [--verbose]`
+ * @param {{root?: string, log?: Function, error?: Function, roundTrip?: Function}} [opts]
+ *   `root`: the repository whose `books/<book>/01-source/<chapter-dir>` is read (default: this
+ *   one). `roundTrip`: the extract → inject(EN) step (default: the real one); a test passes a
+ *   damaged one to show that a difference reaches the verdict.
+ * @returns {0|1|2}
+ */
+export function run(
+  argv,
+  { root = REPO_ROOT, log = console.log, error = console.error, roundTrip: rt = roundTrip } = {}
+) {
+  const [book, ch, ...rest] = argv;
   const verbose = rest.includes('--verbose');
   if (!book || !ch) {
-    console.error(
-      'Usage: node tools/source-roundtrip-check.js <book-slug> <chapter-dir> [--verbose]'
-    );
-    process.exitCode = 2;
-    return;
+    error('Usage: node tools/source-roundtrip-check.js <book-slug> <chapter-dir> [--verbose]');
+    return 2;
   }
-  const dir = path.join(REPO_ROOT, 'books', book, '01-source', ch);
+  const dir = path.join(root, 'books', book, '01-source', ch);
   if (!fs.existsSync(dir)) {
-    console.error(`No such chapter: ${dir}`);
-    process.exitCode = 2;
-    return;
+    error(`No such chapter: ${dir}`);
+    return 2;
   }
-  console.log(`T2 — EN round-trip vs 01-source (BY VALUE, id-keyed)   ${book}/${ch}`);
-  console.log('   module   els(src->out)  missing  added  attrDiff  textDiff   tagCountDeltas');
+  log(`T2 — EN round-trip vs 01-source (BY VALUE, id-keyed)   ${book}/${ch}`);
+  log('   module   els(src->out)  missing  added  attrDiff  textDiff   tagCountDeltas');
   let differing = 0;
   for (const f of fs
     .readdirSync(dir)
@@ -198,32 +213,30 @@ function main() {
     const src = fs.readFileSync(path.join(dir, f), 'utf8');
     let out;
     try {
-      out = roundTrip(src);
+      out = rt(src);
     } catch (e) {
-      console.log(
-        `🔴 ${f.replace('.cnxml', '').padEnd(9)} BUILD FAILED: ${e.message.slice(0, 70)}`
-      );
+      log(`🔴 ${f.replace('.cnxml', '').padEnd(9)} BUILD FAILED: ${e.message.slice(0, 70)}`);
       differing++;
       continue;
     }
     const d = compareToSource(src, out);
     const clean = isClean(d);
     if (!clean) differing++;
-    console.log(
+    log(
       `${clean ? '   ' : '🔴 '}${f.replace('.cnxml', '').padEnd(9)}` +
         `${(d.counts.src + '->' + d.counts.out).padStart(13)}` +
         `${String(d.missingEl.length).padStart(9)}${String(d.addedEl.length).padStart(7)}` +
         `${String(d.attrDiff.length).padStart(10)}${String(d.textDiff.length).padStart(10)}` +
         `   ${JSON.stringify(d.tagCount)}`
     );
-    for (const row of detailLines(d, verbose)) console.log(row);
+    for (const row of detailLines(d, verbose)) log(row);
   }
-  console.log(
+  log(
     differing
       ? `\n🔴 ${differing} module(s) differ from 01-source`
       : '\n✅ every module round-trips identically'
   );
-  process.exitCode = differing ? 1 : 0;
+  return differing ? 1 : 0;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
