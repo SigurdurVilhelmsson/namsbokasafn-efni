@@ -4,7 +4,7 @@
 
 ## ⏩ RESUME — state as of **2026-10-09 — ✅ '6' PR-B IS MERGED ([#546](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/546)) AND DEPLOYED, with the 7 Dependabot PRs; R-22's condition is met and the LIVE-RUN HOLD's condition is met on `main`. ⏹ The whole-book re-render and the chemistry sync are HELD for [USER]. ▶ [CODE] in parallel: the ② code batch (end of this block)** (supersedes the 2026-10-07 block for its SINGLE NEXT ACTION; that block's step list stays the procedure, and each step there carries its own ✅ line with the evidence) ✏️ *Heading re-dated 2026-10-09; it had said PR-B was BUILT and UNPUSHED, with step 2b and the LIVE-RUN HOLD outstanding, after all three had changed. The bullets directly under the SINGLE NEXT ACTION are PR-B's record.*
 
-### ⏸ parked for [USER] (2026-12-05, overnight) — §C295's remaining blockers (3, 4, 6, 7, 9) each need your decision, and so do two choices in tonight's backlog builds (P6 and P7; P8 is answered); nothing for P1–P5 is built
+### ⏸ parked for [USER] (2026-12-05, overnight) — §C295's remaining blockers (3, 4, 6, 7, 9) each need your decision; tonight's three backlog choices (P6–P8) are answered; nothing for P1–P5 is built
 
 - **Why parked.** Your overnight word (2026-12-05): "When you reach a point that needs my decision, don't stop. Park it fully prepared so I can answer in the morning". §C295 already lists blockers 3, 4, 6 and 7 as yours to choose, and blocker 9's file as yours. Each premise below was re-measured or re-read tonight on this branch. Blockers 1, 2 and 5 (first part) are merged. Blocker 8 is open as #926, and the rest of blocker 5 is in the entry below.
 - **Suggested order:** P1, then P2's (6d) and (6a), P3 (a), and P2's (6b) trace. P4 and P5 can wait for a reversal that needs them. P6 onward are independent of §C295 and of each other.
@@ -45,11 +45,13 @@
   - **Options.** (a) warn, as built; (b) info; (c) warn, and also match multer's abort.
   - **Recommendation: (a).** Either level is a one-word change. (c) would have to key on multer's message string, which a multer upgrade can change without notice.
   - **Leads to.** (a) nothing more; (b) one word and the test's expectation, on that branch; (c) a test-first follow-up on that branch.
+  - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("keep warn as built"). Nothing more is built for P6: a client abort is logged at warn, as #929 builds it, and multer's own abort stays at error.
 - **P7: §C153, how "Vista + Birta" shows a refusal's reason.** The server half is built tonight, on branch `fix/c153-pipeline-failure-output`.
   - **Context.** The pipeline panel ("Innsetja + Birta") now prints the failed step's whole output, reason included. "Vista + Birta" shows only the job's last six lines, in the failed badge's hover title, which an editor has to hover over to see. By code read, those six lines hold an inject SKIPPED's counts. They do not hold a thrown FAILED's reason, because the server runs inject with `--verbose`, so a stack trace and at least three summary lines follow it. They do not hold a render refusal either, because the chapter render goes on after it.
   - **Options.** (a) a visible "show output" control on the failed badge that opens the job's whole output, as the panel prints it; (b) the server copies the failed step's refusal lines into `job.error`, which the badge and the panel both show first, keyed on the tools' wording (`SKIPPED —`, `FAILED —`, `failed to render`); (c) leave it as built.
   - **Recommendation: (a).** It shows everything, and it does not tie the server to the tools' wording, which (b) would.
   - **Leads to.** (a) a client change in `segment-editor.js` with an E2E check; (b) a test-first server change plus a test pinning the three phrases; (c) nothing.
+  - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** (a visible "show output" control on the failed badge). **Not built yet:** it is a client change in `segment-editor.js` with an E2E check, and it opens the output #930's server half puts in the job, so it builds on #930. §C153 stays open for it.
 - **P8: §C297, how long a refused module stays flagged in the fidelity manifest.** Built tonight, run-scoped, on branch `fix/c297-refused-modules-not-green`.
   - **Context.** Inject now hands the modules it refused to `translation-errors.json`, which lists them under `refused` and is not green while any is. The list describes the run that wrote the manifest, as `generated` does, so a later inject or `repair-emphasis` run that does not touch the module clears it, and the module's old file then sits under a green manifest again. Both of §C297's dated observations were single runs, which this covers. Across runs, a green manifest still cannot show that no module was refused since its file was last written.
   - **Options.** (a) keep it run-scoped, as built; (b) carry each refusal forward from the previous manifest until a run writes that module, so it stays flagged across runs; (c) (b), and also show the flagged modules where someone looks (`/api/health`, or `deploy.sh`'s readout).
@@ -61,7 +63,7 @@
 
 - **Merge in this order, each with a merge commit; each contains the ones before it:** #926 (§C295 blocker 8) → [PR #927](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/927) (blocker 5, the rest) → [PR #928](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/928) (§C296) → [PR #929](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/929) (§C285) → [PR #930](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/930) (§C153) → [PR #931](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/931) (blocker 5, the whole-set fixtures) → [PR #932](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/932) (§C297). None is merged and nothing is deployed.
 - **Deploy:** #929 and #930 change the server, and #932 changes inject, which the server runs, so they take effect at the next deploy, which is [USER]'s. The others change tests and docs only.
-- **Your decisions** are in the ⏸ entry above: P1–P5 (§C295's blockers 3, 4, 6, 7 and 9), P6 (#929's log level) and P7 (how "Vista + Birta" shows #930's refusal reason). ✏️ *P8 (whether #932's `refused` carries across runs) was answered on 2026-12-06: (a), run-scoped, as built.*
+- **Your decisions** are in the ⏸ entry above: P1–P5 (§C295's blockers 3, 4, 6, 7 and 9). ✏️ *Answered on 2026-12-06: P6 (#929's log level), (a), warn, as built; P7 (how "Vista + Birta" shows #930's refusal reason), (a), a visible "show output" control on the failed badge, not built yet; P8 (whether #932's `refused` carries across runs), (a), run-scoped, as built.*
 
 ### ⏭ 2026-12-05 (§C297 built test-first: a module inject refuses is listed in the fidelity manifest, and a run that refused one is not green, on branch `fix/c297-refused-modules-not-green`, cut from the whole-set fixtures branch's tip `bd2acf56b`; open as PR #932, not merged) — ADVANCES §C297; ADDS P8 TO THE ⏸ ENTRY AND A FOUND DEFECT TO §C299
 
@@ -110,7 +112,7 @@
 - **What changes.** `runPipeline` (`server/services/pipelineService.js`) copies each step's output into its own job before the failure check, for inject and for render. A failed run still stops at the failed step, advances no stage, and sets the same `job.error`.
 - **What the editor sees after it** (by code read):
   - the pipeline panel ("Innsetja + Birta") prints the job's whole output, so the failed step's reason appears above the error line. This is the path the fix serves;
-  - "Vista + Birta" still shows only the job's last six lines, in the failed badge's hover title. They now come from the failed step, but they hold an inject SKIPPED's counts and not a thrown FAILED's reason or a render refusal (P7 above gives why). That is **parked as P7**.
+  - "Vista + Birta" still shows only the job's last six lines, in the failed badge's hover title. They now come from the failed step, but they hold an inject SKIPPED's counts and not a thrown FAILED's reason or a render refusal (P7 above gives why). That is **parked as P7**. ✏️ *2026-12-06: [USER] answered P7 (a), a visible "show output" control on the failed badge; not built yet.*
 - **Checked** (details in `28d8f8a70`'s message):
   - RED first, with the service's spawn seam given a fake tool and `transitionStage` stubbed, so no tracked `status.json` is written (`git status` checked);
   - a control where both steps succeed; a mutant on each copy turns its test red;
@@ -130,7 +132,7 @@
   - mutants on detection, a widened predicate, level, message and the research-path shaping each turn tests red;
   - `researchTicksRoutes.test.js` filters on the old message, for parse failures only, so it is unaffected; no E2E spec reads the message (grep);
   - the full `npm test` exited 0 at `7674493ff`, #931's branch tip: this branch merged with the later ones and the short-label fixtures branch, before their register edits. Read from its logged exit line. `npm test` is vitest only: E2E is a separate CI job, not run locally.
-- **The level is parked as P6** in the ⏸ entry above.
+- **The level is parked as P6** in the ⏸ entry above. ✏️ *2026-12-06: [USER] answered P6 (a), keep warn, as built.*
 - **The §C296 branch is merged in**, so the register entries cannot conflict. This branch merges after #926, blocker 5's PR and §C296's PR.
 - **Pushed and opened as ready [PR #929](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/929)** on [USER]'s overnight word of 2026-12-05 (push and open ready PRs; never merge or deploy).
 
@@ -1148,7 +1150,7 @@
   - **"Innsetja" and "Birta"** in the pipeline panel each run one step (`runInject`, `runRender`). The panel prints that job's output, which `pipelineService` collects from stdout and stderr, so a refusal's text does reach the head editor there (that code dates from 2026-03-24).
   - **"Innsetja + Birta"** in the panel and **"Vista + Birta"** both run `runPipeline`. When a step fails, `runPipeline` throws `Inject failed: …` or `Render failed: …` before it copies that step's output into its own job, so the refusal's text never leaves the server. The editor sees `job.error`, which for a non-zero exit reads `Process exited with code N`. The panel shows it as a line. "Vista + Birta" shows it only in the failed badge's hover `title` (the badge's text names the phase), together with the job's last six output lines, none of which come from the failed step.
 - **§C145's words:** "A gate whose reason only a developer can read is half a gate", and the fix is "server-side UX, not marker handling".
-- ✏️ **Built 2026-12-05, test-first, on branch `fix/c153-pipeline-failure-output`** (`28d8f8a70`, [PR #930](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/930), not merged; the 2026-12-05 RESUME entry that records the build): the server half, so the pipeline panel shows the failed step's reason. How "Vista + Birta" shows it is parked as P7.
+- ✏️ **Built 2026-12-05, test-first, on branch `fix/c153-pipeline-failure-output`** (`28d8f8a70`, [PR #930](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/930), not merged; the 2026-12-05 RESUME entry that records the build): the server half, so the pipeline panel shows the failed step's reason. How "Vista + Birta" shows it was P7 in the 2026-12-05 ⏸ entry; [USER] answered (a) on 2026-12-06, a visible "show output" control on the failed badge. That client change, with its E2E check, is not built yet.
 
 #### §C281 (NEW, 2026-12-04) — the two localization notification links cannot open the unit: one names the wrong page, and the right page drops the link's query; latent while notifications stay hidden; lifted from C1, not built
 - **Lifted from C1's "C1c follow-ups logged", items (3) and (4)**, so they survive C1's move to the closed-items archive.
@@ -1193,7 +1195,7 @@
 - **Re-checked 2026-12-04 (code read): unchanged.** `server/middleware/errorHandler.js` logs every error that reaches it with `log.error(…, 'Unhandled request error')`, and nothing sets a client abort (`BadRequestError: request aborted`, `ECONNABORTED`) apart.
 - **C23's words:** "A client going away is not a server error, so this inflates the ERROR channel on exactly the events C23 makes visible." C23 rated it log noise that blocks nothing.
 - **Not lifted with it:** C23's memory spike, which §C24 explained (one production call peaked at 1,167 MB).
-- ✏️ **Built 2026-12-05, test-first, on branch `fix/c285-client-abort-log-level`** (`7973f2330`, [PR #929](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/929), not merged; the 2026-12-05 RESUME entry that records the build): a client abort is logged at warn under its own message. The level is parked as P6.
+- ✏️ **Built 2026-12-05, test-first, on branch `fix/c285-client-abort-log-level`** (`7973f2330`, [PR #929](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/929), not merged; the 2026-12-05 RESUME entry that records the build): a client abort is logged at warn under its own message. The level was P6 in the 2026-12-05 ⏸ entry; [USER] answered (a) on 2026-12-06, keep warn, as built.
 
 #### §C286 (NEW, 2026-12-04) — the render's `terms: n/n` line cannot see a lost term, because its denominator shrinks with the loss; lifted from §C145 (③), not built
 - **Lifted from §C145's ③**, so it survives §C145's move to the closed-items archive.
