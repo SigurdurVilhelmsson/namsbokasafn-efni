@@ -12,14 +12,14 @@ import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const freshMigratedDb = require('./helpers/freshMigratedDb');
 const conceptResolver = require('../lib/conceptResolver');
-const { HOUSE_STYLE_TERMS } = require('../lib/houseStyleTerms');
-const { datedRulingHolds, houseValue } = require('./helpers/datedRuling');
+const { HOUSE_STYLE_TERMS, WITHDRAWN_HOUSE_STYLE_TERMS } = require('../lib/houseStyleTerms');
+const { datedRulingHolds, houseState, absenceHolds } = require('./helpers/datedRuling');
 
 /**
  * Each ruled head, the Icelandic [USER] chose on 2026-09-27, and the production row it was ruled
  * against. DATED (§C295, [USER] 2026-12-05): the rulings are provisional, so `is` and `incumbent`
  * are records; the resolution tests expect whatever the entry holds now, against a competitor of
- * their own.
+ * their own, or, once a withdrawal is recorded (blocker 7), that competitor alone.
  */
 const RULED = [
   { en: 'radius', is: 'radíus', incumbent: 'geisli', domain: 'physics' },
@@ -42,8 +42,9 @@ const RULED = [
   },
 ].map((r) => ({ ...r, date: '2026-09-27' }));
 
-/** The value 051 enforces for `en` today. */
-const house = (en) => houseValue(HOUSE_STYLE_TERMS, en);
+/** The ruling `r` now: its entry's value, or recorded as withdrawn. Throws for neither. */
+const state = (r) => houseState(HOUSE_STYLE_TERMS, WITHDRAWN_HOUSE_STYLE_TERMS, r);
+const ruling = (en) => RULED.find((r) => r.en === en);
 /** A competitor of the test's own, so no real reversal can coincide with it (§C295). */
 const RIVAL = 'keppinautur-prufa';
 
@@ -77,47 +78,58 @@ describe('2026-09-27 house-style rulings (chemistry ruling sheet)', () => {
   });
 
   for (const r of RULED) {
-    it(`${r.en} holds ${r.is}, its ${r.date} ruling, unless a later ruling is recorded`, () => {
-      const { ok, message } = datedRulingHolds(HOUSE_STYLE_TERMS, r);
+    it(`${r.en} holds ${r.is}, its ${r.date} ruling, unless a later ruling or a withdrawal is recorded`, () => {
+      const { ok, message } = datedRulingHolds(HOUSE_STYLE_TERMS, WITHDRAWN_HOUSE_STYLE_TERMS, r);
       expect(ok, message).toBe(true);
     });
 
-    it(`${r.en} resolves to its entry's value in chemistry, over a ${r.domain} incumbent (production's: ${r.incumbent})`, () => {
-      expect(RIVAL).not.toBe(house(r.en));
+    it(`${r.en} resolves to its entry's value in chemistry, over a ${r.domain} incumbent (production's: ${r.incumbent}), unless withdrawn`, () => {
+      const s = state(r);
+      expect(RIVAL).not.toBe(s.is);
       seedCompetitor(r.en, RIVAL, r.domain);
-      expect(resolveIn('efnafraedi-2e', r.en).winner?.text).toBe(house(r.en));
+      const res = resolveIn('efnafraedi-2e', r.en);
+      // Once withdrawn, no house row is in the race and the rival stands alone.
+      if (s.inForce) expect(res.winner?.text).toBe(s.is);
+      else expect([res.winner?.text, res.reason]).toEqual([RIVAL, 'head-form']);
     });
   }
 
-  it('bent wins its SAME-domain tie by the house-style rule, not by accident (§C164)', () => {
-    // Production's same-domain incumbent was beygður; the seeded one is the test's own.
-    expect(RIVAL).not.toBe(house('bent'));
+  it('bent wins its SAME-domain tie by the house-style rule, not by accident (§C164), unless withdrawn', () => {
+    // Production's same-domain incumbent was beygður; the seeded one is the test's own. Once bent
+    // is withdrawn there is no tie: the rival stands alone, and §C164 stays pinned by
+    // conceptResolverResolve.
+    const s = state(ruling('bent'));
+    expect(RIVAL).not.toBe(s.is);
     seedCompetitor('bent', RIVAL, 'chemistry');
-    expect(resolveIn('efnafraedi-2e', 'bent').reason).toBe('house-style');
+    const res = resolveIn('efnafraedi-2e', 'bent');
+    expect(res.reason).toBe(s.inForce ? 'house-style' : 'head-form');
+    expect(res.winner?.text).toBe(s.inForce ? s.is : RIVAL);
   });
 
   it("a physics incumbent still wins in the PHYSICS book's own scope", () => {
     // The rulings are chemistry's; filing them under chemistry must not reach past physics's
     // own first domain. Production's physics row is geisli; the seeded one is the test's own,
     // so the result cannot agree with the house value by coincidence.
-    expect(RIVAL).not.toBe(house('radius'));
+    expect(RIVAL).not.toBe(state(ruling('radius')).is);
     seedCompetitor('radius', RIVAL, 'physics');
     expect(resolveIn('edlisfraedi-2e', 'radius').winner?.text).toBe(RIVAL);
   });
 
   it('every head this batch adds is a shape the export census can carry (§C187)', () => {
-    const ens = new Set(HOUSE_STYLE_TERMS.flatMap((e) => e.en));
-    for (const { en } of RULED) {
-      expect(en).toMatch(/^[A-Za-z][A-Za-z-]*( [a-z]+)?$/);
-      expect(ens.has(en)).toBe(true);
+    for (const r of RULED) {
+      expect(r.en).toMatch(/^[A-Za-z][A-Za-z-]*( [a-z]+)?$/);
+      // In the file, or recorded as withdrawn: houseState throws for a head that is neither.
+      expect(state(r).inForce || state(r).withdrawal).toBeTruthy();
     }
   });
 
-  it('CONTROL: terms ruled to KEEP their approved row deliberately got no entry', () => {
+  it('CONTROL: terms ruled to KEEP their approved row deliberately got no entry, unless a later ruling added one', () => {
     // anode/cathode/electrode, soluble/insoluble, noble gas … were confirmed as approved on
-    // 2026-09-27: editors substitute, the concept model does not change.
-    const ens = new Set(HOUSE_STYLE_TERMS.flatMap((e) => e.en));
-    for (const kept of ['anode', 'cathode', 'electrode', 'soluble', 'insoluble', 'noble gas'])
-      expect(ens.has(kept)).toBe(false);
+    // 2026-09-27: editors substitute, the concept model does not change. §C295: having no entry
+    // is itself a provisional ruling, so a later ruling may add one.
+    for (const en of ['anode', 'cathode', 'electrode', 'soluble', 'insoluble', 'noble gas']) {
+      const { ok, message } = absenceHolds(HOUSE_STYLE_TERMS, { en, date: '2026-09-27' });
+      expect(ok, message).toBe(true);
+    }
   });
 });

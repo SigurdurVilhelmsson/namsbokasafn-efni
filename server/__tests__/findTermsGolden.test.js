@@ -7,7 +7,12 @@ const freshMigratedDb = require('../__tests__/helpers/freshMigratedDb');
 const { seedBooks } = require('../scripts/lib/scratchCorpus');
 const { seedC24Concepts, assertSeeded } = require('../__tests__/helpers/seedC24Concepts');
 const terminologyService = require('../services/terminologyService');
-const { HOUSE_STYLE_SOURCE } = require('../lib/houseStyleTerms');
+const {
+  HOUSE_STYLE_SOURCE,
+  HOUSE_STYLE_TERMS,
+  WITHDRAWN_HOUSE_STYLE_TERMS,
+} = require('../lib/houseStyleTerms');
+const { houseState } = require('./helpers/datedRuling');
 
 // ⚠️ §C36 B4b-1 — THIS FILE NO LONGER USES createTestDb(). That helper is a
 // hand-maintained copy of migration 032's six OLD terminology tables and has no
@@ -713,7 +718,17 @@ describe('C24 performance properties, asserted as COMPILE COUNTS not wall-clock'
     // per-translation compile remains. A regression that reintroduced one
     // would land far above 56 on a 304-string fixture — which is exactly what
     // the calibration test below still guards.
-    expect(compiles).toBe(56);
+    //
+    // ⚠️ §C295 blocker 5 ([USER] 2026-12-06): `cell → ker` is a provisional ruling, so the two
+    // compiles it adds count only while it is in force. Withdrawing it (probe W_A, 2026-12-06)
+    // turned this red at 54 although the withdrawal was recorded. houseState throws if the
+    // entry vanishes with nothing recorded, so an accident still fails here. A reversal to
+    // another Icelandic value keeps both compiles: one per occurrence, whatever the value.
+    const cell = houseState(HOUSE_STYLE_TERMS, WITHDRAWN_HOUSE_STYLE_TERMS, {
+      en: 'cell',
+      date: '2026-09-20',
+    });
+    expect(compiles).toBe(54 + (cell.inForce ? 2 : 0));
   });
 
   it('the assertion above is CALIBRATED — the fixture is large enough to discriminate', () => {

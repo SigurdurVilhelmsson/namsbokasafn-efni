@@ -19,8 +19,8 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const freshMigratedDb = require('./helpers/freshMigratedDb');
 const conceptResolver = require('../lib/conceptResolver');
-const { HOUSE_STYLE_TERMS } = require('../lib/houseStyleTerms');
-const { datedRulingHolds, houseValue } = require('./helpers/datedRuling');
+const { HOUSE_STYLE_TERMS, WITHDRAWN_HOUSE_STYLE_TERMS } = require('../lib/houseStyleTerms');
+const { datedRulingHolds, houseState } = require('./helpers/datedRuling');
 const {
   PREFERENCES,
   planPreferences,
@@ -242,7 +242,8 @@ describe('the two house-style entries of the batch', () => {
    * The batch's two house-style rulings, as [USER] made them on 2026-10-29, with the physics row each
    * beat in production. DATED (§C295, [USER] 2026-12-05): the rulings are provisional, so `is` and
    * the production incumbent are the record, and the resolution tests expect whatever the entry
-   * holds now, against a competitor of the test's own.
+   * holds now, against a competitor of the test's own, or, once a withdrawal is recorded (blocker
+   * 7), that competitor alone.
    */
   const RULED = [
     { en: 'dissociation constant', is: 'klofnunarfasti', incumbent: 'klofnunarstuðull' },
@@ -263,16 +264,16 @@ describe('the two house-style entries of the batch', () => {
   });
 
   for (const r of RULED) {
-    it(`${r.en} holds ${r.is}, its ${r.date} ruling, unless a later ruling is recorded`, () => {
-      const { ok, message } = datedRulingHolds(HOUSE_STYLE_TERMS, r);
+    it(`${r.en} holds ${r.is}, its ${r.date} ruling, unless a later ruling or a withdrawal is recorded`, () => {
+      const { ok, message } = datedRulingHolds(HOUSE_STYLE_TERMS, WITHDRAWN_HOUSE_STYLE_TERMS, r);
       expect(ok, message).toBe(true);
     });
 
-    it(`${r.en} resolves to the value its entry holds, over a physics row (production's was ${r.incumbent})`, () => {
-      const value = houseValue(HOUSE_STYLE_TERMS, r.en);
-      expect(RIVAL).not.toBe(value);
+    it(`${r.en} resolves to the value its entry holds, over a physics row (production's was ${r.incumbent}), or to that row once withdrawn`, () => {
+      const s = houseState(HOUSE_STYLE_TERMS, WITHDRAWN_HOUSE_STYLE_TERMS, r);
+      expect(RIVAL).not.toBe(s.is);
       seedIncumbent(r.en, RIVAL, 'physics');
-      expect(winner(r.en)).toBe(value);
+      expect(winner(r.en)).toBe(s.inForce ? s.is : RIVAL);
     });
   }
 });
