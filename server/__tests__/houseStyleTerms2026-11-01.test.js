@@ -200,17 +200,31 @@ describe('2026-11-01 house-style changes (after the S tag)', () => {
   it('valence lands WITH its five compounds, never alone', () => {
     // Bare valence is about 18 uses and its compounds about 270; the bare ruling alone would
     // put gildistala where the compound wants gildis-. §C295 ([USER] 2026-12-06, blocker 7): a
-    // ruling may later be withdrawn, so none of the six may leave the file unrecorded. houseState
-    // throws for a head deleted with no withdrawal recorded after the 2026-10-29 ruling.
-    const SIX = [
-      'valence',
+    // ruling may later be withdrawn, so none of the six may leave the file unrecorded (houseState
+    // throws for a head deleted with no withdrawal recorded after the 2026-10-29 ruling). And
+    // while bare valence holds its 2026-10-29 ruling, every compound must be in force. A later
+    // ruling for bare valence (a newer date in its ruled stamp) lifts that, as does withdrawing it.
+    const DATE = '2026-10-29';
+    const COMPOUNDS = [
       'valence band',
       'valence bond',
       'valence electron',
       'valence orbital',
       'valence shell',
     ];
-    for (const en of SIX) expect(() => state({ en, date: '2026-10-29' }), en).not.toThrow();
+    for (const en of ['valence', ...COMPOUNDS]) {
+      expect(() => state({ en, date: DATE }), en).not.toThrow();
+    }
+    const bare = HOUSE_STYLE_TERMS.find((t) => t.en.includes('valence'));
+    const reRuled = bare && (bare.ruled.match(/\d{4}-\d{2}-\d{2}/g) || []).some((d) => d > DATE);
+    if (bare && !reRuled) {
+      for (const en of COMPOUNDS) {
+        expect(
+          state({ en, date: DATE }).inForce,
+          `${en} is withdrawn while bare valence still holds its ${DATE} ruling`
+        ).toBe(true);
+      }
+    }
   });
 
   it('every head this batch adds is a shape the export census can carry (§C187)', () => {
