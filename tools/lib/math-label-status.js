@@ -7,7 +7,8 @@
  * `resolveLabel` reads each value as a string. So, on [USER]'s answer to P3 of 2026-12-06 (option
  * (a)), each book's rulings carry it in a second file beside the map, `math-label-status.json`,
  * keyed on the map key, which is already an id. The file namespaces its entries under
- * `mathLabels`, so that figure and title statuses can join it later.
+ * `mathLabels`. Figure labels carry theirs in a file of their own, `figure-label-status.json`
+ * (`tools/lib/figure-label-status.js`).
  *
  * An entry is `{ value, reviewStatus }`. `value` is the map's value the status was given to, byte
  * for byte, so a confirmation cannot silently pass to another wording: when the map's value

@@ -1,0 +1,66 @@
+{
+  "about": [
+    "The review status of each figure label [USER] worded in heldBlockValues (experiments/figure-text-translation/figure-text.config.json), for this book's figures (§C295 blocker 9; [USER]'s answer to o18, option (c), 2026-12-06).",
+    "The config cannot hold the field: each held value is a plain string that its validator and compose.py read as such. So each entry here is keyed on the figure basename and the block key, the table's own keys, and records the held value the status was given to, so a confirmation cannot pass to another wording.",
+    "reviewStatus is provisional or confirmed (tools/lib/review-status.cjs); every ruling started provisional ([USER] 2026-12-05).",
+    "Confirming one edits its reviewStatus. Reversing one changes the held value and this entry's value together, back to provisional. Removing a held value removes its entry. Git keeps the earlier value.",
+    "heldLabels holds the held values only. The labels [USER] worded straight into sidecars have no entries yet: that is the design step of [USER]'s answer to o18.",
+    "Read by tools/figure-run.js's report and checked against heldBlockValues by tools/__tests__/figure-label-status.test.js. Changes no figure's pixels."
+  ],
+  "heldLabels": {
+    "CNX_Chem_05_02_FoodLabel": {
+      "(cid:127) 5% or less| ": {
+        "value": "• 5% eða minna",
+        "reviewStatus": "provisional"
+      },
+      "(cid:127) 20% or| ": {
+        "value": "• 20% eða",
+        "reviewStatus": "provisional"
+      }
+    },
+    "CNX_Chem_07_04_HNO2_img": {
+      "or": {
+        "value": "eða",
+        "reviewStatus": "provisional"
+      }
+    },
+    "CNX_Chem_09_05_MolSpeed1": {
+      "02 at T = 300 K": {
+        "value": "O₂ við T = 300 K",
+        "reviewStatus": "provisional"
+      }
+    },
+    "CNX_Chem_14_02_phscale": {
+      "100 or 1": {
+        "value": "10⁰ eða 1",
+        "reviewStatus": "provisional"
+      }
+    },
+    "CNX_Chem_14_06_buffer": {
+      "[CH3CO2H] is 11% of [CH3CO2|–]": {
+        "value": "[CH₃CO₂H] er 11% af [CH₃CO₂⁻]",
+        "reviewStatus": "provisional"
+      }
+    },
+    "CNX_Chem_18_04_OxStNonmts": {
+      "4+|To|4–": {
+        "value": "4+\ntil\n4–",
+        "reviewStatus": "provisional"
+      },
+      "5+|To|3–": {
+        "value": "5+\ntil\n3–",
+        "reviewStatus": "provisional"
+      }
+    },
+    "CNX_Chem_20_04_amide1_img": {
+      "R or H": {
+        "value": "R eða H",
+        "reviewStatus": "provisional"
+      },
+      "C|H or R": {
+        "value": "C\nH eða R",
+        "reviewStatus": "provisional"
+      }
+    }
+  }
+}
