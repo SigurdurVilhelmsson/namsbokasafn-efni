@@ -7,6 +7,20 @@ import {
   substituteMathLabels,
   reportMathLabels,
 } from '../lib/math-label-substitute.js';
+import { SHORT_LABEL_MAX, LOCALIZABLE_SHORT_LABELS } from '../lib/math-label-inventory.js';
+
+// The mechanism tests below use `reaction` → `hvarf`, a label longer than SHORT_LABEL_MAX, so
+// they do not depend on which short labels are ruled localizable. Until 2026-12-05 they used
+// `rate` → `hraði`, which localizes only because LOCALIZABLE_SHORT_LABELS lists it, and that
+// list is a ruling, provisional like every other (§C295, [USER] 2026-12-05).
+const WORD = 'reaction';
+const IS = 'hvarf';
+
+describe('fixtures', () => {
+  it('PRECONDITION: the mechanism label is longer than SHORT_LABEL_MAX', () => {
+    expect([...WORD].length).toBeGreaterThan(SHORT_LABEL_MAX);
+  });
+});
 
 describe('buildGlossaryMap', () => {
   it('keeps only approved terms with non-empty Icelandic, keyed lowercase', () => {
@@ -67,8 +81,8 @@ describe('buildGlossaryMap', () => {
 describe('resolveLabel precedence', () => {
   const glossaryMap = new Map([['dep', 'útfelling']]);
   it('overlay Icelandic wins', () => {
-    expect(resolveLabel('rate', { overlay: { rate: 'hraði' }, glossaryMap })).toEqual({
-      value: 'hraði',
+    expect(resolveLabel(WORD, { overlay: { [WORD]: IS }, glossaryMap })).toEqual({
+      value: IS,
       source: 'overlay-translated',
     });
   });
@@ -89,10 +103,15 @@ describe('resolveLabel precedence', () => {
     ).toEqual({ value: 'útfelling', source: 'glossary' });
   });
   it('🔴 …but a SHORT pending label is no longer auto-upgraded by the glossary', () => {
-    // [USER] ruling 2026-09-04. `dep` is 3 chars and not allow-listed, so the
-    // glossary may not reach it — this is what stops `E°cell` becoming `Eker°`.
-    expect(resolveLabel('dep', { overlay: { dep: '' }, glossaryMap })).toEqual({
-      value: 'dep',
+    // [USER] ruling 2026-09-04. A short label that is not allow-listed keeps its English,
+    // so the glossary may not reach it — this is what stops `E°cell` becoming `Eker°`.
+    // The label and its glossary value are the test's own. Until 2026-12-05 this used
+    // `dep`, which keeps its English only by ruling (§C295: rulings are provisional).
+    const own = 'qzxwvu'.slice(0, SHORT_LABEL_MAX);
+    expect(LOCALIZABLE_SHORT_LABELS.has(own)).toBe(false);
+    const ownMap = new Map([[own, 'prufugildi']]);
+    expect(resolveLabel(own, { overlay: { [own]: '' }, glossaryMap: ownMap })).toEqual({
+      value: own,
       source: 'english',
     });
   });
@@ -111,9 +130,9 @@ describe('resolveLabel precedence', () => {
 });
 
 describe('substituteMathLabels', () => {
-  const resolve = buildResolver({ overlay: { rate: 'hraði', ppm: 'ppm' }, glossaryMap: new Map() });
+  const resolve = buildResolver({ overlay: { [WORD]: IS, ppm: 'ppm' }, glossaryMap: new Map() });
   it('replaces a bare exact-match label', () => {
-    expect(substituteMathLabels('<m:mi>rate</m:mi>', resolve)).toBe('<m:mi>hraði</m:mi>');
+    expect(substituteMathLabels(`<m:mi>${WORD}</m:mi>`, resolve)).toBe(`<m:mi>${IS}</m:mi>`);
   });
   it('leaves a multi-word phrase untouched (whole-node, not substring)', () => {
     const s = '<m:mtext>14.82 g carbon</m:mtext>';
@@ -123,18 +142,18 @@ describe('substituteMathLabels', () => {
     expect(substituteMathLabels('<m:mtext>ppm</m:mtext>', resolve)).toBe('<m:mtext>ppm</m:mtext>');
   });
   it('does not match a node containing child elements', () => {
-    const s = '<m:mtext><m:mi>rate</m:mi></m:mtext>';
+    const s = `<m:mtext><m:mi>${WORD}</m:mi></m:mtext>`;
     // inner has "<" so the outer node is not matched; the inner m:mi still is
-    expect(substituteMathLabels(s, resolve)).toBe('<m:mtext><m:mi>hraði</m:mi></m:mtext>');
+    expect(substituteMathLabels(s, resolve)).toBe(`<m:mtext><m:mi>${IS}</m:mi></m:mtext>`);
   });
   it('preserves surrounding whitespace inside the node', () => {
-    expect(substituteMathLabels('<m:mtext>  rate  </m:mtext>', resolve)).toBe(
-      '<m:mtext>  hraði  </m:mtext>'
+    expect(substituteMathLabels(`<m:mtext>  ${WORD}  </m:mtext>`, resolve)).toBe(
+      `<m:mtext>  ${IS}  </m:mtext>`
     );
   });
   it('throws (OV-M2) if a resolved value carries a forbidden XML char', () => {
-    const bad = buildResolver({ overlay: { rate: 'a<b' }, glossaryMap: new Map() });
-    expect(() => substituteMathLabels('<m:mi>rate</m:mi>', bad)).toThrow(/forbidden/);
+    const bad = buildResolver({ overlay: { [WORD]: 'a<b' }, glossaryMap: new Map() });
+    expect(() => substituteMathLabels(`<m:mi>${WORD}</m:mi>`, bad)).toThrow(/forbidden/);
   });
   it('throws (OV-M2) on a self-map whose value carries a forbidden XML char', () => {
     const r = buildResolver({ overlay: { 'a"b': 'a"b' }, glossaryMap: new Map() });
@@ -145,15 +164,17 @@ describe('substituteMathLabels', () => {
   // because FORBIDDEN_XML refuses `&` and `'`; `$$` and `` $` `` can, and String.replace
   // would turn them into `$` and the text before the label.
   it('writes a value holding `$$` literally', () => {
-    const r = buildResolver({ overlay: { rate: 'a$$b' }, glossaryMap: new Map() });
-    expect(substituteMathLabels('<m:mi>rate</m:mi>', r)).toBe('<m:mi>a$$b</m:mi>');
+    const r = buildResolver({ overlay: { [WORD]: 'a$$b' }, glossaryMap: new Map() });
+    expect(substituteMathLabels(`<m:mi>${WORD}</m:mi>`, r)).toBe('<m:mi>a$$b</m:mi>');
   });
   it('writes a value holding `$`` literally, even after leading whitespace', () => {
-    const r = buildResolver({ overlay: { rate: 'x$`y' }, glossaryMap: new Map() });
-    expect(substituteMathLabels('<m:mtext>  rate</m:mtext>', r)).toBe('<m:mtext>  x$`y</m:mtext>');
+    const r = buildResolver({ overlay: { [WORD]: 'x$`y' }, glossaryMap: new Map() });
+    expect(substituteMathLabels(`<m:mtext>  ${WORD}</m:mtext>`, r)).toBe(
+      '<m:mtext>  x$`y</m:mtext>'
+    );
   });
   it('does not throw on english-passthrough text containing legal quotes/entities', () => {
-    const r = buildResolver({ overlay: { rate: 'hraði' }, glossaryMap: new Map() });
+    const r = buildResolver({ overlay: { [WORD]: IS }, glossaryMap: new Map() });
     const s = '<m:mtext>"products" &amp; more</m:mtext>';
     expect(() => substituteMathLabels(s, r)).not.toThrow();
     expect(substituteMathLabels(s, r)).toBe(s);
@@ -161,23 +182,44 @@ describe('substituteMathLabels', () => {
 });
 
 describe('resolveLabel — case + whitespace hardening', () => {
-  const glossaryMap = new Map([['acid', 'sýra']]);
+  // `solution` is longer than SHORT_LABEL_MAX; this used `acid`, which reaches the glossary
+  // only because LOCALIZABLE_SHORT_LABELS lists it (§C295: rulings are provisional).
+  const glossaryMap = new Map([['solution', 'lausn']]);
   it('#1 capitalized word falls back to the lowercase overlay key', () => {
-    expect(resolveLabel('Rate', { overlay: { rate: 'hraði' }, glossaryMap })).toEqual({
-      value: 'hraði',
+    expect(resolveLabel('Reaction', { overlay: { [WORD]: IS }, glossaryMap })).toEqual({
+      value: IS,
       source: 'overlay-translated',
     });
   });
+  it('#1 a capitalized allow-listed short label is looked up lowercase on the allowlist', () => {
+    // `Rate` covered this until 2026-12-05. Which short labels localize is a ruling
+    // (provisional, §C295), so the label is read from the allowlist as it stands (`rate`
+    // while it is on it) and the overlay value is the test's own.
+    const word = LOCALIZABLE_SHORT_LABELS.has('rate')
+      ? 'rate'
+      : [...LOCALIZABLE_SHORT_LABELS].find((l) => /^[a-z]{3,}$/.test(l));
+    expect(
+      word,
+      'the allowlist holds no all-letter label of 3+ chars, so this is vacuous'
+    ).toBeTruthy();
+    const capitalized = word[0].toUpperCase() + word.slice(1);
+    expect(
+      resolveLabel(capitalized, { overlay: { [word]: 'prufugildi' }, glossaryMap: new Map() })
+    ).toEqual({ value: 'prufugildi', source: 'overlay-translated' });
+  });
   it('#1 capitalized word falls back to the lowercased glossary key', () => {
-    expect(resolveLabel('Acid', { overlay: {}, glossaryMap })).toEqual({
-      value: 'sýra',
+    expect(resolveLabel('Solution', { overlay: {}, glossaryMap })).toEqual({
+      value: 'lausn',
       source: 'glossary',
     });
   });
   it('#1 exact-case overlay key still wins over the lowercase fallback', () => {
     expect(
-      resolveLabel('Rate', { overlay: { Rate: 'Hraði', rate: 'hraði' }, glossaryMap: new Map() })
-    ).toEqual({ value: 'Hraði', source: 'overlay-translated' });
+      resolveLabel('Reaction', {
+        overlay: { Reaction: 'Hvarf', [WORD]: IS },
+        glossaryMap: new Map(),
+      })
+    ).toEqual({ value: 'Hvarf', source: 'overlay-translated' });
   });
   it('#1 a formula / short / mixed token is NOT case-folded', () => {
     // "NaCl" lowercases to "nacl" which is not a key → stays english (no false hit)
@@ -199,8 +241,8 @@ describe('resolveLabel — case + whitespace hardening', () => {
     });
   });
   it('#4 a trailing space on a real translation is trimmed off the emitted value', () => {
-    expect(resolveLabel('rate', { overlay: { rate: 'hraði ' }, glossaryMap: new Map() })).toEqual({
-      value: 'hraði',
+    expect(resolveLabel(WORD, { overlay: { [WORD]: `${IS} ` }, glossaryMap: new Map() })).toEqual({
+      value: IS,
       source: 'overlay-translated',
     });
   });

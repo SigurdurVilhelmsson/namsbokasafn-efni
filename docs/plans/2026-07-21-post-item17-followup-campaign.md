@@ -51,7 +51,34 @@
   - **Recommendation: (a).** It shows everything, and it does not tie the server to the tools' wording, which (b) would.
   - **Leads to.** (a) a client change in `segment-editor.js` with an E2E check; (b) a test-first server change plus a test pinning the three phrases; (c) nothing.
 
-### ⏭ 2026-12-05 (§C153 built test-first: a failed step's output reaches the pipeline job, so the panel shows a refusal's reason, on branch `fix/c153-pipeline-failure-output`, cut from `main` `768b34220` with the §C285 branch merged in; not merged) — ADVANCES §C153; CHANGES NO OTHER ENTRY
+### ⏭ 2026-12-05 (tonight's five branches opened as ready PRs #927–#931; carried by branch `test/c295-short-label-fixtures`) — UPDATES THE FIVE ENTRIES BELOW AND THEIR ITEMS' BUILD BULLETS WITH THEIR PR NUMBERS
+
+- **Merge in this order, each with a merge commit; each contains the ones before it:** #926 (§C295 blocker 8) → [PR #927](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/927) (blocker 5, the rest) → [PR #928](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/928) (§C296) → [PR #929](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/929) (§C285) → [PR #930](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/930) (§C153) → [PR #931](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/931) (blocker 5, the whole-set fixtures). None is merged and nothing is deployed.
+- **Deploy:** #929 and #930 change the server, so they take effect at the next deploy, which is [USER]'s. The others change tests and docs only.
+- **Your decisions** are in the ⏸ entry above: P1–P5 (§C295's blockers 3, 4, 6, 7 and 9), P6 (#929's log level) and P7 (how "Vista + Birta" shows #930's refusal reason).
+
+### ⏭ 2026-12-05 (§C295 blocker 5, the whole-set fixtures: tests that used a ruled short label as a fixture no longer do, on branch `test/c295-short-label-fixtures`, cut from the §C153 branch's tip; open as PR #931, not merged) — ADVANCES §C295; CHANGES NO OTHER ENTRY
+
+- **Built on [USER]'s overnight word, 2026-12-05** (keep working through the §C295 blockers), from the whole-set probe the blocker 5 entry below records. **`c0e430c7e`.** Only test files change.
+- **What changes.** Each fixture that localized or kept its English only because of a short-label ruling now uses a label the ruling does not reach:
+  - `rate` → hraði, on the allowlist by ruling, in `math-label-substitute.test.js`'s mechanism tests (precedence, substitution, OV-M2, `$` patterns, case-fold, trailing space), `cnxml-inject-math-labels.test.js` and `cnxml-fidelity-math-blocks.test.js`: now `reaction` → hvarf, longer than `SHORT_LABEL_MAX`, with a precondition test in each file;
+  - `acid` → sýra, allow-listed, in the case-fold glossary test: now `solution` → lausn;
+  - `dep`, ruled English, in the pending-label test: now a short label of the test's own, built from `SHORT_LABEL_MAX` as the keep-english file builds its own, with a glossary value of its own;
+  - `ice` → ís in the symbols file's short-word test: now every word on the allowlist as it stands reaches the glossary, each with a value of the test's own, and an empty list fails with a vacuity message.
+- **One test is added to keep the coverage the long labels take away:** a capitalized allow-listed label is looked up lowercase on the allowlist. It reads the label from the allowlist (`rate` while it is on it). Before, `Rate` and `Acid` covered that lookup; with both moved to long labels, the case-sensitive mutant below would otherwise have survived.
+- **Checked** (details in `c0e430c7e`'s message), on the six files that read the sets, each probe from golden copies, restored and compared byte for byte:
+  - `rate` off the allowlist, `ice` off, `dep` and `tet` localized: green;
+  - the allowlist emptied: only vacuity controls red. Three are the tests above, each failing with its own "this test is vacuous" message; the keep-english file's two fail with a bare `expected 0 to be greater than 0`, and their titles say what they check;
+  - `qc-tool-verdicts.test.js` (§C296's, #928), which imports the inventory but was not yet in the population when the probe first ran, stays green under both whole-set reversals;
+  - every ruled-English label localized: only `chapter-term-check.test.js`'s non-vacuity check red; its agreement assertion held;
+  - mutants in `resolveLabel`, each red: the allowlist ignored; the allowlist looked up case-sensitively (the new test); the short default bypassed on the glossary route;
+  - the four changed files also pass in their old versions at the §C153 tip, so the earlier branches do not depend on this one;
+  - the full `npm test` exited 0 at `7674493ff`, this branch's tip before this register edit, read from its logged exit line. `npm test` is vitest only: E2E is a separate CI job, not run locally.
+- **Not changed: the vacuity controls.** The keep-english file's "the allowlist is non-empty" check and `chapter-term-check.test.js`'s non-vacuity check go red only when a reversal leaves them no population to check, which is what they are for.
+- **The §C153 branch is merged in**, so it holds every branch from tonight and the register entries cannot conflict. This branch merges last, after #926, blocker 5's PR, §C296's PR, §C285's PR and §C153's PR.
+- **Pushed and opened as ready [PR #931](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/931)** on [USER]'s overnight word of 2026-12-05 (push and open ready PRs; never merge or deploy).
+
+### ⏭ 2026-12-05 (§C153 built test-first: a failed step's output reaches the pipeline job, so the panel shows a refusal's reason, on branch `fix/c153-pipeline-failure-output`, cut from `main` `768b34220` with the §C285 branch merged in; open as PR #930, not merged) — ADVANCES §C153; CHANGES NO OTHER ENTRY
 
 - **Taken from the register's open items on [USER]'s overnight word, 2026-12-05 (the backlog is the register's open items, the smallest buildable without a ruling, test-first, each on its own branch).** **`28d8f8a70`.**
 - **What changes.** `runPipeline` (`server/services/pipelineService.js`) copies each step's output into its own job before the failure check, for inject and for render. A failed run still stops at the failed step, advances no stage, and sets the same `job.error`.
@@ -64,9 +91,9 @@
   - no E2E spec drives the badge or the pipeline output (grep);
   - the full `npm test` exited 0 at `7674493ff`, the end of tonight's chain: this branch merged with the later ones and the short-label fixtures branch, before their register edits. Read from its logged exit line. `npm test` is vitest only: E2E is a separate CI job, not run locally.
 - **The §C285 branch is merged in**, so the register entries cannot conflict. This branch merges after #926, blocker 5's PR, §C296's PR and §C285's PR.
-- **To be pushed and opened as a ready PR** on [USER]'s overnight word of 2026-12-05 (push and open ready PRs; never merge or deploy).
+- **Pushed and opened as ready [PR #930](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/930)** on [USER]'s overnight word of 2026-12-05 (push and open ready PRs; never merge or deploy).
 
-### ⏭ 2026-12-05 (§C285 built test-first: a client that disconnects mid-request is logged at warn, not error, on branch `fix/c285-client-abort-log-level`, cut from `main` `768b34220` with the §C296 branch merged in; not merged) — ADVANCES §C285; CHANGES NO OTHER ENTRY
+### ⏭ 2026-12-05 (§C285 built test-first: a client that disconnects mid-request is logged at warn, not error, on branch `fix/c285-client-abort-log-level`, cut from `main` `768b34220` with the §C296 branch merged in; open as PR #929, not merged) — ADVANCES §C285; CHANGES NO OTHER ENTRY
 
 - **Taken from the register's open items on [USER]'s overnight word, 2026-12-05 (the backlog is the register's open items, the smallest buildable without a ruling, test-first, each on its own branch).** **`7973f2330`.**
 - **What changes.** `server/middleware/errorHandler.js` writes an error whose `type` is `request.aborted` (the body parser's, raw-body's) at warn, under "Request aborted by the client". It keeps the same no-body shaping as any parser error, and a research path still logs no path. Production logs at info and above, so it is still recorded. Every other error, a parse failure included, stays at error. The response is unchanged.
@@ -79,9 +106,9 @@
   - the full `npm test` exited 0 at `7674493ff`, the end of tonight's chain: this branch merged with the later ones and the short-label fixtures branch, before their register edits. Read from its logged exit line. `npm test` is vitest only: E2E is a separate CI job, not run locally.
 - **The level is parked as P6** in the ⏸ entry above.
 - **The §C296 branch is merged in**, so the register entries cannot conflict. This branch merges after #926, blocker 5's PR and §C296's PR.
-- **To be pushed and opened as a ready PR** on [USER]'s overnight word of 2026-12-05 (push and open ready PRs; never merge or deploy).
+- **Pushed and opened as ready [PR #929](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/929)** on [USER]'s overnight word of 2026-12-05 (push and open ready PRs; never merge or deploy).
 
-### ⏭ 2026-12-05 (§C296 built test-first: the free round-trip and oracle checks' own verdicts and exit codes are tested, on branch `test/c296-qc-tool-verdicts`, cut from `main` `768b34220` with the blocker-5 branch merged in; not merged) — ADVANCES §C296; CHANGES NO OTHER ENTRY
+### ⏭ 2026-12-05 (§C296 built test-first: the free round-trip and oracle checks' own verdicts and exit codes are tested, on branch `test/c296-qc-tool-verdicts`, cut from `main` `768b34220` with the blocker-5 branch merged in; open as PR #928, not merged) — ADVANCES §C296; CHANGES NO OTHER ENTRY
 
 - **Taken from the register's open items on [USER]'s overnight word, 2026-12-05 (the backlog is the register's open items, the smallest buildable without a ruling, test-first, each on its own branch).** **`b79c6b717`.**
 - **What changes.** Each tool's `main()` becomes a one-line wrapper over an exported `run(argv, opts)`, which prints the same report and returns the exit code. `opts.root` reads a fixture tree. T2's `opts.roundTrip` and T3's `opts.render` default to the real steps, and a test passes a damaged or blind one. `tools/__tests__/qc-tool-verdicts.test.js` drives every verdict on a fixture built from copies of chemistry `m68663`. One CLI spawn per tool shows the process exits with what `run()` returns.
@@ -92,9 +119,9 @@
   - a mutant on each verdict path turns the test red. One mutant survived the first version (the control's verdict hard-wired to pass), and the CONTROL FAILS test was added for it, red first;
   - the full `npm test` exited 0 at `7674493ff`, the end of tonight's chain: this branch merged with the later ones and the short-label fixtures branch, before their register edits. Read from its logged exit line. `npm test` is vitest only: E2E is a separate CI job, not run locally.
 - **The blocker-5 branch is merged in**, so the register entries cannot conflict. This branch merges after #926 and blocker 5's PR.
-- **To be pushed and opened as a ready PR** on [USER]'s overnight word of 2026-12-05 (push and open ready PRs; never merge or deploy).
+- **Pushed and opened as ready [PR #928](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/928)** on [USER]'s overnight word of 2026-12-05 (push and open ready PRs; never merge or deploy).
 
-### ⏭ 2026-12-05 (§C295 blocker 5, the rest: the house-style and short-label tests re-pinned test-first on branch `fix/c295-dated-test-pins-rest`, cut from `main` `768b34220` with PR #926's branch merged in; not merged) — ADVANCES §C295; CHANGES NO OTHER ENTRY
+### ⏭ 2026-12-05 (§C295 blocker 5, the rest: the house-style and short-label tests re-pinned test-first on branch `fix/c295-dated-test-pins-rest`, cut from `main` `768b34220` with PR #926's branch merged in; open as PR #927, not merged) — ADVANCES §C295; CHANGES NO OTHER ENTRY
 
 - **Built on [USER]'s word, 2026-12-05:** "re-pin the four dated houseStyleTerms2026-*.test.js, math-label-short-labels-keep-english.test.js and the eight 2026-09-04 values in houseStyleTerms.test.js, leaving the 09-21 absence controls for blocker 7". **`d929e46bd`**, and **`fe6c3e8b1`** for the two pins the reach probe found outside the named files (below). Only test files change, with one new test helper; no code, data or `books/` file does.
 - **What changes.**
@@ -118,7 +145,7 @@
   - the "every head is in the file" census checks, and the valence-heads set;
   - the new dated checks and resolution tests themselves, whose missing-entry message names blocker 7.
 - **PR #926's branch is merged in** (`8ab1491c8`), so the suite runs both together and the two register entries cannot conflict. This branch merges after #926.
-- **To be pushed and opened as a ready PR** on [USER]'s overnight word of 2026-12-05 (push and open ready PRs; never merge or deploy).
+- **Pushed and opened as ready [PR #927](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/927)** on [USER]'s overnight word of 2026-12-05 (push and open ready PRs; never merge or deploy).
 - **Still open in §C295:** blockers 3, 4, 6 and 7; for blocker 9, the per-book file for the stores that cannot hold the field inline. Each is parked with options and a recommendation in the ⏸ entry above (P1–P5). Blocker 5 itself still has the whole-set probe's findings above, for their own branch.
 
 ### ⏭ 2026-12-05 (§C295 blocker 8 built test-first on branch `fix/c295-short-labels-provisional`, cut from `main` `768b34220`; open as PR #926, not merged) — ADVANCES §C295; CHANGES NO OTHER ENTRY
@@ -392,7 +419,7 @@
 - ✏️ **The `layer-sources.json` field built 2026-12-05, test-first, on branch `fix/c295-layer-sources-review-status`** (merged as [#917](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/917), `cd5191e1a`, 2026-12-05, and needs no deploy; the commits are in the 2026-12-05 RESUME entry that records it): a `segments` entry may carry `reviewStatus`. The status reaches no Fable layer byte, so a confirmation is neither a replace nor a re-cut.
 - ✏️ **Blocker 5 built in part 2026-12-05, test-first, on branch `fix/c295-dated-test-pins`** (merged as [#921](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/921), `b4b214197`, 2026-12-05, and needs no deploy; the commits are in the 2026-12-05 RESUME entry that records the build): the `resonance → vok` and `rate → hraði` tests now pin a dated ruling or a label of their own, so a recorded reversal keeps them green. The book-preference pin went with blocker 2 in #915.
 - ✏️ **Blocker 8 built 2026-12-05, test-first, on branch `fix/c295-short-labels-provisional`** (`027762f6a`, open as [#926](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/926), not merged; the 2026-12-05 RESUME entry that records the build): the 13 ruled short labels carry `reviewStatus`, all `provisional`, and each chapter's review prints it beside the label instead of marking the ruling settled.
-- ✏️ **The rest of blocker 5 built 2026-12-05, test-first, on branch `fix/c295-dated-test-pins-rest`** (`d929e46bd` and `fe6c3e8b1`, not merged; the 2026-12-05 RESUME entry that records the build): the named house-style tests and short-label test, and two more pins a reach probe found, pin each dated ruling, so a recorded reversal keeps them green. The pins that only a withdrawal turns red are listed there for blocker 7. A whole-set short-label probe found further tests that use an allow-listed or ruled label as a fixture (`rate`, `acid`, `ice`, `dep` and `tet`); that entry lists them by file, for their own branch.
+- ✏️ **The rest of blocker 5 built 2026-12-05, test-first, on branch `fix/c295-dated-test-pins-rest`** (`d929e46bd` and `fe6c3e8b1`, [PR #927](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/927), not merged; the 2026-12-05 RESUME entry that records the build): the named house-style tests and short-label test, and two more pins a reach probe found, pin each dated ruling, so a recorded reversal keeps them green. The pins that only a withdrawal turns red are listed there for blocker 7. A whole-set short-label probe found further tests that use an allow-listed or ruled label as a fixture (`rate`, `acid`, `ice`, `dep` and `tet`); that entry lists them by file. ✏️ **They are re-pinned on branch `test/c295-short-label-fixtures`** (`c0e430c7e`, [PR #931](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/931), not merged; the 2026-12-05 RESUME entry that records it).
 - **Open, [USER]'s:** which of blockers 3, 4, 6 and 7 to fix, and in what order (each parked with options in the 2026-12-05 ⏸ entry, P1–P5); for blocker 9, the per-book file the audit proposes for the stores that cannot hold the field inline (the math map, figure sidecars, the export).
 - **The durable rule is in CLAUDE.md** (§ *Chemistry's wording rulings are provisional*, `5ccd2c74f`), added as proposed on [USER]'s instruction, 2026-12-05.
 - **Blocks:** nothing in the release order; it bears on every change to a store that holds a chemistry ruling.
@@ -1035,7 +1062,7 @@
 - **Lifted from §C118's deferred-work ledger** (⑩, in the 2026-09-02 ⏩ RESUME block), so it survives the block's move to the archive. Its trigger there: "before either tool's output is cited in a merge or spend decision by someone who did not run it."
 - **Re-checked 2026-12-05 on `main` (`cd5191e1a`): unchanged.** `tools/source-roundtrip-check.js` sets exit code 1 when any module differs from `01-source`, and `tools/render-oracle-check.js` sets 1 when a match fails (each sets 2 on a usage error). Nine test files name one of the tools, and none runs either CLI or asserts its exit code. The ones that import from them use a helper (`roundTrip`, `renderEnglishRoundTrip`) as a harness for another fix, and `render-oracle-control.test.js` covers only which block a `--control` run drops.
 - **Why it matters:** CLAUDE.md names these two as the free, source-anchored checks to run before spending, and the per-chapter loop plan runs both. A change that made either tool print ✅ and exit 0 over a real difference would leave every test green.
-- ✏️ **Built 2026-12-05, test-first, on branch `test/c296-qc-tool-verdicts`** (`b79c6b717`, not merged; the 2026-12-05 RESUME entry that records the build): each tool exports a `run()` that returns its exit code, and a new test drives every verdict on a fixture.
+- ✏️ **Built 2026-12-05, test-first, on branch `test/c296-qc-tool-verdicts`** (`b79c6b717`, [PR #928](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/928), not merged; the 2026-12-05 RESUME entry that records the build): each tool exports a `run()` that returns its exit code, and a new test drives every verdict on a fixture.
 
 #### §C297 (NEW, 2026-12-05) — inject's fidelity manifest is built from the committed `03-translated` tree, so a module inject refuses is reported from its old file; lifted from the 2026-09-02 ⏩ RESUME block, not built
 - **Lifted from the 2026-09-02 ⏩ RESUME block** (its "THE MASKING, MEASURED" bullet, from §C118 Step 2), which was its only home, so it survives the block's move to the archive.
@@ -1094,7 +1121,7 @@
   - **"Innsetja" and "Birta"** in the pipeline panel each run one step (`runInject`, `runRender`). The panel prints that job's output, which `pipelineService` collects from stdout and stderr, so a refusal's text does reach the head editor there (that code dates from 2026-03-24).
   - **"Innsetja + Birta"** in the panel and **"Vista + Birta"** both run `runPipeline`. When a step fails, `runPipeline` throws `Inject failed: …` or `Render failed: …` before it copies that step's output into its own job, so the refusal's text never leaves the server. The editor sees `job.error`, which for a non-zero exit reads `Process exited with code N`. The panel shows it as a line. "Vista + Birta" shows it only in the failed badge's hover `title` (the badge's text names the phase), together with the job's last six output lines, none of which come from the failed step.
 - **§C145's words:** "A gate whose reason only a developer can read is half a gate", and the fix is "server-side UX, not marker handling".
-- ✏️ **Built 2026-12-05, test-first, on branch `fix/c153-pipeline-failure-output`** (`28d8f8a70`, not merged; the 2026-12-05 RESUME entry that records the build): the server half, so the pipeline panel shows the failed step's reason. How "Vista + Birta" shows it is parked as P7.
+- ✏️ **Built 2026-12-05, test-first, on branch `fix/c153-pipeline-failure-output`** (`28d8f8a70`, [PR #930](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/930), not merged; the 2026-12-05 RESUME entry that records the build): the server half, so the pipeline panel shows the failed step's reason. How "Vista + Birta" shows it is parked as P7.
 
 #### §C281 (NEW, 2026-12-04) — the two localization notification links cannot open the unit: one names the wrong page, and the right page drops the link's query; latent while notifications stay hidden; lifted from C1, not built
 - **Lifted from C1's "C1c follow-ups logged", items (3) and (4)**, so they survive C1's move to the closed-items archive.
@@ -1139,7 +1166,7 @@
 - **Re-checked 2026-12-04 (code read): unchanged.** `server/middleware/errorHandler.js` logs every error that reaches it with `log.error(…, 'Unhandled request error')`, and nothing sets a client abort (`BadRequestError: request aborted`, `ECONNABORTED`) apart.
 - **C23's words:** "A client going away is not a server error, so this inflates the ERROR channel on exactly the events C23 makes visible." C23 rated it log noise that blocks nothing.
 - **Not lifted with it:** C23's memory spike, which §C24 explained (one production call peaked at 1,167 MB).
-- ✏️ **Built 2026-12-05, test-first, on branch `fix/c285-client-abort-log-level`** (`7973f2330`, not merged; the 2026-12-05 RESUME entry that records the build): a client abort is logged at warn under its own message. The level is parked as P6.
+- ✏️ **Built 2026-12-05, test-first, on branch `fix/c285-client-abort-log-level`** (`7973f2330`, [PR #929](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/929), not merged; the 2026-12-05 RESUME entry that records the build): a client abort is logged at warn under its own message. The level is parked as P6.
 
 #### §C286 (NEW, 2026-12-04) — the render's `terms: n/n` line cannot see a lost term, because its denominator shrinks with the loss; lifted from §C145 (③), not built
 - **Lifted from §C145's ③**, so it survives §C145's move to the closed-items archive.
