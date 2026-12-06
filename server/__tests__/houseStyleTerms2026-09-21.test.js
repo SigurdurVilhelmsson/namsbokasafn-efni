@@ -111,8 +111,26 @@ describe('2026-09-21 house-style rulings', () => {
   it('CONTROL: a headword with no house-style ruling has no house-style concept', () => {
     // Without this, every assertion above would pass just as well against a
     // query that matches anything, or a migration that seeds the whole glossary.
-    // §C295: the head is the test's own, so no later ruling can add an entry for it.
+    // A head of the test's own catches the first, and no ruling can ever add an entry for it.
     expect(houseIcelandicFor('engin-regla-prufa')).toBeUndefined();
+    // A real glossary head catches the second: carbohydrate is in chemistry's glossary
+    // (sykra), and 2026-09-21 ruled it to have no entry. §C295: a later ruling may add one,
+    // which lifts this half.
+    const carbohydrate = absenceHolds(HOUSE_STYLE_TERMS, {
+      en: 'carbohydrate',
+      date: '2026-09-21',
+    });
+    expect(carbohydrate.ok, carbohydrate.message).toBe(true);
+    if (!HOUSE_STYLE_TERMS.some((t) => t.en.includes('carbohydrate'))) {
+      expect(houseIcelandicFor('carbohydrate')).toBeUndefined();
+    }
+    // And whatever is ruled, 051 mints house-style heads for the file's entries and nothing
+    // else, so a migration that seeds beyond HOUSE_STYLE_TERMS fails here for any head.
+    const minted = db
+      .prepare(`SELECT DISTINCT text FROM concept_term WHERE lang = 'en' AND source = ?`)
+      .all(HOUSE_STYLE_SOURCE)
+      .map((r) => r.text);
+    expect(minted.sort()).toEqual([...new Set(HOUSE_STYLE_TERMS.flatMap((t) => t.en))].sort());
   });
 
   // ───────────────────────────────────────────────────────────────────────
