@@ -1,7 +1,11 @@
 #!/usr/bin/env node
 /**
- * trace-math-label-stores.js — for each English key that both math-label-map.json and
- * glossary/equation-text.json hold, which store writes the equation text readers see, and where.
+ * trace-math-label-stores.js
+ *
+ * Which of the two equation-text stores writes each equation leaf readers see.
+ *
+ * For each English key that both math-label-map.json and glossary/equation-text.json hold, the
+ * equation leaves each store writes, and where.
  *
  * §C295 blocker 6's (6b), [USER] 2026-12-06, answer (i): trace first, decide afterwards. Read-only:
  * it reads `01-source`, both stores and the glossary, runs inject's map step and render's dictionary

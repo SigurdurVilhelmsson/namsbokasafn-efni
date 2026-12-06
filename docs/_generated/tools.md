@@ -56,6 +56,7 @@
 | `scan-residue` | Read-only EN-residue scanner. Walks a book's 02-for-mt × 02-mt-output segment |
 | `source-roundtrip-check` | WHAT IT DOES. Extracts a module, injects its OWN ENGLISH straight back, and diff |
 | `test-malstadur-api` | Sends carefully crafted test strings to the Málstaður translation API and |
+| `trace-math-label-stores` | Which of the two equation-text stores writes each equation leaf readers see. |
 | `translate-chapter-titles` | Translate chapter titles for a book via the Málstaður API. |
 | `validate-chapter` | Validate chapter structure and status |
 | `validate-glossary` | Gate on unresolved glossary term competitions (register C18). |
@@ -73,6 +74,6 @@ These tools are deprecated and replaced by Matecat Align in the simplified workf
 
 ---
 
-*52 tools total (52 active, 0 deprecated)*
+*53 tools total (53 active, 0 deprecated)*
 
 See [cli-reference.md](../technical/cli-reference.md) for detailed usage instructions.
