@@ -21,6 +21,11 @@
  *     named (RULED_ENGLISH_SHORT_LABELS), so only unruled labels are new questions;
  *     `reviewStatus` carries that ruling's status, provisional until a review confirms it
  *     (§C295). formatShortLabelReport prints both, so a ruling reads as reversible.
+ *
+ * (c) findMapLabels — the math labels the book's map renders in the chapter, each with its
+ *     review status from `math-label-status.json` (§C295 P3 (a), [USER] 2026-12-06): provisional
+ *     unless an entry confirms the map's current value. formatMapLabelReport prints them, so each
+ *     chapter's review shows which of the map's rulings a review has confirmed.
  */
 
 import fs from 'node:fs';
@@ -33,6 +38,8 @@ import {
   DEFAULT_STOPLIST,
 } from './math-label-inventory.js';
 import { REVIEW_STATUSES } from './review-status.cjs';
+import { resolveLabel } from './math-label-substitute.js';
+import { overlayKeyFor, mathLabelStatusOf } from './math-label-status.js';
 
 /**
  * Fold Icelandic u-umlaut ö → a so a prefix stem survives inflection:
@@ -398,6 +405,81 @@ export function formatShortLabelReport(labels, { letter }) {
   if (ruled.some((l) => l.reviewStatus === 'provisional'))
     lines.push(
       '  → a provisional ruling is reversible: removing its label from RULED_ENGLISH_SHORT_LABELS re-opens it as ❓.'
+    );
+  return lines;
+}
+
+/**
+ * The math labels a book's map renders in a chapter: every token `resolveLabel` resolves through
+ * the map, grouped by the map key it reads (a capitalized word falls under its lowercase key), with
+ * that key's review status. A label the short-label default keeps English is (b)'s, not here.
+ *
+ * @param {Array<{text:string,context:string}>} tokens  from chapterMathTokens
+ * @param {{overlay?:Record<string,string>,
+ *          mathLabels?:Record<string,{value:string,reviewStatus:string}>|null}} ctx
+ *   mathLabels: the book's status entries (loadMathLabelStatus); null when it has no file
+ * @returns {Array<{label:string,value:string,self:boolean,count:number,context:string,
+ *   reviewStatus:string,note:string|null}>}  rows with a note first, then by count
+ */
+export function findMapLabels(tokens, { overlay = {}, mathLabels = null } = {}) {
+  const byKey = new Map();
+  for (const t of tokens) {
+    const { source } = resolveLabel(t.text, { overlay });
+    if (!source.startsWith('overlay')) continue;
+    const key = overlayKeyFor(t.text, overlay);
+    const row = byKey.get(key);
+    if (row) {
+      row.count++;
+      continue;
+    }
+    const self = source === 'overlay-self';
+    byKey.set(key, {
+      label: key,
+      value: self ? key : overlay[key].trim(),
+      self,
+      count: 1,
+      context: t.context,
+      ...mathLabelStatusOf(key, overlay, mathLabels),
+    });
+  }
+  return [...byKey.values()].sort(
+    (a, b) =>
+      (b.note !== null) - (a.note !== null) ||
+      b.count - a.count ||
+      (a.label < b.label ? -1 : a.label > b.label ? 1 : 0)
+  );
+}
+
+/**
+ * The (c) section of a chapter's review, as printed lines: a heading that counts the labels by
+ * review status, one line per label, then how a provisional ruling is reversed.
+ *
+ * @param {ReturnType<typeof findMapLabels>} rows
+ * @param {{letter:string, hasStatusFile:boolean}} opts  'c' after the buy, 'd' before it
+ * @returns {string[]}
+ */
+export function formatMapLabelReport(rows, { letter, hasStatusFile }) {
+  const statuses = [...new Set([...REVIEW_STATUSES, ...rows.map((r) => r.reviewStatus)])];
+  const byStatus = statuses
+    .map((s) => [s, rows.filter((r) => r.reviewStatus === s).length])
+    .filter(([, n]) => n)
+    .map(([s, n]) => `${n} ${s}`)
+    .join(', ');
+  const lines = [
+    `(${letter}) math labels the book's map renders in this chapter — ${rows.length}` +
+      (byStatus ? ` (${byStatus})` : '') +
+      (hasStatusFile ? '' : '; no math-label-status.json, so each reads provisional'),
+  ];
+  for (const r of rows) {
+    const shown = r.self ? `${r.label} (kept English)` : r.value;
+    lines.push(
+      `  ${r.reviewStatus.padEnd(12)} ${r.label} → ${shown}  (×${r.count})  in: ${r.context}` +
+        (r.note ? `  ⚠️ ${r.note}` : '')
+    );
+  }
+  if (rows.some((r) => r.reviewStatus === 'provisional'))
+    lines.push(
+      '  → a provisional ruling is reversible: change the value in math-label-map.json and its entry in math-label-status.json together, back to provisional.'
     );
   return lines;
 }
