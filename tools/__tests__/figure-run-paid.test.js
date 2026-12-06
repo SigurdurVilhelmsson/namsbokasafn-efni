@@ -640,10 +640,12 @@ describe("the composer's notes reach the verdict and the report", () => {
     expect(text).toContain('    FIG_A: "26.98", "26.98"');
     expect(text).toContain('    FIG_A: "k1" block 1 — error: KeyError');
     // §C140 ㊾ — one line per drawn occurrence, under its own heading, block numbers kept apart.
+    // §C295 o18 (c) — each with its review status; this book has no figure-label-status.json.
     expect(text).toContain(
       "  labels drawn from heldBlockValues ([USER]'s values), by figure (2):\n" +
-        '    FIG_A: "No" block 11\n' +
-        '    FIG_A: "No" block 13\n'
+        '    FIG_A: "No" block 11 — provisional\n' +
+        '    FIG_A: "No" block 13 — provisional\n' +
+        '  → no figure-label-status.json in this book, so each held label reads provisional\n'
     );
     // §C140 '6' (G8) — one line per entry, an M1 shrink naming the size it shrank from.
     expect(text).toContain(
@@ -840,7 +842,7 @@ describe("the composer's notes reach the verdict and the report", () => {
     const text = summarise(result);
     expect(text).toContain(
       "  labels drawn from heldBlockValues ([USER]'s values), by figure (1):\n" +
-        '    FIG_TEXTLESS: "kC" block 0\n'
+        '    FIG_TEXTLESS: "kC" block 0 — provisional\n'
     );
     expect(text).not.toMatch(/decimal comma/); // the control: `localized` stays translated-only
   });
@@ -857,6 +859,79 @@ describe("the composer's notes reach the verdict and the report", () => {
     expect(r.composeNotes.held).toHaveLength(1); // the premise: the list was read
     expect(result.verdict.reasons.filter((x) => x.startsWith('NOTE'))).toEqual([]);
     expect(summarise(result)).not.toMatch(/heldBlockValues/);
+  });
+});
+
+// §C295 o18 (c), [USER] 2026-12-06 — THE HELD LIST PRINTS EACH LABEL'S REVIEW STATUS, read from the
+// book's figure-label-status.json against heldBlockValues (tools/lib/figure-label-status.js). The
+// held table is injected (`deps.heldBlockValues`) so a fixture figure can hold a value; the status
+// file is the temp book's own.
+describe("the held list prints each label's review status", () => {
+  const heldNotes = fakeSpawn({
+    compose: () => ({
+      __notes: {
+        held: [
+          { key: 'No', block: 11, changed: [0] },
+          { key: 'No', block: 13, changed: [0] },
+        ],
+      },
+    }),
+  });
+  const withStatus = (heldLabels) => {
+    const made = makeBook({ figures: ['FIG_A'] });
+    fs.writeFileSync(
+      path.join(made.bookDir, 'figure-label-status.json'),
+      `${JSON.stringify({ about: 'test', heldLabels }, null, 2)}\n`
+    );
+    return made;
+  };
+  const report = async (booksRoot, spawn = heldNotes) =>
+    summarise(
+      await runFigures(live(booksRoot), {
+        spawn,
+        booksRoot,
+        heldBlockValues: { FIG_A: { No: 'Nei' } },
+      })
+    );
+
+  it("prints the entry's status when it records the held value, and no missing-file line", async () => {
+    const { booksRoot } = withStatus({
+      FIG_A: { No: { value: 'Nei', reviewStatus: 'confirmed' } },
+    });
+    const text = await report(booksRoot);
+    expect(text).toContain(
+      "  labels drawn from heldBlockValues ([USER]'s values), by figure (2):\n" +
+        '    FIG_A: "No" block 11 — confirmed\n' +
+        '    FIG_A: "No" block 13 — confirmed\n'
+    );
+    expect(text).not.toMatch(/no figure-label-status\.json/);
+  });
+
+  it('prints provisional, with a warning, when the entry records another value', async () => {
+    const { booksRoot } = withStatus({
+      FIG_A: { No: { value: 'Ekki', reviewStatus: 'confirmed' } },
+    });
+    expect(await report(booksRoot)).toContain(
+      '    FIG_A: "No" block 11 — provisional  ⚠️ stale status entry (records "Ekki")\n'
+    );
+  });
+
+  it('prints provisional, with a warning, when the file has no entry for the label', async () => {
+    const { booksRoot } = withStatus({});
+    expect(await report(booksRoot)).toContain(
+      '    FIG_A: "No" block 11 — provisional  ⚠️ no status entry\n'
+    );
+  });
+
+  it('a malformed status file refuses the run before anything is spawned', async () => {
+    const { booksRoot } = withStatus({
+      FIG_A: { No: { value: 'Nei', reviewStatus: 'settled' } },
+    });
+    const spawn = fakeSpawn({});
+    await expect(
+      runFigures(live(booksRoot), { spawn, booksRoot, heldBlockValues: { FIG_A: { No: 'Nei' } } })
+    ).rejects.toThrow(/figure-label-status\.json/);
+    expect(spawn.calls).toEqual([]);
   });
 });
 

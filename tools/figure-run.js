@@ -96,6 +96,11 @@ import {
 } from '../experiments/figure-text-translation/translate-blocks.mjs';
 import { estimateIsk } from './lib/malstadur-api.js';
 import { openTagPattern } from './lib/cnxml-parser.js';
+import {
+  FIGURE_LABEL_STATUS_FILE,
+  loadFigureLabelStatus,
+  heldLabelStatusOf,
+} from './lib/figure-label-status.js';
 
 const require = createRequire(import.meta.url);
 const { enumerateChapterImages } = require('./lib/figure-enumerate.cjs');
@@ -1860,6 +1865,16 @@ export function loadPaperSizes(readFile = fs.readFileSync) {
 }
 
 /**
+ * §C295 o18 (c) — the config's `heldBlockValues`, [USER]'s wording for labels the MT is never sent,
+ * read so the report can print each held label's review status against the book's
+ * `figure-label-status.json`. An absent table is `{}`.
+ * @returns {Object<string, Object<string, string>>}
+ */
+export function loadHeldBlockValues(readFile = fs.readFileSync) {
+  return JSON.parse(readFile(FIGURE_TEXT_CONFIG, 'utf-8')).heldBlockValues || {};
+}
+
+/**
  * §C140 ⑦ — the paper-size name `[w, h]` matches in either orientation within the tolerance, or
  * null. The same rule as `sources.paper_size_name`, over the same table.
  */
@@ -2026,6 +2041,12 @@ export async function runFigures(args, deps = {}) {
   assertSidecarDirWritable(bookDir, args.dryRun);
   // §C140 ⑦ — read before the loop, so a broken table refuses the run before anything is bought.
   const paper = deps.paperSizes || loadPaperSizes();
+  // §C295 o18 (c) — read before the loop for the same reason: a malformed status file names itself
+  // and refuses the run before anything is bought, rather than after, when the report is printed.
+  const heldStatus = {
+    heldBlockValues: deps.heldBlockValues || loadHeldBlockValues(),
+    labels: loadFigureLabelStatus(bookDir),
+  };
   const mediaFs = deps.mediaFs || {};
   const mapped = new Map(loadImageBasenameMap(bookDir).map((e) => [e.originalImage, e]));
   const mintIndex = new Set();
@@ -2397,6 +2418,8 @@ export async function runFigures(args, deps = {}) {
       // and a report that silently dropped them would look like a chapter that shrank.
       deselected: records.length - selected.length,
       figures: selected,
+      // §C295 o18 (c) — what the report reads each held label's review status from.
+      heldStatus,
       tally,
       // 🔴 COUNTED OVER THE RECORDS, BECAUSE A TALLY COUNTS BUCKETS AND THIS IS A PROPERTY
       // OF A FIGURE INSIDE ONE. A `translated` figure may still carry labels the read layer
@@ -2856,14 +2879,24 @@ export function summarise(result) {
   // §C140 ㊾ D5(a) — every label drawn from [USER]'s wording instead of the source's English, one
   // line per drawn occurrence (MattType draws `No` in three blocks). `figuresWithHeldValues`, not
   // `noteEntries`: a published textless recompose draws held labels too, and must be named here.
-  lines.push(
-    ...nameList(
-      "labels drawn from heldBlockValues ([USER]'s values), by figure",
-      figuresWithHeldValues(result.figures).flatMap((f) =>
-        f.composeNotes.held.map((h) => `${f.basename}: ${quoted(h.key)} block ${h.block}`)
-      )
-    )
+  // §C295 o18 (c) — each with its review status from the book's figure-label-status.json, read by
+  // `heldLabelStatusOf`: provisional unless an entry recording the held value says confirmed.
+  const { heldBlockValues = {}, labels: heldLabels = null } = result.heldStatus || {};
+  const heldLines = figuresWithHeldValues(result.figures).flatMap((f) =>
+    f.composeNotes.held.map((h) => {
+      const s = heldLabelStatusOf(f.basename, h.key, heldBlockValues, heldLabels);
+      const warn = s.note && heldLabels ? `  ⚠️ ${s.note}` : '';
+      return `${f.basename}: ${quoted(h.key)} block ${h.block} — ${s.reviewStatus}${warn}`;
+    })
   );
+  lines.push(
+    ...nameList("labels drawn from heldBlockValues ([USER]'s values), by figure", heldLines)
+  );
+  if (heldLines.length && !heldLabels) {
+    lines.push(
+      `  → no ${FIGURE_LABEL_STATUS_FILE} in this book, so each held label reads provisional`
+    );
+  }
   // §C140 '6' (G8) — the layout decisions no other list shows, one line per entry. An M1 shrink
   // names the size it shrank from (`step` does not change, G10); a rule this driver does not know
   // prints as its raw string, never as `undefined`.
