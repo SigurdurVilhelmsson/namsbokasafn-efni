@@ -22,14 +22,17 @@ The server runs at http://localhost:3000 unless `PORT` says otherwise. It reads 
 - **Segment editor** — Side-by-side EN/IS segment editor with autosave, conflict detection, and cross-tab guards. Supports both MT output review and manual editing.
 - **Localization editor** — Pass 2 editor for adapting faithful translations: unit conversions, Icelandic context, extended exercises. Full audit trail of changes.
 - **Pipeline management** — Track chapter progress through the pipeline stages, extraction through publication (the list is `PIPELINE_STAGES` in `constants.js`). Unified status in SQLite with JSON cache sync.
-- **Terminology database** — Searchable EN-IS terminology with dispute resolution workflow and glossary generation.
+- **Terminology** — *Orðasafn* (`/terminology`) is a read-only lookup of the shared EN-IS terminology. A book's own terms are set by its head editors on *Orðasafn bókar* (`/book-glossary`), the book glossary layer (written only through `lib/bookGlossaryLayer.js`); the segment editor's term lookup and the book's glossary export read it, and no other book is affected.
+- **Served layer** — The text an editor starts from is the book's served layer: pure machine translation, or an AI edit of it (the Fable layer). One setting decides it for the editor and for the `mt-preview` track: `lib/servedLayer.js`, which re-exports `tools/lib/served-layer.cjs` (see the root [README § Text layers](../README.md#text-layers)).
 - **Multi-book support** — Per-book rendering configuration, access control, and module mapping. Registered books live in the `registered_books` table; `VALID_BOOKS` in `config.js` is only the seed.
 - **Admin panel** — User management, book access grants, feedback review, analytics dashboard.
 - **Role-based access** — The roles are `ROLES` in `constants.js`, ranked by `ROLE_HIERARCHY`, with middleware enforcement (`middleware/requireRole.js`).
 - **Microsoft Entra ID** — OAuth 2.0 authentication via Azure AD with JWT sessions. A sign-in that matches no account is a *visit*: a viewer session with no `users` row (see `signInPolicy` in `services/auth.js`).
 - **Publication tracks** — Three-track output (mt-preview, faithful, localized) with independent publication status.
 - **Translation memory export** — TMX, CSV or JSON, regenerated on demand (`routes/tm.js`).
-- **Research consent** — Members record or withdraw consent for the research evaluation (`/api/research/consent`); the data is kept in its own database (see [Database](#database)).
+- **Research consent** — The `/research` page shows a member their consent decision for the research evaluation and lets a consenting member withdraw; it has no form to record a decision. The API (`POST /api/research/consent`) records one, and `scripts/research-paper-consent.js` records one made on paper; both only for a text listed in `APPROVED_CONSENT_TEXTS` (`lib/researchConsentText.js`). The data is kept in its own database (see [Database](#database)).
+- **Editing scope** — Editors can save only in a book listed in `EDITOR_WRITABLE_BOOKS` (`lib/editorScope.js`; any other book refuses the save), and a study book always enforces chapter assignments, whatever a book's own setting says.
+- **Assign gate** — In the study book (`STUDY_BOOKS` in `lib/researchScope.js`), a chapter can be assigned to an editor only once they have a consent decision on record (consent or decline) and a signed licence clause; the refusal names which is missing (`services/assignmentGate.js`).
 
 ## Web Interface
 
@@ -39,13 +42,17 @@ The server runs at http://localhost:3000 unless `PORT` says otherwise. It reads 
 | `/editor` | Segment editor (Pass 1: linguistic review) |
 | `/localization` | Localization editor (Pass 2) |
 | `/progress` | Pipeline status overview |
-| `/terminology` | Terminology database |
+| `/terminology` | *Orðasafn*: read-only terminology lookup |
+| `/book-glossary` | *Orðasafn bókar*: a book's own glossary (head editor) |
 | `/library` | Book catalog |
 | `/admin` | Admin panel (users, books, feedback, analytics) |
 | `/assignments` | Chapter assignments (head editor) |
+| `/research` | Research consent: your own decision, and withdrawal (linked from the profile page) |
 | `/feedback` | Public feedback form |
 | `/profile` | User profile |
 | `/login` | Microsoft login |
+
+The minimum role for each page is set where it is served, in `routes/views.js`.
 
 Older paths (`/segment-editor`, `/workflow`, `/dashboard`, `/status`, `/reviews`, `/review-queue`,
 `/pipeline`, `/pipeline/:book/:chapter`, `/books`, …) are kept as 301 redirects onto the
@@ -53,7 +60,9 @@ routes above — see `routes/views.js`. They are not separate pages.
 
 ## Route Groups
 
-One file per group in `routes/`; `ls routes/` is the list, and `docs/_generated/routes.md` has every endpoint in those files.
+One file per group in `routes/`, and `docs/_generated/routes.md` has every endpoint in those files.
+Every `/api/*` router is mounted from one list, `routes/apiMounts.js`, which the route census
+(`__tests__/editorScopeCensus.test.js`) also walks; `views.js` is mounted on its own.
 
 | Route | Description |
 |-------|-------------|
@@ -61,6 +70,7 @@ One file per group in `routes/`; `ls routes/` is the list, and `docs/_generated/
 | `admin` | User management, migrations, system admin |
 | `analytics` | Usage statistics and dashboards |
 | `auth` | Microsoft Entra ID OAuth flow, JWT sessions |
+| `book-glossary` | A book's glossary layer: read, look up, history, worklist and writes, all for that book's head editors |
 | `books` | Book and chapter metadata, registration and access control |
 | `feedback` | Public feedback submission and review |
 | `localization-editor` | Pass 2 localization editing API |
@@ -70,12 +80,12 @@ One file per group in `routes/`; `ls routes/` is the list, and `docs/_generated/
 | `pipeline-status` | Stage transitions, locking and status queries |
 | `profile` | User profile management |
 | `publication` | HTML publication and track management |
-| `research` | Research consent: record, read or withdraw your own decision |
+| `research` | Research consent (record, read, withdraw your own decision) and the study's active-time capture (`/session`, `/ticks`) |
 | `sections` | Operations on individual translation sections |
 | `segment-editor` | Pass 1 segment editing API |
 | `status` | Pipeline status API for books and chapters |
 | `suggestions` | Auto-detected localization suggestions |
-| `terminology` | Terminology CRUD and dispute resolution |
+| `terminology` | The shared terminology database: search, CRUD and dispute resolution (its page is read-only) |
 | `tm` | Translation memory export (TMX, CSV, JSON) |
 | `views` | HTML page serving |
 
@@ -103,7 +113,7 @@ variable is read.
 | `LOG_LEVEL` | Log level (`debug`, `info`, `warn`, `error`) | `lib/logger.js` |
 | `RATE_LIMIT_WINDOW_MS` · `RATE_LIMIT_MAX` · `RATE_LIMIT_AUTH_MAX` | Request rate limits | `config.js` |
 | `SLOW_REQUEST_MS` | Threshold for logging a slow request | `index.js` |
-| `OFFBOX_BACKUP_STALE_HOURS` · `CONTENT_BACKUP_STALE_HOURS` · `GLOSSARY_EXPORT_STALE_HOURS` · `GLOSSARY_REFUSAL_STALE_DAYS` | When `GET /api/health` calls a heartbeat stale; the defaults are in the health modules under `lib/` | `index.js` |
+| `OFFBOX_BACKUP_STALE_HOURS` · `CONTENT_BACKUP_STALE_HOURS` · `GLOSSARY_EXPORT_STALE_HOURS` · `GLOSSARY_REFUSAL_STALE_DAYS` · `RETENTION_STALE_HOURS` | When `GET /api/health` calls a heartbeat stale; the defaults are in the health modules under `lib/` | `index.js` |
 
 `.env.example` lists exactly these variables, and `__tests__/envExampleCensus.test.js` fails if
 the code and the template drift apart. `MALSTADUR_API_KEY` and the Anthropic keys belong to the
@@ -152,7 +162,8 @@ server/
 │   ├── terminology.html
 │   └── ...               # and the rest: ls views/
 ├── migrations/           # SQLite migrations, run in order on every start
-├── scripts/              # Operational and measurement scripts (terminology export, concept import, gate checks, one-off fixes)
+├── scripts/              # Operational scripts: backups and retention, research consent/withdrawal/restore, study freeze, glossary export and import, reports
+├── verification/         # Exhaustive checks of the server's protocols (root README § Formal verification)
 ├── public/               # Static assets (JS, CSS)
 ├── e2e/                  # Playwright E2E tests (npm run test:e2e)
 ├── __tests__/            # Vitest unit tests (run from the repo root with npm test)
@@ -225,6 +236,16 @@ SQLite database at `pipeline-output/sessions.db` (auto-created on first run; res
 Research data is kept apart from it, in a research database beside `sessions.db`; its path
 is derived from the editorial database's by `lib/researchDbPath.js`, and it opens at boot
 through `services/researchDb.js`.
+
+Each database has its own backup job, and the editorial backups never copy the research
+database. Both jobs live in the repo root's `scripts/` and are installed by its
+`install-cron.sh`: `backup-db.sh` runs the editorial retention steps
+(`scripts/editorial-retention.js` here) and then takes a consistent copy of `sessions.db`
+(`scripts/editorial-backup.js`) for its off-box remotes; `research-backup.sh` runs the research
+withdrawal and retention steps before it copies the research database. How to back up and
+restore each one is the runbook,
+[docs/technical/backup-and-restore.md](../docs/technical/backup-and-restore.md). `GET /api/health`
+reports each backup's heartbeat, the retention steps and the research database.
 
 ## Related Documentation
 

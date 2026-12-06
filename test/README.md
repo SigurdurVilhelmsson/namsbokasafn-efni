@@ -3,7 +3,7 @@
 **Note:** These are legacy test files from the markdown-era pipeline (pre-February 2026). The pipeline has since switched to CNXML-based processing, and the tools referenced below (`post-mt-pipeline.js`, `restore-links.js`, `repair-directives.js`) no longer exist. This directory is kept as historical documentation of the original MT testing approach.
 
 **Current test infrastructure:**
-- **Vitest** unit tests in `tools/__tests__/` and `server/__tests__/` — `npm test` from the repo root
+- **Vitest** unit tests in `tools/__tests__/`, `server/__tests__/` and `scripts/__tests__/` — `npm test` from the repo root (discovery is the root `vitest.config.js`)
 - **Playwright** E2E tests in `server/e2e/` — `cd server && npm run test:e2e` (a separate CI job; `npm test` does not run them)
 - No count is kept here: the number is whatever the run prints.
 
