@@ -4118,10 +4118,10 @@
    * moduleData is null for saveEdit, acceptAtCursor and a parked or replayed save (onSaveParked, onSaveReplayed);
    * and nothing is dirty or held that the draft timer, beforeunload, auth-expired or the next unit's draft could
    * write over this unit's draft with. An action still awaiting the server when the unit is left (a save, an accept,
-   * a review action) compares openUnit() after its await, so its answer leaves all of this alone and re-serves
-   * nothing; a save refused with a kept code adds its text to this unit's draft (keepLeftText; PR2 review R1). What
-   * the draft keeps comes back through restoreDraft when the unit is opened again (a kept text unasked, index
-   * decision 12).
+   * a review action; "Vista" and the start of a "Vista + Birta" or pipeline run, §C153) compares openUnit() after its
+   * await, so its answer leaves all of this alone and re-serves nothing; a save refused with a kept code adds its
+   * text to this unit's draft (keepLeftText; PR2 review R1). What the draft keeps comes back through restoreDraft when
+   * the unit is opened again (a kept text unasked, index decision 12).
    */
   function leaveModule() {
     // First, while the unit is still open: the session's final partial tick names the segment being worked on.
@@ -4152,7 +4152,9 @@
     cursorSegmentId = null;
     lastServerSaveTime = null;
     recentlySaved.clear();
-    clearInterval(pipelinePollingTimer);
+    stopPipelinePoll();
+    resetPipelinePanel();
+    stopApplyRenderPoll();
     const concResults = document.getElementById('concordance-results');
     if (concResults) concResults.innerHTML = '';
     const concInput = document.getElementById('concordance-q');
@@ -4544,6 +4546,8 @@
   // ================================================================
 
   let pipelinePollingTimer = null;
+  // The "Vista + Birta" job poll (pollApplyRenderJob); leaveModule stops it (§C153).
+  let applyRenderTimer = null;
 
   function showPipelinePanel() {
     const isHeadEditor = ['head-editor', 'admin'].includes(getEffectiveRole());
@@ -4567,31 +4571,36 @@
     const track = document.getElementById('pipeline-track').value;
     const badge = document.getElementById('pipeline-badge');
     const output = document.getElementById('pipeline-output');
+    // The unit this run is started from (§C153). Leaving it resets the panel and stops a poll already running, but an
+    // answer still on its way would start a poll or paint the panel after that: every answer below compares first.
+    const unit = openUnit();
+    // One body for the request and its confirmed retry (§C153): the retry asks for exactly what was confirmed. The
+    // check before the dialog already keeps a unit left from being asked; this holds even if that check is loosened.
+    const requestBody = {
+      book: currentBook,
+      chapter: currentChapter,
+      moduleId: currentModuleId !== 'all' ? currentModuleId : undefined,
+      track,
+    };
 
-    // Disable buttons while running
-    setPipelineButtonsDisabled(true);
-    badge.textContent = UI.pipeline.running;
-    badge.className = 'pipeline-status-badge running';
-    badge.style.display = 'inline-block';
-    output.textContent = UI.pipeline.starting(action);
-    output.classList.add('active');
+    showPipelineRunning(action);
 
     try {
       const data = await fetchJson(`/api/pipeline/${action}`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          book: currentBook,
-          chapter: currentChapter,
-          moduleId: currentModuleId !== 'all' ? currentModuleId : undefined,
-          track,
-        }),
+        body: JSON.stringify(requestBody),
       });
 
+      if (openUnit() !== unit) return; // the unit was left while the request was out
+      showPipelineRunning(action); // the editor may have left and come back: leaving reset the panel
       // Start polling for job status
       pollJobStatus(data.jobId);
     } catch (err) {
+      // Before the dialog: a unit left is asked nothing and sent no retry. The dialog blocks, so the unit cannot change
+      // between here and the retry's request, which reuses requestBody.
+      if (openUnit() !== unit) return;
       if (err.data && err.data.requiresConfirmation) {
         if (askConfirm('other', err.data.warning || err.message)) {
           try {
@@ -4599,17 +4608,14 @@
               method: 'POST',
               credentials: 'include',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                book: currentBook,
-                chapter: currentChapter,
-                moduleId: currentModuleId !== 'all' ? currentModuleId : undefined,
-                track,
-                confirmed: true,
-              }),
+              body: JSON.stringify({ ...requestBody, confirmed: true }),
             });
+            if (openUnit() !== unit) return;
+            showPipelineRunning(action);
             pollJobStatus(data.jobId);
             return;
           } catch (retryErr) {
+            if (openUnit() !== unit) return;
             err = retryErr;
           }
         } else {
@@ -4625,6 +4631,7 @@
           return;
         }
       }
+      showPipelineRunning(action); // the editor may have gone back to its unit, and leaving hid the panel
       badge.textContent = UI.common.error;
       badge.className = 'pipeline-status-badge failed';
       output.textContent += `Error: ${err.message}\n`;
@@ -4632,17 +4639,33 @@
     }
   }
 
+  // The pipeline panel showing a run: its badge, its output and its buttons disabled. Called when a run starts and
+  // again when its start is answered (§C153): leaving a unit resets the panel, so an answer landing after the editor
+  // has gone back to its unit would otherwise poll unseen, with the buttons enabled. On a unit never left it paints
+  // what is already there.
+  function showPipelineRunning(action) {
+    const badge = document.getElementById('pipeline-badge');
+    const output = document.getElementById('pipeline-output');
+    setPipelineButtonsDisabled(true);
+    badge.textContent = UI.pipeline.running;
+    badge.className = 'pipeline-status-badge running';
+    badge.style.display = 'inline-block';
+    output.textContent = UI.pipeline.starting(action);
+    output.classList.add('active');
+  }
+
   function pollJobStatus(jobId) {
     clearInterval(pipelinePollingTimer);
     let pollAttempts = 0;
     const MAX_POLL_ATTEMPTS = 40; // ~60 seconds at 1.5s interval
 
-    pipelinePollingTimer = setInterval(async () => {
+    const timer = setInterval(async () => {
       pollAttempts++;
       try {
         const { job } = await fetchJson(`/api/pipeline/jobs/${jobId}`, {
           credentials: 'include',
         });
+        if (timer !== pipelinePollingTimer) return; // the unit was left while this tick was in flight
         pollAttempts = 0; // Reset on success
 
         const badge = document.getElementById('pipeline-badge');
@@ -4667,6 +4690,7 @@
           badge.textContent = job.phase ? UI.pipeline.runningPhase(job.phase) : UI.pipeline.running;
         }
       } catch {
+        if (timer !== pipelinePollingTimer) return;
         if (pollAttempts >= MAX_POLL_ATTEMPTS) {
           clearInterval(pipelinePollingTimer);
           const badge = document.getElementById('pipeline-badge');
@@ -4678,6 +4702,30 @@
         }
       }
     }, 1500);
+    pipelinePollingTimer = timer;
+  }
+
+  // Leaving the unit stops its pipeline poll (§C153). A tick already in flight finds its timer is no longer the live
+  // one and paints nothing: an answer on its way used to write its job's output, badge and buttons into the next unit's
+  // panel.
+  function stopPipelinePoll() {
+    clearInterval(pipelinePollingTimer);
+    pipelinePollingTimer = null;
+  }
+
+  // ...and returns the panel to its page-load state (§C153). Opening another unit happens in-page and nothing else
+  // resets the panel, so a run left mid-way kept the next unit's panel "running", its buttons disabled until a reload.
+  // A run whose poll was already running when the editor left is not shown again on returning to its unit, the same as
+  // after a page reload. One whose start is answered after the return is: runPipelineAction calls showPipelineRunning.
+  function resetPipelinePanel() {
+    const badge = document.getElementById('pipeline-badge');
+    badge.style.display = 'none';
+    badge.className = 'pipeline-status-badge';
+    badge.textContent = '';
+    const output = document.getElementById('pipeline-output');
+    output.classList.remove('active');
+    output.textContent = '';
+    setPipelineButtonsDisabled(false);
   }
 
   /**
@@ -4823,6 +4871,12 @@
       } else {
         statusEl.textContent = UI.apply.noApproved;
       }
+      // A "Vista + Birta" run keeps both buttons disabled until it ends (§C153). Its start can be answered while a unit
+      // opened again is still waiting for this status, and this answer would enable them in the middle of the run.
+      if (applyRenderTimer !== null) {
+        btnApply.disabled = true;
+        btnApplyRender.disabled = true;
+      }
     } catch (err) {
       statusEl.textContent = UI.apply.errorLoading;
       console.error('Apply status error:', err);
@@ -4840,17 +4894,22 @@
     badge.textContent = UI.apply.saving;
     badge.className = 'pipeline-status-badge running';
     resetApplyOutput();
+    // The unit this save is sent from (§C153): an answer landing after the editor has opened another unit would alert
+    // over it and enable its buttons, or reload its apply status.
+    const unit = openUnit();
 
     try {
       const data = await fetchJson(
         `${API_BASE}/${currentBook}/${currentChapter}/${currentModuleId}/apply`,
         { method: 'POST', credentials: 'include' }
       );
+      if (openUnit() !== unit) return; // the unit was left while the request was out
       badge.textContent = UI.apply.saved(data.appliedCount, data.acceptedCount);
       badge.className = 'pipeline-status-badge success';
       // Refresh status
       loadApplyStatus();
     } catch (err) {
+      if (openUnit() !== unit) return;
       badge.textContent = UI.pipeline.failed;
       badge.className = 'pipeline-status-badge failed';
       showAlert(UI.common.errorSaving + err.message);
@@ -4864,18 +4923,18 @@
     const btnApply = document.getElementById('btn-apply');
     const btnApplyRender = document.getElementById('btn-apply-render');
 
-    btnApply.disabled = true;
-    btnApplyRender.disabled = true;
-    badge.style.display = 'inline-block';
-    badge.textContent = UI.apply.saveAndRender;
-    badge.className = 'pipeline-status-badge running';
-    resetApplyOutput();
+    showApplyRenderRunning();
+    // The unit this run is started from (§C153): leaving it stops a poll already running, and an answer still on its
+    // way would otherwise start one, or alert and enable buttons, on the unit opened next.
+    const unit = openUnit();
 
     try {
       const data = await fetchJson(
         `${API_BASE}/${currentBook}/${currentChapter}/${currentModuleId}/apply-and-render`,
         { method: 'POST', credentials: 'include' }
       );
+      if (openUnit() !== unit) return; // the unit was left while the request was out
+      showApplyRenderRunning(); // the editor may have left and come back: opening it again hid the badge
 
       badge.textContent = UI.apply.saveAndRenderProgress(
         data.applied.appliedCount,
@@ -4891,6 +4950,7 @@
         loadApplyStatus();
       }
     } catch (err) {
+      if (openUnit() !== unit) return;
       badge.textContent = UI.pipeline.failed;
       badge.className = 'pipeline-status-badge failed';
       showAlert(UI.common.errorPrefix + err.message);
@@ -4899,26 +4959,49 @@
     }
   }
 
+  // "Vista + Birta" showing a run: its badge, both buttons disabled and no earlier run's output. Called when a run starts
+  // and again when its start is answered, as showPipelineRunning is (§C153): opening a unit again hides the badge.
+  function showApplyRenderRunning() {
+    const badge = document.getElementById('apply-badge');
+    document.getElementById('btn-apply').disabled = true;
+    document.getElementById('btn-apply-render').disabled = true;
+    badge.style.display = 'inline-block';
+    badge.textContent = UI.apply.saveAndRender;
+    badge.className = 'pipeline-status-badge running';
+    resetApplyOutput();
+  }
+
+  // Leaving the unit stops its "Vista + Birta" poll (§C153). Opening another unit happens in-page, and a poll left
+  // running painted its run's result on that unit's apply panel: the run's output behind the control, and that unit's
+  // buttons enabled. A tick already in flight finds its timer is no longer the live one and paints nothing.
+  function stopApplyRenderPoll() {
+    clearInterval(applyRenderTimer);
+    applyRenderTimer = null;
+  }
+
   function pollApplyRenderJob(jobId) {
     const badge = document.getElementById('apply-badge');
     let pollAttempts = 0;
     const MAX_POLL_ATTEMPTS = 40; // ~60 seconds at 1.5s interval
 
+    // At most one poll: a timer that is not the live one returns before it paints, so it would never stop itself.
+    stopApplyRenderPoll();
     const timer = setInterval(async () => {
       pollAttempts++;
       try {
         const { job } = await fetchJson(`/api/pipeline/jobs/${jobId}`, {
           credentials: 'include',
         });
+        if (timer !== applyRenderTimer) return; // the unit was left while this tick was in flight
         pollAttempts = 0; // Reset on success
 
         if (job.status === 'completed') {
-          clearInterval(timer);
+          stopApplyRenderPoll(); // the run has ended: no poll is live
           badge.textContent = UI.apply.saveAndRenderDone;
           badge.className = 'pipeline-status-badge success';
           loadApplyStatus();
         } else if (job.status === 'failed') {
-          clearInterval(timer);
+          stopApplyRenderPoll();
           // Name the phase that actually failed (inject vs render) and surface
           // the real error — the generic "render failed" badge sent past
           // debugging down the wrong path.
@@ -4943,8 +5026,9 @@
           badge.textContent = job.phase ? UI.apply.renderPhase(job.phase) : UI.apply.renderRunning;
         }
       } catch {
+        if (timer !== applyRenderTimer) return;
         if (pollAttempts >= MAX_POLL_ATTEMPTS) {
-          clearInterval(timer);
+          stopApplyRenderPoll();
           badge.textContent = UI.pipeline.connectionLost;
           badge.className = 'pipeline-status-badge failed';
           document.getElementById('btn-apply').disabled = false;
@@ -4952,6 +5036,7 @@
         }
       }
     }, 1500);
+    applyRenderTimer = timer;
   }
 
   // §C153 (P7, [USER] 2026-12-06): a failed "Vista + Birta" offers its job's whole output through a visible control
