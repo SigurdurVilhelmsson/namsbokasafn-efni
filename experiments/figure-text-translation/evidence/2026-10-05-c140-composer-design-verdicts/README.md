@@ -1,8 +1,9 @@
 # §C140 composer '6' design: [USER]'s rulings, 2026-10-05, with two follow-ups of 2026-10-06
 
 > **Frozen evidence, copied 2026-12-06.** Byte for byte from off-repo exports under
-> `~/.cache/namsbokasafn-audit/c140-composer-design/`, on [USER]'s word, after every note was read
-> for anything not to publish and none was found. This file states no status; the active register
+> `~/.cache/namsbokasafn-audit/c140-composer-design/`, except `follow-up-2026-10-06/R-15g2.json`,
+> which no export holds and which was read from the page's database (below), on [USER]'s word, after
+> every note was read for anything not to publish and none was found. This file states no status; the active register
 > owns it.
 
 ## What the files are
@@ -18,6 +19,7 @@ else. `choice` is the page's code for the option chosen, and the design describe
 | `verdicts/` | 31 | 2026-10-05T20:08Z to 21:43Z | `user-verdicts/verdicts/` |
 | `summary.md` | the same 31 | with that export | `user-verdicts/summary.md` |
 | `follow-up-2026-10-06/` | R-15a2, R-15w | 2026-10-06T06:57Z | `r15/verdicts-2026-10-06/verdicts/` |
+| `follow-up-2026-10-06/R-15g2.json` | R-15g2 | 2026-10-06T06:59Z | none: the page's database, read 2026-12-06 |
 
 - `summary.md` gives each choice by the page's label for it. The labels are the page's wording; only
   the quoted notes are [USER]'s.
@@ -26,11 +28,15 @@ else. `choice` is the page's code for the option chosen, and the design describe
   copied.
 - The follow-ups answer questions the R-15 measurement added
   ([measurement](../../../../docs/superpowers/specs/2026-10-05-c140-foodlabel-r15-widening-measurement.md)).
-  A third, R-15g2, is not in this export, and no file for it exists anywhere under the audit cache.
-  The register's 2026-10-06 record says all 34 answers were read back from the page (06:57Z to 06:59Z)
-  and exported to `r15/verdicts-2026-10-06/`, which holds 33; the two exported follow-ups were saved at
-  06:57Z, so R-15g2 was most likely saved after the export was written. The register records [USER]'s
-  answer.
+- The third follow-up, R-15g2, is in no export: it was saved at 06:59Z, after the export was written,
+  although the register's 2026-10-06 record says all 34 answers were exported. `R-15g2.json` was read
+  from the page's database on 2026-12-06 (document `verdicts/R-15g2`, version 1, never re-saved) and
+  written in the exports' format (`json.dumps(…, indent=2, ensure_ascii=False)` plus a newline). The
+  control: that format reproduces `R-15w.json` byte for byte from R-15w's own database document.
+- The page's database also holds a later save of R-15a2 (version 2, saved 2026-10-08T08:01:35.943Z),
+  with the same choice, `yes-arrow`, and an empty note. `R-15a2.json` here is the 2026-10-06 export.
+- `savedAt` is the browser's clock. On all three follow-ups the database's own write time is about
+  24 seconds earlier, so that browser's clock ran about 24 seconds fast.
 
 ## What stands
 
