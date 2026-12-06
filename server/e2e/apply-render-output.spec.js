@@ -227,7 +227,7 @@ const applyStatus = (unapplied) => ({
  * RUNNING until `ctl.switched` is set, then FAILED. Setting `ctl.hold` to a function hands it the next poll's route
  * unanswered, to be answered later; `ctl.holdStart` does the same for the next apply-and-render or "Vista" (apply)
  * request. Each unit's apply-status requests are counted, and `ctl.holdStatusA` hands over the first unit's next one
- * unanswered. Once `ctl.completed` is set the job poll answers COMPLETED.
+ * unanswered. Once `ctl.completed` is set the job poll answers COMPLETED; once `ctl.lost` is set every poll fails (503).
  */
 async function mockTwoUnits(page) {
   const ctl = {
@@ -242,6 +242,7 @@ async function mockTwoUnits(page) {
     statusB: 0,
     holdStatusA: null,
     completed: false,
+    lost: false,
   };
   await page.route(`**${MODULE_URL}/apply-status`, (route) => {
     ctl.statusA += 1;
@@ -288,6 +289,8 @@ async function mockTwoUnits(page) {
       take(route);
       return;
     }
+    if (ctl.lost)
+      return route.fulfill({ status: 503, json: { error: 'e2e-c153: the job poll failed' } });
     const job = ctl.completed ? COMPLETED_JOB : ctl.switched ? FAILED_JOB : RUNNING_JOB;
     return route.fulfill({ json: { job } });
   });
@@ -837,6 +840,10 @@ test.describe('a pipeline start that fails after the editor returns to its unit 
 
 // The apply status keeps both buttons disabled while a run's poll is live, so every way a run ends must leave no poll
 // live: otherwise a later status reload on the same unit would keep them disabled until a page reload.
+// pollApplyRenderJob gives up after forty failed polls, 1.5 s apart (MAX_POLL_ATTEMPTS in segment-editor.js). One tick
+// more, so the page clock fires every one of them.
+const CONNECTION_LOST_AFTER_MS = 41 * 1500;
+
 test.describe('a "Vista + Birta" run keeps its buttons disabled only while it runs (§C153)', () => {
   test('after a failed run, the next status reload enables the buttons', async ({ page }) => {
     await loginAs(page, 'admin');
@@ -855,6 +862,34 @@ test.describe('a "Vista + Birta" run keeps its buttons disabled only while it ru
     await reloaded;
     expect(ctl.saves).toBe(1);
     expect(ctl.statusA).toBe(before + 1);
+    await expect(page.locator('#btn-apply-render')).toBeEnabled();
+    await expect(page.locator('#btn-apply')).toBeEnabled();
+  });
+
+  test('after a run loses its connection, the next status reload enables the buttons', async ({
+    page,
+  }) => {
+    await loginAs(page, 'admin');
+    const ctl = await mockTwoUnits(page);
+    ctl.lost = true; // every poll fails, so the run ends as "connection lost"
+    await page.clock.install(); // before the page loads, so the poll's timer runs on the page clock
+    await openModule(page);
+
+    await page.locator('#btn-apply-render').click();
+    // Painted when the start is answered, just before the poll starts.
+    await expect(page.locator('#apply-badge')).toHaveText(UI.apply.saveAndRenderProgress(1, 0));
+    await page.clock.runFor(CONNECTION_LOST_AFTER_MS);
+    await expect(page.locator('#apply-badge')).toHaveText(UI.pipeline.connectionLost, {
+      timeout: 10000,
+    });
+    expect(ctl.polls).toBeGreaterThanOrEqual(40);
+    expect(ctl.runs).toBe(1);
+
+    // "Vista" saves and then reloads the unit's apply status, which has an approved edit waiting.
+    const reloaded = page.waitForResponse((r) => r.url().endsWith(`${MODULE_URL}/apply-status`));
+    await page.locator('#btn-apply').click();
+    await reloaded;
+    expect(ctl.saves).toBe(1);
     await expect(page.locator('#btn-apply-render')).toBeEnabled();
     await expect(page.locator('#btn-apply')).toBeEnabled();
   });
