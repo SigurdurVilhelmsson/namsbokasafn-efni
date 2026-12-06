@@ -72,6 +72,10 @@
       "value": "(nettójónajafna)",
       "reviewStatus": "provisional"
     },
+    "(no reaction)": {
+      "value": "(ekkert hvarf)",
+      "reviewStatus": "provisional"
+    },
     "(positive, spontaneous)": {
       "value": "(jákvætt, sjálfgengt)",
       "reviewStatus": "provisional"
@@ -1070,6 +1074,10 @@
     },
     "neutrons": {
       "value": "nifteindir",
+      "reviewStatus": "provisional"
+    },
+    "no reaction": {
+      "value": "ekkert hvarf",
       "reviewStatus": "provisional"
     },
     "nuclei": {

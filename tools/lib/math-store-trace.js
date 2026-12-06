@@ -182,3 +182,32 @@ export function attributeSharedKeys(rows, { overlay, dictionary }) {
   }
   return out;
 }
+
+/**
+ * The shared keys a page shows in both stores' words: some leaf shows the map's value (the map wrote
+ * the leaf and the dictionary's entry for the key did not fire in it) and some leaf the dictionary's
+ * (its entry fired). Both values are returned, so a caller can tell apart the keys whose values
+ * differ, which readers meet as two words for one English key (§C295 (6b)). A key only one store
+ * writes is left out, whatever its two values are.
+ * @param {ReturnType<typeof attributeSharedKeys>} attribution
+ * @param {{overlay: Record<string, string>, dictionary: Array<[string, string]>|null}} stores
+ * @returns {Array<{key: string, mapValue: string, equationTextValue: string, map: number,
+ *            equationText: number}>}
+ *   map: the leaves that show the map's value; equationText: the leaves where the entry fired
+ */
+export function keysBothStoresWrite(attribution, { overlay, dictionary }) {
+  const dictionaryValue = new Map(dictionary ?? []);
+  const out = [];
+  for (const [key, slot] of attribution) {
+    const showsMap = slot.map.filter((r) => !slot.equationText.includes(r)).length;
+    if (showsMap === 0 || slot.equationText.length === 0) continue;
+    out.push({
+      key,
+      mapValue: overlay[key],
+      equationTextValue: dictionaryValue.get(key),
+      map: showsMap,
+      equationText: slot.equationText.length,
+    });
+  }
+  return out;
+}
