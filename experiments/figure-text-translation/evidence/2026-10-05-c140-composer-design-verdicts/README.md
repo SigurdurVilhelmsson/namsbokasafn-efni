@@ -26,7 +26,11 @@ else. `choice` is the page's code for the option chosen, and the design describe
   copied.
 - The follow-ups answer questions the R-15 measurement added
   ([measurement](../../../../docs/superpowers/specs/2026-10-05-c140-foodlabel-r15-widening-measurement.md)).
-  A third, R-15g2, is in no export; the register records [USER]'s answer, of 2026-10-06.
+  A third, R-15g2, is not in this export, and no file for it exists anywhere under the audit cache.
+  The register's 2026-10-06 record says all 34 answers were read back from the page (06:57Z to 06:59Z)
+  and exported to `r15/verdicts-2026-10-06/`, which holds 33; the two exported follow-ups were saved at
+  06:57Z, so R-15g2 was most likely saved after the export was written. The register records [USER]'s
+  answer.
 
 ## What stands
 
