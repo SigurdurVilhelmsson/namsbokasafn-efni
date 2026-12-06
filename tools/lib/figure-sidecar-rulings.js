@@ -85,18 +85,25 @@ const short = (sha) => String(sha).slice(0, 9);
  * Derive a book's `sidecarLabels` from its sidecars' histories, merged with the entries already in
  * the file. A derived entry keeps an existing entry's reviewStatus only when it records the same
  * value, so a confirmation never passes to another wording. An existing entry is kept as it stands
- * when an editor's change has superseded it, or when it records the block's current value (a change
- * recorded by hand together with its block).
+ * when an editor's change has superseded it, or when it records the block's current value.
+ *
+ * That last case is how a reversal is made: the block and the entry's value change together, back to
+ * provisional, in one commit, which keeps every check green. Until that commit is classified in
+ * RULING_COMMITS the entry still names the ruling it reversed, so it is listed as pending; once it
+ * is classified, `--write` names it as the entry's commit and origin (a reversal back to the bought
+ * value included).
  * @param {Record<string, SidecarRevision[]>} histories  per figure basename, oldest first; the first
  *   is the sidecar's add, the last its current state
  * @param {{rulingCommits?: Record<string,string>, overrides?: object, existing?: Record<string, Record<string, SidecarLabel>>}} [opts]
- * @returns {{labels: Record<string, Record<string, SidecarLabel>>, refusals: string[], editorial: string[]}}
+ * @returns {{labels: Record<string, Record<string, SidecarLabel>>, refusals: string[], editorial: string[],
+ *   pending: string[]}}  pending: entries recorded by hand whose last change the entry does not name
  */
 export function deriveSidecarRulings(histories, opts = {}) {
   const { rulingCommits = RULING_COMMITS, overrides = ORIGIN_OVERRIDES, existing = {} } = opts;
   const labels = {};
   const refusals = [];
   const editorial = [];
+  const pending = [];
   const usedOverrides = new Set();
   const put = (figure, key, entry) => {
     labels[figure] = labels[figure] || {};
@@ -125,26 +132,32 @@ export function deriveSidecarRulings(histories, opts = {}) {
         continue;
       }
       const bought = first[key];
-      if (value === bought) {
-        if (!ex) continue;
-        if (ex.value === value || head.state) put(figure, key, ex);
-        else {
-          refusals.push(
-            `${where}: the block is back to its bought value "${bought}", and the entry records ` +
-              `"${ex.value}": restate or remove the entry`
-          );
-        }
-        continue;
-      }
+      if (value === bought && !ex) continue;
       const commit = lastChange[key];
       const override = own(own(own(overrides, commit), figure), key);
       if (override) usedOverrides.add(`${commit}\0${figure}\0${key}`);
-      const origin = override || own(rulingCommits, commit);
-      if (origin) {
-        const reviewStatus = ex && ex.value === value ? ex.reviewStatus : 'provisional';
+      const origin = commit ? override || own(rulingCommits, commit) : undefined;
+      const sameAsEntry = Boolean(ex) && ex.value === value;
+      if (origin && (value !== bought || sameAsEntry)) {
+        // A classified commit wrote the value: a ruling, or a reversal back to the bought value.
+        const reviewStatus = sameAsEntry ? ex.reviewStatus : 'provisional';
         put(figure, key, { value, reviewStatus, origin, commit, bought });
-      } else if (ex && (ex.value === value || head.state)) {
+      } else if (sameAsEntry) {
+        // Recorded by hand with its block, such as a reversal: kept; its commit is named until classified.
         put(figure, key, ex);
+        if (commit && commit !== ex.commit) {
+          pending.push(
+            `${where}: recorded by hand, and last changed by ${short(commit)}, which the entry does not ` +
+              `name: classify ${short(commit)} in RULING_COMMITS and run --write`
+          );
+        }
+      } else if (ex && head.state) {
+        put(figure, key, ex); // superseded by the editors' layer; the drift check reports it
+      } else if (ex && value === bought) {
+        refusals.push(
+          `${where}: the block is back to its bought value "${bought}", and the entry records ` +
+            `"${ex.value}": restate or remove the entry`
+        );
       } else if (head.state) {
         editorial.push(
           `${where}: "${value}", last changed by ${short(commit)} in a sidecar with state ` +
@@ -184,7 +197,12 @@ export function deriveSidecarRulings(histories, opts = {}) {
       }
     }
   }
-  return { labels, refusals: refusals.sort(), editorial: editorial.sort() };
+  return {
+    labels,
+    refusals: refusals.sort(),
+    editorial: editorial.sort(),
+    pending: pending.sort(),
+  };
 }
 
 const git = (repoRoot, args, input) =>

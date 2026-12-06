@@ -9,12 +9,16 @@
  *   node tools/figure-sidecar-rulings.js --book <slug> --check
  *   node tools/figure-sidecar-rulings.js --book <slug> --write
  *
- * Both re-derive the rulings from git history (`tools/lib/figure-sidecar-rulings.js`), so both need a
- * full clone and committed sidecars, and refuse otherwise. `--check` exits 1 when the file differs
- * from the derivation, when a block cannot be classified, or when a ruled block changed in a sidecar
- * with no `state`; it prints, and does not fail on, a ruling an editor's change has superseded.
- * `--write` writes nothing when any block is refused; it replaces `sidecarLabels` only, and leaves
- * every other key of the file byte for byte.
+ * Both re-derive the rulings from committed git history (`tools/lib/figure-sidecar-rulings.js`), so
+ * both refuse a shallow clone. `--check` also compares each entry with its sidecar on disk: it exits 1
+ * when the file differs from the derivation, when a block cannot be classified, or when a ruled block
+ * changed in a sidecar with no `state`, and it prints, without failing, a ruling an editor's change has
+ * superseded and a reversal recorded by hand whose commit is not yet classified. `--write` refuses
+ * uncommitted sidecars, which history cannot see, and writes nothing when any block is refused; it
+ * replaces `sidecarLabels` only, and leaves every other key of the file byte for byte.
+ *
+ * A reversal: change the sidecar block and the entry's value together, back to provisional, and
+ * commit; then classify that commit in RULING_COMMITS and run `--write`, so the entry names it.
  *
  * Arguments are parsed strictly: an unknown or repeated one exits 2, never a silent no-op.
  */
@@ -129,15 +133,13 @@ export function main(argv, opts = {}) {
     );
     return 1;
   }
-  const dirty = execFileSync(
-    'git',
-    ['status', '--porcelain', '--', path.join(bookRel, 'figure-text')],
-    {
+  const dirty =
+    mode === 'write' &&
+    execFileSync('git', ['status', '--porcelain', '--', path.join(bookRel, 'figure-text')], {
       cwd: repoRoot,
-    }
-  )
-    .toString()
-    .trim();
+    })
+      .toString()
+      .trim();
   if (dirty) {
     err(
       `${bookRel}/figure-text has uncommitted changes, which history cannot see: commit them first`
@@ -156,12 +158,13 @@ export function main(argv, opts = {}) {
     err(e.message);
     return 1;
   }
-  const { labels, refusals, editorial } = deriveSidecarRulings(histories, {
+  const { labels, refusals, editorial, pending } = deriveSidecarRulings(histories, {
     rulingCommits,
     overrides,
     existing,
   });
   for (const line of editorial) out(`editors' layer, not a ruling: ${line}`);
+  for (const line of pending) out(`pending: ${line}`);
   if (refusals.length > 0) {
     for (const line of refusals) err(`refused: ${line}`);
     err(`${refusals.length} block(s) refused${mode === 'write' ? '; nothing written' : ''}`);
