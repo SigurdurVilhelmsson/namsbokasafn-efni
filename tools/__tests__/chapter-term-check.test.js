@@ -3,6 +3,8 @@
  * (docs/decisions/2026-09-19-glossary-subset-standard-per-chapter.md):
  *   (a) glossary subset candidates — approved terms the chapter's MT renders inconsistently;
  *   (b) short math labels the book's map translates but the short-label default keeps English.
+ * Beside them, (c) lists the math labels the book's map renders in the chapter, each with its
+ * review status (§C295 P3 (a), [USER] 2026-12-06), read from `math-label-status.json`.
  *
  * Each check carries a POSITIVE control on the defect that motivated it: `enthalpy` on the
  * kept glossary-off probe, and `rxn` against the allowlist as it was before 2026-09-19.
@@ -26,6 +28,8 @@ import {
   glossaryCoverage,
   findSuppressedShortLabels,
   formatShortLabelReport,
+  findMapLabels,
+  formatMapLabelReport,
   chapterMathTokens,
 } from '../lib/chapter-term-check.js';
 import { parseSegmentsMap } from '../lib/seg-markers.cjs';
@@ -485,6 +489,110 @@ describe('formatShortLabelReport — what each chapter’s review prints for (b)
   });
 });
 
+describe('(c) findMapLabels — the labels the map renders, each with its review status', () => {
+  // Own overlay and statuses (the header's rule): `cell` is short and not allow-listed, so the
+  // default keeps it English and the map's value never reaches a reader.
+  const overlay = { 'heat of fusion': 'bræðsluvarmi', rate: 'hraði', at: 'at', cell: 'ker' };
+  const mathLabels = {
+    'heat of fusion': { value: 'bræðsluvarmi', reviewStatus: 'confirmed' },
+    rate: { value: 'hraði', reviewStatus: 'provisional' },
+    at: { value: 'at', reviewStatus: 'provisional' },
+  };
+  const tok = (text) => ({ text, context: `ctx ${text}`, position: 'base' });
+  const tokens = ['Rate', 'rate', 'heat of fusion', 'at', 'cell', 'nothing ruled'].map(tok);
+  const byLabel = (rows) => Object.fromEntries(rows.map((r) => [r.label, r]));
+
+  it('lists the map keys the chapter reaches, a capitalized word under its lowercase key', () => {
+    const rows = findMapLabels(tokens, { overlay, mathLabels });
+    expect(rows.map((r) => r.label).sort()).toEqual(['at', 'heat of fusion', 'rate']);
+  });
+
+  it('counts every occurrence of a key', () => {
+    expect(byLabel(findMapLabels(tokens, { overlay, mathLabels })).rate.count).toBe(2);
+  });
+
+  it("carries each entry's status, and the value readers see", () => {
+    const row = byLabel(findMapLabels(tokens, { overlay, mathLabels }))['heat of fusion'];
+    expect(row).toMatchObject({ value: 'bræðsluvarmi', self: false, reviewStatus: 'confirmed' });
+  });
+
+  it('marks a self-map', () => {
+    expect(byLabel(findMapLabels(tokens, { overlay, mathLabels })).at.self).toBe(true);
+  });
+
+  it('reads a stale confirmed entry as provisional, with a note, and lists it first', () => {
+    const changed = { ...overlay, 'heat of fusion': 'bræðsluorka' };
+    const rows = findMapLabels(tokens, { overlay: changed, mathLabels });
+    expect(rows[0]).toMatchObject({
+      label: 'heat of fusion',
+      reviewStatus: 'provisional',
+      note: 'stale status entry (records "bræðsluvarmi")',
+    });
+  });
+
+  it('reads every label as provisional when the book has no status file', () => {
+    const rows = findMapLabels(tokens, { overlay, mathLabels: null });
+    expect(rows.map((r) => [r.reviewStatus, r.note])).toEqual(
+      rows.map(() => ['provisional', 'no status file'])
+    );
+  });
+});
+
+describe('formatMapLabelReport — what each chapter’s review prints for (c)', () => {
+  const r = (label, reviewStatus, extra = {}) => ({
+    label,
+    value: `${label}-is`,
+    self: false,
+    count: 2,
+    context: `ctx ${label}`,
+    reviewStatus,
+    note: null,
+    ...extra,
+  });
+  const lines = (rows, opts = {}) =>
+    formatMapLabelReport(rows, { letter: 'c', hasStatusFile: true, ...opts });
+
+  it('prints each label with its status, the value readers see and its count', () => {
+    expect(lines([r('qzx', 'provisional')])[1]).toMatch(/^ {2}provisional +qzx → qzx-is {2}\(×2\)/);
+  });
+
+  it('prints a self-map as kept English', () => {
+    expect(lines([r('qzx', 'confirmed', { self: true, value: 'qzx' })])[1]).toMatch(
+      /^ {2}confirmed +qzx → qzx \(kept English\)/
+    );
+  });
+
+  it('prints a note beside its row', () => {
+    const note = 'stale status entry (records "old")';
+    expect(lines([r('qzx', 'provisional', { note })])[1]).toContain(note);
+  });
+
+  // The rows list confirmed first: the heading follows REVIEW_STATUSES' order, not the rows'.
+  it('counts the labels in its heading, by review status', () => {
+    expect(lines([r('qzw', 'confirmed'), r('qzx', 'provisional')])[0]).toBe(
+      "(c) math labels the book's map renders in this chapter — 2 (1 provisional, 1 confirmed)"
+    );
+  });
+
+  it('says so in its heading when the book has no status file', () => {
+    expect(lines([r('qzx', 'provisional')], { hasStatusFile: false })[0]).toMatch(
+      /no math-label-status\.json, so each reads provisional$/
+    );
+  });
+
+  it('tells the reader how a provisional ruling is reversed, only when one is listed', () => {
+    const how = /reversible/;
+    expect([
+      lines([r('qzx', 'provisional')]).some((l) => how.test(l)),
+      lines([r('qzx', 'confirmed')]).some((l) => how.test(l)),
+    ]).toEqual([true, false]);
+  });
+
+  it('prints a bare heading for a chapter the map does not reach', () => {
+    expect(lines([])).toEqual(["(c) math labels the book's map renders in this chapter — 0"]);
+  });
+});
+
 describe('the CLI', () => {
   const tool = path.join(ROOT, 'tools/chapter-term-check.js');
   const run = (...a) => spawnSync(process.execPath, [tool, ...a], { encoding: 'utf8' });
@@ -506,6 +614,35 @@ describe('the CLI', () => {
     expect(r.status).toBe(0);
     for (const l of ruledLines)
       expect(l).toMatch(new RegExp(`^ {2}ruled, (${REVIEW_STATUSES.join('|')}) +\\S+ → `));
+  });
+
+  // (c) reads the live map and status file, so it pins no label or value: only that each row
+  // carries a review status.
+  it('prints (c), the labels the map renders, each with its review status', () => {
+    const r = run('--book', 'efnafraedi-2e', '--chapter', '5');
+    const rows = r.stdout.split('\n').filter((l) => /^ {2}(provisional|confirmed) /.test(l));
+    expect([r.status, /\(c\) math labels the book's map renders/.test(r.stdout)]).toEqual([
+      0,
+      true,
+    ]);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const l of rows)
+      expect(l).toMatch(new RegExp(`^ {2}(${REVIEW_STATUSES.join('|')}) +\\S.* → .*\\(×\\d+\\)`));
+  });
+
+  it('letters the map labels (d) before a buy', () => {
+    const r = run('--book', 'efnafraedi-2e', '--chapter', '17', '--pre-buy');
+    expect([r.status, /\(d\) math labels the book's map renders/.test(r.stdout)]).toEqual([
+      0,
+      true,
+    ]);
+  });
+
+  it('gives each map label its review status in --json', () => {
+    const r = run('--book', 'efnafraedi-2e', '--chapter', '5', '--json');
+    const { mapLabels } = JSON.parse(r.stdout);
+    expect(mapLabels.length).toBeGreaterThan(0);
+    for (const m of mapLabels) expect(REVIEW_STATUSES).toContain(m.reviewStatus);
   });
 
   it('exits 2 without --chapter', () => {

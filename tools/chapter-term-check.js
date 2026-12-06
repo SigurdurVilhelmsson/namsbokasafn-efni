@@ -8,13 +8,16 @@
  *   (a) glossary SUBSET CANDIDATES — approved terms the chapter's MT renders
  *       inconsistently, with the other terms it used instead; and
  *   (b) SHORT MATH LABELS the book's map translates but the short-label default keeps
- *       English, with the ones the 2026-09-04 ruling already decided marked as ruled.
+ *       English, with the ones the 2026-09-04 ruling already decided marked as ruled; and
+ *   (c) the MATH LABELS the book's map renders in the chapter, each with its review status
+ *       from math-label-status.json (§C295 P3 (a)), provisional unless a review confirmed it.
  * Both are questions for [USER], not verdicts. See tools/lib/chapter-term-check.js.
  * "also present" lists other glossary targets over-represented in a term's uncovered
  * segments: a hint at what replaced the term, not proof (a short stem such as `hver`
  * also matches ordinary words).
  *
- * Exit: 0 = the report was produced; 2 = usage or input error.
+ * Exit: 0 = the report was produced; 2 = usage or input error (a malformed
+ * math-label-status.json is one).
  */
 
 import fs from 'node:fs';
@@ -30,8 +33,11 @@ import {
   glossaryCoverage,
   findSuppressedShortLabels,
   formatShortLabelReport,
+  findMapLabels,
+  formatMapLabelReport,
   chapterMathTokens,
 } from './lib/chapter-term-check.js';
+import { loadMathLabelStatus } from './lib/math-label-status.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Module segment files only: not chapter-metadata, not the *.backup.* copies beside them.
@@ -185,10 +191,16 @@ function main() {
 
   const sourceDir = path.join(bookDir, '01-source', ch);
   const { overlay, glossaryMap } = loadMathLabelResolver(bookDir);
-  const labels =
-    !args.bookWide && fs.existsSync(sourceDir)
-      ? findSuppressedShortLabels(chapterMathTokens(sourceDir), { overlay, glossaryMap })
-      : [];
+  let mathLabels;
+  try {
+    mathLabels = loadMathLabelStatus(bookDir);
+  } catch (e) {
+    console.error(`Error: ${e.message}`);
+    return;
+  }
+  const tokens = !args.bookWide && fs.existsSync(sourceDir) ? chapterMathTokens(sourceDir) : [];
+  const labels = findSuppressedShortLabels(tokens, { overlay, glossaryMap });
+  const mapLabels = findMapLabels(tokens, { overlay, mathLabels });
 
   const arms = {};
   if (!args.preBuy)
@@ -196,7 +208,11 @@ function main() {
       for (const [a, n] of Object.entries(mtArms(d))) arms[a] = (arms[a] || 0) + n;
   if (args.json) {
     console.log(
-      JSON.stringify({ book: args.book, chapter: ch, arms, coverage, plan, labels }, null, 2)
+      JSON.stringify(
+        { book: args.book, chapter: ch, arms, coverage, plan, labels, mapLabels },
+        null,
+        2
+      )
     );
     process.exitCode = 0;
     return;
@@ -292,6 +308,14 @@ function main() {
   // printed in BOTH modes, lettered (b) after the buy and (c) before it.
   console.log(
     '\n' + formatShortLabelReport(labels, { letter: args.preBuy ? 'c' : 'b' }).join('\n')
+  );
+  // (c) reads the map and 01-source too, so it is printed in both modes, after (b).
+  console.log(
+    '\n' +
+      formatMapLabelReport(mapLabels, {
+        letter: args.preBuy ? 'd' : 'c',
+        hasStatusFile: mathLabels !== null,
+      }).join('\n')
   );
   process.exitCode = 0;
 }

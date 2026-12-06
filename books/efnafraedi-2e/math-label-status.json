@@ -1,0 +1,1508 @@
+{
+  "about": [
+    "The review status of each math-label ruling in this book's math-label-map.json (§C295 blocker 9; [USER]'s answer to P3, 2026-12-06).",
+    "The map cannot hold the field: resolveLabel reads its values as strings. So each entry here is keyed on the map's key and records the map's value the status was given to, so a confirmation cannot pass to another wording.",
+    "reviewStatus is provisional or confirmed (tools/lib/review-status.cjs); every ruling started provisional ([USER] 2026-12-05).",
+    "Confirming one edits its reviewStatus. Reversing one changes the map's value and this entry's value together, back to provisional. Removing or emptying a key in the map removes its entry. Git keeps the earlier value.",
+    "Keys: those whose own lookup resolves through the map (mapRulingsInForce in tools/lib/math-label-status.js); not pending (empty) keys, and not short labels the short-label default keeps English, whose status lives in RULED_ENGLISH_SHORT_LABELS.",
+    "Checked against the map by tools/__tests__/math-label-status.test.js."
+  ],
+  "mathLabels": {
+    "# bonding electrons": {
+      "value": "# tengirafeinda",
+      "reviewStatus": "provisional"
+    },
+    "# lone pair electrons": {
+      "value": "# rafeinda í stökum rafeindapörum",
+      "reviewStatus": "provisional"
+    },
+    "# valence shell electrons (free atom)": {
+      "value": "# gildisrafeinda (frjálst atóm)",
+      "reviewStatus": "provisional"
+    },
+    "% ionization": {
+      "value": "% jónun",
+      "reviewStatus": "provisional"
+    },
+    "(Nernst equation)": {
+      "value": "(Nernst-jafnan)",
+      "reviewStatus": "provisional"
+    },
+    "(after drying);": {
+      "value": "(eftir þurrkun);",
+      "reviewStatus": "provisional"
+    },
+    "(at the positive electrode)": {
+      "value": "(við jákvæða raftroðið)",
+      "reviewStatus": "provisional"
+    },
+    "(average) mileage": {
+      "value": "(meðal) eldsneytiseyðsla",
+      "reviewStatus": "provisional"
+    },
+    "(basic solution)": {
+      "value": "(basísk lausn)",
+      "reviewStatus": "provisional"
+    },
+    "(from the negative electrode)": {
+      "value": "(frá neikvæða raftroðinu)",
+      "reviewStatus": "provisional"
+    },
+    "(gas phase)": {
+      "value": "(gasfasi)",
+      "reviewStatus": "provisional"
+    },
+    "(in acid)": {
+      "value": "(í súrri lausn)",
+      "reviewStatus": "provisional"
+    },
+    "(in base)": {
+      "value": "(í basískri lausn)",
+      "reviewStatus": "provisional"
+    },
+    "(molecular)": {
+      "value": "(sameindajafna)",
+      "reviewStatus": "provisional"
+    },
+    "(negative, non-spontaneous)": {
+      "value": "(neikvætt, ósjálfgengt)",
+      "reviewStatus": "provisional"
+    },
+    "(net ionic)": {
+      "value": "(nettójónajafna)",
+      "reviewStatus": "provisional"
+    },
+    "(positive, spontaneous)": {
+      "value": "(jákvætt, sjálfgengt)",
+      "reviewStatus": "provisional"
+    },
+    "0 in a vacuum": {
+      "value": "0 í lofttæmi",
+      "reviewStatus": "provisional"
+    },
+    "1 Ca unit cell": {
+      "value": "1 Ca-grindareining",
+      "reviewStatus": "provisional"
+    },
+    "1 Ni atom": {
+      "value": "1 Ni-atóm",
+      "reviewStatus": "provisional"
+    },
+    "1 O atom": {
+      "value": "1 O-atóm",
+      "reviewStatus": "provisional"
+    },
+    "1 Po atom": {
+      "value": "1 Po-atóm",
+      "reviewStatus": "provisional"
+    },
+    "1 Po unit cell": {
+      "value": "1 Po-grindareining",
+      "reviewStatus": "provisional"
+    },
+    "1 additional electron": {
+      "value": "1 rafeind í viðbót",
+      "reviewStatus": "provisional"
+    },
+    "1 atom": {
+      "value": "1 atóm",
+      "reviewStatus": "provisional"
+    },
+    "1 blade": {
+      "value": "1 skautablað",
+      "reviewStatus": "provisional"
+    },
+    "1 decay": {
+      "value": "1 sundrun",
+      "reviewStatus": "provisional"
+    },
+    "1 elephant": {
+      "value": "1 fíll",
+      "reviewStatus": "provisional"
+    },
+    "1 foot": {
+      "value": "1 fótur",
+      "reviewStatus": "provisional"
+    },
+    "1 in.) or 2.54": {
+      "value": "1 in.) eða 2.54",
+      "reviewStatus": "provisional"
+    },
+    "1 skater": {
+      "value": "1 skautari",
+      "reviewStatus": "provisional"
+    },
+    "1 slice of cheese": {
+      "value": "1 ostsneið",
+      "reviewStatus": "provisional"
+    },
+    "1 troy ounce": {
+      "value": "1 troy únsa",
+      "reviewStatus": "provisional"
+    },
+    "1.00 g hydrogen": {
+      "value": "1.00 g vetnis",
+      "reviewStatus": "provisional"
+    },
+    "10 valence electrons": {
+      "value": "10 gildisrafeindir",
+      "reviewStatus": "provisional"
+    },
+    "1000 mbar": {
+      "value": "1000 mbar",
+      "reviewStatus": "provisional"
+    },
+    "13.8 miles/gallon": {
+      "value": "13.8 mílur/gallon",
+      "reviewStatus": "provisional"
+    },
+    "14.82 g carbon": {
+      "value": "14.82 g kolefnis",
+      "reviewStatus": "provisional"
+    },
+    "18 valence electrons": {
+      "value": "18 gildisrafeindir",
+      "reviewStatus": "provisional"
+    },
+    "19.40 g carbon": {
+      "value": "19.40 g kolefnis",
+      "reviewStatus": "provisional"
+    },
+    "197.6 pm for a Ca radius": {
+      "value": "197.6 pm fyrir Ca-radíus",
+      "reviewStatus": "provisional"
+    },
+    "2 O atoms": {
+      "value": "2 O-atóm",
+      "reviewStatus": "provisional"
+    },
+    "2 atoms": {
+      "value": "2 atóm",
+      "reviewStatus": "provisional"
+    },
+    "2 blades": {
+      "value": "2 skautablöð",
+      "reviewStatus": "provisional"
+    },
+    "2 doz": {
+      "value": "2 tylftir",
+      "reviewStatus": "provisional"
+    },
+    "2 feet": {
+      "value": "2 fætur",
+      "reviewStatus": "provisional"
+    },
+    "2 sig. figs.": {
+      "value": "2 markv. stafir",
+      "reviewStatus": "provisional"
+    },
+    "2 slices of bread": {
+      "value": "2 brauðsneiðar",
+      "reviewStatus": "provisional"
+    },
+    "2.36 days": {
+      "value": "2.36 dagar",
+      "reviewStatus": "provisional"
+    },
+    "2.78 g hydrogen": {
+      "value": "2.78 g vetnis",
+      "reviewStatus": "provisional"
+    },
+    "20 valence electrons": {
+      "value": "20 gildisrafeindir",
+      "reviewStatus": "provisional"
+    },
+    "22.33 g carbon": {
+      "value": "22.33 g kolefnis",
+      "reviewStatus": "provisional"
+    },
+    "3 billion": {
+      "value": "3 milljarðar",
+      "reviewStatus": "provisional"
+    },
+    "3 doz": {
+      "value": "3 tylftir",
+      "reviewStatus": "provisional"
+    },
+    "3 sig. figs.": {
+      "value": "3 markv. stafir",
+      "reviewStatus": "provisional"
+    },
+    "3 volumes": {
+      "value": "3 rúmmál",
+      "reviewStatus": "provisional"
+    },
+    "3.63 g hydrogen": {
+      "value": "3.63 g vetnis",
+      "reviewStatus": "provisional"
+    },
+    "4 Ca atoms": {
+      "value": "4 Ca-atóm",
+      "reviewStatus": "provisional"
+    },
+    "4 O atoms": {
+      "value": "4 O-atóm",
+      "reviewStatus": "provisional"
+    },
+    "4 atoms": {
+      "value": "4 atóm",
+      "reviewStatus": "provisional"
+    },
+    "4 feet": {
+      "value": "4 fætur",
+      "reviewStatus": "provisional"
+    },
+    "4 nucleons": {
+      "value": "4 kjarneindir",
+      "reviewStatus": "provisional"
+    },
+    "4 volumes": {
+      "value": "4 rúmmál",
+      "reviewStatus": "provisional"
+    },
+    "4.19 g hydrogen": {
+      "value": "4.19 g vetnis",
+      "reviewStatus": "provisional"
+    },
+    "5 volumes": {
+      "value": "5 rúmmál",
+      "reviewStatus": "provisional"
+    },
+    "5.33 g carbon": {
+      "value": "5.33 g kolefnis",
+      "reviewStatus": "provisional"
+    },
+    "7.10 MeV/nucleon": {
+      "value": "7.10 MeV/kjarneind",
+      "reviewStatus": "provisional"
+    },
+    "8 valence electrons": {
+      "value": "8 gildisrafeindir",
+      "reviewStatus": "provisional"
+    },
+    "8.820 MeV/nucleon": {
+      "value": "8.820 MeV/kjarneind",
+      "reviewStatus": "provisional"
+    },
+    "989 mbar": {
+      "value": "989 mbar",
+      "reviewStatus": "provisional"
+    },
+    "; complete dissociation": {
+      "value": "; fullkomin klofnun",
+      "reviewStatus": "provisional"
+    },
+    "Anode (oxidation):": {
+      "value": "Anóða (oxun):",
+      "reviewStatus": "provisional"
+    },
+    "Binding energy per nucleon": {
+      "value": "Bindiorka á kjarneind",
+      "reviewStatus": "provisional"
+    },
+    "Boiling temperature": {
+      "value": "Suðumark",
+      "reviewStatus": "provisional"
+    },
+    "C atoms": {
+      "value": "C-atóm",
+      "reviewStatus": "provisional"
+    },
+    "C kg water/mol ion": {
+      "value": "C kg vatns/mól jóna",
+      "reviewStatus": "provisional"
+    },
+    "C: 4 valence electrons/atom": {
+      "value": "C: 4 gildisrafeindir/atóm",
+      "reviewStatus": "provisional"
+    },
+    "Ca atoms": {
+      "value": "Ca-atóm",
+      "reviewStatus": "provisional"
+    },
+    "Cathode (reduction):": {
+      "value": "Katóða (afoxun):",
+      "reviewStatus": "provisional"
+    },
+    "Coupled reaction:": {
+      "value": "Samtengt hvarf:",
+      "reviewStatus": "provisional"
+    },
+    "Cu atoms": {
+      "value": "Cu-atóm",
+      "reviewStatus": "provisional"
+    },
+    "Decomposition of zinc sulfide:": {
+      "value": "Niðurbrot sinksúlfíðs:",
+      "reviewStatus": "provisional"
+    },
+    "F: 7 valence electrons/atom": {
+      "value": "F: 7 gildisrafeindir/atóm",
+      "reviewStatus": "provisional"
+    },
+    "First ionization:": {
+      "value": "Fyrsta jónun:",
+      "reviewStatus": "provisional"
+    },
+    "Formation of hydrogen sulfide:": {
+      "value": "Myndun vetnissúlfíðs:",
+      "reviewStatus": "provisional"
+    },
+    "Freezing Temperature": {
+      "value": "Frostmark",
+      "reviewStatus": "provisional"
+    },
+    "H: 1 valence electron/atom": {
+      "value": "H: 1 gildisrafeind/atóm",
+      "reviewStatus": "provisional"
+    },
+    "L soln": {
+      "value": "L lausnar",
+      "reviewStatus": "provisional"
+    },
+    "Mass defect": {
+      "value": "Massarýrð",
+      "reviewStatus": "provisional"
+    },
+    "Mass of electron": {
+      "value": "Massi rafeindar",
+      "reviewStatus": "provisional"
+    },
+    "Moles of solute": {
+      "value": "Mól leysts efnis",
+      "reviewStatus": "provisional"
+    },
+    "N: 5 valence electrons/atom": {
+      "value": "N: 5 gildisrafeindir/atóm",
+      "reviewStatus": "provisional"
+    },
+    "Ni atoms": {
+      "value": "Ni-atóm",
+      "reviewStatus": "provisional"
+    },
+    "O: 6 valence electron/atom": {
+      "value": "O: 6 gildisrafeindir/atóm",
+      "reviewStatus": "provisional"
+    },
+    "O: 6 valence electrons/atom": {
+      "value": "O: 6 gildisrafeindir/atóm",
+      "reviewStatus": "provisional"
+    },
+    "Percent ionization": {
+      "value": "Jónunarprósenta",
+      "reviewStatus": "provisional"
+    },
+    "Po atoms": {
+      "value": "Po-atóm",
+      "reviewStatus": "provisional"
+    },
+    "Second ionization:": {
+      "value": "Önnur jónun:",
+      "reviewStatus": "provisional"
+    },
+    "Si: 4 valence electrons/atom": {
+      "value": "Si: 4 gildisrafeindir/atóm",
+      "reviewStatus": "provisional"
+    },
+    "Step 1:": {
+      "value": "Skref 1:",
+      "reviewStatus": "provisional"
+    },
+    "Step 1: C": {
+      "value": "Skref 1: C",
+      "reviewStatus": "provisional"
+    },
+    "Step 2:": {
+      "value": "Skref 2:",
+      "reviewStatus": "provisional"
+    },
+    "Step 2: CO": {
+      "value": "Skref 2: CO",
+      "reviewStatus": "provisional"
+    },
+    "Sum: C": {
+      "value": "Summa: C",
+      "reviewStatus": "provisional"
+    },
+    "Third ionization:": {
+      "value": "Þriðja jónun:",
+      "reviewStatus": "provisional"
+    },
+    "a few ligands of the spectrochemical series, in order of increasing field strength of the ligand": {
+      "value": "nokkrir tenglar í litrófsefnafræðilegu röðinni, raðað eftir vaxandi sviðstyrk tengilsins",
+      "reviewStatus": "provisional"
+    },
+    "acid": {
+      "value": "sýra",
+      "reviewStatus": "provisional"
+    },
+    "acidic solution": {
+      "value": "súr lausn",
+      "reviewStatus": "provisional"
+    },
+    "amount of Ne": {
+      "value": "magn Ne",
+      "reviewStatus": "provisional"
+    },
+    "amount of Ne transferred": {
+      "value": "magn Ne sem flyst",
+      "reviewStatus": "provisional"
+    },
+    "amount of Xe": {
+      "value": "magn Xe",
+      "reviewStatus": "provisional"
+    },
+    "amount of Xe transferred": {
+      "value": "magn Xe sem flyst",
+      "reviewStatus": "provisional"
+    },
+    "amount of gas passing through an area": {
+      "value": "magn lofttegundar sem fer í gegnum svæði",
+      "reviewStatus": "provisional"
+    },
+    "amount of gas transferred": {
+      "value": "magn lofttegundar sem flyst",
+      "reviewStatus": "provisional"
+    },
+    "amu": {
+      "value": "amu",
+      "reviewStatus": "provisional"
+    },
+    "an acidic solution": {
+      "value": "súr lausn",
+      "reviewStatus": "provisional"
+    },
+    "and": {
+      "value": "og",
+      "reviewStatus": "provisional"
+    },
+    "anode": {
+      "value": "anóða",
+      "reviewStatus": "provisional"
+    },
+    "anode (oxidation):": {
+      "value": "anóða (oxun):",
+      "reviewStatus": "provisional"
+    },
+    "anode half-reaction:": {
+      "value": "anóðuhálfhvarf:",
+      "reviewStatus": "provisional"
+    },
+    "anode reaction:": {
+      "value": "anóðuhvarf:",
+      "reviewStatus": "provisional"
+    },
+    "anode: Ag": {
+      "value": "anóða: Ag",
+      "reviewStatus": "provisional"
+    },
+    "anode: Cu": {
+      "value": "anóða: Cu",
+      "reviewStatus": "provisional"
+    },
+    "antilog of −7.3": {
+      "value": "andlogri af −7.3",
+      "reviewStatus": "provisional"
+    },
+    "at": {
+      "value": "at",
+      "reviewStatus": "provisional"
+    },
+    "at equilibrium": {
+      "value": "við jafnvægi",
+      "reviewStatus": "provisional"
+    },
+    "at the anode:": {
+      "value": "við anóðuna:",
+      "reviewStatus": "provisional"
+    },
+    "at the cathode:": {
+      "value": "við katóðuna:",
+      "reviewStatus": "provisional"
+    },
+    "atom": {
+      "value": "atóm",
+      "reviewStatus": "provisional"
+    },
+    "atoms": {
+      "value": "atóm",
+      "reviewStatus": "provisional"
+    },
+    "avg": {
+      "value": "meðal",
+      "reviewStatus": "provisional"
+    },
+    "bar": {
+      "value": "bar",
+      "reviewStatus": "provisional"
+    },
+    "base": {
+      "value": "basi",
+      "reviewStatus": "provisional"
+    },
+    "billion": {
+      "value": "milljarður",
+      "reviewStatus": "provisional"
+    },
+    "black": {
+      "value": "svart",
+      "reviewStatus": "provisional"
+    },
+    "bomb": {
+      "value": "bombu",
+      "reviewStatus": "provisional"
+    },
+    "bond order in H": {
+      "value": "tengigráða í H",
+      "reviewStatus": "provisional"
+    },
+    "bond order in He": {
+      "value": "tengigráða í He",
+      "reviewStatus": "provisional"
+    },
+    "bonding pair-bonding pair": {
+      "value": "tengipar-tengipar",
+      "reviewStatus": "provisional"
+    },
+    "bonds broken": {
+      "value": "rofin tengi",
+      "reviewStatus": "provisional"
+    },
+    "bonds formed": {
+      "value": "mynduð tengi",
+      "reviewStatus": "provisional"
+    },
+    "boron average mass": {
+      "value": "meðalmassi bórs",
+      "reviewStatus": "provisional"
+    },
+    "carbon": {
+      "value": "kolefni",
+      "reviewStatus": "provisional"
+    },
+    "catalyst": {
+      "value": "hvati",
+      "reviewStatus": "provisional"
+    },
+    "cathode": {
+      "value": "katóða",
+      "reviewStatus": "provisional"
+    },
+    "cathode (reduction):": {
+      "value": "katóða (afoxun):",
+      "reviewStatus": "provisional"
+    },
+    "cathode half-reaction:": {
+      "value": "katóðuhálfhvarf:",
+      "reviewStatus": "provisional"
+    },
+    "cathode: Ag": {
+      "value": "katóða: Ag",
+      "reviewStatus": "provisional"
+    },
+    "cathode: PbO": {
+      "value": "katóða: PbO",
+      "reviewStatus": "provisional"
+    },
+    "cell reaction:": {
+      "value": "kerhvarf:",
+      "reviewStatus": "provisional"
+    },
+    "cell: 2": {
+      "value": "ker: 2",
+      "reviewStatus": "provisional"
+    },
+    "change": {
+      "value": "breyting",
+      "reviewStatus": "provisional"
+    },
+    "change in": {
+      "value": "breyting á",
+      "reviewStatus": "provisional"
+    },
+    "change in concentration of reactant": {
+      "value": "breyting á styrk hvarfefnis",
+      "reviewStatus": "provisional"
+    },
+    "chlorophyll": {
+      "value": "blaðgræna",
+      "reviewStatus": "provisional"
+    },
+    "collisions": {
+      "value": "árekstrar",
+      "reviewStatus": "provisional"
+    },
+    "complete ionic": {
+      "value": "heildarjónajafna",
+      "reviewStatus": "provisional"
+    },
+    "conjugate": {
+      "value": "samoka",
+      "reviewStatus": "provisional"
+    },
+    "constant": {
+      "value": "fasti",
+      "reviewStatus": "provisional"
+    },
+    "copper catalyst 300 °C, 300 atm": {
+      "value": "koparhvati 300 °C, 300 atm",
+      "reviewStatus": "provisional"
+    },
+    "countercurrent": {
+      "value": "mótstraumur",
+      "reviewStatus": "provisional"
+    },
+    "cup milk": {
+      "value": "bolli mjólk",
+      "reviewStatus": "provisional"
+    },
+    "cup mix": {
+      "value": "bolli pönnukökumix",
+      "reviewStatus": "provisional"
+    },
+    "day": {
+      "value": "dagur",
+      "reviewStatus": "provisional"
+    },
+    "decay": {
+      "value": "sundrun",
+      "reviewStatus": "provisional"
+    },
+    "density": {
+      "value": "eðlismassi",
+      "reviewStatus": "provisional"
+    },
+    "diagram (a):": {
+      "value": "rit (a):",
+      "reviewStatus": "provisional"
+    },
+    "diagram (b):": {
+      "value": "rit (b):",
+      "reviewStatus": "provisional"
+    },
+    "diamond": {
+      "value": "demantur",
+      "reviewStatus": "provisional"
+    },
+    "dioxide": {
+      "value": "díoxíð",
+      "reviewStatus": "provisional"
+    },
+    "dis/min/g C": {
+      "value": "sundranir/mín/g C",
+      "reviewStatus": "provisional"
+    },
+    "dissociation": {
+      "value": "klofnun",
+      "reviewStatus": "provisional"
+    },
+    "dissolution": {
+      "value": "upplausn",
+      "reviewStatus": "provisional"
+    },
+    "distance": {
+      "value": "fjarlægð",
+      "reviewStatus": "provisional"
+    },
+    "effusion rate": {
+      "value": "útsveimshraði",
+      "reviewStatus": "provisional"
+    },
+    "effusion rate A": {
+      "value": "útsveimshraði A",
+      "reviewStatus": "provisional"
+    },
+    "effusion rate B": {
+      "value": "útsveimshraði B",
+      "reviewStatus": "provisional"
+    },
+    "egg": {
+      "value": "egg",
+      "reviewStatus": "provisional"
+    },
+    "eggs": {
+      "value": "egg",
+      "reviewStatus": "provisional"
+    },
+    "elec": {
+      "value": "raf",
+      "reviewStatus": "provisional"
+    },
+    "electric discharge": {
+      "value": "rafafhleðsla",
+      "reviewStatus": "provisional"
+    },
+    "electrical energy": {
+      "value": "raforka",
+      "reviewStatus": "provisional"
+    },
+    "electricity": {
+      "value": "rafmagn",
+      "reviewStatus": "provisional"
+    },
+    "electrolysis": {
+      "value": "rafgreining",
+      "reviewStatus": "provisional"
+    },
+    "electron": {
+      "value": "rafeind",
+      "reviewStatus": "provisional"
+    },
+    "electrons": {
+      "value": "rafeindir",
+      "reviewStatus": "provisional"
+    },
+    "elephant": {
+      "value": "fíll",
+      "reviewStatus": "provisional"
+    },
+    "ethanol": {
+      "value": "etanól",
+      "reviewStatus": "provisional"
+    },
+    "ethylene": {
+      "value": "etýlen",
+      "reviewStatus": "provisional"
+    },
+    "excess O": {
+      "value": "umframmagn O",
+      "reviewStatus": "provisional"
+    },
+    "fast": {
+      "value": "hratt",
+      "reviewStatus": "provisional"
+    },
+    "final": {
+      "value": "lok",
+      "reviewStatus": "provisional"
+    },
+    "for": {
+      "value": "fyrir",
+      "reviewStatus": "provisional"
+    },
+    "for a Cl": {
+      "value": "fyrir Cl",
+      "reviewStatus": "provisional"
+    },
+    "for step 2": {
+      "value": "fyrir skref 2",
+      "reviewStatus": "provisional"
+    },
+    "for the forward reaction of step 1": {
+      "value": "fyrir hvarf til hægri í skrefi 1",
+      "reviewStatus": "provisional"
+    },
+    "for the reaction": {
+      "value": "fyrir efnahvarfið",
+      "reviewStatus": "provisional"
+    },
+    "for the reverse reaction of step 1": {
+      "value": "fyrir hvarf til vinstri í skrefi 1",
+      "reviewStatus": "provisional"
+    },
+    "formal charge": {
+      "value": "formleg hleðsla",
+      "reviewStatus": "provisional"
+    },
+    "formula units/molecule": {
+      "value": "formúlueiningar/sameind",
+      "reviewStatus": "provisional"
+    },
+    "forward": {
+      "value": "áfram",
+      "reviewStatus": "provisional"
+    },
+    "fractionating": {
+      "value": "hlutun",
+      "reviewStatus": "provisional"
+    },
+    "fusion": {
+      "value": "samruni",
+      "reviewStatus": "provisional"
+    },
+    "g carb": {
+      "value": "g sykrur",
+      "reviewStatus": "provisional"
+    },
+    "g compound": {
+      "value": "g efnasambands",
+      "reviewStatus": "provisional"
+    },
+    "g fat": {
+      "value": "g fita",
+      "reviewStatus": "provisional"
+    },
+    "g isopropyl alchol": {
+      "value": "g ísóprópýlalkóhóls",
+      "reviewStatus": "provisional"
+    },
+    "g isopropyl alcohol": {
+      "value": "g ísóprópýlalkóhóls",
+      "reviewStatus": "provisional"
+    },
+    "g nicotine": {
+      "value": "g nikótíns",
+      "reviewStatus": "provisional"
+    },
+    "g protein": {
+      "value": "g prótein",
+      "reviewStatus": "provisional"
+    },
+    "g solute": {
+      "value": "g leysts efnis",
+      "reviewStatus": "provisional"
+    },
+    "g spinal fluid": {
+      "value": "g mænuvökva",
+      "reviewStatus": "provisional"
+    },
+    "gal": {
+      "value": "gallon",
+      "reviewStatus": "provisional"
+    },
+    "gas": {
+      "value": "gas",
+      "reviewStatus": "provisional"
+    },
+    "glucose": {
+      "value": "glúkósi",
+      "reviewStatus": "provisional"
+    },
+    "glycine": {
+      "value": "glýsín",
+      "reviewStatus": "provisional"
+    },
+    "glycol": {
+      "value": "glýkól",
+      "reviewStatus": "provisional"
+    },
+    "graphite": {
+      "value": "grafít",
+      "reviewStatus": "provisional"
+    },
+    "heat": {
+      "value": "varmi",
+      "reviewStatus": "provisional"
+    },
+    "hydrolysis": {
+      "value": "vatnsrof",
+      "reviewStatus": "provisional"
+    },
+    "ice": {
+      "value": "ís",
+      "reviewStatus": "provisional"
+    },
+    "iii": {
+      "value": "iii",
+      "reviewStatus": "provisional"
+    },
+    "in": {
+      "value": "in",
+      "reviewStatus": "provisional"
+    },
+    "initial": {
+      "value": "upphafs",
+      "reviewStatus": "provisional"
+    },
+    "ionization": {
+      "value": "jónun",
+      "reviewStatus": "provisional"
+    },
+    "iron": {
+      "value": "járn",
+      "reviewStatus": "provisional"
+    },
+    "kg soln": {
+      "value": "kg lausnar",
+      "reviewStatus": "provisional"
+    },
+    "kg solvent": {
+      "value": "kg leysis",
+      "reviewStatus": "provisional"
+    },
+    "lattice": {
+      "value": "grind",
+      "reviewStatus": "provisional"
+    },
+    "light": {
+      "value": "ljós",
+      "reviewStatus": "provisional"
+    },
+    "liquid": {
+      "value": "vökvi",
+      "reviewStatus": "provisional"
+    },
+    "lone pair-bonding pair": {
+      "value": "rafeindapar-tengipar",
+      "reviewStatus": "provisional"
+    },
+    "lone pair-lone pair": {
+      "value": "rafeindapar-rafeindapar",
+      "reviewStatus": "provisional"
+    },
+    "mL isopropyl alcohol": {
+      "value": "mL ísóprópýlalkóhóls",
+      "reviewStatus": "provisional"
+    },
+    "mass": {
+      "value": "massi",
+      "reviewStatus": "provisional"
+    },
+    "max": {
+      "value": "max",
+      "reviewStatus": "provisional"
+    },
+    "measured": {
+      "value": "mælt",
+      "reviewStatus": "provisional"
+    },
+    "metal": {
+      "value": "málmur",
+      "reviewStatus": "provisional"
+    },
+    "min": {
+      "value": "mín",
+      "reviewStatus": "provisional"
+    },
+    "mmol": {
+      "value": "mmól",
+      "reviewStatus": "provisional"
+    },
+    "mmol solute": {
+      "value": "mmól leysts efnis",
+      "reviewStatus": "provisional"
+    },
+    "mol": {
+      "value": "mól",
+      "reviewStatus": "provisional"
+    },
+    "mol K per mol": {
+      "value": "mól K á mól",
+      "reviewStatus": "provisional"
+    },
+    "mol ions/kg water": {
+      "value": "mól jóna/kg vatns",
+      "reviewStatus": "provisional"
+    },
+    "mol nicotine": {
+      "value": "mól nikótíns",
+      "reviewStatus": "provisional"
+    },
+    "mol solute": {
+      "value": "mól leysts efnis",
+      "reviewStatus": "provisional"
+    },
+    "mol solute/kg solvent": {
+      "value": "mól leysts efnis/kg leysis",
+      "reviewStatus": "provisional"
+    },
+    "mol sugar": {
+      "value": "mól sykurs",
+      "reviewStatus": "provisional"
+    },
+    "mol total": {
+      "value": "mól alls",
+      "reviewStatus": "provisional"
+    },
+    "molality": {
+      "value": "mólalstyrkur",
+      "reviewStatus": "provisional"
+    },
+    "molar": {
+      "value": "mólar",
+      "reviewStatus": "provisional"
+    },
+    "molar mass of A": {
+      "value": "mólmassi A",
+      "reviewStatus": "provisional"
+    },
+    "molar mass of B": {
+      "value": "mólmassi B",
+      "reviewStatus": "provisional"
+    },
+    "molar volume of gas at same": {
+      "value": "mólrúmmál gass við sama",
+      "reviewStatus": "provisional"
+    },
+    "molar volume of ideal gas at same": {
+      "value": "mólrúmmál kjörgass við sama",
+      "reviewStatus": "provisional"
+    },
+    "molar solubility in buffer": {
+      "value": "mólarleysni í stuðpúðalausn",
+      "reviewStatus": "provisional"
+    },
+    "molar solubility in water": {
+      "value": "mólarleysni í vatni",
+      "reviewStatus": "provisional"
+    },
+    "molecular": {
+      "value": "sameinda-",
+      "reviewStatus": "provisional"
+    },
+    "molecule": {
+      "value": "sameind",
+      "reviewStatus": "provisional"
+    },
+    "molecules": {
+      "value": "sameindir",
+      "reviewStatus": "provisional"
+    },
+    "moles of formula units dissolved": {
+      "value": "mól uppleystra formúlueininga",
+      "reviewStatus": "provisional"
+    },
+    "moles of hemoglobin": {
+      "value": "mól blóðrauða",
+      "reviewStatus": "provisional"
+    },
+    "moles of particles in solution": {
+      "value": "mól agna í lausn",
+      "reviewStatus": "provisional"
+    },
+    "more than": {
+      "value": "meira en",
+      "reviewStatus": "provisional"
+    },
+    "net cell reaction:": {
+      "value": "nettókerhvarf:",
+      "reviewStatus": "provisional"
+    },
+    "neutrons": {
+      "value": "nifteindir",
+      "reviewStatus": "provisional"
+    },
+    "nuclei": {
+      "value": "kjarnar",
+      "reviewStatus": "provisional"
+    },
+    "number of antibonding electrons": {
+      "value": "fjöldi andbindandi rafeinda",
+      "reviewStatus": "provisional"
+    },
+    "number of bonding electron": {
+      "value": "fjöldi bindandi rafeinda",
+      "reviewStatus": "provisional"
+    },
+    "number of bonding electrons": {
+      "value": "fjöldi bindandi rafeinda",
+      "reviewStatus": "provisional"
+    },
+    "number of rads": {
+      "value": "fjöldi rad",
+      "reviewStatus": "provisional"
+    },
+    "number of rems": {
+      "value": "fjöldi rem",
+      "reviewStatus": "provisional"
+    },
+    "oct": {
+      "value": "okt",
+      "reviewStatus": "provisional"
+    },
+    "of Co−60 that decay": {
+      "value": "af Co−60 sem sundrast",
+      "reviewStatus": "provisional"
+    },
+    "orbital labeled": {
+      "value": "svigrúm merkt",
+      "reviewStatus": "provisional"
+    },
+    "orbitals labeled": {
+      "value": "svigrúm merkt",
+      "reviewStatus": "provisional"
+    },
+    "orbitals total": {
+      "value": "svigrúm alls",
+      "reviewStatus": "provisional"
+    },
+    "other products": {
+      "value": "önnur myndefni",
+      "reviewStatus": "provisional"
+    },
+    "overall": {
+      "value": "heild",
+      "reviewStatus": "provisional"
+    },
+    "overall Reaction:": {
+      "value": "heildarhvarf:",
+      "reviewStatus": "provisional"
+    },
+    "overall change:": {
+      "value": "heildarbreyting:",
+      "reviewStatus": "provisional"
+    },
+    "overall reaction:": {
+      "value": "heildarhvarf:",
+      "reviewStatus": "provisional"
+    },
+    "oxidation": {
+      "value": "oxun",
+      "reviewStatus": "provisional"
+    },
+    "oxidation (×3):": {
+      "value": "oxun (×3):",
+      "reviewStatus": "provisional"
+    },
+    "oxidation half-reaction:": {
+      "value": "oxunarhálfhvarf:",
+      "reviewStatus": "provisional"
+    },
+    "oxidizing agent": {
+      "value": "oxari",
+      "reviewStatus": "provisional"
+    },
+    "oxidizing agent:": {
+      "value": "oxari:",
+      "reviewStatus": "provisional"
+    },
+    "oxygen": {
+      "value": "súrefni",
+      "reviewStatus": "provisional"
+    },
+    "pancakes": {
+      "value": "pönnukökur",
+      "reviewStatus": "provisional"
+    },
+    "percent MgSO": {
+      "value": "prósenta MgSO",
+      "reviewStatus": "provisional"
+    },
+    "ppm": {
+      "value": "ppm",
+      "reviewStatus": "provisional"
+    },
+    "precipitation": {
+      "value": "útfelling",
+      "reviewStatus": "provisional"
+    },
+    "pressure per elephant foot": {
+      "value": "þrýstingur á hvern fílsfót",
+      "reviewStatus": "provisional"
+    },
+    "pressure per human foot": {
+      "value": "þrýstingur á hvern mannsfót",
+      "reviewStatus": "provisional"
+    },
+    "pressure per skate blade": {
+      "value": "þrýstingur á hvert skautablað",
+      "reviewStatus": "provisional"
+    },
+    "produced": {
+      "value": "myndað",
+      "reviewStatus": "provisional"
+    },
+    "products": {
+      "value": "myndefni",
+      "reviewStatus": "provisional"
+    },
+    "protons": {
+      "value": "róteindir",
+      "reviewStatus": "provisional"
+    },
+    "psi": {
+      "value": "psi",
+      "reviewStatus": "provisional"
+    },
+    "radius": {
+      "value": "radíus",
+      "reviewStatus": "provisional"
+    },
+    "rate": {
+      "value": "hraði",
+      "reviewStatus": "provisional"
+    },
+    "rate 1": {
+      "value": "hraði 1",
+      "reviewStatus": "provisional"
+    },
+    "rate 2": {
+      "value": "hraði 2",
+      "reviewStatus": "provisional"
+    },
+    "rate 3": {
+      "value": "hraði 3",
+      "reviewStatus": "provisional"
+    },
+    "rate A": {
+      "value": "hraði A",
+      "reviewStatus": "provisional"
+    },
+    "rate B": {
+      "value": "hraði B",
+      "reviewStatus": "provisional"
+    },
+    "rate of decomposition of": {
+      "value": "niðurbrotshraði",
+      "reviewStatus": "provisional"
+    },
+    "rate of diffusion": {
+      "value": "sveimhraði",
+      "reviewStatus": "provisional"
+    },
+    "rate of effusion": {
+      "value": "útsveimshraði",
+      "reviewStatus": "provisional"
+    },
+    "rate of effusion of A": {
+      "value": "útsveimshraði A",
+      "reviewStatus": "provisional"
+    },
+    "rate of effusion of B": {
+      "value": "útsveimshraði B",
+      "reviewStatus": "provisional"
+    },
+    "rate of effusion of CO": {
+      "value": "útsveimshraði CO",
+      "reviewStatus": "provisional"
+    },
+    "rate of effusion of Unknown": {
+      "value": "útsveimshraði óþekktrar lofttegundar",
+      "reviewStatus": "provisional"
+    },
+    "rate of effusion of gas A": {
+      "value": "útsveimshraði lofttegundar A",
+      "reviewStatus": "provisional"
+    },
+    "rate of effusion of gas B": {
+      "value": "útsveimshraði lofttegundar B",
+      "reviewStatus": "provisional"
+    },
+    "rate of effusion of gas Ne": {
+      "value": "útsveimshraði lofttegundar Ne",
+      "reviewStatus": "provisional"
+    },
+    "rate of effusion of gas Xe": {
+      "value": "útsveimshraði lofttegundar Xe",
+      "reviewStatus": "provisional"
+    },
+    "rate of effusion of hydrogen": {
+      "value": "útsveimshraði vetnis",
+      "reviewStatus": "provisional"
+    },
+    "rate of effusion of oxygen": {
+      "value": "útsveimshraði súrefnis",
+      "reviewStatus": "provisional"
+    },
+    "reactants": {
+      "value": "hvarfefni",
+      "reviewStatus": "provisional"
+    },
+    "reaction": {
+      "value": "efnahvarf",
+      "reviewStatus": "provisional"
+    },
+    "rebar": {
+      "value": "bindijárn",
+      "reviewStatus": "provisional"
+    },
+    "red": {
+      "value": "rauður",
+      "reviewStatus": "provisional"
+    },
+    "reducing agent": {
+      "value": "afoxari",
+      "reviewStatus": "provisional"
+    },
+    "reducing agent:": {
+      "value": "afoxari:",
+      "reviewStatus": "provisional"
+    },
+    "reduction": {
+      "value": "afoxun",
+      "reviewStatus": "provisional"
+    },
+    "reduction (×2):": {
+      "value": "afoxun (×2):",
+      "reviewStatus": "provisional"
+    },
+    "reduction half-reaction:": {
+      "value": "afoxunarhálfhvarf:",
+      "reviewStatus": "provisional"
+    },
+    "reduction reaction:": {
+      "value": "afoxunarhvarf:",
+      "reviewStatus": "provisional"
+    },
+    "relative reaction rates for": {
+      "value": "hlutfallslegur hvarfhraði fyrir",
+      "reviewStatus": "provisional"
+    },
+    "result is": {
+      "value": "niðurstaðan er",
+      "reviewStatus": "provisional"
+    },
+    "result is 0.867 g/mL": {
+      "value": "niðurstaðan er 0.867 g/mL",
+      "reviewStatus": "provisional"
+    },
+    "reverse": {
+      "value": "til baka",
+      "reviewStatus": "provisional"
+    },
+    "rhombic": {
+      "value": "tígullaga",
+      "reviewStatus": "provisional"
+    },
+    "rms": {
+      "value": "rms",
+      "reviewStatus": "provisional"
+    },
+    "rxn": {
+      "value": "hvarf",
+      "reviewStatus": "provisional"
+    },
+    "salt": {
+      "value": "salt",
+      "reviewStatus": "provisional"
+    },
+    "si": {
+      "value": "si",
+      "reviewStatus": "provisional"
+    },
+    "skater": {
+      "value": "skautari",
+      "reviewStatus": "provisional"
+    },
+    "slope": {
+      "value": "halli",
+      "reviewStatus": "provisional"
+    },
+    "slow": {
+      "value": "hægt",
+      "reviewStatus": "provisional"
+    },
+    "solid": {
+      "value": "fast efni",
+      "reviewStatus": "provisional"
+    },
+    "soln": {
+      "value": "lausn",
+      "reviewStatus": "provisional"
+    },
+    "solution": {
+      "value": "lausn",
+      "reviewStatus": "provisional"
+    },
+    "solv": {
+      "value": "leysir",
+      "reviewStatus": "provisional"
+    },
+    "solvent": {
+      "value": "leysir",
+      "reviewStatus": "provisional"
+    },
+    "speed": {
+      "value": "hraði",
+      "reviewStatus": "provisional"
+    },
+    "steam": {
+      "value": "gufa",
+      "reviewStatus": "provisional"
+    },
+    "strong": {
+      "value": "sterkur",
+      "reviewStatus": "provisional"
+    },
+    "sunlight": {
+      "value": "sólarljós",
+      "reviewStatus": "provisional"
+    },
+    "then": {
+      "value": "þá",
+      "reviewStatus": "provisional"
+    },
+    "time": {
+      "value": "tími",
+      "reviewStatus": "provisional"
+    },
+    "time for Ne": {
+      "value": "tími fyrir Ne",
+      "reviewStatus": "provisional"
+    },
+    "time for Xe": {
+      "value": "tími fyrir Xe",
+      "reviewStatus": "provisional"
+    },
+    "time interval": {
+      "value": "tímabil",
+      "reviewStatus": "provisional"
+    },
+    "total": {
+      "value": "heild",
+      "reviewStatus": "provisional"
+    },
+    "total mol of all components": {
+      "value": "heildarmól allra efnisþátta",
+      "reviewStatus": "provisional"
+    },
+    "total moles": {
+      "value": "heildarmólfjöldi",
+      "reviewStatus": "provisional"
+    },
+    "total volume": {
+      "value": "heildarrúmmál",
+      "reviewStatus": "provisional"
+    },
+    "tower": {
+      "value": "turn",
+      "reviewStatus": "provisional"
+    },
+    "ultraviolet light": {
+      "value": "útfjólublátt ljós",
+      "reviewStatus": "provisional"
+    },
+    "unit of time": {
+      "value": "tímaeining",
+      "reviewStatus": "provisional"
+    },
+    "univ": {
+      "value": "alheimur",
+      "reviewStatus": "provisional"
+    },
+    "value from calculator": {
+      "value": "gildi úr reiknivél",
+      "reviewStatus": "provisional"
+    },
+    "volume": {
+      "value": "rúmmál",
+      "reviewStatus": "provisional"
+    },
+    "volume of gas at same": {
+      "value": "rúmmál gass við sama",
+      "reviewStatus": "provisional"
+    },
+    "water": {
+      "value": "vatn",
+      "reviewStatus": "provisional"
+    },
+    "water gas": {
+      "value": "vatnsgas",
+      "reviewStatus": "provisional"
+    },
+    "where": {
+      "value": "þar sem",
+      "reviewStatus": "provisional"
+    },
+    "which means that": {
+      "value": "sem þýðir að",
+      "reviewStatus": "provisional"
+    },
+    "with": {
+      "value": "með",
+      "reviewStatus": "provisional"
+    },
+    "yellow": {
+      "value": "gulur",
+      "reviewStatus": "provisional"
+    },
+    "° for": {
+      "value": "° fyrir",
+      "reviewStatus": "provisional"
+    },
+    "−1 electron (positive charge)": {
+      "value": "−1 rafeind (jákvæð hleðsla)",
+      "reviewStatus": "provisional"
+    }
+  }
+}
