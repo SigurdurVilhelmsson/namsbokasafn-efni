@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { readChapterInputs, unitFingerprints } from '../../tools/ai-review/term-pass-apply.js';
 import { buildWorkList, isEligible, matchesOccurrence } from '../../tools/ai-review/worklist.js';
 import { parseLayerFile, LAYER_DIRS } from '../../tools/lib/mt-layers.js';
+import { NEWEST_RULING_SET } from '../../tools/ai-review/newest-ruling-set.js';
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const TRIAL_DIR = 'experiments/fable-editor-trial';
@@ -25,13 +26,14 @@ export const USE = 'fable-editor';
 export const USER_FORMAT = 'fable-editor-user/1';
 export const PROMPT_PATH = `${TRIAL_DIR}/prompt-v1.md`;
 /**
- * The ruling set a new trial run sends: 2026-11-02's (the set the term pass's full run, the ch10
- * re-buy and every whole-book Fable run used; each run's run.json names its own) plus [USER]'s three
- * ruled chapter and section titles, added for §C292's re-request (design
+ * The ruling set a new trial run sends: the newest compiled set, which
+ * tools/ai-review/newest-ruling-set.js names (§C295 (6d), [USER] 2026-12-06). Each run's run.json
+ * records the path and sha256 of the set it sent. The first set named this way was 2026-12-05's:
+ * 2026-11-02's (the set the term pass's full run, the ch10 re-buy and every whole-book Fable run
+ * used) plus [USER]'s three ruled chapter and section titles, added for §C292's re-request (design
  * docs/superpowers/specs/2026-12-05-c292-fable-segment-rerequest-design.md §5.1).
  */
-export const RULING_SET_PATH =
-  'experiments/terminology-consistency/results/2026-12-05/ruling-set-2026-12-05.json';
+export const RULING_SET_PATH = NEWEST_RULING_SET;
 /**
  * The term-pass run whose inputs a trial run must match, per chapter. The trial refuses a chapter
  * whose layer-1, overlay or English bytes differ from what that run recorded, so MT, TP and FE are

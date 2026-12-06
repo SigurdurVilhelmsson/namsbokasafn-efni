@@ -58,6 +58,8 @@ const CODE_PATHS = [
   `${TRIAL_DIR}/run-trial.mjs`,
   `${TRIAL_DIR}/lib.mjs`,
   `${TRIAL_DIR}/records-io.mjs`,
+  // lib.mjs takes RULING_SET_PATH from here, so it decides which set a run sends (§C295 (6d)).
+  'tools/ai-review/newest-ruling-set.js',
   'tools/ai-review/harness.js',
   'tools/ai-review/pricing.js',
   'tools/ai-review/transport-anthropic.js',
