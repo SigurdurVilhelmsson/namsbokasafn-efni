@@ -4153,6 +4153,7 @@
     lastServerSaveTime = null;
     recentlySaved.clear();
     clearInterval(pipelinePollingTimer);
+    stopApplyRenderPoll();
     const concResults = document.getElementById('concordance-results');
     if (concResults) concResults.innerHTML = '';
     const concInput = document.getElementById('concordance-q');
@@ -4544,6 +4545,8 @@
   // ================================================================
 
   let pipelinePollingTimer = null;
+  // The "Vista + Birta" job poll (pollApplyRenderJob); leaveModule stops it (§C153).
+  let applyRenderTimer = null;
 
   function showPipelinePanel() {
     const isHeadEditor = ['head-editor', 'admin'].includes(getEffectiveRole());
@@ -4899,17 +4902,28 @@
     }
   }
 
+  // Leaving the unit stops its "Vista + Birta" poll (§C153). Opening another unit happens in-page, and a poll left
+  // running painted its run's result on that unit's apply panel: the run's output behind the control, and that unit's
+  // buttons enabled. A tick already in flight finds its timer is no longer the live one and paints nothing.
+  function stopApplyRenderPoll() {
+    clearInterval(applyRenderTimer);
+    applyRenderTimer = null;
+  }
+
   function pollApplyRenderJob(jobId) {
     const badge = document.getElementById('apply-badge');
     let pollAttempts = 0;
     const MAX_POLL_ATTEMPTS = 40; // ~60 seconds at 1.5s interval
 
+    // At most one poll: a timer that is not the live one returns before it paints, so it would never stop itself.
+    stopApplyRenderPoll();
     const timer = setInterval(async () => {
       pollAttempts++;
       try {
         const { job } = await fetchJson(`/api/pipeline/jobs/${jobId}`, {
           credentials: 'include',
         });
+        if (timer !== applyRenderTimer) return; // the unit was left while this tick was in flight
         pollAttempts = 0; // Reset on success
 
         if (job.status === 'completed') {
@@ -4943,6 +4957,7 @@
           badge.textContent = job.phase ? UI.apply.renderPhase(job.phase) : UI.apply.renderRunning;
         }
       } catch {
+        if (timer !== applyRenderTimer) return;
         if (pollAttempts >= MAX_POLL_ATTEMPTS) {
           clearInterval(timer);
           badge.textContent = UI.pipeline.connectionLost;
@@ -4952,6 +4967,7 @@
         }
       }
     }, 1500);
+    applyRenderTimer = timer;
   }
 
   // §C153 (P7, [USER] 2026-12-06): a failed "Vista + Birta" offers its job's whole output through a visible control
