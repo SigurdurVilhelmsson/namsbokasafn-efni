@@ -18,7 +18,9 @@
  * (b) findSuppressedShortLabels — short math labels the book's `math-label-map.json`
  *     (via 'overlay') or glossary (via 'glossary') would translate, but which the
  *     2026-09-04 short-label default keeps in English. `ruled: true` marks one the ruling
- *     named (RULED_ENGLISH_SHORT_LABELS), so only unruled labels are new questions.
+ *     named (RULED_ENGLISH_SHORT_LABELS), so only unruled labels are new questions;
+ *     `reviewStatus` carries that ruling's status, provisional until a review confirms it
+ *     (§C295). formatShortLabelReport prints both, so a ruling reads as reversible.
  */
 
 import fs from 'node:fs';
@@ -30,6 +32,7 @@ import {
   RULED_ENGLISH_SHORT_LABELS,
   DEFAULT_STOPLIST,
 } from './math-label-inventory.js';
+import { REVIEW_STATUSES } from './review-status.cjs';
 
 /**
  * Fold Icelandic u-umlaut ö → a so a prefix stem survives inflection:
@@ -302,10 +305,16 @@ export function chapterMathTokens(chapterSourceDir) {
  * (≤ 2 chars or stoplisted never reaches the glossary), so it reports only what the
  * glossary route would really have translated.
  *
+ * `ruledEnglish` is RULED_ENGLISH_SHORT_LABELS by default, a Map from label to its ruling.
+ * A caller may pass a plain Set of labels: a ruled label with no recorded status reads as
+ * provisional, never confirmed (review-status.cjs).
+ *
  * @param {Array<{text:string,context:string}>} tokens
  * @param {{overlay?:Record<string,string>, glossaryMap?:Map<string,string>,
- *          allowlist?:Set<string>, ruledEnglish?:Set<string>}} ctx
- * @returns {Array<{label:string,via:'overlay'|'glossary',value:string,count:number,context:string,ruled:boolean}>}
+ *          allowlist?:Set<string>,
+ *          ruledEnglish?:Map<string,{ruled?:string,reviewStatus?:string}>|Set<string>}} ctx
+ * @returns {Array<{label:string,via:'overlay'|'glossary',value:string,count:number,context:string,
+ *          ruled:boolean,reviewStatus:string|null}>}
  */
 export function findSuppressedShortLabels(
   tokens,
@@ -336,14 +345,59 @@ export function findSuppressedShortLabels(
     if (!hit) continue;
     const row = byLabel.get(label);
     if (row) row.count++;
-    else
+    else {
+      const ruled = ruledEnglish.has(lower);
       byLabel.set(label, {
         label,
         ...hit,
         count: 1,
         context: t.context,
-        ruled: ruledEnglish.has(lower),
+        ruled,
+        reviewStatus: ruled ? (ruledEnglish.get?.(lower)?.reviewStatus ?? 'provisional') : null,
       });
+    }
   }
   return [...byLabel.values()].sort((a, b) => a.ruled - b.ruled || b.count - a.count);
+}
+
+/**
+ * The (b) section of a chapter's review, as printed lines: a heading that counts the
+ * open questions and the ruled labels (by review status), one line per label, then
+ * the instructions that apply. A ruled label stays off the ask list but shows its
+ * status, so a provisional ruling reads as one that can still change (§C295).
+ *
+ * @param {ReturnType<typeof findSuppressedShortLabels>} labels
+ * @param {{letter:string}} opts  'b' after the buy, 'c' before it
+ * @returns {string[]}
+ */
+export function formatShortLabelReport(labels, { letter }) {
+  const open = labels.filter((l) => !l.ruled);
+  const ruled = labels.filter((l) => l.ruled);
+  // In REVIEW_STATUSES' order, so the heading does not move with the rows' order; a status
+  // outside the two values is still counted, after them.
+  const statuses = [...new Set([...REVIEW_STATUSES, ...ruled.map((l) => l.reviewStatus)])];
+  const byStatus = statuses
+    .map((s) => [s, ruled.filter((l) => l.reviewStatus === s).length])
+    .filter(([, n]) => n)
+    .map(([s, n]) => `${n} ${s}`)
+    .join(', ');
+  const lines = [
+    `(${letter}) short math labels kept English though a map translates them — ` +
+      `${open.length} unruled, ${ruled.length} already ruled${ruled.length ? ` (${byStatus})` : ''}`,
+  ];
+  for (const l of labels) {
+    const tag = l.ruled ? `ruled, ${l.reviewStatus}` : '❓ ASK';
+    lines.push(
+      `  ${tag.padEnd(19)} ${l.label} → ${l.value}  (via ${l.via}, ×${l.count})  in: ${l.context}`
+    );
+  }
+  if (open.length)
+    lines.push(
+      '  → [USER] rules each ❓; localizing means adding it to LOCALIZABLE_SHORT_LABELS, then re-INJECT.'
+    );
+  if (ruled.some((l) => l.reviewStatus === 'provisional'))
+    lines.push(
+      '  → a provisional ruling is reversible: removing its label from RULED_ENGLISH_SHORT_LABELS re-opens it as ❓.'
+    );
+  return lines;
 }

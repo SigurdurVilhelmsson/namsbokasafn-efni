@@ -72,9 +72,11 @@ export const SHORT_LABEL_MAX = 4;
  * Each entry is a word Icelandic actually writes in a formula slot — a unit
  * (`mol` → mól), a substance or object (`ice`, `iron`, `eggs`), or descriptive
  * prose (`avg`, `fast`, `then`). Everything a chemist reads as a *symbol*
- * subscript is absent on purpose and must stay absent; the ruling's named set is
- * `RULED_ENGLISH_SHORT_LABELS` below, its one enforceable copy. (`rxn` was named too
- * until [USER] reversed it for that one label on 2026-09-19; see its entry below.)
+ * subscript is absent on purpose; the ruling's named set is
+ * `RULED_ENGLISH_SHORT_LABELS` below, its one enforceable copy. Those rulings are
+ * provisional (§C295, [USER] 2026-12-05): a later ruling localizes one by adding it
+ * here and removing it from that set, as [USER] did for `rxn` on 2026-09-19 (see its
+ * entry below).
  *
  * ⚠️ `red` is here for the COLOUR: its 13 corpus firings are all
  * `2HgO(s, rauður)`, red mercuric oxide. It is NOT the `E_red` reduction
@@ -126,29 +128,40 @@ export const LOCALIZABLE_SHORT_LABELS = new Set([
 
 /**
  * The short symbol subscripts the 2026-09-04 [USER] ruling NAMED as keeping their
- * English (listed in its prose until 2026-09-19; this Set is now the only copy).
+ * English (listed in its prose until 2026-09-19, commit 94ad869e1; this Map is now
+ * the only copy). Keyed on the label.
  *
  * Read by `tools/chapter-term-check.js`, which surfaces every short label a book's
  * map translates but the default keeps English: a label named here is reported as
  * already ruled, so each chapter's review asks only about labels nobody has ruled
  * on. Removing a label from here re-opens the question; it does not localize it —
  * only `LOCALIZABLE_SHORT_LABELS` does that.
+ *
+ * Each entry keeps `ruled`, the date and authority, beside the label, as
+ * `server/lib/houseStyleTerms.js` does. `reviewStatus` (§C295, [USER] 2026-12-05)
+ * says whether a review has confirmed the ruling: provisional or confirmed
+ * (`tools/lib/review-status.cjs` owns the two values). Every entry started
+ * provisional, and the report prints it beside the label, so a ruling reads as
+ * reversible, not settled. Confirming one edits its `reviewStatus`; reversing one
+ * removes its label; git keeps the earlier value and its reason.
  */
-export const RULED_ENGLISH_SHORT_LABELS = new Set([
-  'cell',
-  'surr',
-  'sys',
-  'vap',
-  'fus',
-  'sub',
-  'con',
-  'dep',
-  'eff',
-  'ele',
-  'frz',
-  'tet',
-  'rev',
-]);
+export const RULED_ENGLISH_SHORT_LABELS = new Map(
+  [
+    ['cell', { ruled: '2026-09-04 [USER]', reviewStatus: 'provisional' }],
+    ['surr', { ruled: '2026-09-04 [USER]', reviewStatus: 'provisional' }],
+    ['sys', { ruled: '2026-09-04 [USER]', reviewStatus: 'provisional' }],
+    ['vap', { ruled: '2026-09-04 [USER]', reviewStatus: 'provisional' }],
+    ['fus', { ruled: '2026-09-04 [USER]', reviewStatus: 'provisional' }],
+    ['sub', { ruled: '2026-09-04 [USER]', reviewStatus: 'provisional' }],
+    ['con', { ruled: '2026-09-04 [USER]', reviewStatus: 'provisional' }],
+    ['dep', { ruled: '2026-09-04 [USER]', reviewStatus: 'provisional' }],
+    ['eff', { ruled: '2026-09-04 [USER]', reviewStatus: 'provisional' }],
+    ['ele', { ruled: '2026-09-04 [USER]', reviewStatus: 'provisional' }],
+    ['frz', { ruled: '2026-09-04 [USER]', reviewStatus: 'provisional' }],
+    ['tet', { ruled: '2026-09-04 [USER]', reviewStatus: 'provisional' }],
+    ['rev', { ruled: '2026-09-04 [USER]', reviewStatus: 'provisional' }],
+  ].map(([label, entry]) => [label, Object.freeze(entry)])
+);
 
 /**
  * Bucket a single math text-node value.
