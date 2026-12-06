@@ -2129,7 +2129,17 @@
               Útgáfusaga
             </button>
             <span class="pipeline-status-badge" id="apply-badge" style="display: none"></span>
+            <!-- §C153 (P7): a failed run's whole output, as the pipeline panel prints it. -->
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              id="btn-apply-output"
+              aria-expanded="false"
+              aria-controls="apply-output"
+              style="display: none"
+            ></button>
           </div>
+          <div class="pipeline-output" id="apply-output"></div>
         </div>
 
         <div class="editor-card">

@@ -345,6 +345,10 @@ const UI = {
       return 'Birting (' + phase + ')...';
     },
     renderRunning: 'Birting í gangi...',
+    // §C153 (P7): the control beside a failed "Vista + Birta" badge that opens the run's whole output. Wording
+    // approved by [USER] as is, 2026-12-06.
+    showOutput: 'Sýna úttak',
+    hideOutput: 'Fela úttak',
   },
 
   // ── Edit-again (revise a published segment) ─────────────────
