@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
- * figure-sidecar-rulings.js — record, or check, the figure labels [USER] worded straight into a book's
- * sidecars, as `sidecarLabels` in its figure-label-status.json (§C295 blocker 9; [USER]'s answer to the
- * sidecar-labels design, 2026-12-06).
+ * figure-sidecar-rulings.js
+ * Records or checks the figure labels [USER] worded straight into sidecars.
+ *
+ * They are `sidecarLabels` in a book's figure-label-status.json (§C295 blocker 9; [USER]'s answer to
+ * the sidecar-labels design, 2026-12-06).
  *
  *   node tools/figure-sidecar-rulings.js --book <slug> --check
  *   node tools/figure-sidecar-rulings.js --book <slug> --write
