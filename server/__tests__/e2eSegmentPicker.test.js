@@ -104,7 +104,7 @@ describe('chooseSegment — the served hash a save must echo (G1.1, spec §5.6, 
 });
 
 describe('chooseSegment — sibling-spec ownership on the shared fixture module', () => {
-  it('never returns the first segment (claimed by concurrent-editing and editor-lifecycle)', () => {
+  it("never returns the first segment (acceptance.spec.js:50's keyboard-stream row)", () => {
     const picked = chooseSegment(PLAIN, { suffix: ' [e2e-1]' });
 
     expect(picked.segmentId).not.toBe('m:title:0');
