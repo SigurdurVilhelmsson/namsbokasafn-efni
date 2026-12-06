@@ -7,7 +7,7 @@
 ### ⏸ parked for [USER] (2026-12-05, overnight) — §C295's remaining blockers (3, 4, 6, 7, 9) each need your decision; tonight's three backlog choices (P6–P8) are answered; nothing for P1–P5 is built
 
 - **Why parked.** Your overnight word (2026-12-05): "When you reach a point that needs my decision, don't stop. Park it fully prepared so I can answer in the morning". §C295 already lists blockers 3, 4, 6 and 7 as yours to choose, and blocker 9's file as yours. Each premise below was re-measured or re-read tonight on this branch. Blockers 1, 2 and 5 (first part) are merged. Blocker 8 is open as #926, and the rest of blocker 5 is in the entry below. ✏️ *2026-12-06: both merged, with the rest of the chain (the 2026-12-06 entry that records the merges).*
-- **Suggested order:** P1, then P2's (6d) and (6a), P3 (a), and P2's (6b) trace. P4 and P5 can wait for a reversal that needs them. P6 onward are independent of §C295 and of each other.
+- **Suggested order:** P1, then P2's (6d) and (6a), P3 (a), and P2's (6b) trace. P4 and P5 can wait for a reversal that needs them. P6 onward are independent of §C295 and of each other. ✏️ *2026-12-06: [USER] answered P1–P5, each with the recommended option, and the builds go in this order (the 2026-12-06 entry that records the answers). (6c) was not put as a question: its recommendation was "nothing more".*
 - **P1: blocker 7, how a WITHDRAWN house-style ruling is recorded.** This is what blocker 5's leftovers wait on.
   - **Context.** `houseStyleTerms.js` records a CHANGED ruling: a new `is`, with the new date in `ruled`. It cannot record a withdrawn one. Migration 051 reads a missing entry as retired and deletes its concept on the next boot. The trigonal-planar precedent deleted the entry and edited the test, and the file now says not to re-add it.
   - **Options.**
@@ -20,26 +20,33 @@
     - (b) The same, plus a 051 change and a deploy.
     - (c) Nothing is built, and blocker 5's leftovers stay as they are.
   - **Blocker 7's other losses are not proposed tonight**, each being a design of its own: 051's cascading deletes of editors' preference rows, figure approval rebuilding sidecars, and the math map and figure config being edited in place.
+  - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** (a second exported list). **Not built yet:** the test-first branch that records trigonal planar as the first withdrawn entry and re-pins blocker 5's leftover absence controls and census checks against the list. Migration 051 is untouched, so nothing in it needs a deploy. Blocker 5 closes with it.
 - **P2: blocker 6, one ruling in several stores.** Four pairs:
   - **(6d) The two "current ruling set" pointers differ ON PURPOSE.** The term pass's `DEFAULT_RULING_SET` is the 2026-11-02 set. It is frozen by `docs/decisions/2026-11-01-ai-term-pass-prompt-freeze.md` and pinned by hash in `tools/__tests__/ai-review-frozen-inputs.test.js`. The Fable trial's `RULING_SET_PATH` is the 2026-12-05 set (2026-11-02 plus the three §C292 titles), so aligning them is a decision record, not a fix.
     - Options: (i) keep both, and record that the term pass stays frozen while the Fable trial follows the newest set, named in one place; (ii) unfreeze the term pass onto the newest set, which changes what a term-pass re-run sends and costs.
     - **Recommendation: (i).** Answer (i) leads to a decision record (`/decision-record`) and one pointer that (6a) can read. Answer (ii) leads to a decision record that unfreezes the term pass, and new hash pins.
+    - ✅ **Answered by [USER] on 2026-12-06: (i), the recommended option.** Recorded in [`docs/decisions/2026-12-06-term-pass-frozen-fable-trial-follows-newest.md`](../decisions/2026-12-06-term-pass-frozen-fable-trial-follows-newest.md). **Not built yet:** the one named pointer to the newest set.
   - **(6a) House style and the compiled set.** All 61 house-style entries are in `ruling-set-2026-12-05.json` with the same Icelandic, 55 of them naming `houseStyleTerms.js` as their source. The compiler does not read `houseStyleTerms.js`, so a reversal reaches the set only through a new amendments file.
     - Options: (i) a test that each entry agrees with the newest set, or records a later `ruled` date than the set's (blocker 5's rule); (ii) a decision record naming the two-step reversal; (iii) leave as is.
     - **Recommendation: (i)**, after (6d)'s pointer. It leads to a small test-first branch.
+    - ✅ **Answered by [USER] on 2026-12-06: (i), the recommended option.** **Not built yet:** the test, after (6d)'s pointer.
   - **(6b) The math map and `glossary/equation-text.json`** (C160's commit changed both). 34 English keys are in both, and 6 differ: `(average) mileage`, `bomb`, `distance`, `final`, `reaction` and `rebar`. For example, the map's C160 ruling `(meðal) eldsneytiseyðsla` stands against `(meðal)akstur`. Not traced: which store a given equation reads, and so whether a reader sees either value.
     - Options: (i) trace it first (free), then decide; (ii) a test that shared keys agree; (iii) leave as is.
     - **Recommendation: (i).** A disagreement there is your wording question, not code's.
+    - ✅ **Answered by [USER] on 2026-12-06: (i), the recommended option.** **Not done yet:** the trace, free and read-only, then your wording questions on whatever readers see. Re-measured on `main` (`bd883deed`) before asking: 34 shared keys, the same 6 differing.
   - **(6c) The map and the short-label allowlist.** This is covered by #926: each chapter's review lists every short label a map translates but the default keeps in English, ruled or ❓. **Recommendation: nothing more.**
 - **P3: blocker 9, the per-book status file** for the stores that cannot hold `reviewStatus` inline: the math map (`resolveLabel` reads strings), figure sidecars (approval rebuilds them from a fixed field list) and titles. The export's `status` is a selector.
   - Options: (a) math labels first, in one file keyed on the label, which is already an id; (b) all three, with ids minted for titles and figures first; (c) wait.
   - **Recommendation: (a).** It is the smallest step, and chapter-term-check can print the status as #926 does for the short labels. It leads to one test-first branch; (b) is a design first.
+  - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option.** **Not built yet:** one test-first branch, the math labels' per-book status file keyed on the label, with chapter-term-check printing each label's status.
 - **P4: blocker 3, titles.** The ruled titles sit in pure MT, which decides URLs and may not be hand-edited. The slug map collapses chains (A → B → A keeps only B → A), and vefur's redirect rows are hand-kept.
   - Options: (a) accept that a title reversal moves headings and contents labels but never a URL (only the editors' layer moves one), and record that; (b) the slug map keeps an append-only history beside the collapsed `renames` (efni only; vefur's detector would need checking first); (c) both.
   - **Recommendation: (a) now, and (b) when a title is next reversed.**
+  - ✅ **Answered by [USER] on 2026-12-06: (a) now, and (b) when a title is next reversed, the recommended option.** (a) is recorded in [`docs/decisions/2026-12-06-title-reversal-moves-labels-not-urls.md`](../decisions/2026-12-06-title-reversal-moves-labels-not-urls.md). Nothing is built until a title is next reversed; vefur's rename detector is checked before (b) is.
 - **P5: blocker 4, the twelve kept figure copies with no data source.**
   - Options: (a) transcribe each kept copy's wording into a record now (free, by reading the SVGs); (b) wait until one of them is reversed, then un-keep it and buy; (c) build an un-retire mode.
   - **Recommendation: (b).** A record nobody reads goes stale, and the copies are kept for reasons the figure register owns.
+  - ✅ **Answered by [USER] on 2026-12-06: (b), the recommended option.** Nothing is built: a kept copy is un-kept and its translation bought only when one of its wordings is reversed.
 - **P6: §C285, the log level for a client that disconnects mid-request.** Built tonight at warn, on branch `fix/c285-client-abort-log-level`.
   - **Context.** Production logs at info and above, so warn and info are both recorded. Warn keeps the event in a warn-and-above view; info files it as routine traffic. multer's own abort is a bare `Error('Request aborted')` with neither `type` nor `code`, so it is not matched and stays at error.
   - **Options.** (a) warn, as built; (b) info; (c) warn, and also match multer's abort.
@@ -58,6 +65,22 @@
   - **Recommendation: (a) for now.** (b) makes green honest across runs, but it adds state to a file that prod's content cron commits and `merge=ours` resolves on every deploy, so the merge, not a run, would decide which side's refusals survive. Decide it with §C297's scale, which has not been measured since 2026-09-01.
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
+
+### ⏭ 2026-12-06 ([USER] answered §C295's P1–P5, each with the recommended option; two decision records; carried by branch `fix/c153-publish-poll-leaves-with-unit`) — ADVANCES §C295; ANNOTATES THE ⏸ ENTRY AND THE §C295 ITEM
+
+- **Answered in chat on 2026-12-06,** in two rounds of questions. Each premise was re-read or re-measured on `main` (`bd883deed`) first: `houseStyleTerms.js` has no withdrawn list and migration 051 still reads a missing entry as retired; the two ruling-set pointers still name 2026-11-02 and 2026-12-05; the math map and `equation-text.json` still share 34 keys and differ on the same 6; every math-map value is a plain string.
+  - **P1 (blocker 7): (a).** Withdrawn house-style entries go in a second exported list in `houseStyleTerms.js`, which 051 never reads.
+  - **P2 (blocker 6):** (6d) (i), keep both pointers; (6a) (i), a test; (6b) (i), trace first. (6c) was not asked: its recommendation was "nothing more".
+  - **P3 (blocker 9): (a),** the math labels' status file first.
+  - **P4 (blocker 3): (a) now, and (b) when a title is next reversed.**
+  - **P5 (blocker 4): (b),** wait for a reversal.
+- **Decision records,** written with `/decision-record`: [`docs/decisions/2026-12-06-term-pass-frozen-fable-trial-follows-newest.md`](../decisions/2026-12-06-term-pass-frozen-fable-trial-follows-newest.md) (6d) and [`docs/decisions/2026-12-06-title-reversal-moves-labels-not-urls.md`](../decisions/2026-12-06-title-reversal-moves-labels-not-urls.md) (P4).
+- **What the answers lead to,** in the ⏸ entry's suggested order. Nothing is built yet.
+  1. P1's test-first branch: trigonal planar becomes the first withdrawn entry, and blocker 5's leftover pins are re-pinned against the list. Blocker 5 closes with it.
+  2. (6d)'s one named pointer to the newest set, then (6a)'s test, which reads it.
+  3. P3's test-first branch.
+  4. (6b)'s trace, free and read-only, then your wording questions on what readers see.
+  - P4's (b) and P5 wait for a reversal that needs them.
 
 ### ⏭ 2026-12-06 (#926–#933 merged; carried by branch `fix/c153-publish-poll-leaves-with-unit`) — ADVANCES §C295, §C296, §C285, §C153 AND §C297; ANNOTATES THE ⏸ ENTRY, THE CARRIER NOTE AND SEVEN ITEM BULLETS
 
@@ -481,7 +504,7 @@
 - ✏️ **Blocker 5 built in part 2026-12-05, test-first, on branch `fix/c295-dated-test-pins`** (merged as [#921](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/921), `b4b214197`, 2026-12-05, and needs no deploy; the commits are in the 2026-12-05 RESUME entry that records the build): the `resonance → vok` and `rate → hraði` tests now pin a dated ruling or a label of their own, so a recorded reversal keeps them green. The book-preference pin went with blocker 2 in #915.
 - ✏️ **Blocker 8 built 2026-12-05, test-first, on branch `fix/c295-short-labels-provisional`** (`027762f6a`, open as [#926](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/926), not merged; the 2026-12-05 RESUME entry that records the build): the 13 ruled short labels carry `reviewStatus`, all `provisional`, and each chapter's review prints it beside the label instead of marking the ruling settled. ✏️ *2026-12-06: merged as `0468d8cfe` (the 2026-12-06 entry that records the merges); it needs no deploy.*
 - ✏️ **The rest of blocker 5 built 2026-12-05, test-first, on branch `fix/c295-dated-test-pins-rest`** (`d929e46bd` and `fe6c3e8b1`, [PR #927](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/927), not merged; the 2026-12-05 RESUME entry that records the build): the named house-style tests and short-label test, and two more pins a reach probe found, pin each dated ruling, so a recorded reversal keeps them green. The pins that only a withdrawal turns red are listed there for blocker 7. A whole-set short-label probe found further tests that use an allow-listed or ruled label as a fixture (`rate`, `acid`, `ice`, `dep` and `tet`); that entry lists them by file. ✏️ **They are re-pinned on branch `test/c295-short-label-fixtures`** (`c0e430c7e`, [PR #931](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/931), not merged; the 2026-12-05 RESUME entry that records it). ✏️ *2026-12-06: merged as `ae004996b` and, for the fixtures, `dab19d05d` (the 2026-12-06 entry that records the merges); it needs no deploy.*
-- **Open, [USER]'s:** which of blockers 3, 4, 6 and 7 to fix, and in what order (each parked with options in the 2026-12-05 ⏸ entry, P1–P5); for blocker 9, the per-book file the audit proposes for the stores that cannot hold the field inline (the math map, figure sidecars, the export).
+- **Open, [USER]'s:** which of blockers 3, 4, 6 and 7 to fix, and in what order (each parked with options in the 2026-12-05 ⏸ entry, P1–P5); for blocker 9, the per-book file the audit proposes for the stores that cannot hold the field inline (the math map, figure sidecars, the export). ✏️ *2026-12-06: answered by [USER], each with the recommended option (the 2026-12-06 entry that records the answers); what stays open is the builds they lead to.*
 - **The durable rule is in CLAUDE.md** (§ *Chemistry's wording rulings are provisional*, `5ccd2c74f`), added as proposed on [USER]'s instruction, 2026-12-05.
 - **Blocks:** nothing in the release order; it bears on every change to a store that holds a chemistry ruling.
 
