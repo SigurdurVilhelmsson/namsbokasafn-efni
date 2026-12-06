@@ -5684,6 +5684,9 @@ async function main() {
   try {
     const modules = findChapterModules(args.chapter, args.module);
     const failedModules = [];
+    // §C297: the manifest is rebuilt from 03-translated on disk, where a refused module keeps its
+    // old file, so the refusals are handed to it, or it reads green for a run that refused modules.
+    const skippedModules = [];
 
     for (const moduleId of modules) {
       try {
@@ -5837,6 +5840,7 @@ async function main() {
             );
           }
           console.error('  Use --allow-incomplete to write anyway');
+          skippedModules.push(moduleId);
           process.exitCode = 1;
           continue;
         }
@@ -5893,15 +5897,21 @@ async function main() {
     }
 
     // Update translation-errors.json with full-book fidelity state
-    const { perfect, withDiscrepancies, totalDiscrepancies, skippedUntranslated } =
+    const { perfect, withDiscrepancies, totalDiscrepancies, skippedUntranslated, refused } =
       updateTranslationErrors(BOOKS_DIR, {
         track,
         verbose: args.verbose,
+        refused: [
+          ...skippedModules.map((moduleId) => ({ moduleId, reason: 'incomplete' })),
+          ...failedModules.map((moduleId) => ({ moduleId, reason: 'failed' })),
+        ],
       });
     const skippedNote =
       skippedUntranslated > 0 ? `, ${skippedUntranslated} skipped (untranslated)` : '';
+    const refusedNote =
+      refused > 0 ? `; ${refused} refused this run, judged from the file already on disk` : '';
     console.log(
-      `\nFidelity summary: ${perfect} PERFECT, ${withDiscrepancies} with discrepancies${skippedNote} (${totalDiscrepancies} total)`
+      `\nFidelity summary: ${perfect} PERFECT, ${withDiscrepancies} with discrepancies${skippedNote} (${totalDiscrepancies} total)${refusedNote}`
     );
   } catch (error) {
     console.error('Error:', error.message);

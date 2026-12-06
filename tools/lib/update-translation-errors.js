@@ -59,7 +59,10 @@ function discoverModules(dir) {
  * @param {string} [options.track='mt-preview'] - Translation track
  * @param {string} [options.tool='cnxml-inject'] - Producing tool (provenance)
  * @param {boolean} [options.verbose=false] - Log progress
- * @returns {{ perfect: number, withDiscrepancies: number, totalDiscrepancies: number, skippedUntranslated: number, totalSourceModules: number }}
+ * @param {Array<{moduleId: string, reason: 'incomplete'|'failed'}>} [options.refused=[]] - Modules the
+ *   calling run refused (§C297). Their files on disk are still checked, because that is what render
+ *   publishes, but they are listed under `refused` and the track is not green while any is.
+ * @returns {{ perfect: number, withDiscrepancies: number, totalDiscrepancies: number, skippedUntranslated: number, totalSourceModules: number, refused: number }}
  */
 export function updateTranslationErrors(bookDir, options = {}) {
   const track = options.track || 'mt-preview';
@@ -67,6 +70,10 @@ export function updateTranslationErrors(bookDir, options = {}) {
   const verbose = options.verbose || false;
   const chapters = discoverChapters(bookDir);
   const allowlist = loadAllowlist(bookDir);
+  // §C297: a module the run refused keeps its old file on disk, and the check below judges that
+  // file. That is right, but the run must not read green, so each refusal is carried through.
+  const refusedReason = new Map((options.refused || []).map((r) => [r.moduleId, r.reason]));
+  const refused = [];
 
   const modules = [];
   let totalSourceModules = 0;
@@ -86,6 +93,14 @@ export function updateTranslationErrors(bookDir, options = {}) {
 
     for (const mod of mods) {
       totalSourceModules++;
+      if (refusedReason.has(mod.moduleId)) {
+        refused.push({
+          moduleId: mod.moduleId,
+          chapter: chapterDir,
+          reason: refusedReason.get(mod.moduleId),
+        });
+        refusedReason.delete(mod.moduleId);
+      }
       const sourcePath = path.join(sourceDir, mod.filename);
       const transPath = path.join(transDir, mod.filename);
 
@@ -128,11 +143,14 @@ export function updateTranslationErrors(bookDir, options = {}) {
     }
   }
 
-  // A track is only "green" when every source module was checked AND every
-  // discrepancy is explained (allowlisted as benign or a deferred known loss).
+  // A track is only "green" when every source module was checked, every
+  // discrepancy is explained (allowlisted as benign or a deferred known loss),
+  // AND the run refused no module (§C297).
   // An unlisted or drifted-diff discrepancy is "unexplained" and blocks green;
   // a "known-loss-deferred" one is tracked (deferredLosses) but does not.
-  const green = unexplainedDiscrepancies === 0 && skippedUntranslated === 0;
+  // A refused id with no source module is listed too, so nothing the run refused is dropped.
+  for (const [moduleId, reason] of refusedReason) refused.push({ moduleId, chapter: null, reason });
+  const green = unexplainedDiscrepancies === 0 && skippedUntranslated === 0 && refused.length === 0;
   const generated = new Date().toISOString();
 
   const trackSection = {
@@ -148,8 +166,10 @@ export function updateTranslationErrors(bookDir, options = {}) {
       unexplainedDiscrepancies,
       deferredLosses,
       benignArtifacts,
+      refused: refused.length,
       green,
     },
+    refused,
     modules,
   };
 
@@ -184,6 +204,7 @@ export function updateTranslationErrors(bookDir, options = {}) {
     totalDiscrepancies,
     skippedUntranslated,
     totalSourceModules,
+    refused: refused.length,
   };
 }
 
