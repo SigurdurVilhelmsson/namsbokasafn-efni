@@ -4,9 +4,11 @@ Welcome to the Námsbókasafn translation team! This visual guide walks you thro
 
 > **Also see:** [Pass 1: Linguistic Review](../editorial/pass1-linguistic.md) and [Pass 2: Localization](../editorial/pass2-localization.md) for detailed editorial guidelines.
 
-> **About the screenshots:** they were taken in March 2026, and several labels have changed
-> since (for example, the editor is now **Ritill**). Where a screenshot and the text disagree,
-> the text describes the current server.
+> **About the screenshots:** they were taken by hand in March 2026 and have not been retaken.
+> Every one shows the March sidebar, and some pages have changed a lot since then. Orðasafn is
+> now read-only, but its screenshot still shows **Bæta við**. The editor's source line now names
+> the starting text. The profile screenshot shows an error page instead of the form. Where a
+> screenshot and the text disagree, the text describes the current server.
 
 ---
 
@@ -18,23 +20,32 @@ Námsbókasafn ("Textbook Library") is an editorial platform for translating ope
 
 | Pass | Name | Purpose |
 |------|------|---------|
-| **Pass 1** | Linguistic Review | Fix grammar, accuracy, and terminology in the machine translation |
+| **Pass 1** | Linguistic Review | Fix grammar, accuracy, and terminology in the starting text |
 | **Pass 2** | Localization | Adapt for Icelandic students: convert units, replace cultural references, add local context |
 
 The translation pipeline flows like this:
 
 ```
-Machine Translation → Pass 1 (Faithful Translation) → Pass 2 (Localized Version)
+Starting text → Pass 1 (Faithful Translation) → Pass 2 (Localized Version)
 ```
+
+The starting text is machine translation. In some books an AI has also reviewed it before you
+see it; the editor calls that text *upphafstexti* and tells you which kind you have (see
+[Starting Text](#starting-text)).
 
 ### Your Role as an Editor
 
-As an editor, you can:
-- Review and edit translated text segments (Pass 1)
-- Look up and propose terminology
-- Track your progress across chapters
+The system has three roles. Your profile page shows yours by its Icelandic name:
 
-Localization (Pass 2) is opened from the sidebar by head editors and admins.
+| Role | Icelandic name | What it can do |
+|------|----------------|----------------|
+| Editor | **Yfirlesari** | Review and edit text segments (Pass 1), look up terms, track progress |
+| Head editor | **Aðalritstjóri** | Also approve or reject edits, localize (Pass 2), assign chapters, and set a book's terms |
+| Admin | **Stjórnandi** | Everything, plus managing users and books |
+
+You can open any module, but the editor accepts a save only:
+- in a book that is open for editing. Elsewhere the answer is „Þessi bók er ekki opin til ritstjórnar.“
+- where a book requires chapter assignments, in a chapter assigned to you. Otherwise the answer is „Þér hefur ekki verið úthlutað þessum hluta bókarinnar (Kafli N, …).“ Head editors make assignments under **Úthlutanir**.
 
 ### Logging In
 
@@ -63,7 +74,7 @@ After logging in, you land on the home page (**Heim**). It greets you by name an
 
 The dashboard displays:
 - **Núverandi verkefni** (current task), with a button to start working, and **Næst á dagskrá** (what's next)
-- **Statistics**: editors see work finished this week (*Kláruð í vikunni*), work awaiting review (*Bíður yfirlestrar*) and their term proposals (*Orðatillögur*); head editors and admins see what awaits their decision and what is approved but not yet published
+- **Statistics**: editors see work finished this week (*Kláruð í vikunni*), work awaiting review (*Bíður yfirlestrar*) and their term proposals (*Orðatillögur*: earlier proposals only, since Orðasafn no longer takes new ones); head editors and admins see what awaits their decision and what is approved but not yet published
 - **Nákvæmt yfirlit** (detailed view): your submissions awaiting review, edits sent back to you with the reviewer's note (*Breytingar óskast*), your term proposals, and your recent activity
 - **Stillingar** (Settings): choose which kinds of notification you get, in the app and by email (email is sent only when the server is set up for it)
 
@@ -75,14 +86,14 @@ The sidebar on the left is your main navigation. The sections visible depend on 
 - **Heim** (Home) — Your dashboard
 - **Ritill** (Editor) — The segment editor for Pass 1
 - **Framvinda** (Progress) — Translation progress overview
-- **Orðasafn** (Terminology) — The term database
+- **Orðasafn** (Terminology) — A read-only lookup of the project's terminology
 
 **Editors, head editors and admins also see a Yfirlestur (Review) section:**
 - **Yfirlestrar** (Reviews) — A list of the modules with edits waiting for a decision (book, chapter, section, how many, the oldest), oldest first; each opens the module filtered to those edits
 - **Aðlögun** (Localization) — The localization editor for Pass 2 (head editors and admins only)
 
 **Head editors and admins also see a Stjórnun (Administration) section:**
-- **Bókasafn** (Library) and **Úthlutanir** (Assignments); admins also see **Stjórnandi** (Admin panel)
+- **Bókasafn** (Library), **Úthlutanir** (Assignments) and **Orðasafn bókar** (the book's own glossary); admins also see **Stjórnandi** (Admin panel)
 
 **At the bottom:**
 - **Um mig** (About me) — Your profile
@@ -93,7 +104,7 @@ The sidebar on the left is your main navigation. The sections visible depend on 
 
 ## 3. Pass 1: Segment Editor (Linguistic Review)
 
-The segment editor (**Ritill**) is where you will spend most of your time. It displays individual text segments (paragraphs, headings, list items) so you can review the machine translation and correct errors.
+The segment editor (**Ritill**) is where you will spend most of your time. It displays individual text segments (paragraphs, headings, list items) so you can review the starting text and correct errors.
 
 > **Goal:** Create a *faithful translation* — natural, accurate Icelandic that closely represents the source text. Do NOT localize (that happens in Pass 2).
 
@@ -108,9 +119,32 @@ The segment editor (**Ritill**) is where you will spend most of your time. It di
 
 Each module card shows status badges, such as:
 - **EN** — English source segments exist
-- **MT** — Machine translation is available
+- **MT** — Machine translation exists
 - **Ritstýrt** / **Staðfært** — The module has been edited / localized
-- **⚠ N** — The automatic machine-translation check flagged N segments
+- **⚠ N** — The automatic machine-translation check flagged N segments (not shown on a module whose starting text an AI has reviewed)
+
+### Starting Text
+
+Above the table, the module line ends with the module's source (*Heimild*). It tells you what
+text you are editing:
+
+| Heimild | What you are editing |
+|---------|----------------------|
+| **MT — vélþýðing** | Machine translation, as the translation service returned it |
+| **Upphafstexti, yfirfarinn af gervigreind** | Machine translation that an AI has reviewed, which the editor calls *upphafstexti*. The machine translation itself is kept unchanged underneath |
+| **Ritstýrt — bein þýðing** | A faithful translation already approved in an earlier review |
+
+When the source is *upphafstexti*, the editor's labels follow it. The confirm button reads
+**✓ Staðfesta upphafstexta** instead of **✓ Staðfesta MT**, and its messages refer to the
+*upphafstexti*.
+
+**Meaning flags.** Where the AI review changed what a segment means, the segment shows:
+„⚠ Gervigreindin breytti merkingu þessa bútar. Berðu hann saman við enska textann.“ Click
+**Sýna hvað breyttist** (Show what changed) to see the text before and after the AI review
+(*Fyrir yfirferð gervigreindar → eftir yfirferð*) with the changes marked. The comparison is
+read-only. Check such a segment against the English with particular care. Flags appear only once
+an editor assigned to the chapter has opened the module, and not on segments that already held an
+edit at that point.
 
 ### Editing Segments
 
@@ -127,7 +161,7 @@ Above the table, filters narrow the list by what to show (*Sýna*), by status (*
 **To edit a segment:**
 
 1. Click **Breyta** (Edit) in the segment's row
-2. Make your correction
+2. Make your correction. The toolbar above the text box has **B** bold (Ctrl+B), **I** italic (Ctrl+I), **T** term (Ctrl+T), **U** underline, and subscript and superscript
 3. Select a **category** for your edit (*Flokkur*):
    - **Hugtök** (terminology) — Term replacement or standardization
    - **Nákvæmni** (accuracy) — Factual correction or mistranslation fix
@@ -140,30 +174,40 @@ Above the table, filters narrow the list by what to show (*Sýna*), by status (*
 > **Saving:** your edit reaches the server only when you save it. Until then the browser keeps a
 > local draft every few seconds, so a closed tab can be recovered, but nobody else sees it.
 
-**If the machine translation is already right**, click **✓ Staðfesta MT** (Confirm MT) instead of editing. It marks the segment as checked; you can undo it.
+**If the starting text is already right**, click **✓ Staðfesta MT** (or **✓ Staðfesta upphafstexta**) instead of editing. It marks the segment as checked; you can undo it.
 
 **Keyboard shortcuts** (on a Mac, Cmd instead of Ctrl):
 
 | Keys | What they do |
 |------|--------------|
-| Ctrl+S or Ctrl+Enter | Save the open edit |
+| Ctrl+S | Save the open edit |
+| Ctrl+Enter | Save the open edit and open the next segment that has no edit or confirmation yet, skipping rows the filters hide. If the text is unchanged, nothing is saved, and the editor points you to Ctrl+Shift+Enter instead. Head editors and admins: outside an edit box, it moves to the next edit you may approve, without approving anything. |
 | Esc | Throw away unsaved text (the editor asks first); press again to close the edit pane |
-| Ctrl+Shift+Enter | Confirm MT and move on: confirms the highlighted segment's machine translation and moves to the next one that can be confirmed. If no segment is highlighted, the first press highlights the next one. Segments that already have an edit or a confirmation are skipped. |
+| Ctrl+Shift+Enter | Confirm and move on: confirms the highlighted segment's starting text and moves to the next one that can be confirmed. If no segment is highlighted, the first press highlights the next one. Segments that already have an edit or a confirmation are skipped. |
+
+### Formatting Markers
+
+Some text carries markers in double brackets, such as `[[i:…]]` or `[[xref:…]]`. They come from
+the English and carry its formatting, links and cross-references, so keep them in your
+translation. The editor checks them when you save:
+- **Ekki hægt að vista:** (cannot save) — the save is refused, for example when a marker from the English is missing („Merkið [[… vantar … má ekki fjarlægja.“), a marker is not closed, or a space follows the marker's colon
+- **Athugið:** (note) — the editor warns you, for example when there are fewer formatting markers than before, and asks whether to continue
 
 ### AI Terminology Suggestions (GG)
 
-In some books the editor shows terminology suggestions that an AI pass made over the machine translation, to bring it in line with the project's agreed terms. A head editor or admin switches them on for a book, and they appear only in some modules.
+The editor can also show AI terminology suggestions, marked **GG** (*Tillaga gervigreindar*, AI
+suggestion). They appear only in the research study's book, only while that book's modules start
+from plain machine translation, and only after an admin has switched them on for the book (on
+**Úthlutanir**). A module whose source is *upphafstexti* never shows them, because the
+suggestions were made for the machine translation, not for the text you see.
 
-- A suggestion sits in the Icelandic text: the old word struck through, the new word beside it, and a **GG** tag (*Tillaga gervigreindar*, AI suggestion). Below the text there is one line per term rule: the English headword → the Icelandic term, and how many changes it makes.
-- The changes one term rule makes in one segment are taken or rejected together: **✓ Nota** / **✗ Hafna** for one change, **✓ Nota báðar** / **✗ Hafna báðum** for two, and **✓ Nota allar (N)** / **✗ Hafna öllum (N)** for more.
-- **Nota** (Use) puts the changes into your edit's text, on the screen only; nothing is sent until you click **Vista**. **Hætta við** (Cancel) throws them away, and the suggestions are offered again.
-- **Hafna** (Reject) hides the suggestion on that segment at once, for everyone.
-- After you save, the words you took keep their GG tag until a head editor approves the edit.
-- Suggestions never hold you up: if you confirm the MT (**✓ Staðfesta MT**), or a head editor approves the segment, while suggestions are still open, they are closed without being used.
-- Judge each suggestion like any other change, and take it only if it is right in that sentence.
+Where they do appear, the old word is struck through with the new one beside it. **✓ Nota** (Use)
+puts the changes into your edit on the screen only, and nothing is sent until you click
+**Vista**. **✗ Hafna** (Reject) hides the suggestion on that segment for everyone. Judge each one
+like any other change.
 
 **Other help in the editor:**
-- **Term lookup** (*Fletta upp hugtaki…*) — look up a term without leaving the page; terms in the text are highlighted and open a popup with their translations
+- **Term lookup** (*Fletta upp hugtaki…*) — look up a term in the book's glossary without leaving the page, and click a result to insert the Icelandic word into the edit box (see [Terminology in Ritill](#terminology-in-ritill))
 - **Samhengisleit** (context search) — search earlier approved translations
 - **Þegar samþykkt í …** — the same text was already approved elsewhere; **Nota þessa þýðingu** reuses it
 - **Beita víðar** — apply your translation to identical segments in the book
@@ -202,6 +246,13 @@ A note from the Head Editor reaches you on the home page under **Breytingar ósk
 you can answer there with **Senda svar** (Send reply). Replying does not change the edit's
 status — the Head Editor still decides. An edit that has a discussion cannot be deleted; revise
 it instead.
+
+### For Head Editors
+
+- **The review bar.** Above the table, *Yfirlestur: N breytingar bíða samþykktar* counts the edits waiting for you. **Samþykkja allar N** (Approve all N) approves every waiting edit visible in the table, after asking you to confirm; the edits it leaves out are named.
+- **Your own edits.** In the research study's book nobody approves their own edit, admins included: another head editor approves it (*þín eigin breyting, sem annar aðalritstjóri samþykkir*).
+- **Vista + Birta** (Save + Publish) writes the approved edits and renders the module's pages. If it fails, **Sýna úttak** (Show output) shows what the tool printed, and **Fela úttak** hides it again; send that output to the admin.
+- **Assignments.** In the research study's book you hold assignments for the chapters you edit, like an editor. A chapter can be assigned to someone only once they have a research-consent decision and a signed licence clause on record. **Úthlutanir** says which one is missing.
 
 ---
 
@@ -252,18 +303,22 @@ Each segment row has a category picker (**Flokkur…**). Choose the type that fi
 
 ## 5. Terminology
 
-### The Terminology Database
+### The Terminology Lookup (Orðasafn)
 
-Visit **Orðasafn** (Terminology) in the sidebar to browse, search, and manage translation terms.
+**Orðasafn** (Terminology) in the sidebar is a lookup of the project's shared terminology.
+Nothing can be changed there, for any role, and the page says so: „Þetta orðasafn er eingöngu til
+uppflettingar. Hugtök bókar ákveða aðalritstjórar í Orðasafni bókar. Spurningum um hugtök má
+beina til aðalritstjóra.“
 
-![Terminology manager](screenshots/06-terminology.png)
+![Terminology page](screenshots/06-terminology.png)
 
 The terminology page provides:
 - **Search bar** — Search by English or Icelandic term
 - **Filters** — Filter by book, subject (*Fag*), status (*Staða*) and origin (*Uppruni*)
 - **Statistics** — Headwords and translations, approved, pending, under discussion, and needs-review counts
 - **Term table** — English term, Icelandic translation, subject, status and origin
-- **Yfirferðarröð** (review queue) — Terms waiting for review
+- **Term details** — A term's translations, their status and any earlier discussion, read-only
+- **Flytja út CSV** — Download the list
 
 ### Searching for Terms
 
@@ -271,20 +326,32 @@ The terminology page provides:
 2. Optionally filter by book, subject, status or origin
 3. Click **"Leita"** (Search)
 
-### Proposing New Terms
+### Terminology in Ritill
 
-If you encounter a term not in the glossary:
+In Pass 1, the term lookup box (*Fletta upp hugtaki…*) answers from **the book's glossary**: the
+terms the book's head editors have set and, apart from those, the project's terminology for the
+book's subject. A result shows the English and the Icelandic term, with **✓** on the term the book
+uses. Where two answers are equally good, both are listed. Click a result to insert the Icelandic
+word into the edit box. *Ekkert fannst* means nothing was found.
 
-1. Click **"Bæta við"** (Add)
-2. Enter the English term and your proposed Icelandic translation
-3. Add notes explaining your choice
-4. Save — the term is stored as a proposal until a Head Editor or admin approves it
+Highlighted terms in the text open a popup with their translations and a link to Orðasafn
+(*Opna í orðasafni →*). If you think a term is wrong or missing, add an editor note on the segment
+and tell a head editor.
 
-You can also comment on an existing term, and suggest an alternative translation, from the term's detail view.
+### The Book's Glossary (Orðasafn bókar)
 
-### Terminology in the Segment Editor
+Head editors and admins set a book's own terms on **Orðasafn bókar** (in the Stjórnun section),
+for the books they are head editor of. A change there affects only that book: its editors' term
+lookup and the book's glossary export. The page has:
+- **Fletta upp** (Look up) — what the book uses now for an English word (*Bókin notar nú: …*)
+- **Lag bókarinnar** (the book's layer) — the book's own entries; **Útilokanir** (exclusions) — words excluded from the book
+- **Saga** (history) — every change; **Verkefnalisti** (worklist)
 
-When editing segments in Pass 1, use the term lookup box (*Fletta upp hugtaki…*) to search the term database without leaving the page. Clicking a highlighted term in the text opens a popup listing its translations, their status and subjects, with a link to open the term in **Orðasafn**.
+To change a term, use **Setja þýðingu bókar** (set the book's translation), or **Útiloka orðið** /
+**Útiloka línu** to exclude a word or a single row. Each change needs a reason (*Ástæða*); a source
+(*Heimild*) is optional. **The reason and the source are published** in the project's public
+record (`book-glossary.json` on GitHub), signed „aðalritstjóri“ rather than with your name. Do not
+quote a rejected Íðorðabankinn term in the reason.
 
 ---
 
@@ -307,9 +374,19 @@ Click a chapter to open its overview (*Kaflayfirlit*), with the status of each m
 
 ### Profile
 
-Visit **Um mig** to see and update your account information: name, email (read-only), school, subject, a short description, your role, and when you last signed in.
+Visit **Um mig** to see and update your account information: name, email (read-only), school, subject, a short description, your role, and when you last signed in. Below the form is a link to **Þátttaka í rannsókn** (research participation).
 
 ![Profile page](screenshots/08-profile.png)
+
+### Research Participation
+
+The editing of one book is also part of a research study of the editing workload. The page
+**Þátttaka í rannsókn** (linked from **Um mig**) shows your decision about taking part:
+- Until the study's consent text is published, it says „Samþykkistexti rannsóknarinnar hefur ekki verið birtur enn. Ekkert er skráð.“, and nothing is recorded.
+- If you take part, the page says so and offers **Draga samþykki til baka** (Withdraw consent). Its confirmation explains what is deleted and that this cannot be undone.
+- While your active time is being recorded for the study, Ritill shows the line „Virkur tími er skráður vegna rannsóknar.“, which links to this page.
+
+What the study records, and how, is set out in its consent text.
 
 ### Feedback
 
@@ -329,17 +406,25 @@ You can submit feedback about:
 
 ### "I don't know how to translate this term"
 
-1. Check the terminology database at **Orðasafn**
-2. If not found, propose a new term
-3. Add an editor note on the segment explaining your uncertainty
+1. Use the term lookup in Ritill (*Fletta upp hugtaki…*), or search **Orðasafn**
+2. If the term is not there, or you doubt it, add an editor note on the segment and ask a head editor
+3. Head editors decide the book's terms in **Orðasafn bókar**
 
-### "The machine translation is very wrong"
+### "The starting text is very wrong"
 
 That is expected! Your job is to fix it. Do not hesitate to rewrite entire sentences if needed. Categorize the edit as **Nákvæmni** (accuracy) or **Læsileiki** (readability).
 
-### "The machine translation is already right"
+### "The starting text is already right"
 
-Click **✓ Staðfesta MT** so the segment counts as checked.
+Click **✓ Staðfesta MT** (or **✓ Staðfesta upphafstexta**) so the segment counts as checked.
+
+### "I can't save"
+
+- „Þessi bók er ekki opin til ritstjórnar.“ — the book is not open for editing
+- „Þér hefur ekki verið úthlutað þessum hluta bókarinnar …“ — the chapter is not assigned to you; ask a head editor
+- **Ekki hægt að vista:** — a formatting marker is missing or broken (see [Formatting Markers](#formatting-markers))
+
+If a module will not open and the editor says „Texti gervigreindar fyrir þessa einingu fannst ekki og ekki er hægt að opna hana.“, tell the admin.
 
 ### "I found a structural or formatting error"
 
@@ -349,13 +434,13 @@ Click **✓ Staðfesta MT** so the segment counts as checked.
 ### "I disagree with a previous terminology decision"
 
 - Follow the existing decision for consistency
-- Raise the issue with the Head Editor, or comment on the term in **Orðasafn**
+- Raise the issue with a head editor, who can change the book's term in **Orðasafn bókar**
 - Do not change established terminology without approval
 
 ### Getting Help
 
 1. **Translation questions** — Add an editor note on the segment
-2. **Terminology questions** — Propose or comment on a term at **Orðasafn**
+2. **Terminology questions** — Ask a head editor
 3. **Technical problems** — Contact the admin
 4. **General questions** — Ask at the team meeting
 
@@ -369,8 +454,11 @@ Click **✓ Staðfesta MT** so the segment counts as checked.
 | Mark a module as done | **Merkja sem lokið** in **Ritill** |
 | See edits awaiting review | **Yfirlestrar** (Reviews) |
 | Localize content (Pass 2) | **Aðlögun** (Localization) — head editors and admins |
-| Look up / propose terms | **Orðasafn** (Terminology) |
+| Look up terms | *Fletta upp hugtaki…* in **Ritill**, or **Orðasafn** (Terminology) |
+| Set a book's terms | **Orðasafn bókar** — head editors and admins |
+| Assign chapters | **Úthlutanir** (Assignments) — head editors and admins |
 | Check progress | **Framvinda** (Progress) |
+| Research participation | **Þátttaka í rannsókn**, from **Um mig** |
 | Submit feedback | **Ábendingar** (Feedback) |
 | View your profile | **Um mig** (About me) |
 
