@@ -935,6 +935,149 @@ describe("the held list prints each label's review status", () => {
   });
 });
 
+// §C295 blocker 9, Q3 (b) — THE REPORT PRINTS THE `sidecarLabels` LINES `figure-sidecar-rulings.js
+// --check` PRINTS, for the figures this run worked on: a ruling an editor's change superseded (read
+// from the sidecar on disk) and a reversal recorded by hand whose commit is not yet classified (read
+// from committed history). The history reader is ALWAYS injected here: the temp book is outside the
+// repository, and CI's clone is one commit deep, so the real reader would answer differently there.
+describe('the report prints the sidecarLabels superseded and pending lines', () => {
+  const BOUGHT = '1'.repeat(40);
+  const RULE = '2'.repeat(40);
+  const PROD = 'f'.repeat(40);
+  const ruled = (value) => ({
+    value,
+    reviewStatus: 'provisional',
+    origin: 'review-answer',
+    commit: RULE,
+    bought: 'One',
+  });
+  const book = ({ sidecarLabels, sidecars }) => {
+    const made = makeBook({ figures: ['FIG_A'], sidecars });
+    const doc = { about: 'test', heldLabels: {}, ...(sidecarLabels ? { sidecarLabels } : {}) };
+    fs.writeFileSync(
+      path.join(made.bookDir, 'figure-label-status.json'),
+      `${JSON.stringify(doc, null, 2)}\n`
+    );
+    return made;
+  };
+  const historyReader = (histories) => {
+    const calls = [];
+    const fn = (bookDir) => {
+      calls.push(bookDir);
+      return histories;
+    };
+    fn.calls = calls;
+    return fn;
+  };
+  const rev = (commit, blocks, extra = {}) => ({ commit, blocks, ...extra });
+  const run = (booksRoot, readSidecarHistories) =>
+    runFigures(live(booksRoot), { spawn: fakeSpawn({}), booksRoot, readSidecarHistories });
+  const HEADING = '  sidecar labels from figure-label-status.json, by figure (1):\n';
+
+  it("prints a ruling an editor's change superseded, and adds nothing to the verdict", async () => {
+    const { booksRoot } = book({
+      sidecarLabels: { FIG_A: { One: ruled('Regla') } },
+      sidecars: { FIG_A: currentSidecar('FIG_A', { One: 'Ritst' }, { state: 'approved' }) },
+    });
+    const reader = historyReader({
+      FIG_A: [
+        rev(BOUGHT, { One: 'One' }),
+        rev(RULE, { One: 'Regla' }),
+        rev(PROD, { One: 'Ritst' }, { state: 'approved' }),
+      ],
+    });
+    const result = await run(booksRoot, reader);
+    const text = summarise(result);
+    expect(text).toContain(
+      HEADING +
+        '    superseded: FIG_A "One": the sidecar holds "Ritst" (state approved), the ruling ' +
+        'recorded "Regla" (provisional): superseded by the editors\' layer\n'
+    );
+    expect(text).not.toMatch(/other sidecar-label finding/);
+    expect(result.verdict.reasons.join('\n')).not.toMatch(/superseded|sidecarLabels|sidecar label/);
+  });
+
+  it('prints a reversal recorded by hand whose commit is not classified', async () => {
+    const { booksRoot } = book({
+      sidecarLabels: { FIG_A: { One: ruled('Nytt') } },
+      sidecars: { FIG_A: currentSidecar('FIG_A', { One: 'Nytt' }) },
+    });
+    const reader = historyReader({
+      FIG_A: [rev(BOUGHT, { One: 'One' }), rev(RULE, { One: 'Regla' }), rev(PROD, { One: 'Nytt' })],
+    });
+    const text = summarise(await run(booksRoot, reader));
+    expect(reader.calls.length).toBeGreaterThan(0);
+    expect(text).toContain(
+      HEADING +
+        '    pending: FIG_A "One": recorded by hand, and last changed by fffffffff, which the ' +
+        'entry does not name: classify fffffffff in RULING_COMMITS and run --write\n'
+    );
+  });
+
+  it('prints nothing, and reads no history, when the status file has no sidecarLabels', async () => {
+    const { booksRoot } = book({
+      sidecars: { FIG_A: currentSidecar('FIG_A', { One: 'Ritst' }, { state: 'approved' }) },
+    });
+    const reader = historyReader({});
+    const text = summarise(await run(booksRoot, reader));
+    expect(text).not.toMatch(/sidecar labels from/);
+    expect(reader.calls).toEqual([]);
+  });
+
+  it('leaves out the entries of a figure this run did not work on', async () => {
+    const { booksRoot } = book({
+      sidecarLabels: { FIG_B: { One: ruled('Regla') } },
+      sidecars: {
+        FIG_A: currentSidecar('FIG_A', { One: 'Eitt' }),
+        FIG_B: currentSidecar('FIG_B', { One: 'Ritst' }, { state: 'approved' }),
+      },
+    });
+    const reader = historyReader({});
+    const text = summarise(await run(booksRoot, reader));
+    expect(text).not.toMatch(/sidecar labels from|FIG_B/);
+    expect(reader.calls).toEqual([]);
+  });
+
+  it('a history it cannot read becomes a note; the superseded lines still print', async () => {
+    const { booksRoot } = book({
+      sidecarLabels: { FIG_A: { One: ruled('Regla') } },
+      sidecars: { FIG_A: currentSidecar('FIG_A', { One: 'Ritst' }, { state: 'approved' }) },
+    });
+    const text = summarise(
+      await run(booksRoot, () => {
+        throw new Error('this clone is shallow');
+      })
+    );
+    expect(text).toContain('    superseded: FIG_A "One"');
+    expect(text).toContain('  → pending reversals not read: this clone is shallow\n');
+  });
+
+  it('points to --check when these figures have a finding the section does not print', async () => {
+    const { booksRoot } = book({
+      sidecarLabels: { FIG_A: { One: ruled('Regla') } },
+      sidecars: { FIG_A: currentSidecar('FIG_A', { One: 'Breytt' }) },
+    });
+    const reader = historyReader({
+      FIG_A: [rev(BOUGHT, { One: 'One' }), rev(RULE, { One: 'Regla' })],
+    });
+    expect(summarise(await run(booksRoot, reader))).toContain(
+      `  → 1 other sidecar-label finding(s) for these figures: run node ` +
+        `tools/figure-sidecar-rulings.js --book ${SLUG} --check\n`
+    );
+  });
+
+  it('a malformed sidecarLabels refuses the run before anything is spawned', async () => {
+    const { booksRoot } = book({
+      sidecarLabels: { FIG_A: { One: { ...ruled('Regla'), reviewStatus: 'settled' } } },
+    });
+    const spawn = fakeSpawn({});
+    await expect(
+      runFigures(live(booksRoot), { spawn, booksRoot, readSidecarHistories: historyReader({}) })
+    ).rejects.toThrow(/sidecarLabels FIG_A "One"/);
+    expect(spawn.calls).toEqual([]);
+  });
+});
+
 // ─────────────────────────────────────────────────────────────────────────────────────────
 // 🔴 §C140 '6' R-15a / G8 — A FIGURE DRAWN ON [USER]'S EDITED ARTWORK IS NAMED. `figure-prepare.py`
 // applies the figure's `artworkEdits` entry to the STAGED artwork and records what it did in
