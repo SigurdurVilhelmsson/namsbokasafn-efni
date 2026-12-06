@@ -1,6 +1,7 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
 const { loginAs } = require('./helpers/auth');
+const { chooseSegment, rowsThroughReservedBlock } = require('./helpers/segments');
 
 /**
  * Concurrent editing and conflict detection E2E tests.
@@ -115,23 +116,24 @@ test.describe('Segment editor cross-editor awareness', () => {
     const loadData = await loadRes.json();
     expect(loadData.segments.length).toBeGreaterThan(0);
 
-    // Pick a segment with Icelandic content
-    const seg = loadData.segments.find((s) => s.is && s.is.length > 0);
-    expect(seg).toBeTruthy();
-    expect(seg.baseSha256).toMatch(/^[0-9a-f]{64}$/); // G1.1: the save echoes it (§5.6)
-
-    const segmentId = seg.segmentId;
-    const originalContent = seg.is;
-    const editedContent = `${originalContent} ${EDIT_MARKER}`;
+    // A row past MTA-R3's reserved block (helpers/segments.js, register §C153 2026-12-06). It used to be the first
+    // segment, which is acceptance.spec.js:50's keyboard-stream row: this edit then superseded that acceptance and
+    // :173's cleanup revoke got 400. The stream cannot get past the block, so this row is out of its reach.
+    const picked = chooseSegment(loadData.segments, {
+      suffix: ` ${EDIT_MARKER}`,
+      exclude: rowsThroughReservedBlock(loadData.segments),
+      requireBaseSha256: true, // G1.1: the save echoes it (§5.6)
+    });
+    const segmentId = picked.segmentId;
 
     // Save edit as user A
     const editRes = await page.request.post(`${SEG_API}/${BOOK}/${CHAPTER}/${MODULE}/edit`, {
       data: {
         segmentId,
-        originalContent,
-        editedContent,
+        originalContent: picked.originalContent,
+        editedContent: picked.editedContent,
         category: 'terminology',
-        baseSha256: seg.baseSha256,
+        baseSha256: picked.baseSha256,
       },
     });
     expect(editRes.ok()).toBe(true);

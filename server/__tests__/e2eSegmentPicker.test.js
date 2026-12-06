@@ -19,7 +19,12 @@ const fs = require('fs');
 const path = require('path');
 const segmentParser = require('../services/segmentParser');
 const segmentValidation = require('../public/js/segment-validation');
-const { chooseSegment, pickEditableSegment, MTA_R3_ROWS } = require('../e2e/helpers/segments');
+const {
+  chooseSegment,
+  pickEditableSegment,
+  MTA_R3_ROWS,
+  rowsThroughReservedBlock,
+} = require('../e2e/helpers/segments');
 
 /** The module GET sends a served hash per non-duplicated segment (spec §5.4 step 6). */
 const sha = (id) => require('crypto').createHash('sha256').update(id).digest('hex');
@@ -256,6 +261,44 @@ describe('the committed fixtures still offer a usable segment (rot detector)', (
       row('m:last'),
     ];
     expect(chooseSegment(segments, { suffix: ' [x]' }).segmentId).toBe('m:free');
+  });
+
+  // register §C153 (2026-12-06): acceptance.spec.js:50's keyboard stream accepts the first virgin row, and it cannot get
+  // past MTA_R3_ROWS.before, which is keyboard-acceptable and written only by MTA-R3 (after :50). concurrent-editing
+  // used to edit the first segment, the stream's own row, so its edit could supersede that acceptance and make
+  // :173's cleanup revoke fail. Excluding every row through the reserved block puts its row out of the stream's reach.
+  it('rowsThroughReservedBlock names every row up to and including MTA-R3’s last one', () => {
+    const row = (segmentId) => ({ segmentId, en: 'Plain English.', is: 'Venjuleg íslenska.' });
+    const segments = [
+      row('m:first'),
+      row(MTA_R3_ROWS.before),
+      row(MTA_R3_ROWS.target),
+      row(MTA_R3_ROWS.after),
+      row('m:free'),
+      row('m:last'),
+    ];
+    expect(rowsThroughReservedBlock(segments)).toEqual([
+      'm:first',
+      MTA_R3_ROWS.before,
+      MTA_R3_ROWS.target,
+      MTA_R3_ROWS.after,
+    ]);
+    expect(() => rowsThroughReservedBlock([row('m:first'), row('m:last')])).toThrow(/MTA-R3/);
+  });
+
+  it("concurrent-editing's row on the E2E fixture lies past MTA-R3's reserved block", () => {
+    const data = segmentParser.loadModuleForEditing('__e2e-fixture__', 1, 'm68664');
+    const picked = chooseSegment(data.segments, {
+      suffix: ' [concurrent-e2e-0]',
+      exclude: rowsThroughReservedBlock(data.segments),
+    });
+    const onDisk = segmentIdsOnDisk('__e2e-fixture__', 1, 'm68664');
+    expect(onDisk.indexOf(MTA_R3_ROWS.after)).toBeGreaterThan(0);
+    expect(onDisk.indexOf(picked.segmentId)).toBeGreaterThan(onDisk.indexOf(MTA_R3_ROWS.after));
+    expect(
+      segmentValidation.validateStructure(picked.en, picked.originalContent, picked.editedContent)
+        .blocked
+    ).toBeNull();
   });
 
   it('still contains the literal id segment-editor.spec.js hardcodes', () => {

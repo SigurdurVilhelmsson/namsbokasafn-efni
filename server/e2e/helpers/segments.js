@@ -22,13 +22,15 @@
  *
  * 2. Sibling specs must not collide. `books/__e2e-fixture__` holds two modules
  *    and Playwright runs spec FILES in parallel, so several suites edit
- *    `m68664` at once. The claims as of 2026-07-25:
+ *    `m68664` at once. The claims as of 2026-07-25 (✏️ 2026-12-06: concurrent-editing moved, and
+ *    acceptance.spec.js's keyboard-stream row added; see the note below the table):
  *
  *      | spec                        | selector                     | resolves to     |
  *      |-----------------------------|------------------------------|-----------------|
- *      | concurrent-editing.spec.js  | `segments.find(s => s.is)`   | first segment   |
+ *      | concurrent-editing.spec.js  | `chooseSegment`, excluding `rowsThroughReservedBlock(…)` | first row past MTA-R3's block |
  *      | editor-lifecycle.spec.js    | `button.btn-edit` `.first()` | first segment   |
  *      | acceptance.spec.js          | `.btn-accept` `.last()`      | last segment    |
+ *      | acceptance.spec.js (:50)    | Ctrl+Shift+Enter: the first virgin row | the first unhandled row, never past `MTA_R3_ROWS.before` |
  *      | segment-editor.spec.js      | literal id                   | `…:abstract:auto-2` |
  *      | served-base-client.spec.js  | virgin rows nearest the middle | mid-module rows |
  *      | unsaved-text.spec.js        | virgin rows nearest the three-quarter point (its freeRow 0..13) | third-quarter rows |
@@ -38,6 +40,15 @@
  *    fixture is the same row this helper picks for editor-workflow and ux-phase2. When the two ran at the same
  *    moment, MTA-R3 rejected editor-workflow's edit. It now owns `MTA_R3_ROWS`, and `chooseSegment` never returns
  *    them.
+ *
+ *    ✏️ 2026-12-06 (register §C153): acceptance.spec.js:50's keyboard stream accepts the first virgin row, which on
+ *    the fixture is the first segment unless a sibling has already handled it. concurrent-editing used to edit the
+ *    first segment too. When its edit landed after :50's acceptance and before :173's cleanup clicked that row's
+ *    revoke, the edit superseded the acceptance, the revoke got 400 ("Acceptance is not active"), and :173 failed.
+ *    The stream walks in document order and cannot get past `MTA_R3_ROWS.before`, which is keyboard-acceptable and
+ *    written only by MTA-R3, after :50. So concurrent-editing now takes the first `chooseSegment` row past the
+ *    reserved block (`rowsThroughReservedBlock`). editor-lifecycle's first-segment edit can still meet :50's
+ *    acceptance the same way; that is not fixed here.
  *
  *    unsaved-text.spec.js also owns user ids 88710 and 88711. It writes real rows in two tests
  *    only and deletes them in an afterEach; everything else it does is a stub.
@@ -115,6 +126,27 @@ const MTA_R3_ROWS = Object.freeze({
   after: 'm68664:para:fs-idp130311264',
 });
 const RESERVED_ROWS = Object.freeze(Object.values(MTA_R3_ROWS));
+
+/**
+ * Every segment id up to and including MTA-R3's last reserved row, in document order. Pass it as `chooseSegment`'s
+ * `exclude` to pick a row past the reserved block (register §C153, 2026-12-06): acceptance.spec.js:50's keyboard
+ * stream accepts the first virgin row and cannot get past `MTA_R3_ROWS.before`, so a row past the block is out of
+ * its reach. e2eSegmentPicker.test.js pins that concurrent-editing's row lands there on the committed fixture.
+ *
+ * @param {Array<{segmentId: string}>} segments in document order, as the module GET serves them
+ * @returns {string[]}
+ * @throws if MTA-R3's rows are not among `segments`
+ */
+function rowsThroughReservedBlock(segments) {
+  const ids = segments.map((s) => s.segmentId);
+  const at = ids.indexOf(MTA_R3_ROWS.after);
+  if (at < 0) {
+    throw new Error(
+      `rowsThroughReservedBlock: MTA-R3's rows (${MTA_R3_ROWS.after}) are not among these ${ids.length} segments`
+    );
+  }
+  return ids.slice(0, at + 1);
+}
 
 /**
  * Choose an append-safe segment that no sibling spec claims (and never one of `MTA_R3_ROWS`).
@@ -201,4 +233,4 @@ async function pickEditableSegment(request, options) {
 // pre-screen, and a future spec calling it directly would skip the first/last
 // and `exclude` guards that make a pick collision-safe — reintroducing the very
 // sibling-spec overlap the ownership table above exists to prevent.
-module.exports = { chooseSegment, pickEditableSegment, MTA_R3_ROWS };
+module.exports = { chooseSegment, pickEditableSegment, MTA_R3_ROWS, rowsThroughReservedBlock };
