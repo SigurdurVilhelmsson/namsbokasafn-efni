@@ -1,70 +1,70 @@
 <document xmlns="http://cnx.rice.edu/cnxml" xmlns:m="http://www.w3.org/1998/Math/MathML">
-<title>Mælióvissa, nákvæmni og genkvæmni</title>
+<title>Óvissa í mælingum, hittni og nákvæmni</title>
 <metadata xmlns:md="http://cnx.rice.edu/mdml">
   <md:content-id>m68690</md:content-id>
-  <md:title>Mælióvissa, nákvæmni og genkvæmni</md:title>
-  <md:abstract><para id="para-00001">Þegar þú hefur lokið við þennan kafla munt þú geta:</para><list id="list-00001"><item>Skilgreint nákvæmni og genkvæmni</item><item>Greint á milli nákvæmra og óvissra talna</item><item>Sýnt óvissu í stærðum rétt með markverðum stöfum</item><item>Beitt réttum námundunarreglum á útreiknaðar stærðir</item></list></md:abstract>
+  <md:title>Óvissa í mælingum, hittni og nákvæmni</md:title>
+  <md:abstract><para id="para-00001">Þegar þú hefur lokið við þennan kafla munt þú geta:</para><list id="list-00001"><item>Skilgreint hittni og nákvæmni</item><item>Greint á milli nákvæmra og óvissra talna</item><item>Sýnt óvissu í stærðum rétt með markverðum stöfum</item><item>Beitt réttum námundunarreglum á útreiknaðar stærðir</item></list></md:abstract>
   <md:uuid>daeefb73-f141-4612-ae40-d4915efc253d</md:uuid>
 </metadata>
 
 <content>
-<para id="fs-idm288863760">Talning er eina tegund mælinga sem er laus við óvissu, að því gefnu að fjöldi hluta sem verið er að telja breytist ekki á meðan talningin fer fram. Niðurstaða slíkrar talningarmælingar er dæmi um <term id="term-00001">nákvæma tölu (e. exact number)</term>. Með því að telja eggin í öskju er hægt að ákvarða <emphasis effect="italics">nákvæmlega</emphasis> hversu mörg egg askjan inniheldur. Tölur skilgreindra stærða eru einnig nákvæmar. Samkvæmt skilgreiningu er 1 fet nákvæmlega 12 tommur, 1 tomma er nákvæmlega 2,54 sentimetrar og 1 gramm er nákvæmlega 0,001 kílógramm. Stærðir sem fengnar eru úr öðrum mælingum en talningu eru hins vegar óvissar að mismiklu leyti vegna hagnýtra takmarkana mælingarferlisins sem notað er.</para>
+<para id="fs-idm288863760">Talning er eina tegund mælinga sem er laus við óvissu, að því gefnu að fjöldi hluta sem verið er að telja breytist ekki á meðan talningin fer fram. Niðurstaða slíkrar talningarmælingar er dæmi um <term id="term-00001">nákvæma tölu (e. exact number)</term>. Með því að telja eggin í öskju er hægt að ákvarða <emphasis effect="italics">nákvæmlega</emphasis> hversu mörg egg askjan inniheldur. Tölur skilgreindra stærða eru einnig nákvæmar. Samkvæmt skilgreiningu er 1 fet nákvæmlega 12 tommur, 1 tomma er nákvæmlega 2,54 sentimetrar og 1 gramm er nákvæmlega 0,001 kílógramm. Stærðir sem fengnar eru úr öðrum mælingum en talningu eru hins vegar óvissar að mismiklu leyti vegna verklegra takmarkana mælingarferlisins sem notað er.</para>
 <section id="fs-idm217277536">
 <title>Markverðir stafir í mælingum</title>
-<para id="fs-idp11446448">Tölur mældra stærða, ólíkt skilgreindum eða beintöldum stærðum, eru ekki nákvæmar. Til að mæla rúmmál vökva í mæliglasi ættir þú að lesa af neðst á vökvaboga, lægsta punkti á bogadregnu yfirborði vökvans.</para>
+<para id="fs-idp11446448">Tölur mældra stærða eru ekki nákvæmar, ólíkt skilgreindum stærðum eða stærðum sem eru taldar beint. Til að mæla rúmmál vökva í mæliglasi ættir þú að lesa af neðst á vökvaboganum, lægsta punktinum á bogadregnu yfirborði vökvans.</para>
 <figure id="fs-idm337865984">
 <media id="fs-idm262770592" alt="Þessi skýringarmynd sýnir 25 millilítra mæliglas fyllt með um 20,8 millilítrum af vökva. Myndin þysjar inn á vökvabogann, sem er bogadregið yfirborð vatnsins sem sést þegar mæliglasið er skoðað frá hlið. Þú lest af á lægsta punkti vökvabogans.">
 <image mime-type="image/svg+xml" src="../../media/CNX_Chem_01_05_Measure_IS.svg"/>
 </media>
-<caption>Til að mæla rúmmál vökvans í þessu mæliglasi verður þú að skipta fjarlægðinni milli 21 og 22 ml merkja í huganum í tíundu úr millilítra og lesa síðan af (áætla) neðst á vökvaboganum.</caption>
+<caption>Til að mæla rúmmál vökvans í þessu mæliglasi verður þú í huganum að skipta bilinu milli 21 og 22 ml merkjanna í tíundu hluta úr millilítra og lesa síðan af (áætla) neðst á vökvaboganum.</caption>
 </figure>
-<para id="fs-idm176542448">Sjá myndina í <link target-id="fs-idm337865984"/>. Neðsti hluti vökvabogans í þessu tilfelli liggur greinilega á milli 21 og 22 merkinganna, sem þýðir að rúmmál vökvans er <emphasis effect="italics">vissulega</emphasis> meira en 21 ml en minna en 22 ml. Vökvaboginn virðist vera aðeins nær 22 ml merkinu en 21 ml merkinu og því væri sanngjarnt mat á rúmmáli vökvans 21,6 ml. Í tölunni 21,6 eru tölustafirnir 2 og 1 því vissir, en 6 er áætlun. Sumir gætu metið stöðu vökvabogans jafn langt frá hvorri merkingu og áætlað tíunda hluta sætið sem 5, á meðan aðrir gætu haldið að hann væri enn nær 22 ml merkinu og áætlað þennan tölustaf sem 7. Athugaðu að það væri tilgangslaust að reyna að áætla tölustaf fyrir hundraðshlutasætið, í ljósi þess að tölustafurinn í tíundahlutasætinu er óviss. Almennt séð munu talnakvarðar eins og sá á þessu mæliglasi leyfa mælingar með nákvæmni upp á einn tíunda úr minnstu kvarðadeild. Kvarðinn í þessu tilfelli hefur 1 ml deildir og því má mæla rúmmál með nákvæmni upp á 0,1 ml.</para>
-<para id="fs-idm254904560">Þetta hugtak gildir um allar mælingar, jafnvel þótt þú gerir ekki virkt mat. Ef þú setur krónupening á venjulega rafræna vog gætirðu fengið aflestur upp á 6,72 g. Tölustafirnir 6 og 7 eru vissir og 2 gefur til kynna að massi krónupeningsins sé líklega á milli 6,71 og 6,73 grömm. Krónupeningurinn vegur <emphasis effect="italics">um það bil</emphasis> 6,72 grömm, með nafnóvissu í mælingunni upp á ± 0,01 gramm. Ef peningurinn er vigtaður á næmari vog gæti massinn verið 6,723 g. Þetta þýðir að massi hans liggur á milli 6,722 og 6,724 grömm, óvissa upp á 0,001 gramm. Sérhver mæling hefur einhverja <term id="term-00002">óvissu (e. uncertainty)</term>, sem fer eftir tækinu sem notað er (og hæfni notandans). Allir tölustafir í mælingu, þar með talinn óvissi síðasti tölustafurinn, eru kallaðir <term id="term-00003">markverðir stafir (e. significant figures)</term> eða <term id="term-00004">marktækir tölustafir (e. significant digits)</term>. Athugaðu að núll getur verið mælt gildi; til dæmis, ef þú stendur á vog sem sýnir þyngd með nákvæmni upp á næsta pund og hún sýnir „120“, þá eru 1 (hundruð), 2 (tugir) og 0 (einingar) öll marktæk (mæld) gildi.</para>
-<para id="fs-idm264880544">Mælingarniðurstaða er rétt skráð þegar markverðir stafir hennar endurspegla nákvæmlega vissu mælingarferlisins. En hvað ef þú værir að greina uppgefið gildi og reyna að ákvarða hvað er markvert og hvað ekki? Jæja, til að byrja með eru allir tölustafir sem ekki eru núll markverðir og það eru aðeins núll sem krefjast umhugsunar. Við munum nota hugtökin „leiðandi“, „eftirfarandi“ og „innilokuð“ fyrir núllin og skoða hvernig eigi að meðhöndla þau.</para>
-<media id="fs-idm244068192" class="scaled-down" alt="Vinstri skýringarmyndin notar dæmið 3090. Núllið í hundraðasætinu er merkt „innilokað“ og núllið í einingasætinu er merkt eftirfarandi. Hægri skýringarmyndin notar dæmið 0,008020. Þrjú núllin í eininga-, tíunda- og hundraðshlutasætunum eru merkt „leiðandi“. Núllið í tíþúsundustu hluta sætinu er merkt „innilokað“ og núllið í milljónustu hluta sætinu er merkt „eftirfarandi“.">
+<para id="fs-idm176542448">Sjá myndina í <link target-id="fs-idm337865984"/>. Neðsti hluti vökvabogans liggur í þessu tilfelli greinilega á milli merkjanna 21 og 22, sem þýðir að rúmmál vökvans er <emphasis effect="italics">örugglega</emphasis> meira en 21 ml en minna en 22 ml. Vökvaboginn virðist vera aðeins nær 22 ml merkinu en 21 ml merkinu og því væri raunhæft mat á rúmmáli vökvans 21,6 ml. Í tölunni 21,6 eru tölustafirnir 2 og 1 því öruggir, en 6 er áætlaður. Sumir gætu metið það svo að vökvaboginn sé jafn langt frá báðum merkjunum og áætlað tölustafinn í tíundahlutasætinu sem 5, á meðan aðrir gætu talið hann vera enn nær 22 ml merkinu og áætlað þennan tölustaf sem 7. Athugaðu að það væri tilgangslaust að reyna að áætla tölustaf í hundraðshlutasætið þar sem tölustafurinn í tíundahlutasætinu er óviss. Almennt er hægt að mæla með talnakvörðum eins og þeim sem er á þessu mæliglasi upp á einn tíunda af minnsta bili kvarðans. Kvarðinn í þessu tilfelli er með 1 ml bilum og því má mæla rúmmál með 0,1 ml nákvæmni.</para>
+<para id="fs-idm254904560">Þetta gildir um allar mælingar, jafnvel þótt þú áætlir ekkert með beinum hætti. Ef þú setur 25 senta pening á venjulega rafræna vog gætirðu fengið aflesturinn 6,72 g. Tölustafirnir 6 og 7 eru öruggir og 2 gefur til kynna að massi peningsins sé líklega á milli 6,71 og 6,73 gramma. Peningurinn vegur <emphasis effect="italics">um það bil</emphasis> 6,72 grömm, með nafnóvissu í mælingunni upp á ± 0,01 gramm. Ef peningurinn er veginn á næmari vog gæti massinn verið 6,723 g. Þetta þýðir að massi hans liggur á milli 6,722 og 6,724 gramma, sem er óvissa upp á 0,001 gramm. Sérhverri mælingu fylgir einhver <term id="term-00002">óvissa (e. uncertainty)</term>, sem fer eftir tækinu sem notað er (og hæfni notandans). Allir tölustafir í mælingu, þar með talinn óvissi síðasti tölustafurinn, eru kallaðir <term id="term-00003">markverðir stafir (e. significant figures)</term> eða <term id="term-00004">markverðir tölustafir (e. significant digits)</term>. Athugaðu að núll getur verið mælt gildi; ef þú stendur til dæmis á vog sem sýnir þyngd að næsta pundi og hún sýnir „120“, þá eru 1 (hundruð), 2 (tugir) og 0 (einingar) allt markverð (mæld) gildi.</para>
+<para id="fs-idm264880544">Mælingarniðurstaða er rétt skráð þegar markverðir stafir hennar endurspegla á réttan hátt vissu mælingarferlisins. En hvað ef þú værir að skoða uppgefið gildi og reyna að ákvarða hvað er markvert og hvað ekki? Til að byrja með eru allir tölustafir sem ekki eru núll markverðir og það eru aðeins núllin sem krefjast umhugsunar. Við munum nota hugtökin „fremst“, „aftast“ og „innilokuð“ um núllin og skoða hvernig eigi að meðhöndla þau.</para>
+<media id="fs-idm244068192" class="scaled-down" alt="Vinstri skýringarmyndin notar dæmið 3090. Núllið í hundraðasætinu er merkt „innilokað“ og núllið í einingasætinu er merkt „aftast“. Hægri skýringarmyndin notar dæmið 0,008020. Núllin þrjú í eininga-, tíundahluta- og hundraðshlutasætunum eru merkt „fremst“. Núllið í sæti tíuþúsundustu hluta er merkt „innilokað“ og núllið í sæti milljónustu hluta er merkt „aftast“.">
 <image mime-type="image/svg+xml" src="../../media/CNX_Chem_01_05_SigDigits5_img_IS.svg"/>
 </media>
-<para id="fs-idp31100592">Byrjaðu á fyrsta tölustafnum sem ekki er núll vinstra megin, teldu þennan tölustaf og alla tölustafi sem eftir eru til hægri. Þetta er fjöldi markverðra stafa í mælingunni nema síðasti tölustafurinn sé eftirfarandi núll sem liggur vinstra megin við kommu.</para>
-<media id="fs-idp40720144" alt="Vinstri skýringarmyndin notar dæmið 1267 metrar. Talan 1 er fyrsti tölustafurinn sem ekki er núll vinstra megin. 1267 hefur alls 4 markverða stafi. Hægri skýringarmyndin notar dæmið 55,0 grömm. Talan 5 í tugasætinu er fyrsti tölustafurinn sem ekki er núll vinstra megin. 55,0 hefur 3 markverða stafi. Athugaðu að 0 er hægra megin við kommuna og er því markverður stafur.">
+<para id="fs-idp31100592">Byrjaðu á fyrsta tölustafnum frá vinstri sem ekki er núll og teldu þennan tölustaf og alla tölustafi sem eftir eru hægra megin við hann. Þetta er fjöldi markverðra stafa í mælingunni nema síðasti tölustafurinn sé núll aftast í tölunni sem liggur vinstra megin við kommuna.</para>
+<media id="fs-idp40720144" alt="Vinstri skýringarmyndin notar dæmið 1267 metrar. Talan 1 er fyrsti tölustafurinn frá vinstri sem ekki er núll. 1267 hefur alls 4 markverða stafi. Hægri skýringarmyndin notar dæmið 55,0 grömm. Talan 5 í tugasætinu er fyrsti tölustafurinn frá vinstri sem ekki er núll. 55,0 hefur 3 markverða stafi. Athugaðu að 0 er hægra megin við kommuna og er því markverður stafur.">
 <image mime-type="image/svg+xml" src="../../media/CNX_Chem_01_05_SigDigits1_img_IS.svg"/>
 </media>
-<para id="fs-idm177076640">Núll á milli markverðra stafa eru afleiðing mælinga og eru því alltaf markverð. Núll á undan eru hins vegar aldrei markverð – þau segja okkur aðeins hvar komman er staðsett.</para>
+<para id="fs-idm177076640">Innilokuð núll fást með mælingu og eru því alltaf markverð. Fremstu núllin eru hins vegar aldrei markverð – þau segja okkur aðeins hvar komman er.</para>
 <media id="fs-idm113793344" alt="Myndin til vinstri notar dæmið 70,607 millilítrar. Talan 7 er fyrsti tölustafurinn sem er ekki núll frá vinstri. 70,607 hefur 5 markverða stafi alls, þar sem allir tölustafir eru mældir, þar á meðal núllin 2. Myndin til hægri notar dæmið 0,00832407 M L. Talan 8 er fyrsti tölustafurinn sem er ekki núll frá vinstri. 0,00832407 hefur 6 markverða stafi.">
 <image mime-type="image/svg+xml" src="../../media/CNX_Chem_01_05_SigDigits2_img_IS.svg"/>
 </media>
-<para id="fs-idm262013360">Núllin á undan í þessu dæmi eru ekki markverð. Við gætum notað veldisvísanotkun (eins og lýst er í <link document="m68860">viðauka B</link>) og sett töluna fram sem 8,32407 <m:math><m:mo>×</m:mo></m:math> 10<sup>−3</sup>; þá inniheldur talan 8,32407 alla markverðu stafina og 10<sup>−3</sup> staðsetur kommuna.</para>
-<para id="fs-idm210460000">Fjöldi markverðra stafa er óviss í tölu sem endar á núlli vinstra megin við kommustaðinn. Núllin í mælingunni 1.300 grömm gætu verið markverð eða þau gætu einfaldlega gefið til kynna hvar komman er staðsett. Hægt er að leysa úr þessum tvíræðni með notkun veldisvísanotkunar: 1,3 <m:math><m:mo>×</m:mo></m:math> 10<sup>3</sup> (tveir markverðir stafir), 1,30 <m:math><m:mo>×</m:mo></m:math> 10<sup>3</sup> (þrír markverðir stafir, ef tugirnir voru mældir) eða 1,300 <m:math><m:mo>×</m:mo></m:math> 10<sup>3</sup> (fjórir markverðir stafir, ef einingarnar voru einnig mældar). Í tilvikum þar sem aðeins talan á aukastafasniði er tiltæk er skynsamlegt að gera ráð fyrir að öll núll á eftir séu ekki markverð.</para>
-<media id="fs-idp29412624" class="scaled-down" alt="Þessi mynd notar dæmið 1300 grömm. Einn og þrír eru markverðir stafir þar sem þeir eru greinilega afleiðing mælinga. Núllin 2 gætu verið markverð ef þau voru mæld eða þau gætu verið staðgenglar.">
+<para id="fs-idm262013360">Fremstu núllin í þessu dæmi eru ekki markverð. Við gætum notað veldisrithátt (eins og lýst er í <link document="m68860">viðauka B</link>) og sett töluna fram sem 8,32407 <m:math><m:mo>×</m:mo></m:math> 10<sup>−3</sup>; þá inniheldur talan 8,32407 alla markverðu stafina og 10<sup>−3</sup> staðsetur kommuna.</para>
+<para id="fs-idm210460000">Fjöldi markverðra stafa er óviss í tölu sem endar á núlli vinstra megin við kommuna. Núllin í mælingunni 1.300 grömm gætu verið markverð eða þau gætu einfaldlega gefið til kynna hvar komman er. Hægt er að leysa úr þessari tvíræðni með því að nota veldisrithátt: 1,3 <m:math><m:mo>×</m:mo></m:math> 10<sup>3</sup> (tveir markverðir stafir), 1,30 <m:math><m:mo>×</m:mo></m:math> 10<sup>3</sup> (þrír markverðir stafir, ef tugasætið var mælt) eða 1,300 <m:math><m:mo>×</m:mo></m:math> 10<sup>3</sup> (fjórir markverðir stafir, ef einingasætið var einnig mælt). Í tilvikum þar sem talan er aðeins til rituð á tugaformi er skynsamlegt að gera ráð fyrir að öftustu núllin séu ekki markverð.</para>
+<media id="fs-idp29412624" class="scaled-down" alt="Þessi mynd notar dæmið 1300 grömm. Tölustafirnir 1 og 3 eru markverðir stafir þar sem þeir eru greinilega niðurstaða mælingar. Núllin 2 gætu verið markverð ef þau voru mæld eða þau gætu eingöngu verið til að fylla upp í sætin.">
 <image mime-type="image/svg+xml" src="../../media/CNX_Chem_01_05_SigDigits3_img_IS.svg"/>
 </media>
-<para id="fs-idm173917264">Þegar þú ákvarðar markverða stafi skaltu gæta að uppgefnum gildum og hugsa um mælinguna og markverða stafi með tilliti til þess hvað er sanngjarnt eða líklegt þegar þú metur hvort gildið sé skynsamlegt. Til dæmis, í opinberu manntali í janúar 2014 var íbúafjöldi Bandaríkjanna sagður vera 317.297.725. Telur þú að íbúafjöldi Bandaríkjanna hafi verið rétt ákvarðaður með níu markverðum stöfum, það er, nákvæmlega upp á fjölda fólks? Fólk fæðist, deyr eða flytur til eða frá landinu stöðugt og gert er ráð fyrir þeim mikla fjölda fólks sem er í raun ekki talinn. Vegna þessarar óvissu gæti verið sanngjarnara að búast við því að við þekkjum íbúafjöldann með um það bil milljón manna skekkjumörkum, en þá ætti að gefa íbúafjöldann upp sem 3,17 <m:math><m:mo>×</m:mo></m:math> 10<sup>8</sup> manns.</para>
+<para id="fs-idm173917264">Þegar þú ákvarðar markverða stafi skaltu gæta að uppgefnum gildum og hugsa um mælinguna og markverðu stafina með tilliti til þess hvað er raunhæft eða líklegt þegar þú metur hvort gildið sé rökrétt. Til dæmis var íbúafjöldi Bandaríkjanna sagður vera 317.297.725 í opinberu manntali í janúar 2014. Telur þú að íbúafjöldi Bandaríkjanna hafi verið rétt ákvarðaður með þeim níu markverðu stöfum sem gefnir voru upp, það er að segja nákvæmlega upp á mann? Fólk er stöðugt að fæðast, deyja eða flytja til landsins eða frá því, og menn gefa sér forsendur til að gera ráð fyrir þeim mikla fjölda fólks sem er í raun ekki talinn. Vegna þessarar óvissu gæti verið raunhæfara að ætla að við þekkjum íbúafjöldann með kannski um milljón manna skekkju, en þá ætti að gefa íbúafjöldann upp sem 3,17 <m:math><m:mo>×</m:mo></m:math> 10<sup>8</sup> manns.</para>
 </section>
 <section id="fs-idm191691888">
 <title>Markverðir stafir í útreikningum</title>
-<para id="fs-idm277117616">Önnur mikilvæg meginregla um óvissu er sú að niðurstöður sem reiknaðar eru út frá mælingu eru að minnsta kosti jafn óvissar og mælingin sjálf. Taktu tillit til óvissu í mælingum til að forðast að gefa ranga mynd af óvissunni í reiknuðum niðurstöðum. Ein leið til að gera þetta er að gefa upp niðurstöðu útreiknings með réttum fjölda markverðra stafa, sem er ákvarðaður af eftirfarandi þremur reglum um <term id="term-00005">námundun (e. rounding)</term> talna:</para>
+<para id="fs-idm277117616">Önnur mikilvæg meginregla um óvissu er sú að niðurstöður sem reiknaðar eru út frá mælingu eru að minnsta kosti jafn óvissar og mælingin sjálf. Taktu tillit til óvissu í mælingum til að forðast að gefa ranga mynd af óvissunni í reiknuðum niðurstöðum. Ein leið til að gera þetta er að gefa upp niðurstöðu útreiknings með réttum fjölda markverðra stafa, sem ræðst af eftirfarandi þremur reglum um <term id="term-00005">námundun (e. rounding)</term> talna:</para>
 <list id="fs-idm65809616" list-type="enumerated" number-style="arabic">
-<item>Þegar tölur eru lagðar saman eða dregnar frá, námundaðu niðurstöðuna að sama fjölda aukastafa og talan með fæsta aukastafi (minnst nákvæma gildið hvað varðar samlagningu og frádrátt).</item>
-<item>Þegar tölur eru margfaldaðar eða deilt, námundaðu niðurstöðuna að sama fjölda tölustafa og talan með fæsta fjölda markverðra stafa (minnst nákvæma gildið hvað varðar margföldun og deilingu).</item>
-<item>Ef tölustafurinn sem á að fella brott (sá sem er strax hægra megin við tölustafinn sem á að halda) er minni en 5, „námundaðu niður“ og láttu tölustafinn sem haldið er óbreyttan; ef hann er meiri en 5, „námundaðu upp“ og hækkaðu tölustafinn sem haldið er um 1. Ef tölustafurinn sem er felldur brott er 5, og hann er annaðhvort síðasti tölustafurinn í tölunni eða á eftir honum koma aðeins núll, námundaðu upp eða niður, hvort sem gefur slétta tölu fyrir tölustafinn sem haldið er. Ef einhverjir tölustafir aðrir en núll fylgja á eftir 5 sem er felldur brott, námundaðu upp. (Síðasti hluti þessarar reglu kann að virðast svolítið undarlegur, en hann byggir á áreiðanlegri tölfræði og miðar að því að forðast hlutdrægni þegar tölustafnum „5“ er sleppt, þar sem hann er jafn nálægt báðum mögulegum gildum tölustafsins sem haldið er.)</item>
+<item>Þegar tölur eru lagðar saman eða dregnar hver frá annarri skaltu námunda niðurstöðuna að sama fjölda aukastafa og er í þeirri tölu sem hefur fæsta aukastafi (óvissasta gildið hvað varðar samlagningu og frádrátt).</item>
+<item>Þegar tölur eru margfaldaðar eða þeim deilt skaltu námunda niðurstöðuna að sama fjölda tölustafa og er í þeirri tölu sem hefur fæsta markverða stafi (óvissasta gildið hvað varðar margföldun og deilingu).</item>
+<item>Ef tölustafurinn sem á að fella brott (sá sem er næst hægra megin við tölustafinn sem á að halda) er minni en 5 skaltu „námunda niður“ og láta tölustafinn sem haldið er vera óbreyttan; ef hann er stærri en 5 skaltu „námunda upp“ og hækka tölustafinn sem haldið er um 1. Ef tölustafurinn sem er felldur brott er 5, og hann er annaðhvort síðasti tölustafurinn í tölunni eða á eftir honum koma aðeins núll, skaltu námunda upp eða niður eftir því hvort gefur slétta tölu í tölustafnum sem haldið er. Ef einhverjir tölustafir aðrir en núll koma á eftir tölustafnum 5 sem er felldur brott skaltu námunda upp. (Síðasti hluti þessarar reglu kann að virðast svolítið undarlegur, en hann byggist á áreiðanlegri tölfræði og miðar að því að forðast skekkju þegar tölustafurinn „5“ er felldur brott, þar sem hann er jafn nálægt báðum mögulegum gildum tölustafsins sem haldið er.)</item>
 </list>
-<para id="fs-idm107335696">Eftirfarandi dæmi sýna fram á beitingu þessarar reglu við námundun nokkurra mismunandi talna að þremur markverðum stöfum:</para>
+<para id="fs-idm107335696">Eftirfarandi dæmi sýna hvernig þessari reglu er beitt við námundun nokkurra mismunandi talna að þremur markverðum stöfum:</para>
 <list id="fs-idm192081680" list-type="bulleted" bullet-style="bullet">
 <item>0,028675 er námundað „upp“ í 0,0287 (tölustafurinn sem er felldur brott, 7, er stærri en 5)</item>
 <item>18,3384 er námundað „niður“ í 18,3 (tölustafurinn sem er felldur brott, 3, er minni en 5)</item>
 <item>6,8752 er námundað „upp“ í 6,88 (tölustafurinn sem er felldur brott er 5 og á eftir honum kemur tölustafur sem er ekki núll)</item>
 <item>92,85 er námundað „niður“ í 92,8 (tölustafurinn sem er felldur brott er 5 og tölustafurinn sem haldið er er slétt tala)</item>
 </list>
-<para id="fs-idm178562592">Við skulum vinna í gegnum þessar reglur með nokkrum dæmum.</para>
+<para id="fs-idm178562592">Við skulum fara yfir þessar reglur með nokkrum dæmum.</para>
 <example id="fs-idp40552528">
 <para id="fs-idm303504976"><title>Námundun talna</title>Námundaðu eftirfarandi að tilgreindum fjölda markverðra stafa:</para>
 <para id="fs-idm277227680">(a) 31,57 (að tveimur markverðum stöfum)</para>
 <para id="fs-idm113120528">(b) 8,1649 (að þremur markverðum stöfum)</para>
 <para id="fs-idp33608880">(c) 0,051065 (að fjórum markverðum stöfum)</para>
 <para id="fs-idm208861552">(d) 0,90275 (að fjórum markverðum stöfum)</para>
-<para id="fs-idm125552432"><title>Lausn</title>(a) 31,57 er rúnnað „upp“ í 32 (talan sem fellur brott er 5 og talan sem heldur sér er slétt tala)</para>
-<para id="fs-idm180680048">(b) 8,1649 er rúnnað „niður“ í 8,16 (talan sem fellur brott, 4, er minni en 5)</para><para id="fs-idm167789680">(c) 0,051065 er rúnnað „niður“ í 0,05106 (talan sem fellur brott er 5 og talan sem heldur sér er slétt tala)</para>
-<para id="fs-idm174540832">(d) 0,90275 er rúnnað „upp“ í 0,9028 (talan sem fellur brott er 5 og talan sem heldur sér er slétt tala)</para>
-<para id="fs-idm185983232"><title>Kannaðu þekkingu þína</title>Rúnnaðu eftirfarandi að tilgreindum fjölda markverðra stafa:</para>
+<para id="fs-idm125552432"><title>Lausn</title>(a) 31,57 er námundað „upp“ í 32 (tölustafurinn sem er felldur brott er 5 og tölustafurinn sem haldið er er slétt tala)</para>
+<para id="fs-idm180680048">(b) 8,1649 er námundað „niður“ í 8,16 (tölustafurinn sem er felldur brott, 4, er minni en 5)</para><para id="fs-idm167789680">(c) 0,051065 er námundað „niður“ í 0,05106 (tölustafurinn sem er felldur brott er 5 og tölustafurinn sem haldið er er slétt tala)</para>
+<para id="fs-idm174540832">(d) 0,90275 er námundað „upp“ í 0,9028 (tölustafurinn sem er felldur brott er 5 og tölustafurinn sem haldið er er slétt tala)</para>
+<para id="fs-idm185983232"><title>Kannaðu þekkingu þína</title>Námundaðu eftirfarandi að tilgreindum fjölda markverðra stafa:</para>
 <para id="fs-idm69923072">(a) 0,424 (að tveimur markverðum stöfum)</para>
 <para id="fs-idm65589936">(b) 0,0038661 (að þremur markverðum stöfum)</para>
 <para id="fs-idm107300848">(c) 421,25 (að fjórum markverðum stöfum)</para>
@@ -75,15 +75,15 @@
 </note>
 </example>
 <example id="fs-idp61408240">
-<para id="fs-idm327587104"><title>Samlagning og frádráttur með markverðum stöfum</title>Regla: Þegar tölur eru lagðar saman eða dregnar frá skal rúnna niðurstöðuna að sama fjölda aukastafa og talan með fæsta aukastafi (þ.e.a.s. ónákvæmasta gildið hvað varðar samlagningu og frádrátt).</para>
+<para id="fs-idm327587104"><title>Samlagning og frádráttur með markverðum stöfum</title>Regla: Þegar tölur eru lagðar saman eða dregnar hver frá annarri skal námunda niðurstöðuna að sama fjölda aukastafa og er í þeirri tölu sem hefur fæsta aukastafi (þ.e. óvissasta gildið hvað varðar samlagningu og frádrátt).</para>
 <para id="fs-idm318611824">(a) Leggðu saman 1,0023 g og 4,383 g.</para>
 <para id="fs-idm288438480">(b) Dragðu 421,23 g frá 486 g.</para>
 <para id="fs-idm277651872"><title>Lausn</title></para>
 <para id="fs-idm21393952">(a) <m:math><m:mtable columnalign="left"><m:mtr><m:mtd><m:mrow/></m:mtd></m:mtr><m:mtr><m:mtd><m:mtable columnalign="left"><m:mtr columnalign="left"><m:mtd columnalign="left"><m:mrow/></m:mtd></m:mtr><m:mtr columnalign="left"><m:mtd columnalign="left"><m:mrow><m:mfrac><m:mrow><m:mtable><m:mtr><m:mtd><m:mrow><m:mspace width="1.4em"/><m:mn>1.0023 g</m:mn></m:mrow></m:mtd></m:mtr><m:mtr><m:mtd><m:mrow><m:mtext>+ 4.383 g</m:mtext></m:mrow></m:mtd></m:mtr></m:mtable></m:mrow><m:mrow><m:mspace width="1.5em"/><m:mn>5.3853 g</m:mn></m:mrow></m:mfrac></m:mrow></m:mtd></m:mtr></m:mtable></m:mtd></m:mtr></m:mtable></m:math></para>
-<para id="fs-idm107330240">Svarið er 5,385 g (rúnnað að þúsundasta hluta; þrír aukastafir)</para>
+<para id="fs-idm107330240">Svarið er 5,385 g (námundað að þúsundustu hlutum; þrír aukastafir)</para>
 <para id="fs-idm257863024">(b) <m:math><m:mtable columnalign="left"><m:mtr><m:mtd><m:mtable columnalign="left"><m:mtr columnalign="left"><m:mtd columnalign="left"><m:mrow/></m:mtd></m:mtr><m:mtr columnalign="left"><m:mtd columnalign="left"><m:mrow/></m:mtd></m:mtr></m:mtable></m:mtd></m:mtr><m:mtr><m:mtd><m:mfrac><m:mrow><m:mtable columnalign="left"><m:mtr columnalign="left"><m:mtd columnalign="left"><m:mrow><m:mtext>   </m:mtext><m:mspace width="0.8em"/><m:mn>486 g</m:mn></m:mrow></m:mtd></m:mtr><m:mtr columnalign="left"><m:mtd columnalign="left"><m:mrow><m:mo>−</m:mo><m:mn>421.23 g</m:mn></m:mrow></m:mtd></m:mtr></m:mtable></m:mrow><m:mrow><m:mspace width="1.3em"/><m:mn>64.77 g</m:mn></m:mrow></m:mfrac></m:mtd></m:mtr></m:mtable></m:math></para>
-<para id="fs-idp47889280">Svarið er 65 g (rúnnað að einingum; engir aukastafir)</para>
-<media id="fs-idm330284704" class="scaled-down" alt="Mynd A sýnir 1,0023 lagt við 4,383 sem gefur svarið 5,385. 1,0023 nær að tíþúsundasta hluta, en 4,383 nær að þúsundasta hluta, sem gerir hana að ónákvæmari af tölunum tveimur. Þess vegna ætti að rúnna svarið, 5,3853, að þúsundasta hluta, til að fá 5,385. Mynd B sýnir 486 grömm mínus 421,23 grömm, sem gefur svarið 64,77 grömm. Þetta svar ætti að rúnna að einingum, sem gerir svarið 65 grömm.">
+<para id="fs-idp47889280">Svarið er 65 g (námundað að einingum; engir aukastafir)</para>
+<media id="fs-idm330284704" class="scaled-down" alt="Mynd A sýnir 1,0023 lagt við 4,383 sem gefur svarið 5,385. 1,0023 nær til tíuþúsundustu hluta, en 4,383 nær til þúsundustu hluta og er því ónákvæmari talan af þeim tveimur. Þess vegna ætti að námunda svarið, 5,3853, að þúsundustu hlutum, til að fá 5,385. Mynd B sýnir 486 grömm mínus 421,23 grömm, sem gefur svarið 64,77 grömm. Þetta svar ætti að námunda að einingum, sem gerir svarið 65 grömm.">
 <image mime-type="image/svg+xml" src="../../media/CNX_Chem_01_05_SigDigits4_img_IS.svg"/>
 </media>
 <para id="fs-idm97432976"><title>Kannaðu þekkingu þína</title>(a) Leggðu saman 2,334 ml og 0,31 ml.</para>
@@ -94,48 +94,48 @@
 </note>
 </example>
 <example id="fs-idp34148976">
-<para id="fs-idm194335568"><title>Margföldun og deiling með markverðum stöfum</title>Regla: Þegar tölur eru margfaldaðar eða þeim deilt skal rúnna niðurstöðuna að sama fjölda markverðra stafa og talan með fæsta markverða stafi (ónákvæmasta gildið hvað varðar margföldun og deilingu).</para>
+<para id="fs-idm194335568"><title>Margföldun og deiling með markverðum stöfum</title>Regla: Þegar tölur eru margfaldaðar eða þeim deilt skal námunda niðurstöðuna að sama fjölda tölustafa og er í þeirri tölu sem hefur fæsta markverða stafi (óvissasta gildið hvað varðar margföldun og deilingu).</para>
 <para id="fs-idm176907440">(a) Margfaldaðu 0,6238 cm með 6,6 cm.</para>
 <para id="fs-idp40092848">(b) Deildu 421,23 g með 486 ml.</para>
 <para id="fs-idm318303792"><title>Lausn</title></para>
-<para id="fs-idp11052048">(a) <m:math><m:mrow><m:mtable columnalign="left"><m:mtr columnalign="left"><m:mtd columnalign="left"><m:mrow><m:mtable columnalign="left"><m:mtr columnalign="left"><m:mtd columnalign="left"><m:mrow><m:mtext>0.6238 cm</m:mtext><m:mspace width="0.2em"/><m:mo>×</m:mo><m:mspace width="0.2em"/><m:mn>6.6</m:mn><m:mspace width="0.2em"/><m:mtext>cm</m:mtext><m:mo>=</m:mo><m:mn>4.11708</m:mn><m:mspace width="0.2em"/><m:msup><m:mrow><m:mtext>cm</m:mtext></m:mrow><m:mn>2</m:mn></m:msup><m:mspace width="0.2em"/><m:mo stretchy="false">⟶</m:mo><m:mspace width="0.2em"/><m:mtext>result is</m:mtext><m:mspace width="0.2em"/><m:mn>4.1</m:mn><m:mspace width="0.2em"/><m:msup><m:mrow><m:mtext>cm</m:mtext></m:mrow><m:mn>2</m:mn></m:msup><m:mspace width="0.2em"/><m:mo stretchy="false">(</m:mo><m:mtext>round to two significant figures</m:mtext><m:mo stretchy="false">)</m:mo></m:mrow></m:mtd></m:mtr><m:mtr columnalign="left"><m:mtd columnalign="left"><m:mrow><m:mtext>four significant figures</m:mtext><m:mspace width="0.2em"/><m:mo>×</m:mo><m:mspace width="0.2em"/><m:mtext>two significant figures</m:mtext><m:mspace width="0.2em"/><m:mo stretchy="false">⟶</m:mo><m:mspace width="0.2em"/><m:mtext>two significant figures answer</m:mtext></m:mrow></m:mtd></m:mtr></m:mtable></m:mrow></m:mtd></m:mtr></m:mtable></m:mrow></m:math></para>
-<para id="fs-idm194468576">(b) <m:math><m:mtable columnalign="left"><m:mtr><m:mtd><m:mfrac><m:mrow><m:mtext>421.23 g</m:mtext></m:mrow><m:mrow><m:mtext>486 mL</m:mtext></m:mrow></m:mfrac><m:mspace width="0.2em"/><m:mo>=</m:mo><m:mtext>0.866728... g/mL</m:mtext><m:mspace width="0.2em"/><m:mo stretchy="false">⟶</m:mo><m:mspace width="0.2em"/><m:mtext>result is 0.867 g/mL</m:mtext><m:mspace width="0.2em"/><m:mrow><m:mo>(</m:mo><m:mrow><m:mtext>round to three significant figures</m:mtext></m:mrow><m:mo>)</m:mo></m:mrow></m:mtd></m:mtr><m:mtr><m:mtd><m:mfrac><m:mrow><m:mtext>five significant figures</m:mtext></m:mrow><m:mrow><m:mtext>three significant figures</m:mtext></m:mrow></m:mfrac><m:mspace width="0.2em"/><m:mo stretchy="false">⟶</m:mo><m:mspace width="0.2em"/><m:mtext>three significant figures answer</m:mtext></m:mtd></m:mtr></m:mtable></m:math></para>
-<para id="fs-idp45405152"><title>Kannaðu þekkingu þína</title>(a) Margfaldaðu 2,334 cm og 0,320 cm.</para>
+<para id="fs-idp11052048">(a) <m:math><m:mrow><m:mtable columnalign="left"><m:mtr columnalign="left"><m:mtd columnalign="left"><m:mrow><m:mtable columnalign="left"><m:mtr columnalign="left"><m:mtd columnalign="left"><m:mrow><m:mtext>0.6238 cm</m:mtext><m:mspace width="0.2em"/><m:mo>×</m:mo><m:mspace width="0.2em"/><m:mn>6.6</m:mn><m:mspace width="0.2em"/><m:mtext>cm</m:mtext><m:mo>=</m:mo><m:mn>4.11708</m:mn><m:mspace width="0.2em"/><m:msup><m:mrow><m:mtext>cm</m:mtext></m:mrow><m:mn>2</m:mn></m:msup><m:mspace width="0.2em"/><m:mo stretchy="false">⟶</m:mo><m:mspace width="0.2em"/><m:mtext>niðurstaðan er</m:mtext><m:mspace width="0.2em"/><m:mn>4.1</m:mn><m:mspace width="0.2em"/><m:msup><m:mrow><m:mtext>cm</m:mtext></m:mrow><m:mn>2</m:mn></m:msup><m:mspace width="0.2em"/><m:mo stretchy="false">(</m:mo><m:mtext>round to two significant figures</m:mtext><m:mo stretchy="false">)</m:mo></m:mrow></m:mtd></m:mtr><m:mtr columnalign="left"><m:mtd columnalign="left"><m:mrow><m:mtext>four significant figures</m:mtext><m:mspace width="0.2em"/><m:mo>×</m:mo><m:mspace width="0.2em"/><m:mtext>two significant figures</m:mtext><m:mspace width="0.2em"/><m:mo stretchy="false">⟶</m:mo><m:mspace width="0.2em"/><m:mtext>two significant figures answer</m:mtext></m:mrow></m:mtd></m:mtr></m:mtable></m:mrow></m:mtd></m:mtr></m:mtable></m:mrow></m:math></para>
+<para id="fs-idm194468576">(b) <m:math><m:mtable columnalign="left"><m:mtr><m:mtd><m:mfrac><m:mrow><m:mtext>421.23 g</m:mtext></m:mrow><m:mrow><m:mtext>486 mL</m:mtext></m:mrow></m:mfrac><m:mspace width="0.2em"/><m:mo>=</m:mo><m:mtext>0.866728... g/mL</m:mtext><m:mspace width="0.2em"/><m:mo stretchy="false">⟶</m:mo><m:mspace width="0.2em"/><m:mtext>niðurstaðan er 0.867 g/mL</m:mtext><m:mspace width="0.2em"/><m:mrow><m:mo>(</m:mo><m:mrow><m:mtext>round to three significant figures</m:mtext></m:mrow><m:mo>)</m:mo></m:mrow></m:mtd></m:mtr><m:mtr><m:mtd><m:mfrac><m:mrow><m:mtext>five significant figures</m:mtext></m:mrow><m:mrow><m:mtext>three significant figures</m:mtext></m:mrow></m:mfrac><m:mspace width="0.2em"/><m:mo stretchy="false">⟶</m:mo><m:mspace width="0.2em"/><m:mtext>three significant figures answer</m:mtext></m:mtd></m:mtr></m:mtable></m:math></para>
+<para id="fs-idp45405152"><title>Kannaðu þekkingu þína</title>(a) Margfaldaðu saman 2,334 cm og 0,320 cm.</para>
 <para id="fs-idm155228848">(b) Deildu 55,8752 m með 56,53 s.</para>
 <note id="fs-idm282773952">
 <title>Svar:</title>
 <para id="fs-idm154957312">(a) 0,747 cm<sup>2</sup> (b) 0,9884 m/s</para>
 </note>
 </example>
-<para id="fs-idp31178224">Innan um öll þessi tæknilegu atriði er mikilvægt að hafa í huga ástæðuna fyrir þessum reglum um markverða stafi og námundun – að tákna á réttan hátt óvissu gildanna sem gefin eru upp og tryggja að reiknuð niðurstaða sé ekki sett fram sem öruggari en óvissasta gildið sem notað var í útreikningnum.</para>
+<para id="fs-idp31178224">Innan um öll þessi tæknilegu atriði er mikilvægt að hafa í huga ástæðuna fyrir þessum reglum um markverða stafi og námundun – að sýna á réttan hátt vissu gildanna sem gefin eru upp og tryggja að reiknuð niðurstaða sé ekki sett fram sem öruggari en óvissasta gildið sem notað var í útreikningnum.</para>
 <example id="fs-idp40680240">
-<para id="fs-idm180409728"><title>Útreikningur með markverðum stöfum</title>Eitt algengt baðkar er 13,44 dm á lengd, 5,920 dm á breidd og 2,54 dm á dýpt. Gerum ráð fyrir að baðkarið sé rétthyrnt og reiknum út áætlað rúmmál þess í lítrum.</para>
+<para id="fs-idm180409728"><title>Útreikningur með markverðum stöfum</title>Algengt baðkar er 13,44 dm á lengd, 5,920 dm á breidd og 2,54 dm á dýpt. Gerðu ráð fyrir að baðkarið sé rétthyrnt og reiknaðu áætlað rúmmál þess í lítrum.</para>
 <para id="fs-idm209075984"><title>Lausn</title></para>
-<equation id="fs-idm15365184" class="unnumbered"><m:math><m:mtable columnalign="left"><m:mtr><m:mtd columnalign="left"><m:mi>V</m:mi></m:mtd><m:mtd columnalign="left"><m:mo>=</m:mo></m:mtd><m:mtd columnalign="left"><m:mi>l</m:mi><m:mspace width="0.2em"/><m:mo>×</m:mo><m:mspace width="0.2em"/><m:mi>w</m:mi><m:mspace width="0.2em"/><m:mo>×</m:mo><m:mspace width="0.2em"/><m:mi>d</m:mi></m:mtd></m:mtr><m:mtr><m:mtd/><m:mtd columnalign="left"><m:mo>=</m:mo></m:mtd><m:mtd columnalign="left"><m:mtext>13.44 dm</m:mtext><m:mspace width="0.2em"/><m:mo>×</m:mo><m:mspace width="0.2em"/><m:mtext>5.920 dm</m:mtext><m:mspace width="0.2em"/><m:mo>×</m:mo><m:mspace width="0.2em"/><m:mtext>2.54 dm</m:mtext></m:mtd></m:mtr><m:mtr><m:mtd/><m:mtd columnalign="left"><m:mo>=</m:mo></m:mtd><m:mtd columnalign="left"><m:mtext>202.09459</m:mtext><m:mn>...</m:mn><m:mspace width="0.2em"/><m:msup><m:mtext>dm</m:mtext><m:mn>3</m:mn></m:msup><m:mrow><m:mo>(</m:mo><m:mrow><m:mtext>value from calculator</m:mtext></m:mrow><m:mo>)</m:mo></m:mrow></m:mtd></m:mtr><m:mtr><m:mtd/><m:mtd columnalign="left"><m:mo>=</m:mo></m:mtd><m:mtd columnalign="left"><m:msup><m:mtext>202 dm</m:mtext><m:mn>3</m:mn></m:msup><m:mtext>, or 202 L</m:mtext><m:mspace width="0.2em"/><m:mrow><m:mo>(</m:mo><m:mrow><m:mtext>answer rounded to three significant figures</m:mtext></m:mrow><m:mo>)</m:mo></m:mrow></m:mtd></m:mtr></m:mtable></m:math></equation><para id="fs-idm219800928"><title>Prófaðu þekkingu þína</title>Hver er eðlismassi vökva með massann 31,1415 g og rúmmálið 30,13 cm<sup>3</sup>?</para>
+<equation id="fs-idm15365184" class="unnumbered"><m:math><m:mtable columnalign="left"><m:mtr><m:mtd columnalign="left"><m:mi>V</m:mi></m:mtd><m:mtd columnalign="left"><m:mo>=</m:mo></m:mtd><m:mtd columnalign="left"><m:mi>l</m:mi><m:mspace width="0.2em"/><m:mo>×</m:mo><m:mspace width="0.2em"/><m:mi>w</m:mi><m:mspace width="0.2em"/><m:mo>×</m:mo><m:mspace width="0.2em"/><m:mi>d</m:mi></m:mtd></m:mtr><m:mtr><m:mtd/><m:mtd columnalign="left"><m:mo>=</m:mo></m:mtd><m:mtd columnalign="left"><m:mtext>13.44 dm</m:mtext><m:mspace width="0.2em"/><m:mo>×</m:mo><m:mspace width="0.2em"/><m:mtext>5.920 dm</m:mtext><m:mspace width="0.2em"/><m:mo>×</m:mo><m:mspace width="0.2em"/><m:mtext>2.54 dm</m:mtext></m:mtd></m:mtr><m:mtr><m:mtd/><m:mtd columnalign="left"><m:mo>=</m:mo></m:mtd><m:mtd columnalign="left"><m:mtext>202.09459</m:mtext><m:mn>...</m:mn><m:mspace width="0.2em"/><m:msup><m:mtext>dm</m:mtext><m:mn>3</m:mn></m:msup><m:mrow><m:mo>(</m:mo><m:mrow><m:mtext>gildi úr reiknivél</m:mtext></m:mrow><m:mo>)</m:mo></m:mrow></m:mtd></m:mtr><m:mtr><m:mtd/><m:mtd columnalign="left"><m:mo>=</m:mo></m:mtd><m:mtd columnalign="left"><m:msup><m:mtext>202 dm</m:mtext><m:mn>3</m:mn></m:msup><m:mtext>, or 202 L</m:mtext><m:mspace width="0.2em"/><m:mrow><m:mo>(</m:mo><m:mrow><m:mtext>answer rounded to three significant figures</m:mtext></m:mrow><m:mo>)</m:mo></m:mrow></m:mtd></m:mtr></m:mtable></m:math></equation><para id="fs-idm219800928"><title>Kannaðu þekkingu þína</title>Hver er eðlismassi vökva með massann 31,1415 g og rúmmálið 30,13 cm<sup>3</sup>?</para>
 <note id="fs-idm178680064">
 <title>Svar:</title>
 <para id="fs-idm178106592">1,034 g/ml</para>
 </note>
 </example>
 <example id="fs-idm148976192">
-<para id="fs-idp29940656"><title>Tilraunaákvörðun á eðlismassa með vatnsyfirfærslu</title>Steypustyrktarjárn er vegið og síðan sökkt í mæliglas sem er að hluta fyllt með vatni, með niðurstöðum eins og sýnt er.</para>
+<para id="fs-idp29940656"><title>Tilraunaákvörðun á eðlismassa með ruðningi vatns</title>Bútur af steypustyrktarjárni er veginn og síðan settur á kaf í mæliglas sem er fyllt að hluta með vatni, og niðurstöðurnar eru eins og sýnt er.</para>
 <media id="fs-idm332426528" class="scaled-down" alt="Þessi skýringarmynd sýnir upphafsrúmmál vatns í mæliglasi sem 13,5 millilítra. 69,658 gramma málmbút af steypustyrktarjárni er bætt í mæliglasið, sem veldur því að vatnið nær lokarúmmálinu 22,4 millilítrar.">
 <image mime-type="image/svg+xml" src="../../media/CNX_Chem_01_04_CylRebar_IS.svg"/>
 </media>
-<para id="fs-idm245394240">(a) Notaðu þessi gildi til að ákvarða eðlismassa þessa steypustyrktarjárns.</para>
+<para id="fs-idm245394240">(a) Notaðu þessi gildi til að ákvarða eðlismassa þessa búts af steypustyrktarjárni.</para>
 <para id="fs-idm209220496">(b) Steypustyrktarjárn er að mestu leyti járn. Styður niðurstaða þín í (a) þessa staðhæfingu? Hvernig?</para>
-<para id="fs-idm325787440"><title>Lausn</title>Rúmmál steypustyrktarjárnsins er jafnt rúmmáli vatnsins sem það ryður frá sér:</para>
+<para id="fs-idm325787440"><title>Lausn</title>Rúmmál bútsins af steypustyrktarjárni er jafnt rúmmáli vatnsins sem hann ryður frá sér:</para>
 <equation id="fs-idm180698816" class="unnumbered"><m:math><m:mrow><m:mtext>rúmmál</m:mtext><m:mo>=</m:mo><m:mtext>22.4 mL</m:mtext><m:mo>−</m:mo><m:mtext>13.5 mL</m:mtext><m:mo>=</m:mo><m:mtext>8.9 mL</m:mtext><m:mo>=</m:mo><m:msup><m:mrow><m:mtext>8.9 cm</m:mtext></m:mrow><m:mn>3</m:mn></m:msup></m:mrow></m:math></equation><para id="fs-idm181276752">(námundað að næsta 0,1 ml, samkvæmt reglu um samlagningu og frádrátt)</para>
 <para id="fs-idp36085040">Eðlismassinn er hlutfall massa og rúmmáls:</para>
 <equation id="fs-idp135143440" class="unnumbered"><m:math><m:mrow><m:mtext>eðlismassi</m:mtext><m:mo>=</m:mo><m:mspace width="0.2em"/><m:mfrac><m:mrow><m:mtext>massi</m:mtext></m:mrow><m:mrow><m:mtext>rúmmál</m:mtext></m:mrow></m:mfrac><m:mspace width="0.2em"/><m:mo>=</m:mo><m:mspace width="0.2em"/><m:mfrac><m:mrow><m:mtext>69.658 g</m:mtext></m:mrow><m:mrow><m:msup><m:mrow><m:mtext>8.9 cm</m:mtext></m:mrow><m:mn>3</m:mn></m:msup></m:mrow></m:mfrac><m:mo>=</m:mo><m:msup><m:mrow><m:mtext>7.8 g/cm</m:mtext></m:mrow><m:mn>3</m:mn></m:msup></m:mrow></m:math></equation>
 <para id="fs-idm277303296">(námundað að tveimur markverðum stöfum, samkvæmt reglu um margföldun og deilingu)</para>
-<para id="fs-idm243666944">Samkvæmt <link document="m68674" target-id="fs-idm45639696"/> er eðlismassi járns 7,9 g/cm<sup>3</sup>, mjög nálægt eðlismassa steypustyrktarjárns, sem styður þá staðreynd að steypustyrktarjárn er að mestu leyti járn.</para>
-<para id="fs-idm259990592"><title>Prófaðu þekkingu þína</title>Óreglulega lagaður bútur af glansandi, gulleitu efni er veginn og síðan sökkt í mæliglas, með niðurstöðum eins og sýnt er.</para>
-<media id="fs-idm283007920" class="scaled-down" alt="Þessi skýringarmynd sýnir upphafsrúmmál vatns í mæliglasi sem 17,1 millilítra. 51,842 gramma gullitum steini er bætt í mæliglasið, sem veldur því að vatnið nær lokarúmmálinu 19,8 millilítrar.">
+<para id="fs-idm243666944">Samkvæmt <link document="m68674" target-id="fs-idm45639696"/> er eðlismassi járns 7,9 g/cm<sup>3</sup>, mjög nálægt eðlismassa steypustyrktarjárns, sem rennir nokkrum stoðum undir þá staðreynd að steypustyrktarjárn er að mestu leyti járn.</para>
+<para id="fs-idm259990592"><title>Kannaðu þekkingu þína</title>Óreglulega lagaður bútur af glansandi, gulleitu efni er veginn og síðan settur á kaf í mæliglas, og niðurstöðurnar eru eins og sýnt er.</para>
+<media id="fs-idm283007920" class="scaled-down" alt="Þessi skýringarmynd sýnir upphafsrúmmál vatns í mæliglasi sem 17,1 millilítra. 51,842 gramma gulllitum steini er bætt í mæliglasið, sem veldur því að vatnið nær lokarúmmálinu 19,8 millilítrar.">
 <image mime-type="image/svg+xml" src="../../media/CNX_Chem_01_04_CylGold_IS.svg"/>
 </media>
 <para id="fs-idm272657872">(a) Notaðu þessi gildi til að ákvarða eðlismassa þessa efnis.</para>
-<para id="fs-idm166920160">(b) Hefur þú einhverjar raunhæfar ágiskanir um hvaða efni þetta er? Útskýrðu rökstuðning þinn.</para>
+<para id="fs-idm166920160">(b) Hefur þú einhverjar raunhæfar ágiskanir um hvaða efni þetta er? Rökstyddu svar þitt.</para>
 <note id="fs-idm113054800">
 <title>Svar:</title>
 <para id="fs-idm287839728">(a) 19 g/cm<sup>3</sup>; (b) Það er líklega gull; útlitið passar við gull og eðlismassinn er mjög nálægt þeim sem gefinn er upp fyrir gull í <link document="m68674" target-id="fs-idm45639696"/>.</para>
@@ -143,23 +143,23 @@
 </example>
 </section>
 <section id="fs-idp33954960">
-<title>Nákvæmni og réttvísi</title>
-<para id="fs-idp4474304">Vísindamenn gera venjulega endurteknar mælingar á stærð til að tryggja gæði niðurstaðna sinna og til að meta bæði <term id="term-00006">réttvísi (e. precision)</term> og <term id="term-00007">nákvæmni (e. accuracy)</term> niðurstaðna sinna. Mælingar eru sagðar réttvísar ef þær gefa mjög svipaðar niðurstöður þegar þær eru endurteknar á sama hátt. Mæling er talin nákvæm ef hún gefur niðurstöðu sem er mjög nálægt sönnu eða viðteknu gildi. Réttvís gildi stemma hvert við annað; nákvæm gildi stemma við sanngildi. Þessar skilgreiningar má heimfæra yfir á annað samhengi, svo sem niðurstöður bogfimikeppni (<link target-id="fs-idm1827280"/>).</para>
+<title>Hittni og nákvæmni</title>
+<para id="fs-idp4474304">Vísindamenn gera venjulega endurteknar mælingar á stærð til að tryggja gæði niðurstaðna sinna og til að meta bæði <term id="term-00006">nákvæmni (e. precision)</term> og <term id="term-00007">hittni (e. accuracy)</term> niðurstaðnanna. Mælingar eru sagðar nákvæmar ef þær gefa mjög svipaðar niðurstöður þegar þær eru endurteknar á sama hátt. Mæling er talin hittin ef hún gefur niðurstöðu sem er mjög nálægt sönnu eða viðteknu gildi. Nákvæm gildi eru í samræmi hvert við annað; hittin gildi eru í samræmi við satt gildi. Þessar lýsingar má heimfæra upp á annað samhengi, svo sem niðurstöður bogfimikeppni (<link target-id="fs-idm1827280"/>).</para>
 <figure id="fs-idm1827280">
-<media id="fs-idp4898080" alt="Myndir A til C sýna hver um sig skotmörk með götum þar sem örvarnar hittu. Bogmaðurinn á mynd A var bæði nákvæmur og réttvís þar sem allar 3 örvarnar eru þétt saman í miðju skotmarksins. Á mynd B er bogmaðurinn réttvís en ekki nákvæmur, þar sem allar 3 örvarnar eru þétt saman en uppi til hægri við miðju skotmarksins. Á mynd C er bogmaðurinn hvorki nákvæmur né réttvís þar sem götin 3 eru ekki nálægt hvort öðru og eru staðsett bæði uppi til hægri og hægra megin við skotmarkið.">
+<media id="fs-idp4898080" alt="Myndir A til C sýna hver um sig skotmörk með götum þar sem örvarnar hittu. Bogmaðurinn á mynd A var bæði hittinn og nákvæmur þar sem allar 3 örvarnar eru þétt saman í miðju skotmarksins. Á mynd B er bogmaðurinn nákvæmur en ekki hittinn, þar sem allar 3 örvarnar eru þétt saman en uppi til hægri við miðju skotmarksins. Á mynd C er bogmaðurinn hvorki hittinn né nákvæmur þar sem götin 3 eru ekki nálægt hvert öðru og eru staðsett bæði uppi til hægri og hægra megin við skotmarkið.">
 <image mime-type="image/svg+xml" src="../../media/CNX_Chem_01_05_Archery_IS.svg"/>
 </media>
-<caption>(a) Þessar örvar eru nálægt bæði miðjunni og hver annarri, svo þær eru bæði nákvæmar og réttvísar. (b) Þessar örvar eru nálægt hver annarri en ekki á skotmarkinu, svo þær eru réttvísar en ekki nákvæmar. (c) Þessar örvar eru hvorki á skotmarkinu né nálægt hver annarri, svo þær eru hvorki nákvæmar né réttvísar.</caption>
+<caption>(a) Þessar örvar eru nálægt bæði miðjunni og hver annarri, svo þær eru bæði hittnar og nákvæmar. (b) Þessar örvar eru nálægt hver annarri en hitta ekki í mark, svo þær eru nákvæmar en ekki hittnar. (c) Þessar örvar hitta hvorki í mark né eru þær nálægt hver annarri, svo þær eru hvorki hittnar né nákvæmar.</caption>
 </figure>
-<para id="fs-idp174984224">Gerum ráð fyrir að gæðastjórnunarefnafræðingur hjá lyfjafyrirtæki fái það verkefni að kanna nákvæmni og réttleika þriggja mismunandi véla sem eiga að skammta 10 únsum (296 ml) af hóstasaft í geymsluflöskur. Hún notar hverja vél til að fylla fimm flöskur og ákvarðar síðan vandlega raunverulegt rúmmál sem skammtað var og fær niðurstöðurnar sem sýndar eru í töflunni í <link target-id="fs-idp31780400"/>.</para>
-<table id="fs-idp31780400" class="top-titled" summary="The volume, in milliliters, of cough medicine delivered by dispensers 1, 2 and 3 are shown in a table. The values for dispenser 1 are 283.3, 284.1, 283.9, 284.0, and 284.1. The values for dispenser 2 are 298.3, 294.2, 296.0, 297.8, and 293.9. The values for dispenser 3 are 296.1, 295.9, 296.1, 296.0, and 296.1.">
+<para id="fs-idp174984224">Gerum ráð fyrir að efnafræðingur í gæðaeftirliti hjá lyfjafyrirtæki fái það verkefni að kanna hittni og nákvæmni þriggja mismunandi véla sem eiga að skammta 10 únsur (296 ml) af hóstasaft í geymsluflöskur. Hún notar hverja vél til að fylla fimm flöskur og ákvarðar síðan vandlega raunverulegt rúmmál sem skammtað var og fær niðurstöðurnar sem teknar eru saman í <link target-id="fs-idp31780400"/>.</para>
+<table id="fs-idp31780400" class="top-titled" summary="Rúmmál hóstasaftar í millilítrum, sem skammtað er úr skömmturum 1, 2 og 3, er sýnt í töflu. Gildin fyrir skammtara 1 eru 283,3, 284,1, 283,9, 284,0 og 284,1. Gildin fyrir skammtara 2 eru 298,3, 294,2, 296,0, 297,8 og 293,9. Gildin fyrir skammtara 3 eru 296,1, 295,9, 296,1, 296,0 og 296,1.">
 <tgroup cols="3">
 <colspec colnum="1" colname="c1"/>
 <colspec colnum="2" colname="c2"/>
 <colspec colnum="3" colname="c3"/>
 <thead>
 <row valign="top">
-<entry namest="c1" nameend="c3" align="center">Rúmmál (ml) hóstasaftar sem skammtað var með 10 únsu (296 ml) skömmturum</entry>
+<entry namest="c1" nameend="c3" align="center">Rúmmál (ml) hóstasaftar sem skammtað var með 10 únsa (296 ml) skömmturum</entry>
 </row>
 <row valign="top">
 <entry align="left">Skammtari nr. 1</entry>
@@ -197,17 +197,17 @@
 
 </tgroup>
 </table>
-<para id="fs-idp4939264">Miðað við þessar niðurstöður mun hún tilkynna að skammtari nr. 1 sé nákvæmur (gildin eru öll nálægt hvert öðru, með nokkurra tíundu úr millilítra mun) en ekki réttur (ekkert gildið er nálægt markgildinu 296 ml, hvert þeirra er meira en 10 ml of lítið). Niðurstöður fyrir skammtara nr. 2 sýna betri réttleika (hvert rúmmál er innan við 3 ml frá 296 ml) en verri nákvæmni (rúmmálin eru breytileg um meira en 4 ml). Að lokum getur hún tilkynnt að skammtari nr. 3 virki vel og skammti hóstasaft bæði rétt (öll rúmmál innan við 0,1 ml frá markrúmmáli) og nákvæmlega (rúmmál víkja ekki meira en 0,2 ml frá hvert öðru).</para>
+<para id="fs-idp4939264">Miðað við þessar niðurstöður mun hún tilkynna að skammtari nr. 1 sé nákvæmur (gildin eru öll nálægt hvert öðru, innan nokkurra tíundu hluta úr millilítra) en ekki hittinn (ekkert gildanna er nálægt markgildinu 296 ml, þau eru öll meira en 10 ml of lág). Niðurstöður fyrir skammtara nr. 2 sýna betri hittni (hvert rúmmál er innan við 3 ml frá 296 ml) en verri nákvæmni (rúmmálin eru breytileg um meira en 4 ml). Að lokum getur hún tilkynnt að skammtari nr. 3 virki vel og skammti hóstasaft bæði af hittni (öll rúmmál innan við 0,1 ml frá markrúmmálinu) og nákvæmni (rúmmálin víkja ekki meira en 0,2 ml hvert frá öðru).</para>
 </section>
 <section id="fs-idp223627024" class="summary">
 <title>Lykilhugtök og samantekt</title>
-<para id="fs-idp108718096">Stærðir geta verið skilgreindar eða mældar. Mældar stærðir hafa tilheyrandi óvissu sem er táknuð með fjölda markverðra stafa í tölu stærðarinnar. Óvissa útreiknaðrar stærðar fer eftir óvissunni í þeim stærðum sem notaðar eru í útreikningnum og endurspeglast í því hvernig gildið er námundað. Stærðir eru einkenndar með tilliti til réttleika (hversu nálægt sönnu eða viðurkenndu gildi) og nákvæmni (breytileiki milli endurtekinna mæliniðurstaðna).</para>
+<para id="fs-idp108718096">Stærðir geta verið skilgreindar eða mældar. Mældar stærðir hafa tilheyrandi óvissu sem er táknuð með fjölda markverðra stafa í tölu stærðarinnar. Óvissa útreiknaðrar stærðar fer eftir óvissunni í þeim stærðum sem notaðar eru í útreikningnum og endurspeglast í því hvernig gildið er námundað. Stærðum er lýst með tilliti til hittni (nálægð við satt eða viðtekið gildi) og nákvæmni (breytileiki milli niðurstaðna endurtekinna mælinga).</para>
 </section>
 <section id="fs-idp243777760" class="exercises">
 <title>Efnafræði – Æfingar í lok kafla</title>
 <exercise id="fs-idm29064528">
 <problem id="fs-idm48613136">
-<para id="fs-idp4785280">Skráið hverja eftirfarandi talna á staðalformi með réttum fjölda markverðra stafa:</para>
+<para id="fs-idp4785280">Skráðu hverja eftirfarandi talna á staðalformi með réttum markverðum stöfum:</para>
 <para id="fs-idp96669248">(a) 711,0</para>
 <para id="fs-idp27687952">(b) 0,239</para>
 <para id="fs-idp31496192">(c) 90743</para>
@@ -219,7 +219,7 @@
 </exercise>
 <exercise id="fs-idp24074624">
 <problem id="fs-idp90864864">
-<para id="fs-idp90495520">Skráið hverja eftirfarandi talna á veldisvísisformi með réttum markverðum stöfum:</para>
+<para id="fs-idp90495520">Skráðu hverja eftirfarandi talna með veldisrithætti með réttum markverðum stöfum:</para>
 <para id="fs-idp158645376">(a) 704</para>
 <para id="fs-idp31070976">(b) 0,03344</para>
 <para id="fs-idp133945968">(c) 547,9</para>
@@ -234,18 +234,18 @@
 </exercise>
 <exercise id="fs-idp26053648">
 <problem id="fs-idm33429632">
-<para id="fs-idp336803088">Tilgreinið hvort hægt sé að ákvarða eftirfarandi nákvæmlega eða hvort það verði að mæla það með einhverri óvissu:</para>
+<para id="fs-idp336803088">Tilgreindu hvort hægt sé að ákvarða hvert eftirfarandi atriða nákvæmlega eða hvort mæla þurfi það með einhverri óvissu:</para>
 <para id="fs-idp14630320">(a) fjöldi eggja í körfu</para>
 <para id="fs-idp28370912">(b) massi tylftar eggja</para>
 <para id="fs-idp223534496">(c) fjöldi gallona af bensíni sem þarf til að fylla á bensíntank bifreiðar</para>
 <para id="fs-idp288981408">(d) fjöldi cm í 2 m</para>
 <para id="fs-idp223527280">(e) massi kennslubókar</para>
-<para id="fs-idp115215296">(f) tíminn sem það tekur að aka frá San Francisco til Kansas City á 53 mílna meðalhraða á klukkustund</para>
+<para id="fs-idp115215296">(f) tíminn sem það tekur að aka frá San Francisco til Kansas City á meðalhraðanum 53 mi/h</para>
 </problem>
 </exercise>
 <exercise id="fs-idp30473840">
 <problem id="fs-idp255833248">
-<para id="fs-idp13543392">Tilgreinið hvort hægt sé að ákvarða eftirfarandi nákvæmlega eða hvort það verði að mæla það með einhverri óvissu:</para>
+<para id="fs-idp13543392">Tilgreindu hvort hægt sé að ákvarða hvert eftirfarandi atriða nákvæmlega eða hvort mæla þurfi það með einhverri óvissu:</para>
 <para id="fs-idp192668592">(a) fjöldi sekúndna í klukkustund</para>
 <para id="fs-idp131489888">(b) blaðsíðufjöldi í þessari bók</para>
 <para id="fs-idp29050000">(c) fjöldi gramma í þyngd þinni</para>
@@ -286,7 +286,7 @@
 </exercise>
 <exercise id="fs-idp334498416">
 <problem id="fs-idp18234160">
-<para id="fs-idp10861136">Eftirfarandi magn var tilgreint á merkingum á söluvörum. Ákvarðið fjölda markverðra stafa í hverju tilviki.</para>
+<para id="fs-idp10861136">Eftirfarandi stærðir voru gefnar upp á merkimiðum söluvara. Ákvarðaðu fjölda markverðra stafa í hverri þeirra.</para>
 <para id="fs-idp18329968">(a) 0,0055 g af virkum efnum</para>
 <para id="fs-idp42748272">(b) 12 töflur</para>
 <para id="fs-idp220641424">(c) 3% vetnisperoxíð</para>
@@ -299,7 +299,7 @@
 </exercise>
 <exercise id="fs-idp15391168">
 <problem id="fs-idp28803232">
-<para id="fs-idp71208752">Sláið eftirfarandi tölur af á tvo markverða stafi:</para>
+<para id="fs-idp71208752">Námundaðu hverja eftirfarandi talna að tveimur markverðum stöfum:</para>
 <para id="fs-idp367138576">(a) 0,436</para>
 <para id="fs-idp42876384">(b) 9,000</para>
 <para id="fs-idp319885952">(c) 27,2</para>
@@ -312,7 +312,7 @@
 </exercise>
 <exercise id="fs-idp108082000">
 <problem id="fs-idp131536960">
-<para id="fs-idp133328560">Sláið eftirfarandi tölur af á tvo markverða stafi:</para>
+<para id="fs-idp133328560">Námundaðu hverja eftirfarandi talna að tveimur markverðum stöfum:</para>
 <para id="fs-idp119500528">(a) 517</para>
 <para id="fs-idp329265168">(b) 86,3</para>
 <para id="fs-idp79802960">(c) 6,382 <m:math><m:mo>×</m:mo></m:math> 10<sup>3</sup></para>
@@ -323,7 +323,7 @@
 </exercise>
 <exercise id="fs-idp358584288">
 <problem id="fs-idp95370032">
-<para id="fs-idp192379952">Framkvæmið eftirfarandi útreikninga og gefið upp hvert svar með réttum fjölda markverðra stafa.</para>
+<para id="fs-idp192379952">Framkvæmdu eftirfarandi útreikninga og gefðu upp hvert svar með réttum fjölda markverðra stafa.</para>
 <para id="fs-idp101772784">(a) 628 <m:math><m:mo>×</m:mo></m:math> 342</para>
 <para id="fs-idp64911376">(b) (5,63 <m:math><m:mo>×</m:mo></m:math> 10<sup>2</sup>) <m:math><m:mo>×</m:mo></m:math> (7,4 <m:math><m:mo>×</m:mo></m:math> 10<sup>3</sup>)</para>
 <para id="fs-idp43333760">(c) <m:math><m:mrow><m:mfrac><m:mrow><m:mn>28.0</m:mn></m:mrow><m:mrow><m:mn>13.483</m:mn></m:mrow></m:mfrac></m:mrow></m:math></para>
@@ -337,7 +337,7 @@
 </exercise>
 <exercise id="fs-idp356573616">
 <problem id="fs-idp10636032">
-<para id="fs-idp7188816">Framkvæmið eftirfarandi útreikninga og gefið upp hvert svar með réttum fjölda markverðra stafa.</para>
+<para id="fs-idp7188816">Framkvæmdu eftirfarandi útreikninga og gefðu upp hvert svar með réttum fjölda markverðra stafa.</para>
 <para id="fs-idm37142896">(a) 62,8 <m:math><m:mo>×</m:mo></m:math> 34</para>
 <para id="fs-idp61690240">(b) 0,147 + 0,0066 + 0,012</para>
 <para id="fs-idp24061616">(c) 38 <m:math><m:mo>×</m:mo></m:math> 95 <m:math><m:mo>×</m:mo></m:math> 1,792</para>
@@ -350,10 +350,10 @@
 </exercise>
 <exercise id="fs-idp30946992">
 <problem id="fs-idp4924640">
-<para id="fs-idp14168896">Lítið á niðurstöður bogfimikeppninnar sem sýndar eru á þessari mynd.</para>
+<para id="fs-idp14168896">Líttu á niðurstöður bogfimikeppninnar sem sýndar eru á þessari mynd.</para>
 <para id="fs-idp29005776">(a) Hvaða bogmaður er nákvæmastur?</para>
-<para id="fs-idp32003568">(b) Hvaða bogmaður er réttastur?</para>
-<para id="fs-idp110085200">(c) Hver er bæði ónákvæmastur og óréttastur?</para>
+<para id="fs-idp32003568">(b) Hvaða bogmaður er hittnastur?</para>
+<para id="fs-idp110085200">(c) Hver er bæði minnst nákvæmur og minnst hittinn?</para>
 <media id="fs-idp94481888" class="scaled-down" alt="Sýndar eru 4 skotskífur, hver með 4 götum sem sýna hvar örvarnar lentu. Bogmaður W skaut öllum 4 örvunum þétt í kringum miðju skífunnar. Bogmaður X skaut öllum 4 örvunum í þéttan hnapp en langt niðri til hægri á skífunni. Bogmaður Y skaut öllum 4 örvunum í mismunandi horn skífunnar. Allar 4 örvarnar eru mjög langt frá miðju skífunnar. Bogmaður Z skaut 2 örvum nálægt skífunni og 2 öðrum örvum langt fyrir utan skífuna.">
 <image mime-type="image/svg+xml" src="../../media/CNX_Chem_01_05_Archer2_img_IS.svg"/>
 </media>
@@ -364,9 +364,9 @@
 </exercise>
 <exercise id="fs-idp33718320">
 <problem id="fs-idp29543472">
-<para id="fs-idp221159488">Flokkið eftirfarandi mælingasett sem rétt, nákvæm, bæði eða hvorugt.</para>
-<para id="fs-idp3093664">(a) Athugun á samræmi í þyngd súkkulaðibitakaka: 17,27 g, 13,05 g, 19,46 g, 16,92 g</para>
-<para id="fs-idp29102224">(b) Prófun á rúmmáli lotu af 25 ml pí pettum: 27,02 ml, 26,99 ml, 26,97 ml, 27,01 ml</para>
+<para id="fs-idp221159488">Flokkaðu eftirfarandi mælingasett sem hittin, nákvæm, bæði eða hvorugt.</para>
+<para id="fs-idp3093664">(a) Athugun á samræmi í þyngd súkkulaðibitakakna: 17,27 g, 13,05 g, 19,46 g, 16,92 g</para>
+<para id="fs-idp29102224">(b) Prófun á rúmmáli lotu af 25 ml pípettum: 27,02 ml, 26,99 ml, 26,97 ml, 27,01 ml</para>
 <para id="fs-idp223487632">(c) Ákvörðun á hreinleika gulls: 99,9999%, 99,9998%, 99,9998%, 99,9999%</para>
 </problem>
 </exercise>
@@ -374,7 +374,7 @@
 </content>
 <glossary>
 <definition id="fs-idp330245120">
-<term>nákvæmni (e. accuracy)</term>
+<term>hittni (e. accuracy)</term>
 <meaning id="fs-idp330245120-meaning">hversu nálægt mæling er réttu gildi</meaning>
 </definition>
 <definition id="fs-idp17670352">
@@ -382,16 +382,16 @@
 <meaning id="fs-idp17670352-meaning">tala fengin með talningu eða skilgreiningu</meaning>
 </definition>
 <definition id="fs-idp28800512">
-<term>verkleg nákvæmni (e. precision)</term>
+<term>nákvæmni (e. precision)</term>
 <meaning id="fs-idp28800512-meaning">hversu nálægt mæling er sömu mælingu þegar hún er endurtekin</meaning>
 </definition>
 <definition id="fs-idp68905696">
-<term>afrúning (e. rounding)</term>
+<term>námundun (e. rounding)</term>
 <meaning id="fs-idp68905696-meaning">aðferð sem notuð er til að tryggja að útreiknaðar niðurstöður endurspegli á réttan hátt óvissuna í mælingunum sem notaðar eru í útreikningnum</meaning>
 </definition>
 <definition id="fs-idp3346000">
-<term>marktækir stafir (e. significant figures)</term>
-<meaning id="fs-idp3346000-meaning">(einnig, marktækir tölustafir) allir mældir tölustafir í ákvörðun, þar með talinn óvissi síðasti tölustafurinn</meaning>
+<term>markverðir stafir (e. significant figures)</term>
+<meaning id="fs-idp3346000-meaning">(einnig markverðir tölustafir) allir mældir tölustafir í mæliniðurstöðu, þar með talinn óvissi síðasti tölustafurinn</meaning>
 </definition>
 <definition id="fs-idp96606928">
 <term>óvissa (e. uncertainty)</term>

@@ -1,11 +1,11 @@
 {
   "track": "mt-preview",
   "generatedBy": "cnxml-inject.js",
-  "generatedAt": "2026-09-22T11:28:49.675Z",
+  "generatedAt": "2026-12-06T22:58:53.962Z",
   "summary": {
-    "modulesWithResidue": 9,
-    "exactResidues": 96,
-    "ratioWarnings": 75,
+    "modulesWithResidue": 7,
+    "exactResidues": 90,
+    "ratioWarnings": 74,
     "toleratedResidues": 4
   },
   "modules": {
@@ -185,26 +185,12 @@
       "exact": [],
       "warnings": [
         {
-          "segmentId": "m68700:solution:fs-idp18584256",
-          "ratio": 0.8
-        },
-        {
           "segmentId": "m68700:solution:fs-idp27797488",
           "ratio": 0.86
         },
         {
           "segmentId": "m68700:solution:fs-idp56664624",
           "ratio": 0.86
-        }
-      ],
-      "tolerated": []
-    },
-    "m68702": {
-      "exact": [],
-      "warnings": [
-        {
-          "segmentId": "m68702:problem:fs-idm105706256",
-          "ratio": 0.71
         }
       ],
       "tolerated": []
@@ -475,6 +461,10 @@
       "exact": [],
       "warnings": [
         {
+          "segmentId": "m68803:solution:fs-idp40866000",
+          "ratio": 0.77
+        },
+        {
           "segmentId": "m68803:solution:fs-idm40951952",
           "ratio": 0.75
         }
@@ -581,16 +571,6 @@
       ],
       "tolerated": []
     },
-    "m68824": {
-      "exact": [],
-      "warnings": [
-        {
-          "segmentId": "m68824:solution:fs-idp3297200",
-          "ratio": 0.8
-        }
-      ],
-      "tolerated": []
-    },
     "m68831": {
       "exact": [],
       "warnings": [
@@ -630,7 +610,7 @@
       "warnings": [
         {
           "segmentId": "m68854:solution:fs-idm31409728",
-          "ratio": 0.7
+          "ratio": 0.78
         }
       ],
       "tolerated": []
@@ -664,13 +644,6 @@
       "exact": [
         "m68865:entry:auto-1160",
         "m68865:entry:auto-1164"
-      ],
-      "warnings": [],
-      "tolerated": []
-    },
-    "m68744": {
-      "exact": [
-        "m68744:para:fs-idp92007424"
       ],
       "warnings": [],
       "tolerated": []
@@ -719,24 +692,6 @@
       ],
       "tolerated": []
     },
-    "m68852": {
-      "exact": [
-        "m68852:item:fs-idp258853168-item-1",
-        "m68852:para:fs-idm5999248",
-        "m68852:para:fs-idp10810528",
-        "m68852:para:fs-idp1433408",
-        "m68852:para:fs-idp183438528"
-      ],
-      "warnings": [],
-      "tolerated": []
-    },
-    "m68856": {
-      "exact": [
-        "m68856:para:fs-idm211204656"
-      ],
-      "warnings": [],
-      "tolerated": []
-    },
     "m68862": {
       "exact": [],
       "warnings": [
@@ -770,6 +725,23 @@
         "m68866:entry:auto-99"
       ],
       "warnings": [],
+      "tolerated": []
+    },
+    "m68698": {
+      "exact": [
+        "m68698:problem:fs-idp282287440"
+      ],
+      "warnings": [],
+      "tolerated": []
+    },
+    "m68758": {
+      "exact": [],
+      "warnings": [
+        {
+          "segmentId": "m68758:solution:fs-idm120199952",
+          "ratio": 0.72
+        }
+      ],
       "tolerated": []
     }
   }
