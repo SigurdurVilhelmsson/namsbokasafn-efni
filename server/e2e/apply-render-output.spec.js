@@ -210,11 +210,14 @@ const RUNNING_JOB = {
 };
 // The poll's interval is 1.5 s (segment-editor.js); this is long enough for two of its ticks.
 const TWO_POLL_TICKS_MS = 4000;
+// "Vista"'s answer when it saves.
+const SAVED = { json: { success: true, appliedCount: 1, acceptedCount: 0 } };
 
 /**
  * The first unit can be published; the other has nothing to apply, so its buttons stay disabled. The job poll answers
  * RUNNING until `ctl.switched` is set, then FAILED. Setting `ctl.hold` to a function hands it the next poll's route
- * unanswered, to be answered later; `ctl.holdStart` does the same for the next apply-and-render request.
+ * unanswered, to be answered later; `ctl.holdStart` does the same for the next apply-and-render or "Vista" (apply)
+ * request. Each unit's apply-status requests are counted.
  */
 async function mockTwoUnits(page) {
   const ctl = {
@@ -224,6 +227,9 @@ async function mockTwoUnits(page) {
     switched: false,
     hold: null,
     holdStart: null,
+    saves: 0,
+    statusA: 0,
+    statusB: 0,
   };
   const status = (unapplied) => ({
     held: null,
@@ -233,8 +239,24 @@ async function mockTwoUnits(page) {
     can_rebuild: false,
     applied_acceptances: 0,
   });
-  await page.route(`**${MODULE_URL}/apply-status`, (route) => route.fulfill({ json: status(1) }));
-  await page.route(`**${OTHER_URL}/apply-status`, (route) => route.fulfill({ json: status(0) }));
+  await page.route(`**${MODULE_URL}/apply-status`, (route) => {
+    ctl.statusA += 1;
+    return route.fulfill({ json: status(1) });
+  });
+  await page.route(`**${OTHER_URL}/apply-status`, (route) => {
+    ctl.statusB += 1;
+    return route.fulfill({ json: status(0) });
+  });
+  await page.route(`**${MODULE_URL}/apply`, (route) => {
+    ctl.saves += 1;
+    if (ctl.holdStart) {
+      const take = ctl.holdStart;
+      ctl.holdStart = null;
+      take(route);
+      return;
+    }
+    return route.fulfill(SAVED);
+  });
   await page.route(`**${MODULE_URL}/apply-and-render`, (route) => {
     ctl.runs += 1;
     if (ctl.holdStart) {
@@ -445,9 +467,10 @@ function recordDialogs(page) {
 
 /**
  * Click `button` with the next start request held by `mock.holdStart` (the dialogs it opens first are accepted),
- * open the other unit, then answer the held request with `answer` and wait until the page has it.
+ * open the other unit, run `onSwitched` if given, then answer the held request with `answer` and wait until the page
+ * has it.
  */
-async function answerStartAfterSwitch(page, mock, button, answer) {
+async function answerStartAfterSwitch(page, mock, button, answer, onSwitched) {
   const held = new Promise((resolve) => {
     mock.holdStart = resolve;
   });
@@ -455,6 +478,7 @@ async function answerStartAfterSwitch(page, mock, button, answer) {
   const route = await held;
   await switchToOtherUnit(page);
   mock.switched = true; // from here a "Vista + Birta" job poll answers FAILED
+  if (onSwitched) onSwitched();
   const landed = page.waitForResponse((r) => r.request() === route.request());
   await route.fulfill(answer);
   await landed;
@@ -589,5 +613,55 @@ test.describe("an answer to a run's start request after its unit is left paints 
 
     expect(dialogs).toEqual(['confirm']); // no alert
     await expectPipelinePanelIdle(page);
+  });
+});
+
+test.describe('"Vista" alone: an answer after its unit is left does nothing there (§C153)', () => {
+  test("control: a save answered on its own unit refreshes that unit's apply status", async ({
+    page,
+  }) => {
+    await loginAs(page, 'admin');
+    const dialogs = recordDialogs(page);
+    const ctl = await mockTwoUnits(page);
+    await openModule(page);
+    const before = ctl.statusA;
+
+    await page.locator('#btn-apply').click();
+
+    await expect.poll(() => ctl.statusA).toBe(before + 1);
+    expect(ctl.saves).toBe(1);
+    expect(dialogs).toEqual([]);
+  });
+
+  test('a save answered after the switch reloads nothing on the other unit', async ({ page }) => {
+    await loginAs(page, 'admin');
+    const ctl = await mockTwoUnits(page);
+    await openModule(page);
+    let atSwitch = -1;
+
+    await answerStartAfterSwitch(page, ctl, '#btn-apply', SAVED, () => {
+      atSwitch = ctl.statusB;
+    });
+    await page.waitForTimeout(1000);
+
+    expect(atSwitch).toBeGreaterThan(0); // the other unit loaded its own status when it opened
+    expect(ctl.statusB).toBe(atSwitch);
+    await expectNothingOfTheRun(page);
+  });
+
+  test('a save that fails after the switch shows no alert and enables nothing', async ({
+    page,
+  }) => {
+    await loginAs(page, 'admin');
+    const dialogs = recordDialogs(page);
+    const ctl = await mockTwoUnits(page);
+    await openModule(page);
+
+    await answerStartAfterSwitch(page, ctl, '#btn-apply', START_FAILED);
+    await page.waitForTimeout(1000);
+
+    expect(dialogs).toEqual([]);
+    await expectNothingOfTheRun(page);
+    await expect(page.locator('#apply-badge')).toBeHidden();
   });
 });

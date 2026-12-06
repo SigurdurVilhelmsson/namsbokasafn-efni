@@ -4118,10 +4118,10 @@
    * moduleData is null for saveEdit, acceptAtCursor and a parked or replayed save (onSaveParked, onSaveReplayed);
    * and nothing is dirty or held that the draft timer, beforeunload, auth-expired or the next unit's draft could
    * write over this unit's draft with. An action still awaiting the server when the unit is left (a save, an accept,
-   * a review action, the start of a "Vista + Birta" or pipeline run, §C153) compares openUnit() after its await, so its answer leaves all of this alone and re-serves
-   * nothing; a save refused with a kept code adds its text to this unit's draft (keepLeftText; PR2 review R1). What
-   * the draft keeps comes back through restoreDraft when the unit is opened again (a kept text unasked, index
-   * decision 12).
+   * a review action; "Vista" and the start of a "Vista + Birta" or pipeline run, §C153) compares openUnit() after its
+   * await, so its answer leaves all of this alone and re-serves nothing; a save refused with a kept code adds its
+   * text to this unit's draft (keepLeftText; PR2 review R1). What the draft keeps comes back through restoreDraft when
+   * the unit is opened again (a kept text unasked, index decision 12).
    */
   function leaveModule() {
     // First, while the unit is still open: the session's final partial tick names the segment being worked on.
@@ -4878,17 +4878,22 @@
     badge.textContent = UI.apply.saving;
     badge.className = 'pipeline-status-badge running';
     resetApplyOutput();
+    // The unit this save is sent from (§C153): an answer landing after the editor has opened another unit would alert
+    // over it and enable its buttons, or reload its apply status.
+    const unit = openUnit();
 
     try {
       const data = await fetchJson(
         `${API_BASE}/${currentBook}/${currentChapter}/${currentModuleId}/apply`,
         { method: 'POST', credentials: 'include' }
       );
+      if (openUnit() !== unit) return; // the unit was left while the request was out
       badge.textContent = UI.apply.saved(data.appliedCount, data.acceptedCount);
       badge.className = 'pipeline-status-badge success';
       // Refresh status
       loadApplyStatus();
     } catch (err) {
+      if (openUnit() !== unit) return;
       badge.textContent = UI.pipeline.failed;
       badge.className = 'pipeline-status-badge failed';
       showAlert(UI.common.errorSaving + err.message);
