@@ -20,6 +20,7 @@ const require = createRequire(import.meta.url);
 const freshMigratedDb = require('./helpers/freshMigratedDb');
 const conceptResolver = require('../lib/conceptResolver');
 const { HOUSE_STYLE_TERMS } = require('../lib/houseStyleTerms');
+const { datedRulingHolds, houseValue } = require('./helpers/datedRuling');
 const {
   PREFERENCES,
   planPreferences,
@@ -237,6 +238,19 @@ describe('the CLI', () => {
 });
 
 describe('the two house-style entries of the batch', () => {
+  /**
+   * The batch's two house-style rulings, as [USER] made them on 2026-10-29, with the physics row each
+   * beat in production. DATED (§C295, [USER] 2026-12-05): the rulings are provisional, so `is` and
+   * the production incumbent are the record, and the resolution tests expect whatever the entry
+   * holds now, against a competitor of the test's own.
+   */
+  const RULED = [
+    { en: 'dissociation constant', is: 'klofnunarfasti', incumbent: 'klofnunarstuðull' },
+    { en: 'heat of combustion', is: 'brunavarmi', incumbent: 'brennsluvarmi' },
+  ].map((r) => ({ ...r, date: '2026-10-29' }));
+  /** A competitor of the test's own, so no real reversal can coincide with it (§C295). */
+  const RIVAL = 'keppinautur-prufa';
+
   const seedIncumbent = (english, icelandic, domain) => {
     const id = insConcept(domain);
     insTerm(id, 'en', english, 1);
@@ -248,13 +262,17 @@ describe('the two house-style entries of the batch', () => {
     expect(winner('some unruled head')).toBe('eitthvað annað');
   });
 
-  it('dissociation constant → klofnunarfasti, over the physics row klofnunarstuðull', () => {
-    seedIncumbent('dissociation constant', 'klofnunarstuðull', 'physics');
-    expect(winner('dissociation constant')).toBe('klofnunarfasti');
-  });
+  for (const r of RULED) {
+    it(`${r.en} holds ${r.is}, its ${r.date} ruling, unless a later ruling is recorded`, () => {
+      const { ok, message } = datedRulingHolds(HOUSE_STYLE_TERMS, r);
+      expect(ok, message).toBe(true);
+    });
 
-  it('heat of combustion → brunavarmi, over the physics row brennsluvarmi', () => {
-    seedIncumbent('heat of combustion', 'brennsluvarmi', 'physics');
-    expect(winner('heat of combustion')).toBe('brunavarmi');
-  });
+    it(`${r.en} resolves to the value its entry holds, over a physics row (production's was ${r.incumbent})`, () => {
+      const value = houseValue(HOUSE_STYLE_TERMS, r.en);
+      expect(RIVAL).not.toBe(value);
+      seedIncumbent(r.en, RIVAL, 'physics');
+      expect(winner(r.en)).toBe(value);
+    });
+  }
 });
