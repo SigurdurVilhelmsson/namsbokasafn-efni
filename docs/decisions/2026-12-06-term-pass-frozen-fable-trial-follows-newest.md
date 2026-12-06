@@ -32,8 +32,7 @@ to agree?
 ## Decision
 
 **No: keep both.** The term pass stays frozen on the 2026-11-02 set, as the 2026-11-01 record
-froze it. The Fable trial, and the tools that re-request or promote Fable segments, follow the
-newest compiled set. That newest set is to be named in one place, which other checks read
+froze it. The Fable trial follows the newest compiled set. That newest set is to be named in one place, which other checks read
 instead of each writing the path again (the first such reader is the house-style agreement test
 that answers §C295's (6a)).
 
@@ -63,6 +62,8 @@ here that is a new amendments file and a new compiled set, and then the one poin
   Properties of the Noble Gases*.
 - `RULING_SET_PATH` is read by the trial's `lib.mjs` and `run-trial.mjs`, and by tests of the
   trial, the Fable re-request, Fable promotion and the term pass.
+- `tools/promote-fable-layer.js` loads no ruling set of its own: it records the set each Fable run
+  used, from that run's record (`seg.run.rulingSet ?? seg.trial.rulingSet`).
 - ⚠️ **The name is no guide to which set is meant:** `tools/__tests__/helpers/term-pass-fixture.js`
   exports its own `RULING_SET_PATH`, which is `DEFAULT_RULING_SET`, the frozen 2026-11-02 set.
   Which tests import that one was not checked.

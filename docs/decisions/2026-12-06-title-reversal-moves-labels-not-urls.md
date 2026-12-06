@@ -1,4 +1,4 @@
-# Decision: Reversing a chemistry title moves its heading and contents labels, never its URL
+# Decision: Reversing a chemistry title in the Fable layer moves its heading and contents labels, never its URL
 
 - **Date:** 2026-12-06
 - **Status:** Accepted
@@ -23,9 +23,11 @@ reversed, must the page's URL move with it?
 
 ## Decision
 
-**No.** A title reversal moves the page's heading, its contents entry and the text of links to
-it, and leaves its URL where it is. Only the editors' reviewed layer moves a URL. An append-only
-rename history kept beside the slug map's collapsed `renames` is built when a title is next
+**No, for a reversal made in the Fable layer or an overlay:** it moves the page's heading, its
+contents entry and the text of links to it, and leaves its URL where it is. Only the editors'
+reviewed layer moves a URL, so a reversal that lands there (once editors have opened the unit,
+CLAUDE.md § *Chemistry's wording rulings are provisional*) moves the URL as any editor's title
+does, and needs a redirect row in vefur. An append-only rename history kept beside the slug map's collapsed `renames` is built when a title is next
 reversed, not before.
 
 ## Reasoning
@@ -50,9 +52,10 @@ next ruling, the same argument §C291's D2 made for keeping slugs off the served
 ### Why the rename history waits
 
 The slug map collapses chains on write: `recordRename` in `tools/lib/slug-map.js` turns A → B
-followed by B → A into B → A alone, so the history of a round trip is lost. Under this decision a
-ruling reversal never moves a URL, so the collapse loses nothing for reversals. The history
-matters when a URL moves, which only the editors' layer does. It is built at the next title
+followed by B → A into B → A alone, so the history of a round trip is lost. A reversal made in
+the Fable layer or an overlay never moves a URL, so for those the collapse loses nothing. The
+history matters when a URL moves, which only the editors' layer does, a reversal that lands there
+included. It is built at the next title
 reversal, when there is a concrete case to build it against.
 
 ### Checked against the tree (`main` at `bd883deed`, 2026-12-06)
@@ -66,10 +69,11 @@ reversal, when there is a concrete case to build it against.
 
 ## Consequences
 
-- A bookmark survives a title reversal. A URL may spell a different title from the heading on
+- A bookmark survives a reversal made in the Fable layer or an overlay. A URL may spell a different title from the heading on
   its page (it already does where the served layer overrules a pure-MT title); that mismatch is
   accepted.
-- A ruling reversal never needs a vefur redirect row.
+- A reversal made in the Fable layer or an overlay never needs a vefur redirect row. One that
+  lands in the editors' layer does, as any editor's title change does.
 - This forecloses URLs that follow the ruled title. Reversing it later would need a redirect row
   for every page whose URL moved.
 - Follow-up work, tracked in the register (§C295, blocker 3): the append-only rename history, at
