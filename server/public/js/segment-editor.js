@@ -4574,6 +4574,14 @@
     // The unit this run is started from (§C153). Leaving it resets the panel and stops a poll already running, but an
     // answer still on its way would start a poll or paint the panel after that: every answer below compares first.
     const unit = openUnit();
+    // One body for the request and its confirmed retry (§C153): the retry asks for exactly what was confirmed. The
+    // check before the dialog already keeps a unit left from being asked; this holds even if that check is loosened.
+    const requestBody = {
+      book: currentBook,
+      chapter: currentChapter,
+      moduleId: currentModuleId !== 'all' ? currentModuleId : undefined,
+      track,
+    };
 
     // Disable buttons while running
     setPipelineButtonsDisabled(true);
@@ -4588,12 +4596,7 @@
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          book: currentBook,
-          chapter: currentChapter,
-          moduleId: currentModuleId !== 'all' ? currentModuleId : undefined,
-          track,
-        }),
+        body: JSON.stringify(requestBody),
       });
 
       if (openUnit() !== unit) return; // the unit was left while the request was out
@@ -4601,7 +4604,7 @@
       pollJobStatus(data.jobId);
     } catch (err) {
       // Before the dialog: a unit left is asked nothing and sent no retry. The dialog blocks, so the unit cannot change
-      // between here and the retry's request.
+      // between here and the retry's request, which reuses requestBody.
       if (openUnit() !== unit) return;
       if (err.data && err.data.requiresConfirmation) {
         if (askConfirm('other', err.data.warning || err.message)) {
@@ -4610,13 +4613,7 @@
               method: 'POST',
               credentials: 'include',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                book: currentBook,
-                chapter: currentChapter,
-                moduleId: currentModuleId !== 'all' ? currentModuleId : undefined,
-                track,
-                confirmed: true,
-              }),
+              body: JSON.stringify({ ...requestBody, confirmed: true }),
             });
             if (openUnit() !== unit) return;
             pollJobStatus(data.jobId);

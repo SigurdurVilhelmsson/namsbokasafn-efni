@@ -362,7 +362,7 @@ const PIPELINE_JOB_ID = 'e2e-c153-pipeline-panel';
  * The pipeline panel's "Innsetja" on the first unit. Its job poll answers RUNNING; setting `pipe.hold` to a function
  * hands it the next poll's route unanswered, to be answered later. Polls after `pipe.switched` is set are counted.
  * "Innsetja" requests take the answers queued in `pipe.startAnswers` first; then `pipe.holdStart`, like `pipe.hold`,
- * takes the next one unanswered; otherwise a request starts the job.
+ * takes the next one unanswered; otherwise a request starts the job. Each request's JSON body is kept in `pipe.bodies`.
  */
 async function mockPipelineRun(page) {
   const pipe = {
@@ -373,9 +373,11 @@ async function mockPipelineRun(page) {
     hold: null,
     holdStart: null,
     startAnswers: [],
+    bodies: [],
   };
   await page.route('**/api/pipeline/inject', (route) => {
     pipe.runs += 1;
+    pipe.bodies.push(route.request().postDataJSON());
     if (pipe.startAnswers.length) return route.fulfill(pipe.startAnswers.shift());
     if (pipe.holdStart) {
       const take = pipe.holdStart;
@@ -663,5 +665,25 @@ test.describe('"Vista" alone: an answer after its unit is left does nothing ther
     expect(dialogs).toEqual([]);
     await expectNothingOfTheRun(page);
     await expect(page.locator('#apply-badge')).toBeHidden();
+  });
+});
+
+test.describe("the pipeline panel's confirmed retry (§C153)", () => {
+  test("a confirmed retry sends the first request's body, plus confirmed", async ({ page }) => {
+    await loginAs(page, 'admin');
+    const dialogs = recordDialogs(page);
+    await mockTwoUnits(page);
+    const pipe = await mockPipelineRun(page);
+    pipe.startAnswers.push(CONFIRM_ANSWER); // the first request asks; the confirmed retry starts the job
+    await openModule(page);
+
+    await page.locator('#btn-inject').click();
+    await expect.poll(() => pipe.runs).toBe(2);
+
+    expect(dialogs).toEqual(['confirm']);
+    const [first, retry] = pipe.bodies;
+    expect(first).toMatchObject({ book: BOOK, moduleId: MODULE });
+    expect(first.confirmed).toBeUndefined();
+    expect(retry).toEqual({ ...first, confirmed: true });
   });
 });
