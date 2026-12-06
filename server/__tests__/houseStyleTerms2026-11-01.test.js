@@ -17,10 +17,14 @@ import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const freshMigratedDb = require('./helpers/freshMigratedDb');
 const conceptResolver = require('../lib/conceptResolver');
-const { HOUSE_STYLE_TERMS, HOUSE_STYLE_SOURCE } = require('../lib/houseStyleTerms');
+const {
+  HOUSE_STYLE_TERMS,
+  WITHDRAWN_HOUSE_STYLE_TERMS,
+  HOUSE_STYLE_SOURCE,
+} = require('../lib/houseStyleTerms');
 const migration = require('../migrations/051-house-style-terms');
 const { REMOVE } = require('../scripts/remove-wrong-sense-headwords');
-const { datedRulingHolds, houseValue } = require('./helpers/datedRuling');
+const { datedRulingHolds, houseState, absenceHolds, houseValue } = require('./helpers/datedRuling');
 
 /**
  * Each ruled head, its Icelandic, the incumbent it was ruled against, and the newest date its
@@ -28,7 +32,7 @@ const { datedRulingHolds, houseValue } = require('./helpers/datedRuling');
  * named (valence → girðitala, Íðorðabankinn chemistry concept 4764); otherwise none was named.
  * DATED (§C295, [USER] 2026-12-05): the rulings are provisional, so `is` and `incumbent` are
  * records; the resolution tests expect whatever the entry holds now, against a competitor of
- * their own.
+ * their own, or, once a withdrawal is recorded (blocker 7), that competitor alone.
  */
 const RULED = [
   {
@@ -91,6 +95,8 @@ const RULED = [
 
 /** The value 051 enforces for `en` today. */
 const house = (en) => houseValue(HOUSE_STYLE_TERMS, en);
+/** The ruling `r` now: its entry's value, or recorded as withdrawn. Throws for neither. */
+const state = (r) => houseState(HOUSE_STYLE_TERMS, WITHDRAWN_HOUSE_STYLE_TERMS, r);
 /** A competitor of the test's own, so no real reversal can coincide with it (§C295). */
 const RIVAL = 'keppinautur-prufa';
 
@@ -131,17 +137,19 @@ describe('2026-11-01 house-style changes (after the S tag)', () => {
   });
 
   for (const r of RULED) {
-    it(`${r.en} holds ${r.is}, its ${r.date} ruling, unless a later ruling is recorded`, () => {
-      const { ok, message } = datedRulingHolds(HOUSE_STYLE_TERMS, r);
+    it(`${r.en} holds ${r.is}, its ${r.date} ruling, unless a later ruling or a withdrawal is recorded`, () => {
+      const { ok, message } = datedRulingHolds(HOUSE_STYLE_TERMS, WITHDRAWN_HOUSE_STYLE_TERMS, r);
       expect(ok, message).toBe(true);
     });
 
-    it(`${r.en} resolves to its entry's value in chemistry, over a same-domain rival, by the house-style rule`, () => {
-      expect(RIVAL).not.toBe(house(r.en));
+    it(`${r.en} resolves to its entry's value in chemistry, over a same-domain rival, by the house-style rule, unless withdrawn`, () => {
+      const s = state(r);
+      expect(RIVAL).not.toBe(s.is);
       seedCompetitor(r.en, RIVAL, r.domain);
       const res = resolveIn('efnafraedi-2e', r.en);
-      expect(res.winner?.text).toBe(house(r.en));
-      expect(res.reason).toBe('house-style');
+      // Once withdrawn, no house row is in the race and the rival stands alone.
+      expect(res.winner?.text).toBe(s.inForce ? s.is : RIVAL);
+      expect(res.reason).toBe(s.inForce ? 'house-style' : 'head-form');
     });
   }
 
@@ -174,34 +182,37 @@ describe('2026-11-01 house-style changes (after the S tag)', () => {
 
   it('valence lands WITH its five compounds, never alone', () => {
     // Bare valence is about 18 uses and its compounds about 270; the bare ruling alone would
-    // put gildistala where the compound wants gildis-.
-    const byEn = new Map(HOUSE_STYLE_TERMS.flatMap((t) => t.en.map((e) => [e, t.is])));
-    const valenceHeads = [...byEn.keys()].filter((e) => e.startsWith('valence'));
-    expect(valenceHeads.sort()).toEqual(
-      [
-        'valence',
-        'valence band',
-        'valence bond',
-        'valence electron',
-        'valence orbital',
-        'valence shell',
-      ].sort()
-    );
+    // put gildistala where the compound wants gildis-. §C295 ([USER] 2026-12-06, blocker 7): a
+    // ruling may later be withdrawn, so none of the six may leave the file unrecorded. houseState
+    // throws for a head deleted with no withdrawal recorded after the 2026-10-29 ruling.
+    const SIX = [
+      'valence',
+      'valence band',
+      'valence bond',
+      'valence electron',
+      'valence orbital',
+      'valence shell',
+    ];
+    for (const en of SIX) expect(() => state({ en, date: '2026-10-29' }), en).not.toThrow();
   });
 
   it('every head this batch adds is a shape the export census can carry (§C187)', () => {
-    const ens = new Set(HOUSE_STYLE_TERMS.flatMap((e) => e.en));
-    for (const { en } of RULED) {
-      expect(en).toMatch(/^[A-Za-z][A-Za-z-]*( [a-z]+)?$/);
-      expect(ens.has(en)).toBe(true);
+    for (const r of RULED) {
+      expect(r.en).toMatch(/^[A-Za-z][A-Za-z-]*( [a-z]+)?$/);
+      // In the file, or recorded as withdrawn: houseState throws for a head that is neither.
+      expect(state(r).inForce || state(r).withdrawal).toBeTruthy();
     }
   });
 
   it('concentrated is REMOVED from the physics tier, not overridden by house style', () => {
     expect(REMOVE).toContainEqual({ english: 'concentrated', domain: 'physics' });
     // House style can only outrank; an entry here would replace megn rather than remove it.
-    const ens = new Set(HOUSE_STYLE_TERMS.flatMap((e) => e.en));
-    expect(ens.has('concentrated')).toBe(false);
+    // §C295: having no entry is itself a provisional ruling, so a later ruling may add one.
+    const { ok, message } = absenceHolds(HOUSE_STYLE_TERMS, {
+      en: 'concentrated',
+      date: '2026-10-29',
+    });
+    expect(ok, message).toBe(true);
     // Control: only the physics row is named; chemistry has no concentrated concept to hit.
     expect(REMOVE.filter((r) => r.english === 'concentrated')).toHaveLength(1);
   });

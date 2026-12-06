@@ -22,13 +22,20 @@ const require = createRequire(import.meta.url);
 const freshMigratedDb = require('./helpers/freshMigratedDb');
 const {
   HOUSE_STYLE_TERMS,
+  WITHDRAWN_HOUSE_STYLE_TERMS,
   HOUSE_STYLE_DOMAIN,
   HOUSE_STYLE_SOURCE,
 } = require('../lib/houseStyleTerms');
 const { DOMAIN_SET, BOOK_DOMAIN_PRIORITY } = require('../lib/domains');
 const migration = require('../migrations/051-house-style-terms');
 const { REVIEW_STATUSES } = require('../../tools/lib/review-status.cjs');
-const { datedRulingHolds, houseValue } = require('./helpers/datedRuling');
+const {
+  datedRulingHolds,
+  houseState,
+  absenceHolds,
+  withdrawalConflicts,
+  houseValue,
+} = require('./helpers/datedRuling');
 
 /** The value 051 enforces for `en` today: what the database and the export must carry. */
 const house = (en) => houseValue(HOUSE_STYLE_TERMS, en);
@@ -81,31 +88,56 @@ const icelandicFor = (en) =>
     .map((r) => r.text);
 
 describe('datedRulingHolds — the check every dated house-style test uses (§C295)', () => {
-  // Synthetic entries, so these show the check itself can fail and pass, whatever the file holds.
+  // Synthetic entries and withdrawals, so these show the check itself can fail and pass, whatever
+  // the file holds.
   const ruling = { en: 'probe', is: 'gamalt', date: '2026-09-04' };
   const entry = (is, ruled) => [{ en: ['probe'], is, ruled }];
+  const withdrawal = (withdrawn, en = 'probe') => [
+    { en: [en], was: 'gamalt', ruled: '2026-09-04 [USER]', withdrawn },
+  ];
 
   it('passes an entry that still holds the dated value', () => {
-    expect(datedRulingHolds(entry('gamalt', '2026-09-04 [USER]'), ruling).ok).toBe(true);
+    expect(datedRulingHolds(entry('gamalt', '2026-09-04 [USER]'), [], ruling).ok).toBe(true);
   });
 
   it('fails a changed value whose stamp records no later ruling (the accident)', () => {
-    const r = datedRulingHolds(entry('nýtt', '2026-09-04 [USER]'), ruling);
+    const r = datedRulingHolds(entry('nýtt', '2026-09-04 [USER]'), [], ruling);
     expect([r.ok, r.message]).toEqual([false, expect.stringMatching(/records no later ruling/)]);
   });
 
   it('passes a changed value whose stamp records a later ruling (a reversal)', () => {
     const reversed = entry('nýtt', '2026-09-04 [USER], reversed 2026-12-06 [USER]');
-    expect(datedRulingHolds(reversed, ruling).ok).toBe(true);
+    expect(datedRulingHolds(reversed, [], ruling).ok).toBe(true);
   });
 
   it('does not count a date on or before the ruling as a later one', () => {
-    expect(datedRulingHolds(entry('nýtt', '2026-09-01 [USER], 2026-09-04'), ruling).ok).toBe(false);
+    const r = datedRulingHolds(entry('nýtt', '2026-09-01 [USER], 2026-09-04'), [], ruling);
+    expect(r.ok).toBe(false);
   });
 
-  it('fails a missing entry, naming the gap that blocker 7 owns', () => {
-    const r = datedRulingHolds([], ruling);
-    expect([r.ok, r.message]).toEqual([false, expect.stringMatching(/blocker 7/)]);
+  it('passes a missing entry whose withdrawal is recorded after the ruling', () => {
+    expect(datedRulingHolds([], withdrawal('2026-12-06 [USER]'), ruling).ok).toBe(true);
+  });
+
+  it('fails a missing entry with no withdrawal recorded (the accident), naming the list', () => {
+    const r = datedRulingHolds([], [], ruling);
+    expect([r.ok, r.message]).toEqual([
+      false,
+      expect.stringMatching(/WITHDRAWN_HOUSE_STYLE_TERMS/),
+    ]);
+  });
+
+  it('does not count a withdrawal dated on or before the ruling', () => {
+    expect(datedRulingHolds([], withdrawal('2026-09-04 [USER]'), ruling).ok).toBe(false);
+  });
+
+  it('does not count a withdrawal of another head', () => {
+    expect(datedRulingHolds([], withdrawal('2026-12-06 [USER]', 'other'), ruling).ok).toBe(false);
+  });
+
+  it('refuses to run without a withdrawn list, so no caller can forget it', () => {
+    const terms = entry('gamalt', '2026-09-04 [USER]');
+    expect(() => datedRulingHolds(terms, undefined, ruling)).toThrow(/withdrawn list/);
   });
 
   it('houseValue reads the entry’s value, and throws for a missing one', () => {
@@ -114,15 +146,140 @@ describe('datedRulingHolds — the check every dated house-style test uses (§C2
   });
 });
 
+describe('houseState — in force, or recorded as withdrawn (§C295 blocker 7)', () => {
+  const ruling = { en: 'probe', date: '2026-09-04' };
+  const entry = (is, ruled) => [{ en: ['probe'], is, ruled }];
+  const withdrawal = (withdrawn) => [
+    { en: ['probe'], was: 'gamalt', ruled: '2026-09-04 [USER]', withdrawn },
+  ];
+
+  it('gives the value of an entry in force', () => {
+    expect(houseState(entry('nýtt', '2026-09-04 [USER]'), [], ruling)).toEqual({
+      inForce: true,
+      is: 'nýtt',
+    });
+  });
+
+  it('reports a withdrawal recorded after the ruling', () => {
+    const s = houseState([], withdrawal('2026-12-06 [USER]'), ruling);
+    expect([s.inForce, s.withdrawal?.withdrawn]).toEqual([false, '2026-12-06 [USER]']);
+  });
+
+  it('throws for an entry deleted with no withdrawal recorded (the accident)', () => {
+    expect(() => houseState([], [], ruling)).toThrow(/WITHDRAWN_HOUSE_STYLE_TERMS/);
+  });
+
+  it('throws for a withdrawal dated on or before the ruling', () => {
+    expect(() => houseState([], withdrawal('2026-09-04 [USER]'), ruling)).toThrow(
+      /WITHDRAWN_HOUSE_STYLE_TERMS/
+    );
+  });
+
+  it('refuses to run without a withdrawn list', () => {
+    expect(() => houseState(entry('nýtt', '2026-09-04'), undefined, ruling)).toThrow(
+      /withdrawn list/
+    );
+  });
+});
+
+describe('absenceHolds — a ruling that deliberately has NO entry (§C295)', () => {
+  // Some rulings were made to have no entry (the stored lemma was already right, or the term is
+  // held off the wire). That is a ruling too, and a later one may add an entry.
+  const ruled = { en: 'probe', date: '2026-09-21' };
+  const entry = (ruledStamp) => [{ en: ['probe'], is: 'nýtt', ruled: ruledStamp }];
+
+  it('passes when there is no entry', () => {
+    expect(absenceHolds([], ruled).ok).toBe(true);
+  });
+
+  it('passes an entry added by a later ruling', () => {
+    expect(absenceHolds(entry('2026-12-06 [USER]'), ruled).ok).toBe(true);
+  });
+
+  it('fails an entry whose stamp records no later ruling (the accident)', () => {
+    const r = absenceHolds(entry('2026-09-21 [USER]'), ruled);
+    expect([r.ok, r.message]).toEqual([false, expect.stringMatching(/ruled to have none/)]);
+  });
+
+  it('does not count a date before the absence ruling as a later one', () => {
+    expect(absenceHolds(entry('2026-09-01 [USER]'), ruled).ok).toBe(false);
+  });
+});
+
+describe('withdrawalConflicts — a head both in force and recorded as withdrawn (§C295)', () => {
+  // A withdrawn head may come back: a later ruling re-adds it, and the withdrawal stays as the
+  // record. What must not happen is an entry still in force after its own withdrawal.
+  const entry = (ruled) => [{ en: ['probe'], is: 'nýtt', ruled }];
+  const withdrawals = (...dates) =>
+    dates.map((withdrawn) => ({
+      en: ['probe'],
+      was: 'gamalt',
+      ruled: '2026-09-04 [USER]',
+      withdrawn,
+    }));
+
+  it('reports an entry still in force after its withdrawal', () => {
+    expect(withdrawalConflicts(entry('2026-09-04 [USER]'), withdrawals('2026-10-11'))).toEqual([
+      'probe',
+    ]);
+  });
+
+  it('passes a head re-added by a ruling later than its withdrawal', () => {
+    const terms = entry('2026-09-04 [USER], re-added 2026-12-06 [USER]');
+    expect(withdrawalConflicts(terms, withdrawals('2026-10-11'))).toEqual([]);
+  });
+
+  it('reads the NEWEST withdrawal when a head was withdrawn, re-added and withdrawn again', () => {
+    const terms = entry('2026-09-04 [USER], re-added 2026-11-01 [USER]');
+    expect(withdrawalConflicts(terms, withdrawals('2026-10-11', '2026-12-01'))).toEqual(['probe']);
+    expect(withdrawalConflicts(terms, withdrawals('2026-10-11'))).toEqual([]);
+  });
+
+  it('passes a withdrawn head that has no entry', () => {
+    expect(withdrawalConflicts([], withdrawals('2026-10-11'))).toEqual([]);
+  });
+});
+
+describe('the withdrawn rulings themselves (WITHDRAWN_HOUSE_STYLE_TERMS, §C295 blocker 7)', () => {
+  // [USER] 2026-12-06 (P1, option (a)): a withdrawn ruling is recorded in a second list beside the
+  // entries, with its earlier value, its reason, and when and why it was withdrawn. Migration 051
+  // reads only HOUSE_STYLE_TERMS, so a withdrawn head has no house concept. The list is history:
+  // a record stays after its head is re-added.
+  it('every record keeps its earlier value and reason, and when and why it was withdrawn', () => {
+    expect(WITHDRAWN_HOUSE_STYLE_TERMS.length).toBeGreaterThan(0); // non-vacuous: history stays
+    for (const w of WITHDRAWN_HOUSE_STYLE_TERMS) {
+      expect(w.en.length, `${w.was} needs at least one English head form`).toBeGreaterThan(0);
+      for (const e of w.en) expect(e.trim()).toBe(e);
+      expect(typeof w.was).toBe('string');
+      expect(w.was.trim().length).toBeGreaterThan(0);
+      expect(w.ruled, `${w.was} must record when it was ruled`).toMatch(/\d{4}-\d{2}-\d{2}/);
+      expect(w.why.length).toBeGreaterThan(40);
+      const [withdrawnOn] = w.withdrawn.match(/\d{4}-\d{2}-\d{2}/) || [];
+      expect(withdrawnOn, `${w.was} must record when it was withdrawn`).toBeDefined();
+      const ruledDates = w.ruled.match(/\d{4}-\d{2}-\d{2}/g);
+      expect(withdrawnOn > ruledDates.sort().at(-1), `${w.was}: withdrawn after it was ruled`).toBe(
+        true
+      );
+      expect(w.withdrawnWhy.length).toBeGreaterThan(40);
+    }
+  });
+
+  it('no entry is still in force after its own withdrawal (a re-added head records a later ruling)', () => {
+    expect(withdrawalConflicts(HOUSE_STYLE_TERMS, WITHDRAWN_HOUSE_STYLE_TERMS)).toEqual([]);
+  });
+});
+
 describe('the ruling itself', () => {
   // §C295 ([USER] 2026-12-05): chemistry's wording rulings are provisional, so these pin each
-  // DATED ruling, never the value in force. Entries are edited in place: a reversal rewrites `is`
-  // and records the new ruling's date in `ruled` (bonding orbital is the worked example). So while
-  // no later ruling is recorded, the entry must still hold the dated value. A value changed with
-  // no later date recorded is an accident, and these catch it.
+  // DATED ruling, never the value in force. A changed ruling is edited in place: a reversal
+  // rewrites `is` and records the new ruling's date in `ruled` (bonding orbital is the worked
+  // example). A withdrawn one leaves the list and is recorded in WITHDRAWN_HOUSE_STYLE_TERMS
+  // (blocker 7, [USER] 2026-12-06). So while neither is recorded, the entry must still hold the
+  // dated value. A value changed or an entry deleted with nothing recorded is an accident, and
+  // these catch it.
   for (const r of DATED_RULINGS) {
-    it(`${r.en} holds ${r.is}, its ${r.date} ruling, unless a later ruling is recorded`, () => {
-      const { ok, message } = datedRulingHolds(HOUSE_STYLE_TERMS, r);
+    it(`${r.en} holds ${r.is}, its ${r.date} ruling, unless a later ruling or a withdrawal is recorded`, () => {
+      const { ok, message } = datedRulingHolds(HOUSE_STYLE_TERMS, WITHDRAWN_HOUSE_STYLE_TERMS, r);
       expect(ok, message).toBe(true);
     });
   }
@@ -296,6 +453,61 @@ describe('migration 051 — enforcement', () => {
     // And ours exists alongside it, in a domain the shipping books rank first.
     expect(conceptsFor('Celsius')).toHaveLength(1);
   });
+
+  // §C295 blocker 7 ([USER] 2026-12-06, P1 (a)): 051 never reads WITHDRAWN_HOUSE_STYLE_TERMS, so a
+  // withdrawn head that no later ruling re-added must have no house concept, and a database that
+  // still holds the old row loses it on the next boot. One test per such record, driven by the
+  // list. ⚠️ The loop may be empty (every withdrawn head re-added): retirement itself stays pinned
+  // by the 'retired term' row of the test's own, above.
+  const retiredHeads = WITHDRAWN_HOUSE_STYLE_TERMS.filter((w) =>
+    w.en.every((en) => !HOUSE_STYLE_TERMS.some((t) => t.en.includes(en)))
+  );
+  for (const w of retiredHeads) {
+    it(`withdrawn ${w.en.join(', ')} (${w.withdrawn}): its old row goes on the next boot, and a rival wins by head-form`, () => {
+      const RIVAL = 'keppinautur-prufa';
+      expect(RIVAL).not.toBe(w.was);
+      for (const en of w.en) {
+        const imported = db
+          .prepare(`INSERT INTO concept (domain, collection) VALUES (?, 'IDORD') RETURNING id`)
+          .get(HOUSE_STYLE_DOMAIN).id;
+        const ins = db.prepare(
+          `INSERT INTO concept_term (concept_id, lang, text, rank, source) VALUES (?,?,?,?,?)`
+        );
+        ins.run(imported, 'en', en, 1, 'idordabanki');
+        ins.run(imported, 'is', RIVAL, 1, 'idordabanki');
+        // The old house row, exactly as 051 wrote it while the entry was in force.
+        const stale = db
+          .prepare(`INSERT INTO concept (domain, collection) VALUES (?, ?) RETURNING id`)
+          .get(HOUSE_STYLE_DOMAIN, HOUSE_STYLE_SOURCE).id;
+        ins.run(stale, 'en', en, 1, HOUSE_STYLE_SOURCE);
+        ins.run(stale, 'is', w.was, 1, HOUSE_STYLE_SOURCE);
+      }
+      // A chemistry book with efnafraedi-2e's domain chain, to resolve in.
+      const bookId = db
+        .prepare(
+          `INSERT INTO registered_books (slug, title_is, registered_by) VALUES (?,?,?) RETURNING id`
+        )
+        .get('efnafraedi-2e-withdrawn', 'Efnafræði', 't').id;
+      for (const [i, d] of BOOK_DOMAIN_PRIORITY['efnafraedi-2e'].entries()) {
+        db.prepare(
+          `INSERT INTO book_domain_priority (book_id, domain, position) VALUES (?,?,?)`
+        ).run(bookId, d, i + 1);
+      }
+      const conceptResolver = require('../lib/conceptResolver');
+      const resolveIn = (en) =>
+        conceptResolver.resolve(conceptResolver.buildScope(db, 'efnafraedi-2e-withdrawn'), en);
+      // CONTROL: before the boot the stale house row still wins its same-domain tie.
+      for (const en of w.en) expect(resolveIn(en).winner?.text).toBe(w.was);
+
+      migration.up(db); // what every boot runs
+
+      for (const en of w.en) {
+        expect(conceptsFor(en)).toHaveLength(0);
+        const r = resolveIn(en);
+        expect([r.winner?.text, r.reason]).toEqual([RIVAL, 'head-form']);
+      }
+    });
+  }
 
   it('never throws — a migration that throws wedges the boot', () => {
     // migrationRunner calls up() on EVERY start and failLoudOnMigrationErrors
