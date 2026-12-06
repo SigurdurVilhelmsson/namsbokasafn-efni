@@ -212,12 +212,22 @@ const RUNNING_JOB = {
 const TWO_POLL_TICKS_MS = 4000;
 // "Vista"'s answer when it saves.
 const SAVED = { json: { success: true, appliedCount: 1, acceptedCount: 0 } };
+// A unit's apply-status answer with `unapplied` approved edits waiting.
+const applyStatus = (unapplied) => ({
+  held: null,
+  unapplied_count: unapplied,
+  unapplied_acceptances: 0,
+  total_approved: unapplied,
+  can_rebuild: false,
+  applied_acceptances: 0,
+});
 
 /**
  * The first unit can be published; the other has nothing to apply, so its buttons stay disabled. The job poll answers
  * RUNNING until `ctl.switched` is set, then FAILED. Setting `ctl.hold` to a function hands it the next poll's route
  * unanswered, to be answered later; `ctl.holdStart` does the same for the next apply-and-render or "Vista" (apply)
- * request. Each unit's apply-status requests are counted.
+ * request. Each unit's apply-status requests are counted, and `ctl.holdStatusA` hands over the first unit's next one
+ * unanswered. Once `ctl.completed` is set the job poll answers COMPLETED.
  */
 async function mockTwoUnits(page) {
   const ctl = {
@@ -230,22 +240,22 @@ async function mockTwoUnits(page) {
     saves: 0,
     statusA: 0,
     statusB: 0,
+    holdStatusA: null,
+    completed: false,
   };
-  const status = (unapplied) => ({
-    held: null,
-    unapplied_count: unapplied,
-    unapplied_acceptances: 0,
-    total_approved: unapplied,
-    can_rebuild: false,
-    applied_acceptances: 0,
-  });
   await page.route(`**${MODULE_URL}/apply-status`, (route) => {
     ctl.statusA += 1;
-    return route.fulfill({ json: status(1) });
+    if (ctl.holdStatusA) {
+      const take = ctl.holdStatusA;
+      ctl.holdStatusA = null;
+      take(route);
+      return;
+    }
+    return route.fulfill({ json: applyStatus(1) });
   });
   await page.route(`**${OTHER_URL}/apply-status`, (route) => {
     ctl.statusB += 1;
-    return route.fulfill({ json: status(0) });
+    return route.fulfill({ json: applyStatus(0) });
   });
   await page.route(`**${MODULE_URL}/apply`, (route) => {
     ctl.saves += 1;
@@ -278,7 +288,8 @@ async function mockTwoUnits(page) {
       take(route);
       return;
     }
-    return route.fulfill({ json: { job: ctl.switched ? FAILED_JOB : RUNNING_JOB } });
+    const job = ctl.completed ? COMPLETED_JOB : ctl.switched ? FAILED_JOB : RUNNING_JOB;
+    return route.fulfill({ json: { job } });
   });
   return ctl;
 }
@@ -306,6 +317,21 @@ async function switchToOtherUnit(page) {
   await expect(page.locator('#editor-container')).toBeVisible({ timeout: 15000 });
   await background;
   await expect(page.locator('#apply-status')).toHaveText(UI.apply.noApproved);
+}
+
+/**
+ * Back to the module list, then open the same unit again. Waits until its rows have loaded and, unless `waitForStatus`
+ * is false, until its apply panel has (its "Vista + Birta" enabled).
+ */
+async function reopenUnit(page, { waitForStatus = true } = {}) {
+  await page.locator('#btn-back').click();
+  const card = page.locator(`.module-card[title^="${MODULE} "]`);
+  await expect(card).toBeVisible({ timeout: 10000 });
+  const background = backgroundLoads(page);
+  await card.click();
+  await expect(page.locator('#editor-container')).toBeVisible({ timeout: 15000 });
+  await background;
+  if (waitForStatus) await expect(page.locator('#btn-apply-render')).toBeEnabled();
 }
 
 /** The other unit's apply panel shows nothing of the first unit's run. */
@@ -615,6 +641,149 @@ test.describe("an answer to a run's start request after its unit is left paints 
 
     expect(dialogs).toEqual(['confirm']); // no alert
     await expectPipelinePanelIdle(page);
+  });
+});
+
+// The same answer when the editor has gone back and opened the same unit again before it lands (§C153, found by this
+// branch's review). The unit compares equal, so the run goes on there; leaving had hidden its badge and output and
+// enabled its buttons, and polling restores none of them, so the run went on unseen with its buttons enabled.
+
+/**
+ * Click `button` with the next start request held by `mock.holdStart` (the dialogs it opens are accepted), go back and
+ * open the same unit again, check that leaving hid `badge`, then answer the held request with `answer` and wait until
+ * the page has it.
+ */
+async function answerStartAfterReopen(page, mock, button, badge, answer, reopenOptions) {
+  const held = new Promise((resolve) => {
+    mock.holdStart = resolve;
+  });
+  await page.locator(button).click();
+  const route = await held;
+  await reopenUnit(page, reopenOptions);
+  await expect(page.locator(badge)).toBeHidden(); // precondition: the answer has the run to show again
+  const landed = page.waitForResponse((r) => r.request() === route.request());
+  await route.fulfill(answer);
+  await landed;
+}
+
+/** The pipeline panel shows the run: its badge and its poll's output, with its buttons disabled. */
+async function expectPipelineRunShown(page, pipe) {
+  await expect(page.locator('#pipeline-badge')).toHaveText(UI.pipeline.runningPhase('inject'), {
+    timeout: 10000,
+  });
+  await expect(page.locator('#pipeline-badge')).toBeVisible();
+  await expect(page.locator('#pipeline-output')).toBeVisible();
+  await expect(page.locator('#pipeline-output')).toHaveText(RUNNING_JOB.output.join('\n'));
+  for (const id of PIPELINE_BUTTONS) await expect(page.locator(id)).toBeDisabled();
+  expect(pipe.polls).toBeGreaterThan(0);
+}
+
+/** The apply panel shows the "Vista + Birta" run: its badge, painted by its poll, with both buttons disabled. */
+async function expectApplyRunShown(page, ctl) {
+  await expect(page.locator('#apply-badge')).toHaveText(UI.apply.renderPhase('inject'), {
+    timeout: 10000,
+  });
+  await expect(page.locator('#apply-badge')).toBeVisible();
+  await expect(page.locator('#btn-apply-render')).toBeDisabled();
+  await expect(page.locator('#btn-apply')).toBeDisabled();
+  expect(ctl.polls).toBeGreaterThan(0);
+}
+
+test.describe('a run whose start is answered after the editor returns to its unit is shown there (§C153)', () => {
+  test('pipeline: the panel shows the run again, running, with its buttons disabled', async ({
+    page,
+  }) => {
+    await loginAs(page, 'admin');
+    await mockTwoUnits(page); // the unit's apply-status
+    const pipe = await mockPipelineRun(page);
+    await openModule(page);
+
+    await answerStartAfterReopen(page, pipe, '#btn-inject', '#pipeline-badge', PIPELINE_STARTED);
+    expect(pipe.runs).toBe(1);
+    await expectPipelineRunShown(page, pipe);
+  });
+
+  test('pipeline: a confirmation answered after the return asks there, and its retry is shown running', async ({
+    page,
+  }) => {
+    await loginAs(page, 'admin');
+    const dialogs = recordDialogs(page);
+    await mockTwoUnits(page);
+    const pipe = await mockPipelineRun(page);
+    await openModule(page);
+
+    // The first request is held and asks; the retry it confirms starts the job.
+    await answerStartAfterReopen(page, pipe, '#btn-inject', '#pipeline-badge', CONFIRM_ANSWER);
+    await expect.poll(() => pipe.runs).toBe(2);
+    expect(dialogs).toEqual(['confirm']);
+    await expectPipelineRunShown(page, pipe);
+  });
+
+  test('"Vista + Birta": the badge shows the run again, running, with both buttons disabled', async ({
+    page,
+  }) => {
+    await loginAs(page, 'admin');
+    const ctl = await mockTwoUnits(page);
+    await openModule(page);
+
+    await answerStartAfterReopen(page, ctl, '#btn-apply-render', '#apply-badge', STARTED);
+    expect(ctl.runs).toBe(1);
+    await expectApplyRunShown(page, ctl);
+  });
+
+  test('"Vista + Birta": the unit\'s apply status answered after the start enables nothing until the run ends', async ({
+    page,
+  }) => {
+    await loginAs(page, 'admin');
+    const ctl = await mockTwoUnits(page);
+    await openModule(page);
+
+    // The unit opened again is still waiting for its apply status when the start is answered.
+    const heldStatus = new Promise((resolve) => {
+      ctl.holdStatusA = resolve;
+    });
+    await answerStartAfterReopen(page, ctl, '#btn-apply-render', '#apply-badge', STARTED, {
+      waitForStatus: false,
+    });
+    await expectApplyRunShown(page, ctl);
+
+    const status = await heldStatus;
+    const landed = page.waitForResponse((r) => r.request() === status.request());
+    await status.fulfill({ json: applyStatus(1) }); // an approved edit waits: idle, both buttons would be enabled
+    await landed;
+    await expect(page.locator('#apply-status')).toHaveText(UI.apply.unapplied(1));
+    await expect(page.locator('#btn-apply-render')).toBeDisabled();
+    await expect(page.locator('#btn-apply')).toBeDisabled();
+
+    // Control: when the run ends, its unit's status enables them.
+    ctl.completed = true;
+    await expect(page.locator('#btn-apply-render')).toBeEnabled({ timeout: 10000 });
+    await expect(page.locator('#btn-apply')).toBeEnabled();
+  });
+});
+
+// The apply status keeps both buttons disabled while a run's poll is live, so every way a run ends must leave no poll
+// live: otherwise a later status reload on the same unit would keep them disabled until a page reload.
+test.describe('a "Vista + Birta" run keeps its buttons disabled only while it runs (§C153)', () => {
+  test('after a failed run, the next status reload enables the buttons', async ({ page }) => {
+    await loginAs(page, 'admin');
+    const ctl = await mockTwoUnits(page);
+    await openModule(page);
+    await startRun(page, ctl);
+    ctl.switched = true; // from here the job answers FAILED
+    await expect(page.locator('#apply-badge')).toHaveText(UI.apply.phaseFailed('inject'), {
+      timeout: 10000,
+    });
+
+    // "Vista" saves and then reloads the unit's apply status, which has an approved edit waiting.
+    const before = ctl.statusA;
+    const reloaded = page.waitForResponse((r) => r.url().endsWith(`${MODULE_URL}/apply-status`));
+    await page.locator('#btn-apply').click();
+    await reloaded;
+    expect(ctl.saves).toBe(1);
+    expect(ctl.statusA).toBe(before + 1);
+    await expect(page.locator('#btn-apply-render')).toBeEnabled();
+    await expect(page.locator('#btn-apply')).toBeEnabled();
   });
 });
 
