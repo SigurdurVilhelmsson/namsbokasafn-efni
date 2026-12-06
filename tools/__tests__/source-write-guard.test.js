@@ -67,6 +67,7 @@ describe('01-source overwrite path removed (PROV-1)', () => {
       'publish-figure-svg.js',
       'resolve-os-embed.js', // writes: downloads exercise JSON + images into 01-source/exercises,media (not CNXML)
       'source-roundtrip-check.js', // read-only: §C118 T2 — reads 01-source CNXML, runs the extract->inject(EN) round-trip in memory and diffs it against that same source; VERIFIED its ONLY fs calls are existsSync/readFileSync (a grep for write verbs matches once, on `norm(own)` — the substring `rm(` — and nothing else), and it writes no file at all.
+      'trace-math-label-stores.js', // read-only: §C295 (6b) — reads 01-source CNXML and traces, in memory, which equation-text store writes each math leaf; VERIFIED its only fs calls, and tools/lib/math-store-trace.js's, are existsSync/readdirSync/statSync/readFileSync, and it writes no file.
       'translate-chapter-titles.js', // read-only: reads collection-order.json; writes server/data/<book>.json
       'validate-chapter.js', // read-only: existence/consistency checks only
       'verify-extraction-coverage.js', // read-only: reads source CNXML to check list-item coverage vs 02-for-mt seg-ids (campaign 6b); writes nothing
