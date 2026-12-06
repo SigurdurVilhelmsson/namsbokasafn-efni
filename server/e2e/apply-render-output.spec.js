@@ -650,17 +650,25 @@ test.describe("an answer to a run's start request after its unit is left paints 
 
 /**
  * Click `button` with the next start request held by `mock.holdStart` (the dialogs it opens are accepted), go back and
- * open the same unit again, check that leaving hid `badge`, then answer the held request with `answer` and wait until
- * the page has it.
+ * open the same unit again, check that leaving hid `badge`, run `onReopened` if given, then answer the held request with
+ * `answer` and wait until the page has it.
  */
-async function answerStartAfterReopen(page, mock, button, badge, answer, reopenOptions) {
+async function answerStartAfterReopen(
+  page,
+  mock,
+  button,
+  badge,
+  answer,
+  { waitForStatus = true, onReopened } = {}
+) {
   const held = new Promise((resolve) => {
     mock.holdStart = resolve;
   });
   await page.locator(button).click();
   const route = await held;
-  await reopenUnit(page, reopenOptions);
+  await reopenUnit(page, { waitForStatus });
   await expect(page.locator(badge)).toBeHidden(); // precondition: the answer has the run to show again
+  if (onReopened) onReopened();
   const landed = page.waitForResponse((r) => r.request() === route.request());
   await route.fulfill(answer);
   await landed;
@@ -759,6 +767,71 @@ test.describe('a run whose start is answered after the editor returns to its uni
     ctl.completed = true;
     await expect(page.locator('#btn-apply-render')).toBeEnabled({ timeout: 10000 });
     await expect(page.locator('#btn-apply')).toBeEnabled();
+  });
+});
+
+// A pipeline start that fails is shown the same way (§C153): leaving had hidden the panel, so an error written after
+// the editor had gone back to its unit went into a hidden badge and output, and nothing else said the run had failed.
+
+/** What the pipeline panel shows for a start that failed: its start line, then the error. */
+const FAILED_START_OUTPUT = `${UI.pipeline.starting('inject')}Error: ${START_FAILED.json.error}\n`;
+
+/** The pipeline panel shows the failed start, with its buttons enabled again. */
+async function expectFailedStartShown(page) {
+  await expect(page.locator('#pipeline-badge')).toBeVisible();
+  await expect(page.locator('#pipeline-badge')).toHaveText(UI.common.error);
+  await expect(page.locator('#pipeline-badge')).toHaveClass(/failed/);
+  await expect(page.locator('#pipeline-output')).toBeVisible();
+  expect(await page.locator('#pipeline-output').evaluate((el) => el.textContent)).toBe(
+    FAILED_START_OUTPUT
+  );
+  for (const id of PIPELINE_BUTTONS) await expect(page.locator(id)).toBeEnabled();
+}
+
+test.describe('a pipeline start that fails after the editor returns to its unit is shown there (§C153)', () => {
+  test('control: a start that fails on its own unit shows its error under its start line', async ({
+    page,
+  }) => {
+    await loginAs(page, 'admin');
+    await mockTwoUnits(page);
+    const pipe = await mockPipelineRun(page);
+    pipe.startAnswers.push(START_FAILED);
+    await openModule(page);
+
+    await page.locator('#btn-inject').click();
+    await expect.poll(() => pipe.runs).toBe(1);
+    await expect(page.locator('#pipeline-badge')).toHaveText(UI.common.error);
+    await expectFailedStartShown(page);
+  });
+
+  test('a start that fails after the return shows its error there', async ({ page }) => {
+    await loginAs(page, 'admin');
+    const dialogs = recordDialogs(page);
+    await mockTwoUnits(page);
+    const pipe = await mockPipelineRun(page);
+    await openModule(page);
+
+    await answerStartAfterReopen(page, pipe, '#btn-inject', '#pipeline-badge', START_FAILED);
+    expect(pipe.runs).toBe(1);
+    await expectFailedStartShown(page);
+    expect(dialogs).toEqual([]);
+  });
+
+  test('a confirmed retry that fails after the return shows its error there', async ({ page }) => {
+    await loginAs(page, 'admin');
+    const dialogs = recordDialogs(page);
+    await mockTwoUnits(page);
+    const pipe = await mockPipelineRun(page);
+    await openModule(page);
+
+    // The first request is held and asks; the retry it confirms fails. Queued only once the first is held, since
+    // queued answers are served first.
+    await answerStartAfterReopen(page, pipe, '#btn-inject', '#pipeline-badge', CONFIRM_ANSWER, {
+      onReopened: () => pipe.startAnswers.push(START_FAILED),
+    });
+    await expect.poll(() => pipe.runs).toBe(2);
+    expect(dialogs).toEqual(['confirm']);
+    await expectFailedStartShown(page);
   });
 });
 

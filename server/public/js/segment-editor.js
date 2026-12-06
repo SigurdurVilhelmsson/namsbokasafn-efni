@@ -4631,6 +4631,7 @@
           return;
         }
       }
+      showPipelineRunning(action); // the editor may have gone back to its unit, and leaving hid the panel
       badge.textContent = UI.common.error;
       badge.className = 'pipeline-status-badge failed';
       output.textContent += `Error: ${err.message}\n`;
