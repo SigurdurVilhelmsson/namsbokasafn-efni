@@ -39,8 +39,11 @@ Each sidecar block a ruling wrote is an entry under `sidecarLabels` in
 notes ask for layout (alignment, kerning, colour), which no sidecar value can change; the commit
 messages say where each of those went.
 
-## What is not here
+## The earlier review pages
 
-The exports of the earlier review pages are still off-repo, among them
-`c140-figure-review/user-verdicts/` (2026-10-04), whose answers `e52bde89a` applied, and
-`c140-composer-design/user-verdicts/` (2026-10-05).
+The exports of two earlier review pages are in sibling folders:
+
+- `../2026-10-04-c140-figure-review-verdicts/`: the 2026-10-04 figure review. Six of its answers
+  checked values `e52bde89a` had already applied; four were decisions.
+- `../2026-10-05-c140-composer-design-verdicts/`: the composer '6' rulings, with two follow-ups of
+  2026-10-06.
