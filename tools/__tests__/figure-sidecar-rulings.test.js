@@ -89,12 +89,26 @@ describe('deriveSidecarRulings: which blocks are rulings', () => {
     expect(r.labels.FIG_A.Two.origin).toBe('review-answer');
   });
 
-  it('refuses an override that matches no block its commit last changed', () => {
+  it('refuses an override naming a block absent from the sidecar', () => {
     const r = derive(
       { FIG_A: [rev(S1, { One: 'Eitt' }), rev(S3, { One: 'Ein' })] },
       { overrides: { [S3]: { FIG_A: { Gone: 'review-answer' } } } }
     );
     expect(r.refusals).toEqual([expect.stringMatching(/override.*FIG_A "Gone".*333333333/)]);
+  });
+
+  it('refuses an override naming a block its commit never changed', () => {
+    const r = derive(
+      {
+        FIG_A: [
+          rev(S1, { One: 'Eitt', Two: 'Tvö' }),
+          rev(S2, { One: 'Ein', Two: 'Tvö' }),
+          rev(S3, { One: 'Ein', Two: 'Tvær' }),
+        ],
+      },
+      { overrides: { [S3]: { FIG_A: { One: 'review-answer' } } } }
+    );
+    expect(r.refusals).toEqual([expect.stringMatching(/override.*FIG_A "One".*333333333/)]);
   });
 
   it('refuses a block an unclassified commit changed in a sidecar with no state, naming the commit', () => {
@@ -216,6 +230,58 @@ describe('deriveSidecarRulings: the entries already in the file', () => {
       expect.stringMatching(/FIG_A "Gone".*no block/),
       expect.stringMatching(/FIG_Z "One".*no sidecar/),
     ]);
+  });
+});
+
+// §C295: a ruling must stay reversible without turning anything red, and that holds for a block an
+// override named too. The override matches while its commit changed the block at any point in its
+// history, not only while that commit is still the block's last change.
+describe('deriveSidecarRulings: a block an override named, changed again later', () => {
+  const OV = { [S3]: { FIG_A: { One: 'review-answer' } } };
+  const H = [rev(S1, { One: 'Eitt' }), rev(S3, { One: 'Ein' })];
+  const ruled = {
+    value: 'Ein',
+    reviewStatus: 'provisional',
+    origin: 'review-answer',
+    commit: S3,
+    bought: 'Eitt',
+  };
+  const withEntry = (history, value, opts = {}) =>
+    derive(
+      { FIG_A: history },
+      { overrides: OV, existing: { FIG_A: { One: { ...ruled, value } } }, ...opts }
+    );
+
+  it("CONTROL: while the override's commit is the last change, the entry takes the override's origin", () => {
+    const r = withEntry(H, 'Ein');
+    expect(r.refusals).toEqual([]);
+    expect(r.labels.FIG_A.One).toEqual(ruled);
+  });
+
+  it('a reversal recorded by hand in an unclassified commit: no refusal, listed as pending', () => {
+    const r = withEntry([...H, rev(PROD, { One: 'Einn' })], 'Einn');
+    expect(r.refusals).toEqual([]);
+    expect(r.labels.FIG_A.One).toEqual({ ...ruled, value: 'Einn' });
+    expect(r.pending).toEqual([expect.stringMatching(/FIG_A "One".*fffffffff.*classify/)]);
+  });
+
+  it("an editor's change in a sidecar with a state: no refusal, the entry kept", () => {
+    const r = withEntry([...H, rev(PROD, { One: 'Ritst' }, { state: 'approved' })], 'Ein');
+    expect(r.refusals).toEqual([]);
+    expect(r.labels.FIG_A.One).toEqual(ruled);
+  });
+
+  it("a reversal whose commit is classified: no refusal, and the entry names that commit's origin", () => {
+    const r = withEntry([...H, rev(PROD, { One: 'Einn' })], 'Einn', {
+      rulingCommits: { ...RULES, [PROD]: 'carried' },
+    });
+    expect(r.refusals).toEqual([]);
+    expect(r.labels.FIG_A.One).toEqual({
+      ...ruled,
+      value: 'Einn',
+      origin: 'carried',
+      commit: PROD,
+    });
   });
 });
 
@@ -397,6 +463,24 @@ describe('readSidecarHistories and main, on a throwaway repo', () => {
       value: 'Nitur',
       commit: reversal,
     });
+    r.git('reset', '-q', '--hard', 'HEAD~1');
+  });
+
+  it('a reversal of a block an override named passes --check too', () => {
+    const withOverride = () => ({
+      ...opts(),
+      overrides: { [ruling]: { FIG_A: { Nitrogen: 'review-answer' } } },
+    });
+    expect(run(['--book', BOOK, '--check'], withOverride()).code).toBe(0);
+    const doc = JSON.parse(fs.readFileSync(statusFile(), 'utf8'));
+    doc.sidecarLabels.FIG_A.Nitrogen.value = 'Nitur';
+    fs.writeFileSync(statusFile(), `${JSON.stringify(doc, null, 2)}\n`);
+    r.sidecar('FIG_A', { Solid: 'Fast efni', Liquid: 'Vökvi', Gas: 'Gas', Nitrogen: 'Nitur' });
+    const reversal = r.commit('a reversal of an overridden block');
+    const res = run(['--book', BOOK, '--check'], withOverride());
+    expect(res.err).toBe('');
+    expect(res.code).toBe(0);
+    expect(res.out).toMatch(new RegExp(`FIG_A "Nitrogen".*${reversal.slice(0, 9)}.*classify`));
     r.git('reset', '-q', '--hard', 'HEAD~1');
   });
 

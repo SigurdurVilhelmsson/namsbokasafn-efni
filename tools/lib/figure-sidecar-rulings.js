@@ -49,6 +49,10 @@ export const RULING_COMMITS = Object.freeze({
  * Blocks whose origin differs from their commit's. 215450bbc wrote June's wording with [USER]'s
  * exceptions; its message names them, and these are those blocks (generated from the census, since
  * the keys carry `|`).
+ *
+ * An override gives a block its origin while its commit is the block's last change. It stays matched
+ * once a later change (a reversal, an editor's) has moved past it, since its commit did change that
+ * block, so a reversal stays green (§C295); one naming a block its commit never changed is refused.
  */
 export const ORIGIN_OVERRIDES = Object.freeze({
   '215450bbc0d27629b09764ba80a287542eaff338': {
@@ -115,12 +119,23 @@ export function deriveSidecarRulings(histories, opts = {}) {
     const first = revisions[0].blocks;
     const head = revisions[revisions.length - 1];
     const lastChange = {};
+    const changedBy = new Map(); // block key -> the commits that changed it
     let prev = first;
     for (const r of revisions.slice(1)) {
       for (const key of Object.keys(r.blocks)) {
-        if (r.blocks[key] !== own(prev, key)) lastChange[key] = r.commit;
+        if (r.blocks[key] !== own(prev, key)) {
+          lastChange[key] = r.commit;
+          if (!changedBy.has(key)) changedBy.set(key, new Set());
+          changedBy.get(key).add(r.commit);
+        }
       }
       prev = r.blocks;
+    }
+    // An override matches a block its commit changed at any point, not only last (§C295).
+    for (const [key, commits] of changedBy) {
+      for (const c of commits) {
+        if (own(own(own(overrides, c), figure), key)) usedOverrides.add(`${c}\0${figure}\0${key}`);
+      }
     }
     for (const [key, value] of Object.entries(head.blocks)) {
       const where = `${figure} "${key}"`;
@@ -135,7 +150,6 @@ export function deriveSidecarRulings(histories, opts = {}) {
       if (value === bought && !ex) continue;
       const commit = lastChange[key];
       const override = own(own(own(overrides, commit), figure), key);
-      if (override) usedOverrides.add(`${commit}\0${figure}\0${key}`);
       const origin = commit ? override || own(rulingCommits, commit) : undefined;
       const sameAsEntry = Boolean(ex) && ex.value === value;
       if (origin && (value !== bought || sameAsEntry)) {
@@ -191,7 +205,7 @@ export function deriveSidecarRulings(histories, opts = {}) {
       for (const key of Object.keys(keys)) {
         if (!usedOverrides.has(`${commit}\0${figure}\0${key}`)) {
           refusals.push(
-            `override for ${figure} "${key}" under ${short(commit)} matches no block that commit last changed`
+            `override for ${figure} "${key}" under ${short(commit)} matches no block that commit changed`
           );
         }
       }
