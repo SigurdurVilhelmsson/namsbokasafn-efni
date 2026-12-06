@@ -1,7 +1,7 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
 const { loginAs } = require('./helpers/auth');
-const { chooseSegment, rowsThroughReservedBlock } = require('./helpers/segments');
+const { pickPastReservedBlock } = require('./helpers/segments');
 
 /**
  * Concurrent editing and conflict detection E2E tests.
@@ -118,11 +118,10 @@ test.describe('Segment editor cross-editor awareness', () => {
 
     // A row past MTA-R3's reserved block (helpers/segments.js, register §C153 2026-12-06). It used to be the first
     // segment, which is acceptance.spec.js:50's keyboard-stream row: this edit then superseded that acceptance and
-    // :173's cleanup revoke got 400. The stream cannot get past the block, so this row is out of its reach.
-    const picked = chooseSegment(loadData.segments, {
+    // :173's cleanup revoke got 400. The stream cannot get past the block, so this row is out of its reach. The pick
+    // requires a served hash, which the save echoes (G1.1, §5.6).
+    const picked = pickPastReservedBlock(loadData.segments, 'concurrent-editing', {
       suffix: ` ${EDIT_MARKER}`,
-      exclude: rowsThroughReservedBlock(loadData.segments),
-      requireBaseSha256: true, // G1.1: the save echoes it (§5.6)
     });
     const segmentId = picked.segmentId;
 

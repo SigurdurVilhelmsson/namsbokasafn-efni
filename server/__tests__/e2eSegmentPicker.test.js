@@ -24,6 +24,7 @@ const {
   pickEditableSegment,
   MTA_R3_ROWS,
   rowsThroughReservedBlock,
+  pickPastReservedBlock,
 } = require('../e2e/helpers/segments');
 
 /** The module GET sends a served hash per non-duplicated segment (spec §5.4 step 6). */
@@ -286,19 +287,71 @@ describe('the committed fixtures still offer a usable segment (rot detector)', (
     expect(() => rowsThroughReservedBlock([row('m:first'), row('m:last')])).toThrow(/MTA-R3/);
   });
 
-  it("concurrent-editing's row on the E2E fixture lies past MTA-R3's reserved block", () => {
-    const data = segmentParser.loadModuleForEditing('__e2e-fixture__', 1, 'm68664');
-    const picked = chooseSegment(data.segments, {
-      suffix: ' [concurrent-e2e-0]',
-      exclude: rowsThroughReservedBlock(data.segments),
+  it('pickPastReservedBlock gives each claim its own row past the block, in claim order', () => {
+    const row = (segmentId) => ({
+      segmentId,
+      en: 'Plain English.',
+      is: 'Venjuleg íslenska.',
+      baseSha256: sha(segmentId),
     });
+    const segments = [
+      row('m:first'),
+      row(MTA_R3_ROWS.before),
+      row(MTA_R3_ROWS.target),
+      row(MTA_R3_ROWS.after),
+      row('m:free-1'),
+      row('m:free-2'),
+      row('m:last'),
+    ];
+    const pick = (claim) => pickPastReservedBlock(segments, claim, { suffix: ' [x]' }).segmentId;
+    expect([pick('concurrent-editing'), pick('editor-lifecycle')]).toEqual([
+      'm:free-1',
+      'm:free-2',
+    ]);
+    expect(() => pick('no-such-spec')).toThrow(/claim/);
+  });
+
+  // register §C153 (2026-12-06): concurrent-editing and editor-lifecycle each write to a row past MTA-R3's block, out
+  // of acceptance.spec.js:50's reach, and to different rows: editor-lifecycle's last test reads and deletes the
+  // test-admin edits on its row, and every admin login, concurrent-editing's two users included, is test-admin.
+  it("the past-block claims on the E2E fixture get different rows past MTA-R3's block", () => {
+    const data = segmentParser.loadModuleForEditing('__e2e-fixture__', 1, 'm68664');
     const onDisk = segmentIdsOnDisk('__e2e-fixture__', 1, 'm68664');
-    expect(onDisk.indexOf(MTA_R3_ROWS.after)).toBeGreaterThan(0);
-    expect(onDisk.indexOf(picked.segmentId)).toBeGreaterThan(onDisk.indexOf(MTA_R3_ROWS.after));
+    const after = onDisk.indexOf(MTA_R3_ROWS.after);
+    // The loader carries no served hash; the module GET adds one to every segment whose id occurs once
+    // (servedVersions: a duplicated id gets none), and pickPastReservedBlock requires it, as the specs' saves do.
+    const occurs = (id) => data.segments.filter((s) => s.segmentId === id).length;
+    const served = data.segments.map((s) =>
+      occurs(s.segmentId) === 1 ? { ...s, baseSha256: sha(s.segmentId) } : s
+    );
+    // Each spec's real suffix shape. pickPastReservedBlock walks the earlier claims with the caller's suffix, so on
+    // this fixture concurrent-editing's row must come out the same under either suffix.
+    const ce = pickPastReservedBlock(served, 'concurrent-editing', {
+      suffix: ' [concurrent-e2e-0]',
+    });
+    const el = pickPastReservedBlock(served, 'editor-lifecycle', {
+      suffix: ' [SMOKE-TEST-0]',
+    });
+    const ceUnderElSuffix = pickPastReservedBlock(served, 'concurrent-editing', {
+      suffix: ' [SMOKE-TEST-0]',
+    });
+    expect(after).toBeGreaterThan(0);
+    expect(onDisk.indexOf(ce.segmentId)).toBeGreaterThan(after);
+    expect(onDisk.indexOf(el.segmentId)).toBeGreaterThan(after);
+    expect(el.segmentId).not.toBe(ce.segmentId);
+    expect(ceUnderElSuffix.segmentId).toBe(ce.segmentId);
     expect(
-      segmentValidation.validateStructure(picked.en, picked.originalContent, picked.editedContent)
-        .blocked
+      segmentValidation.validateStructure(ce.en, ce.originalContent, ce.editedContent).blocked
     ).toBeNull();
+    // editor-lifecycle's tests 4 and 5 append to what the pane shows, so the text grows test by test.
+    let text = el.originalContent;
+    for (const tag of [' [SMOKE-TEST-0]', ' [RETRY-NET-0]', ' [RETRY-500-0]']) {
+      text += tag;
+      expect(
+        segmentValidation.validateStructure(el.en, el.originalContent, text).blocked,
+        tag
+      ).toBeNull();
+    }
   });
 
   it('still contains the literal id segment-editor.spec.js hardcodes', () => {

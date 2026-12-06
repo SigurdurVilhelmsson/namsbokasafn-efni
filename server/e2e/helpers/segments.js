@@ -22,13 +22,13 @@
  *
  * 2. Sibling specs must not collide. `books/__e2e-fixture__` holds two modules
  *    and Playwright runs spec FILES in parallel, so several suites edit
- *    `m68664` at once. The claims as of 2026-07-25 (✏️ 2026-12-06: concurrent-editing moved, and
- *    acceptance.spec.js's keyboard-stream row added; see the note below the table):
+ *    `m68664` at once. The claims as of 2026-07-25 (✏️ 2026-12-06: concurrent-editing and editor-lifecycle
+ *    moved, and acceptance.spec.js's keyboard-stream row added; see the note below the table):
  *
  *      | spec                        | selector                     | resolves to     |
  *      |-----------------------------|------------------------------|-----------------|
- *      | concurrent-editing.spec.js  | `chooseSegment`, excluding `rowsThroughReservedBlock(…)` | first row past MTA-R3's block |
- *      | editor-lifecycle.spec.js    | `button.btn-edit` `.first()` | first segment   |
+ *      | concurrent-editing.spec.js  | `pickPastReservedBlock(…, 'concurrent-editing')` | first row past MTA-R3's block |
+ *      | editor-lifecycle.spec.js    | `pickPastReservedBlock(…, 'editor-lifecycle')`, every test | second row past MTA-R3's block |
  *      | acceptance.spec.js          | `.btn-accept` `.last()`      | last segment    |
  *      | acceptance.spec.js (:50)    | Ctrl+Shift+Enter: the first virgin row | the first unhandled row, never past `MTA_R3_ROWS.before` |
  *      | segment-editor.spec.js      | literal id                   | `…:abstract:auto-2` |
@@ -49,6 +49,12 @@
  *    written only by MTA-R3, after :50. So concurrent-editing now takes the first `chooseSegment` row past the
  *    reserved block (`rowsThroughReservedBlock`). editor-lifecycle's first-segment edit can still meet :50's
  *    acceptance the same way; that is not fixed here.
+ *    ✏️ Later the same day: it is now. editor-lifecycle saved on `.btn-edit` `.first()`, the first segment, as the
+ *    same admin (99999) acceptance uses; an accepted row keeps its "Breyta" button, so that save superseded :50's
+ *    acceptance too (reproduced: save 200, revoke 400). Every one of its tests now uses its own row past the
+ *    block. The specs that write there take their rows by named claim (`PAST_BLOCK_CLAIMS`,
+ *    `pickPastReservedBlock`), so no two share one: every admin login is `test-admin`, concurrent-editing's two
+ *    users included, and editor-lifecycle's last test reads and deletes the test-admin edits on its row.
  *
  *    unsaved-text.spec.js also owns user ids 88710 and 88711. It writes real rows in two tests
  *    only and deletes them in an afterEach; everything else it does is a stub.
@@ -233,4 +239,47 @@ async function pickEditableSegment(request, options) {
 // pre-screen, and a future spec calling it directly would skip the first/last
 // and `exclude` guards that make a pick collision-safe — reintroducing the very
 // sibling-spec overlap the ownership table above exists to prevent.
-module.exports = { chooseSegment, pickEditableSegment, MTA_R3_ROWS, rowsThroughReservedBlock };
+/**
+ * The specs that write to a row past MTA-R3's reserved block on the E2E fixture's m68664, in claim order (register
+ * §C153, 2026-12-06). Each gets its own row; see pickPastReservedBlock.
+ */
+const PAST_BLOCK_CLAIMS = Object.freeze(['concurrent-editing', 'editor-lifecycle']);
+
+/**
+ * The row a spec owns past MTA-R3's reserved block, out of acceptance.spec.js:50's reach: claim k gets the
+ * (k+1)th `chooseSegment` row past the block (served hash required), so no two claims share a row. The earlier
+ * claims are walked with this caller's `suffix`, so two claims could meet only where a row's append-safety
+ * depends on the suffix; e2eSegmentPicker.test.js pins on the committed fixture that each spec's real suffix gives
+ * the same walk and different rows.
+ *
+ * @param {Array<{segmentId: string, en?: string, is?: string, baseSha256?: string}>} segments in document order,
+ *   as the module GET serves them
+ * @param {string} claim one of PAST_BLOCK_CLAIMS
+ * @param {{suffix: string}} options the text the spec appends, screened for backstop safety
+ * @returns {PickedSegment}
+ * @throws on an unknown claim, or when the rows past the block run out
+ */
+function pickPastReservedBlock(segments, claim, { suffix }) {
+  const k = PAST_BLOCK_CLAIMS.indexOf(claim);
+  if (k < 0) {
+    throw new Error(
+      `pickPastReservedBlock: unknown claim "${claim}"; add it to PAST_BLOCK_CLAIMS (${PAST_BLOCK_CLAIMS.join(', ')})`
+    );
+  }
+  const exclude = rowsThroughReservedBlock(segments);
+  let picked;
+  for (let i = 0; i <= k; i++) {
+    picked = chooseSegment(segments, { suffix, exclude, requireBaseSha256: true });
+    exclude.push(picked.segmentId);
+  }
+  return picked;
+}
+
+module.exports = {
+  chooseSegment,
+  pickEditableSegment,
+  MTA_R3_ROWS,
+  rowsThroughReservedBlock,
+  PAST_BLOCK_CLAIMS,
+  pickPastReservedBlock,
+};

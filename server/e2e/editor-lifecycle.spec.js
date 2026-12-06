@@ -1,6 +1,7 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
 const { loginAs } = require('./helpers/auth');
+const { pickPastReservedBlock } = require('./helpers/segments');
 
 /**
  * Editor Lifecycle Smoke Tests
@@ -16,6 +17,27 @@ const CHAPTER = '1';
 // (DB-only approve, no disk write), so parallel runs remain safely isolated.
 const MODULE = 'm68664';
 const SMOKE_PREFIX = 'SMOKE-TEST-';
+
+/**
+ * The one row every test here uses: editor-lifecycle's claimed row past MTA-R3's reserved block (helpers/segments.js,
+ * register §C153 2026-12-06). It used to be the first segment, the row acceptance.spec.js:50's keyboard stream
+ * accepts; this spec's save there, as the same admin, superseded that acceptance and :173's cleanup revoke got 400.
+ * Tests 2, 4 and 5 save to it; 6 to 8 keep their drafts and stubbed save on it, as they did on the first segment.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {string} moduleId
+ * @returns {Promise<string>} the row's segment id
+ */
+async function claimedRowId(page, moduleId) {
+  const data = await (
+    await page.request.get(`/api/segment-editor/${BOOK}/${CHAPTER}/${moduleId}`)
+  ).json();
+  return pickPastReservedBlock(data.segments, 'editor-lifecycle', { suffix: ` [${SMOKE_PREFIX}0]` })
+    .segmentId;
+}
+
+/** @param {import('@playwright/test').Page} page @param {string} segId */
+const rowOf = (page, segId) => page.locator(`#segments-body tr[data-segment-id="${segId}"]`);
 
 /**
  * Navigate to the pinned module (MODULE) in the segment editor.
@@ -98,13 +120,14 @@ test.describe('Editor lifecycle', () => {
   // ------------------------------------------------------------------
   test('make a test edit and save', async ({ page }) => {
     moduleId = await navigateToFirstModule(page);
+    const row = rowOf(page, await claimedRowId(page, moduleId));
 
-    // Find the first "Breyta" button and click it
-    const editBtn = page.locator('button.btn-edit').first();
+    // Click its "Breyta" button
+    const editBtn = row.locator('button.btn-edit');
     await editBtn.click();
 
     // Wait for edit panel to appear
-    const editPanel = page.locator('.edit-panel.active').first();
+    const editPanel = row.locator('.edit-panel.active');
     await expect(editPanel).toBeVisible({ timeout: 5000 });
 
     // Type test marker text into the textarea
@@ -129,8 +152,8 @@ test.describe('Editor lifecycle', () => {
     // After save, the module reloads. Wait for segments to reappear.
     await expect(page.locator('#segments-body tr').first()).toBeVisible({ timeout: 10000 });
 
-    // The first row should now show a "pending" status badge
-    const statusBadge = page.locator('.edit-status.pending').first();
+    // The row should now show a "pending" status badge
+    const statusBadge = row.locator('.edit-status.pending');
     await expect(statusBadge).toBeVisible({ timeout: 5000 });
   });
 
@@ -163,11 +186,8 @@ test.describe('Editor lifecycle', () => {
   test('network failure triggers retry with toast', async ({ page }) => {
     moduleId = await navigateToFirstModule(page);
 
-    const editRow = page
-      .locator('#segments-body tr')
-      .filter({ has: page.locator('button.btn-edit') })
-      .first();
-    const segId = await editRow.getAttribute('data-segment-id');
+    const segId = await claimedRowId(page, moduleId);
+    const editRow = rowOf(page, segId);
     const mod = await (
       await page.request.get(`/api/segment-editor/${BOOK}/${CHAPTER}/${moduleId}`)
     ).json();
@@ -175,7 +195,7 @@ test.describe('Editor lifecycle', () => {
     const inFlight =
       !!latest &&
       (latest.status === 'pending' || (latest.status === 'approved' && !latest.applied_at));
-    // Control: Test 2 saved test-admin's pending SMOKE edit on this first editable row and Test 3 asserted it, so
+    // Control: Test 2 saved test-admin's pending SMOKE edit on this row and Test 3 asserted it, so
     // the row shows an in-flight edit. Without this, a row showing the base would let the T4 assertions below
     // pass on null/null and never test the in-flight half.
     expect(inFlight).toBe(true);
@@ -202,9 +222,9 @@ test.describe('Editor lifecycle', () => {
     });
 
     // Open edit panel
-    const editBtn = page.locator('button.btn-edit').first();
+    const editBtn = editRow.locator('button.btn-edit');
     await editBtn.click();
-    const editPanel = page.locator('.edit-panel.active').first();
+    const editPanel = editRow.locator('.edit-panel.active');
     await expect(editPanel).toBeVisible({ timeout: 5000 });
 
     // Make an edit
@@ -248,6 +268,7 @@ test.describe('Editor lifecycle', () => {
   // ------------------------------------------------------------------
   test('server 500 triggers retry with backoff', async ({ page }) => {
     moduleId = await navigateToFirstModule(page);
+    const row = rowOf(page, await claimedRowId(page, moduleId));
 
     // Intercept POST to edit endpoint — return 500 for first 2 attempts
     let failCount = 0;
@@ -269,9 +290,9 @@ test.describe('Editor lifecycle', () => {
     });
 
     // Open edit panel
-    const editBtn = page.locator('button.btn-edit').first();
+    const editBtn = row.locator('button.btn-edit');
     await editBtn.click();
-    const editPanel = page.locator('.edit-panel.active').first();
+    const editPanel = row.locator('.edit-panel.active');
     await expect(editPanel).toBeVisible({ timeout: 5000 });
 
     // Make an edit
@@ -301,7 +322,7 @@ test.describe('Editor lifecycle', () => {
   test('draft auto-saves to localStorage', async ({ page }) => {
     moduleId = await navigateToFirstModule(page);
 
-    // Open the first row's edit panel and type into it, as one step that is retried.
+    // Open the row's edit panel and type into it, as one step that is retried.
     //
     // After a module is drawn the page finishes two background loads (loadTermData, loadRepetitions), and each
     // redraws the rows. A redraw closes a panel that holds no typed text, and leaves a row with typed text alone
@@ -310,8 +331,9 @@ test.describe('Editor lifecycle', () => {
     // looked, and "expect the panel to be visible" timed out. navigateToFirstModule now waits for both loads to
     // answer; this step stays because the page redraws a moment after an answer arrives, and because clicking
     // again and typing settles it whatever the timing: once the text is in, no redraw touches the row.
-    const editBtn = page.locator('button.btn-edit').first();
-    const editPanel = page.locator('.edit-panel.active').first();
+    const row = rowOf(page, await claimedRowId(page, moduleId));
+    const editBtn = row.locator('button.btn-edit');
+    const editPanel = row.locator('.edit-panel.active');
     const textarea = editPanel.locator('textarea');
     const draftMarker = `DRAFT-TEST-${Date.now()}`;
     await expect(async () => {
@@ -368,9 +390,10 @@ test.describe('Editor lifecycle', () => {
     moduleId = await navigateToFirstModule(page);
 
     // Today's format, as a page loaded before the G1.1 deploy wrote it (§5.18), on the
-    // first row's REAL id (data-segment-id; no reversing of cssId).
+    // row's REAL id (data-segment-id; no reversing of cssId).
     const draftMarker = `RECOVERY-TEST-${Date.now()}`;
-    const segId = await page.locator('#segments-body tr').first().getAttribute('data-segment-id');
+    const segId = await claimedRowId(page, moduleId);
+    await expect(rowOf(page, segId)).toHaveCount(1);
     expect(segId).toBeTruthy();
     // Accept the recovery confirm and any validation prompt; DECLINE closePanels. restoreDraft runs inside
     // loadModule before its background loads (loadTermData, loadRepetitions), and each of those re-renders and
@@ -461,9 +484,10 @@ test.describe('Editor lifecycle', () => {
     });
 
     // Open edit panel and type text
-    const editBtn = page.locator('button.btn-edit').first();
+    const row = rowOf(page, await claimedRowId(page, moduleId));
+    const editBtn = row.locator('button.btn-edit');
     await editBtn.click();
-    const editPanel = page.locator('.edit-panel.active').first();
+    const editPanel = row.locator('.edit-panel.active');
     await expect(editPanel).toBeVisible({ timeout: 5000 });
 
     const textarea = editPanel.locator('textarea');
@@ -510,14 +534,15 @@ test.describe('Editor lifecycle', () => {
       }
     });
 
-    // Verify test-admin edits exist on the pinned MODULE (created by earlier tests)
+    // Verify test-admin edits exist on this spec's row (created by earlier tests). Only that row: every admin
+    // login is test-admin, so a module-wide read could find another spec's edit first, and the delete below
+    // could remove another spec's pending edit made as 99999.
     moduleId = MODULE;
+    const segId = await claimedRowId(page, moduleId);
 
     const resp = await page.request.get(`/api/segment-editor/${BOOK}/${CHAPTER}/${moduleId}`);
     const data = await resp.json();
-    const testEdits = Object.values(data.edits)
-      .flat()
-      .filter((e) => e.editor_username === 'test-admin');
+    const testEdits = (data.edits[segId] || []).filter((e) => e.editor_username === 'test-admin');
 
     // Tests 2, 4, 5 all edited the same segment — should be 1 upserted edit
     expect(testEdits.length).toBeGreaterThan(0);
