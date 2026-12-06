@@ -72,6 +72,7 @@ After logging in, you land on the home page (**Heim**). It greets you by name an
 
 The dashboard displays:
 - **Núverandi verkefni** (current task), with a button to start working, and **Næst á dagskrá** (what's next)
+- **Kaflarnir þínir** (your chapters): the chapters assigned to you, each a link that opens that chapter in **Ritill**. The list does not appear when no chapter is assigned to you
 - **Statistics**: editors see work finished this week (*Kláruð í vikunni*), work awaiting review (*Bíður yfirlestrar*) and their term proposals (*Orðatillögur*: earlier proposals only, since Orðasafn no longer takes new ones); head editors and admins see what awaits their decision and what is approved but not yet published
 - **Nákvæmt yfirlit** (detailed view): your submissions awaiting review, edits sent back to you with the reviewer's note (*Breytingar óskast*), your term proposals, and your recent activity
 - **Stillingar** (Settings): choose which kinds of notification you get, in the app and by email (email is sent only when the server is set up for it)

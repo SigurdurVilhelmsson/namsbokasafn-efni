@@ -72,6 +72,7 @@ Eftir innskráningu ferðu á heimasíðuna (**Heim**). Þar birtist kveðja me�
 
 Mælaborðið sýnir:
 - **Núverandi verkefni**, með hnappi til að hefja vinnu, og **Næst á dagskrá**
+- **Kaflarnir þínir**: kaflarnir sem þér hefur verið úthlutað, hver með tengli sem opnar kaflann í **Ritli**. Listinn birtist ekki ef engum kafla hefur verið úthlutað þér
 - **Tölfræði**: yfirlesarar sjá hvað þeir kláruðu í vikunni (*Kláruð í vikunni*), hvað bíður yfirlestrar (*Bíður yfirlestrar*) og orðatillögur sínar (*Orðatillögur*: aðeins eldri tillögur, því Orðasafn tekur ekki lengur við nýjum); aðalritstjórar og stjórnendur sjá hvað bíður úrskurðar þeirra og hvað er samþykkt en óbirt
 - **Nákvæmt yfirlit**: innsendingar þínar sem bíða yfirlestrar, breytingar sem voru sendar aftur til þín með athugasemd aðalritstjóra (*Breytingar óskast*), orðatillögur þínar og nýleg virkni þín
 - **Stillingar**: veldu hvers konar tilkynningar þú færð, í kerfinu og í tölvupósti (tölvupóstur er aðeins sendur þegar þjónninn er settur upp til þess)
