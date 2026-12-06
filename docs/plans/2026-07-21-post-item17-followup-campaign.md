@@ -77,7 +77,7 @@
   - every fixture input is tracked by git, so the test reads the same files in CI;
   - seven mutants, each red, restored from golden copies and compared byte for byte;
   - every test file related to the two changed sources by import passes;
-  - SUITE_LINE_PENDING
+  - the full `npm test` exited 0 at `5cc4e93c2`, this branch's tip before this line was filled, read from its logged exit line. `npm test` is vitest only: E2E is a separate CI job, not run locally, and no E2E spec or helper reads the manifest or the summary line (grep).
 - **Deploy:** the server runs inject as a child process from its own checkout (`server/services/pipelineService.js`), so the change reaches "Vista + Birta" and the pipeline panel at the next deploy, which is [USER]'s. From then on prod's manifest carries `refused`, and the content cron commits it. No committed manifest is regenerated here, and no server code reads the manifest or the summary line.
 - **Cut from the whole-set fixtures branch's tip**, so it holds every branch from tonight and the register entries cannot conflict. This branch merges last, after #931.
 - **To be pushed and opened as a ready PR** on [USER]'s overnight word of 2026-12-05 (push and open ready PRs; never merge or deploy).
