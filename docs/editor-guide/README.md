@@ -4,10 +4,9 @@ Welcome to the Námsbókasafn translation team! This visual guide walks you thro
 
 > **Also see:** [Pass 1: Linguistic Review](../editorial/pass1-linguistic.md) and [Pass 2: Localization](../editorial/pass2-localization.md) for detailed editorial guidelines.
 
-> **About the screenshots:** three were retaken on 2026-12-06 against a local server, with a test
-> user and test data: the segment editor, Orðasafn and the profile page. The other six were taken
-> by hand in March 2026 and show the sidebar and some labels as they were then. Where a screenshot
-> and the text disagree, the text describes the current server.
+> **About the screenshots:** all nine were retaken on 2026-12-06 against a local server, with test
+> users and test data. Where a screenshot and the text disagree, the text describes the current
+> server.
 
 ---
 

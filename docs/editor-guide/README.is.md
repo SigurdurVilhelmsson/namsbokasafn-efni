@@ -4,10 +4,9 @@ Velkomin í þýðingateymi Námsbókasafnsins! Þessar leiðbeiningar fara með
 
 > **Sjá einnig:** [Yfirlestur 1: Málfarsyfirlestur](../editorial/pass1-linguistic.md) og [Yfirlestur 2: Staðfærsla](../editorial/pass2-localization.md) fyrir nákvæmar leiðbeiningar um ritstýringu.
 
-> **Um skjámyndirnar:** þrjár voru teknar aftur 6. desember 2026 á staðbundnum þjóni, með
-> prufunotanda og prufugögnum: Ritill, Orðasafn og síðan Um mig. Hinar sex voru teknar handvirkt
-> í mars 2026 og sýna hliðarstikuna og sum heiti eins og þau voru þá. Þar sem skjámynd og texti
-> stangast á lýsir textinn kerfinu eins og það er núna.
+> **Um skjámyndirnar:** allar níu voru teknar aftur 6. desember 2026 á staðbundnum þjóni, með
+> prufunotendum og prufugögnum. Þar sem skjámynd og texti stangast á lýsir textinn kerfinu eins og
+> það er núna.
 
 ---
 
