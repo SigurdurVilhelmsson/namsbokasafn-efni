@@ -18,7 +18,8 @@ const { loginAs } = require('./helpers/auth');
  *
  * The last describe block covers the publish poll on a unit switch (§C153, found while building P7). Opening another
  * unit happens in-page, and the poll's timer used to stop only when the job ended. So a run started on one unit painted
- * its result on the next unit's apply panel: its output behind the control, and that unit's buttons enabled.
+ * its result on the next unit's apply panel: its output behind the control, and that unit's buttons enabled. The two
+ * blocks after it cover the pipeline panel, and the answer to a run's start request landing after the unit was left.
  */
 
 const UI = new Function(
@@ -213,10 +214,17 @@ const TWO_POLL_TICKS_MS = 4000;
 /**
  * The first unit can be published; the other has nothing to apply, so its buttons stay disabled. The job poll answers
  * RUNNING until `ctl.switched` is set, then FAILED. Setting `ctl.hold` to a function hands it the next poll's route
- * unanswered, to be answered later.
+ * unanswered, to be answered later; `ctl.holdStart` does the same for the next apply-and-render request.
  */
 async function mockTwoUnits(page) {
-  const ctl = { runs: 0, polls: 0, pollsAfterSwitch: 0, switched: false, hold: null };
+  const ctl = {
+    runs: 0,
+    polls: 0,
+    pollsAfterSwitch: 0,
+    switched: false,
+    hold: null,
+    holdStart: null,
+  };
   const status = (unapplied) => ({
     held: null,
     unapplied_count: unapplied,
@@ -229,6 +237,12 @@ async function mockTwoUnits(page) {
   await page.route(`**${OTHER_URL}/apply-status`, (route) => route.fulfill({ json: status(0) }));
   await page.route(`**${MODULE_URL}/apply-and-render`, (route) => {
     ctl.runs += 1;
+    if (ctl.holdStart) {
+      const take = ctl.holdStart;
+      ctl.holdStart = null;
+      take(route);
+      return;
+    }
     return route.fulfill({
       json: { success: true, applied: { appliedCount: 1, acceptedCount: 0 }, jobId: JOB_ID },
     });
@@ -325,11 +339,28 @@ const PIPELINE_JOB_ID = 'e2e-c153-pipeline-panel';
 /**
  * The pipeline panel's "Innsetja" on the first unit. Its job poll answers RUNNING; setting `pipe.hold` to a function
  * hands it the next poll's route unanswered, to be answered later. Polls after `pipe.switched` is set are counted.
+ * "Innsetja" requests take the answers queued in `pipe.startAnswers` first; then `pipe.holdStart`, like `pipe.hold`,
+ * takes the next one unanswered; otherwise a request starts the job.
  */
 async function mockPipelineRun(page) {
-  const pipe = { runs: 0, polls: 0, pollsAfterSwitch: 0, switched: false, hold: null };
+  const pipe = {
+    runs: 0,
+    polls: 0,
+    pollsAfterSwitch: 0,
+    switched: false,
+    hold: null,
+    holdStart: null,
+    startAnswers: [],
+  };
   await page.route('**/api/pipeline/inject', (route) => {
     pipe.runs += 1;
+    if (pipe.startAnswers.length) return route.fulfill(pipe.startAnswers.shift());
+    if (pipe.holdStart) {
+      const take = pipe.holdStart;
+      pipe.holdStart = null;
+      take(route);
+      return;
+    }
     return route.fulfill({ json: { success: true, jobId: PIPELINE_JOB_ID } });
   });
   await page.route(`**/api/pipeline/jobs/${PIPELINE_JOB_ID}`, (route) => {
@@ -387,5 +418,176 @@ test.describe('the pipeline panel is idle on the next unit (§C153)', () => {
     await expect(page.locator('#pipeline-output')).toBeHidden();
     expect(await page.locator('#pipeline-output').evaluate((el) => el.textContent)).toBe('');
     for (const id of PIPELINE_BUTTONS) await expect(page.locator(id)).toBeEnabled();
+  });
+});
+
+// The answer to the request that starts a run, landing after the editor has opened the other unit (§C153, found by
+// this branch's review). Leaving stops a poll that is already running; this request had no poll yet to stop.
+const CONFIRM_ANSWER = {
+  status: 409,
+  json: {
+    requiresConfirmation: true,
+    error: 'Staðfestingar krafist',
+    warning: 'Extraction has not been run for this chapter.',
+  },
+};
+const START_FAILED = { status: 500, json: { error: 'e2e-c153: the start request failed' } };
+
+/** Every dialog the page opens, by type; each is accepted, so a confirm goes on to its retry. */
+function recordDialogs(page) {
+  const dialogs = [];
+  page.on('dialog', (dialog) => {
+    dialogs.push(dialog.type());
+    return dialog.accept();
+  });
+  return dialogs;
+}
+
+/**
+ * Click `button` with the next start request held by `mock.holdStart` (the dialogs it opens first are accepted),
+ * open the other unit, then answer the held request with `answer` and wait until the page has it.
+ */
+async function answerStartAfterSwitch(page, mock, button, answer) {
+  const held = new Promise((resolve) => {
+    mock.holdStart = resolve;
+  });
+  await page.locator(button).click();
+  const route = await held;
+  await switchToOtherUnit(page);
+  mock.switched = true; // from here a "Vista + Birta" job poll answers FAILED
+  const landed = page.waitForResponse((r) => r.request() === route.request());
+  await route.fulfill(answer);
+  await landed;
+}
+
+/** The other unit's pipeline panel is as the page loaded it. */
+async function expectPipelinePanelIdle(page) {
+  await expect(page.locator('#pipeline-badge')).toBeHidden();
+  await expect(page.locator('#pipeline-output')).toBeHidden();
+  expect(await page.locator('#pipeline-output').evaluate((el) => el.textContent)).toBe('');
+  for (const id of PIPELINE_BUTTONS) await expect(page.locator(id)).toBeEnabled();
+}
+
+const STARTED = {
+  json: { success: true, applied: { appliedCount: 1, acceptedCount: 0 }, jobId: JOB_ID },
+};
+const PIPELINE_STARTED = { json: { success: true, jobId: PIPELINE_JOB_ID } };
+
+test.describe("an answer to a run's start request after its unit is left paints nothing (§C153)", () => {
+  test('"Vista + Birta": a start answered after the switch starts no poll and paints nothing', async ({
+    page,
+  }) => {
+    await loginAs(page, 'admin');
+    const ctl = await mockTwoUnits(page);
+    await openModule(page);
+
+    await answerStartAfterSwitch(page, ctl, '#btn-apply-render', STARTED);
+    expect(ctl.runs).toBe(1);
+    // Two ticks: a poll started by the answer would ask for its job, and the job answers FAILED.
+    await page.waitForTimeout(TWO_POLL_TICKS_MS);
+
+    expect(ctl.polls).toBe(0);
+    await expectNothingOfTheRun(page);
+    await expect(page.locator('#apply-badge')).toBeHidden();
+  });
+
+  test('"Vista + Birta": a start that fails after the switch shows no alert and enables nothing', async ({
+    page,
+  }) => {
+    await loginAs(page, 'admin');
+    const dialogs = recordDialogs(page);
+    const ctl = await mockTwoUnits(page);
+    await openModule(page);
+
+    await answerStartAfterSwitch(page, ctl, '#btn-apply-render', START_FAILED);
+    await page.waitForTimeout(1000);
+
+    expect(dialogs).toEqual([]);
+    await expectNothingOfTheRun(page);
+    await expect(page.locator('#apply-badge')).toBeHidden();
+  });
+
+  test('pipeline: a start answered after the switch starts no poll, and the panel stays idle', async ({
+    page,
+  }) => {
+    await loginAs(page, 'admin');
+    await mockTwoUnits(page); // both units' apply-status
+    const pipe = await mockPipelineRun(page);
+    await openModule(page);
+
+    await answerStartAfterSwitch(page, pipe, '#btn-inject', PIPELINE_STARTED);
+    expect(pipe.runs).toBe(1);
+    await page.waitForTimeout(TWO_POLL_TICKS_MS);
+
+    expect(pipe.polls).toBe(0);
+    await expectPipelinePanelIdle(page);
+  });
+
+  test('pipeline: a start that asks for confirmation after the switch asks nothing and sends no retry', async ({
+    page,
+  }) => {
+    await loginAs(page, 'admin');
+    const dialogs = recordDialogs(page);
+    await mockTwoUnits(page);
+    const pipe = await mockPipelineRun(page);
+    await openModule(page);
+
+    await answerStartAfterSwitch(page, pipe, '#btn-inject', CONFIRM_ANSWER);
+    await page.waitForTimeout(TWO_POLL_TICKS_MS);
+
+    expect(dialogs).toEqual([]);
+    expect(pipe.runs).toBe(1); // no retry
+    expect(pipe.polls).toBe(0);
+    await expectPipelinePanelIdle(page);
+  });
+
+  test('pipeline: a start that fails after the switch paints nothing', async ({ page }) => {
+    await loginAs(page, 'admin');
+    const dialogs = recordDialogs(page);
+    await mockTwoUnits(page);
+    const pipe = await mockPipelineRun(page);
+    await openModule(page);
+
+    await answerStartAfterSwitch(page, pipe, '#btn-inject', START_FAILED);
+    await page.waitForTimeout(1000);
+
+    expect(dialogs).toEqual([]);
+    await expectPipelinePanelIdle(page);
+  });
+
+  test('pipeline: a confirmed retry answered after the switch starts no poll', async ({ page }) => {
+    await loginAs(page, 'admin');
+    const dialogs = recordDialogs(page);
+    await mockTwoUnits(page);
+    const pipe = await mockPipelineRun(page);
+    pipe.startAnswers.push(CONFIRM_ANSWER); // the first request asks; the confirmed retry is the one held
+    await openModule(page);
+
+    await answerStartAfterSwitch(page, pipe, '#btn-inject', PIPELINE_STARTED);
+    expect(dialogs).toEqual(['confirm']); // asked on the first unit, before the switch
+    expect(pipe.runs).toBe(2);
+    await page.waitForTimeout(TWO_POLL_TICKS_MS);
+
+    expect(pipe.polls).toBe(0);
+    await expectPipelinePanelIdle(page);
+  });
+
+  test('pipeline: a confirmed retry that fails after the switch paints nothing', async ({
+    page,
+  }) => {
+    await loginAs(page, 'admin');
+    const dialogs = recordDialogs(page);
+    await mockTwoUnits(page);
+    const pipe = await mockPipelineRun(page);
+    pipe.startAnswers.push(CONFIRM_ANSWER);
+    await openModule(page);
+
+    await answerStartAfterSwitch(page, pipe, '#btn-inject', START_FAILED);
+    expect(dialogs).toEqual(['confirm']);
+    expect(pipe.runs).toBe(2);
+    await page.waitForTimeout(1000);
+
+    expect(dialogs).toEqual(['confirm']); // no alert
+    await expectPipelinePanelIdle(page);
   });
 });

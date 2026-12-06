@@ -4118,7 +4118,7 @@
    * moduleData is null for saveEdit, acceptAtCursor and a parked or replayed save (onSaveParked, onSaveReplayed);
    * and nothing is dirty or held that the draft timer, beforeunload, auth-expired or the next unit's draft could
    * write over this unit's draft with. An action still awaiting the server when the unit is left (a save, an accept,
-   * a review action) compares openUnit() after its await, so its answer leaves all of this alone and re-serves
+   * a review action, the start of a "Vista + Birta" or pipeline run, §C153) compares openUnit() after its await, so its answer leaves all of this alone and re-serves
    * nothing; a save refused with a kept code adds its text to this unit's draft (keepLeftText; PR2 review R1). What
    * the draft keeps comes back through restoreDraft when the unit is opened again (a kept text unasked, index
    * decision 12).
@@ -4571,6 +4571,9 @@
     const track = document.getElementById('pipeline-track').value;
     const badge = document.getElementById('pipeline-badge');
     const output = document.getElementById('pipeline-output');
+    // The unit this run is started from (§C153). Leaving it resets the panel and stops a poll already running, but an
+    // answer still on its way would start a poll or paint the panel after that: every answer below compares first.
+    const unit = openUnit();
 
     // Disable buttons while running
     setPipelineButtonsDisabled(true);
@@ -4593,9 +4596,13 @@
         }),
       });
 
+      if (openUnit() !== unit) return; // the unit was left while the request was out
       // Start polling for job status
       pollJobStatus(data.jobId);
     } catch (err) {
+      // Before the dialog: a unit left is asked nothing and sent no retry. The dialog blocks, so the unit cannot change
+      // between here and the retry's request.
+      if (openUnit() !== unit) return;
       if (err.data && err.data.requiresConfirmation) {
         if (askConfirm('other', err.data.warning || err.message)) {
           try {
@@ -4611,9 +4618,11 @@
                 confirmed: true,
               }),
             });
+            if (openUnit() !== unit) return;
             pollJobStatus(data.jobId);
             return;
           } catch (retryErr) {
+            if (openUnit() !== unit) return;
             err = retryErr;
           }
         } else {
@@ -4899,12 +4908,16 @@
     badge.textContent = UI.apply.saveAndRender;
     badge.className = 'pipeline-status-badge running';
     resetApplyOutput();
+    // The unit this run is started from (§C153): leaving it stops a poll already running, and an answer still on its
+    // way would otherwise start one, or alert and enable buttons, on the unit opened next.
+    const unit = openUnit();
 
     try {
       const data = await fetchJson(
         `${API_BASE}/${currentBook}/${currentChapter}/${currentModuleId}/apply-and-render`,
         { method: 'POST', credentials: 'include' }
       );
+      if (openUnit() !== unit) return; // the unit was left while the request was out
 
       badge.textContent = UI.apply.saveAndRenderProgress(
         data.applied.appliedCount,
@@ -4920,6 +4933,7 @@
         loadApplyStatus();
       }
     } catch (err) {
+      if (openUnit() !== unit) return;
       badge.textContent = UI.pipeline.failed;
       badge.className = 'pipeline-status-badge failed';
       showAlert(UI.common.errorPrefix + err.message);
