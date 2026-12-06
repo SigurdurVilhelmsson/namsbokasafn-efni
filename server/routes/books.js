@@ -17,8 +17,9 @@ const path = require('path');
 const { ZipArchive } = require('archiver');
 
 const log = require('../lib/logger');
-const { requireAuth } = require('../middleware/requireAuth');
+const { requireAuth, optionalAuth } = require('../middleware/requireAuth');
 const { requireBookAccess } = require('../middleware/requireRole');
+const userService = require('../services/userService');
 const { VALID_BOOKS, BOOK_LABELS } = require('../config');
 const { MAX_CHAPTERS } = require('../constants');
 const { normalizeChapter } = require('../lib/chapterLabel');
@@ -46,13 +47,41 @@ router.param('book', (req, res, next, book) => {
  * Lightweight endpoint returning registered book slugs + labels for dropdown population.
  * No auth required — book names are not sensitive and this is used on public pages (e.g., feedback).
  */
-router.get('/list', (req, res) => {
-  res.json({
-    books: VALID_BOOKS.map((slug) => ({ slug, label: BOOK_LABELS[slug] || slug })).sort((a, b) =>
-      a.label.localeCompare(b.label, 'is')
-    ),
-  });
+router.get('/list', optionalAuth, (req, res) => {
+  const books = VALID_BOOKS.map((slug) => ({ slug, label: BOOK_LABELS[slug] || slug })).sort(
+    (a, b) => a.label.localeCompare(b.label, 'is')
+  );
+  // bookSelector.js falls back to books[0] when the browser has no stored choice, so the
+  // session's own books go first (register §C301). Array#sort is stable, so each group stays
+  // alphabetical. A signed-out or deactivated session has no req.user and gets the plain list.
+  const own = ownBooks(req.user);
+  if (own.size) {
+    books.sort((a, b) => (own.has(b.slug) ? 1 : 0) - (own.has(a.slug) ? 1 : 0));
+  }
+  res.json({ books });
 });
+
+/**
+ * The books a signed-in user works on: those their access names (a head editor's books, or a
+ * row-less session's token books; see currentAccess) and those their account holds a book-access
+ * row or a chapter assignment in. The last is what reaches an editor: sign-in fills the token's
+ * books from getHeadEditorBooks, which never names an editor's book. A session with no account
+ * row (a visit) has only the first. If reading the account's books fails, they are left out and
+ * the list is still sent. (optionalAuth's own account read, before this, is not guarded here.)
+ * @param {{id: string, books?: string[]}|undefined} user  req.user, as optionalAuth sets it
+ * @returns {Set<string>}
+ */
+function ownBooks(user) {
+  const own = new Set(user?.books || []);
+  if (!user) return own;
+  try {
+    const row = userService.findByProviderId(user.id);
+    if (row) for (const slug of userService.getBooksWorkedOn(row.id)) own.add(slug);
+  } catch (err) {
+    log.warn({ err }, 'book list: could not read the account books; plain order');
+  }
+  return own;
+}
 
 // Load book data
 const dataDir = path.join(__dirname, '..', 'data');
