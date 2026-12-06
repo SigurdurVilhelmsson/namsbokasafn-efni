@@ -4661,7 +4661,7 @@
           clearInterval(pipelinePollingTimer);
           badge.textContent = UI.pipeline.failed;
           badge.className = 'pipeline-status-badge failed';
-          output.textContent += `\nError: ${job.error || 'Unknown error'}`;
+          output.textContent = failedJobText(job);
           setPipelineButtonsDisabled(false);
         } else {
           badge.textContent = job.phase ? UI.pipeline.runningPhase(job.phase) : UI.pipeline.running;
@@ -4678,6 +4678,14 @@
         }
       }
     }, 1500);
+  }
+
+  /**
+   * A failed job's whole output followed by its error, as the pipeline panel prints it. "Vista + Birta" shows the
+   * same text through its "show output" control (§C153, P7), so the two cannot drift apart.
+   */
+  function failedJobText(job) {
+    return `${(job.output || []).join('\n')}\nError: ${job.error || 'Unknown error'}`;
   }
 
   function setPipelineButtonsDisabled(disabled) {
@@ -4767,6 +4775,7 @@
     btnApply.disabled = true;
     btnApplyRender.disabled = true;
     badge.style.display = 'none';
+    resetApplyOutput();
 
     try {
       const data = await fetchJson(
@@ -4830,6 +4839,7 @@
     badge.style.display = 'inline-block';
     badge.textContent = UI.apply.saving;
     badge.className = 'pipeline-status-badge running';
+    resetApplyOutput();
 
     try {
       const data = await fetchJson(
@@ -4859,6 +4869,7 @@
     badge.style.display = 'inline-block';
     badge.textContent = UI.apply.saveAndRender;
     badge.className = 'pipeline-status-badge running';
+    resetApplyOutput();
 
     try {
       const data = await fetchJson(
@@ -4923,6 +4934,9 @@
               '[apply-and-render] ' + (job.phase || 'pipeline') + ' failed:\n' + detail
             );
           }
+          // The title holds only the tail, and only on hover: a thrown FAILED's reason sits above a stack trace and
+          // the summary lines (§C153, P7).
+          offerApplyOutput(job);
           document.getElementById('btn-apply').disabled = false;
           document.getElementById('btn-apply-render').disabled = false;
         } else {
@@ -4939,6 +4953,33 @@
       }
     }, 1500);
   }
+
+  // §C153 (P7, [USER] 2026-12-06): a failed "Vista + Birta" offers its job's whole output through a visible control
+  // beside the badge, the text the pipeline panel prints. Hidden until a run fails; cleared when the badge is.
+  function resetApplyOutput() {
+    const btn = document.getElementById('btn-apply-output');
+    const box = document.getElementById('apply-output');
+    btn.style.display = 'none';
+    btn.setAttribute('aria-expanded', 'false');
+    btn.textContent = UI.apply.showOutput;
+    box.classList.remove('active');
+    box.textContent = '';
+  }
+
+  function offerApplyOutput(job) {
+    resetApplyOutput();
+    document.getElementById('apply-output').textContent = failedJobText(job);
+    document.getElementById('btn-apply-output').style.display = '';
+  }
+
+  document.getElementById('btn-apply-output').addEventListener('click', () => {
+    const btn = document.getElementById('btn-apply-output');
+    const box = document.getElementById('apply-output');
+    const open = !box.classList.contains('active');
+    box.classList.toggle('active', open);
+    btn.setAttribute('aria-expanded', String(open));
+    btn.textContent = open ? UI.apply.hideOutput : UI.apply.showOutput;
+  });
 
   document.getElementById('btn-apply').addEventListener('click', applyEdits);
   document.getElementById('btn-apply-render').addEventListener('click', applyAndRender);
