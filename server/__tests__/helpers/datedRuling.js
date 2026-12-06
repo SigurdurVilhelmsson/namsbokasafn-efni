@@ -144,6 +144,29 @@ function withdrawalConflicts(terms, withdrawn) {
 }
 
 /**
+ * An entry in force to use as a FIXTURE in a test of a mechanism (051's minting, idempotence,
+ * drift correction and retirement; the resolver's tie-break), which holds for any entry: the
+ * preferred head's entry while it is in force and has the property, otherwise the first entry
+ * that has it. So withdrawing the preferred head does not turn the test red. A test of a RULING
+ * uses datedRulingHolds or houseState instead.
+ *
+ * @param {Array<{en:string[]}>} terms  HOUSE_STYLE_TERMS, or a fixture
+ * @param {string} preferred  the head the test is written around
+ * @param {(entry:object) => boolean} [ok]  the property the test needs, e.g. two English heads
+ * @returns {object}  the entry; throws when none qualifies, so a test never runs on nothing
+ */
+function liveFixture(terms, preferred, ok = () => true) {
+  const p = houseEntry(terms, preferred);
+  const entry = p && ok(p) ? p : terms.find(ok);
+  if (!entry) {
+    throw new Error(
+      `no house-style entry in force can serve as this test's fixture (preferred: ${preferred})`
+    );
+  }
+  return entry;
+}
+
+/**
  * The value the entry for `en` holds now: what migration 051 enforces, so what the database, the
  * resolver and the export must carry. Throws when there is no entry.
  *
@@ -162,5 +185,6 @@ module.exports = {
   houseState,
   absenceHolds,
   withdrawalConflicts,
+  liveFixture,
   houseValue,
 };

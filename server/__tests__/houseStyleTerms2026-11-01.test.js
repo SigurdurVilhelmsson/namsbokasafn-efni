@@ -24,7 +24,12 @@ const {
 } = require('../lib/houseStyleTerms');
 const migration = require('../migrations/051-house-style-terms');
 const { REMOVE } = require('../scripts/remove-wrong-sense-headwords');
-const { datedRulingHolds, houseState, absenceHolds, houseValue } = require('./helpers/datedRuling');
+const {
+  datedRulingHolds,
+  houseState,
+  absenceHolds,
+  liveFixture,
+} = require('./helpers/datedRuling');
 
 /**
  * Each ruled head, its Icelandic, the incumbent it was ruled against, and the newest date its
@@ -93,8 +98,6 @@ const RULED = [
   },
 ];
 
-/** The value 051 enforces for `en` today. */
-const house = (en) => houseValue(HOUSE_STYLE_TERMS, en);
 /** The ruling `r` now: its entry's value, or recorded as withdrawn. Throws for neither. */
 const state = (r) => houseState(HOUSE_STYLE_TERMS, WITHDRAWN_HOUSE_STYLE_TERMS, r);
 /** A competitor of the test's own, so no real reversal can coincide with it (§C295). */
@@ -157,27 +160,41 @@ describe('2026-11-01 house-style changes (after the S tag)', () => {
     // Until the deploy, production's house-style concept for bonding orbital carried the
     // 2026-09-19 value, bindandi svigrúm. Reproduce that state with a value of the test's own
     // (§C295), then boot again: 051 updates in place, so the old Icelandic row goes.
+    // §C295 blocker 5 ([USER] 2026-12-06): updating in place is a mechanism, so once bonding
+    // orbital is withdrawn another entry in force stands in; its own row then leaves by the
+    // list-driven retirement test in houseStyleTerms.test.js.
+    const FIX = liveFixture(HOUSE_STYLE_TERMS, 'bonding orbital');
+    const head = FIX.en[0];
     const STALE = 'rek-prufa';
-    expect(STALE).not.toBe(house('bonding orbital'));
+    expect(STALE).not.toBe(FIX.is);
     const conceptId = db
-      .prepare(
-        `SELECT concept_id AS id FROM concept_term WHERE lang='en' AND text='bonding orbital' AND source=?`
-      )
-      .get(HOUSE_STYLE_SOURCE).id;
+      .prepare(`SELECT concept_id AS id FROM concept_term WHERE lang='en' AND text=? AND source=?`)
+      .get(head, HOUSE_STYLE_SOURCE).id;
     db.prepare(`UPDATE concept_term SET text=? WHERE concept_id=? AND lang='is'`).run(
       STALE,
       conceptId
     );
-    expect(houseIcelandicFor('bonding orbital')).toEqual([STALE]); // control
+    expect(houseIcelandicFor(head)).toEqual([STALE]); // control
 
     migration.up(db);
-    expect(houseIcelandicFor('bonding orbital')).toEqual([house('bonding orbital')]);
+    expect(houseIcelandicFor(head)).toEqual([FIX.is]);
   });
 
   it('valence does not reach coordination number, which keeps girðitala', () => {
     // The two Íðorðabankinn rows share girðitala; only valence is overridden.
+    // §C295 ([USER] 2026-12-06): having no entry is itself a provisional ruling (2026-10-29), so
+    // a later ruling may add one, and its value then wins by house style. Probe ABS_LATER
+    // (2026-12-06) turned the old form red when an entry was added with a later date.
+    const { ok, message } = absenceHolds(HOUSE_STYLE_TERMS, {
+      en: 'coordination number',
+      date: '2026-10-29',
+    });
+    expect(ok, message).toBe(true);
     seedCompetitor('coordination number', 'girðitala', 'chemistry');
-    expect(resolveIn('efnafraedi-2e', 'coordination number').winner?.text).toBe('girðitala');
+    const added = HOUSE_STYLE_TERMS.find((t) => t.en.includes('coordination number'));
+    expect(resolveIn('efnafraedi-2e', 'coordination number').winner?.text).toBe(
+      added ? added.is : 'girðitala'
+    );
   });
 
   it('valence lands WITH its five compounds, never alone', () => {
