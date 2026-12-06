@@ -4152,7 +4152,8 @@
     cursorSegmentId = null;
     lastServerSaveTime = null;
     recentlySaved.clear();
-    clearInterval(pipelinePollingTimer);
+    stopPipelinePoll();
+    resetPipelinePanel();
     stopApplyRenderPoll();
     const concResults = document.getElementById('concordance-results');
     if (concResults) concResults.innerHTML = '';
@@ -4640,12 +4641,13 @@
     let pollAttempts = 0;
     const MAX_POLL_ATTEMPTS = 40; // ~60 seconds at 1.5s interval
 
-    pipelinePollingTimer = setInterval(async () => {
+    const timer = setInterval(async () => {
       pollAttempts++;
       try {
         const { job } = await fetchJson(`/api/pipeline/jobs/${jobId}`, {
           credentials: 'include',
         });
+        if (timer !== pipelinePollingTimer) return; // the unit was left while this tick was in flight
         pollAttempts = 0; // Reset on success
 
         const badge = document.getElementById('pipeline-badge');
@@ -4670,6 +4672,7 @@
           badge.textContent = job.phase ? UI.pipeline.runningPhase(job.phase) : UI.pipeline.running;
         }
       } catch {
+        if (timer !== pipelinePollingTimer) return;
         if (pollAttempts >= MAX_POLL_ATTEMPTS) {
           clearInterval(pipelinePollingTimer);
           const badge = document.getElementById('pipeline-badge');
@@ -4681,6 +4684,29 @@
         }
       }
     }, 1500);
+    pipelinePollingTimer = timer;
+  }
+
+  // Leaving the unit stops its pipeline poll (§C153). A tick already in flight finds its timer is no longer the live
+  // one and paints nothing: an answer on its way used to write its job's output, badge and buttons into the next unit's
+  // panel.
+  function stopPipelinePoll() {
+    clearInterval(pipelinePollingTimer);
+    pipelinePollingTimer = null;
+  }
+
+  // ...and returns the panel to its page-load state (§C153). Opening another unit happens in-page and nothing else
+  // resets the panel, so a run left mid-way kept the next unit's panel "running", its buttons disabled until a reload.
+  // A run the editor left is not shown again on returning to its unit, the same as after a page reload.
+  function resetPipelinePanel() {
+    const badge = document.getElementById('pipeline-badge');
+    badge.style.display = 'none';
+    badge.className = 'pipeline-status-badge';
+    badge.textContent = '';
+    const output = document.getElementById('pipeline-output');
+    output.classList.remove('active');
+    output.textContent = '';
+    setPipelineButtonsDisabled(false);
   }
 
   /**

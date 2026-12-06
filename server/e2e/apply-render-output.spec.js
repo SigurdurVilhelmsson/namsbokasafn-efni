@@ -319,3 +319,73 @@ test.describe('the publish poll stops when its unit is left (§C153)', () => {
     await expectNothingOfTheRun(page);
   });
 });
+
+const PIPELINE_JOB_ID = 'e2e-c153-pipeline-panel';
+
+/**
+ * The pipeline panel's "Innsetja" on the first unit. Its job poll answers RUNNING; setting `pipe.hold` to a function
+ * hands it the next poll's route unanswered, to be answered later. Polls after `pipe.switched` is set are counted.
+ */
+async function mockPipelineRun(page) {
+  const pipe = { runs: 0, polls: 0, pollsAfterSwitch: 0, switched: false, hold: null };
+  await page.route('**/api/pipeline/inject', (route) => {
+    pipe.runs += 1;
+    return route.fulfill({ json: { success: true, jobId: PIPELINE_JOB_ID } });
+  });
+  await page.route(`**/api/pipeline/jobs/${PIPELINE_JOB_ID}`, (route) => {
+    pipe.polls += 1;
+    if (pipe.switched) pipe.pollsAfterSwitch += 1;
+    if (pipe.hold) {
+      const take = pipe.hold;
+      pipe.hold = null;
+      take(route);
+      return;
+    }
+    return route.fulfill({ json: { job: { ...RUNNING_JOB, id: PIPELINE_JOB_ID } } });
+  });
+  return pipe;
+}
+
+const PIPELINE_BUTTONS = ['#btn-inject', '#btn-render', '#btn-pipeline'];
+
+test.describe('the pipeline panel is idle on the next unit (§C153)', () => {
+  test('a pipeline answer in flight when the unit is left paints nothing there, and the panel starts idle', async ({
+    page,
+  }) => {
+    await loginAs(page, 'admin');
+    await mockTwoUnits(page); // both units' apply-status
+    const pipe = await mockPipelineRun(page);
+    await openModule(page);
+
+    // The panel at page load, the state the next unit should find it in.
+    await expect(page.locator('#pipeline-badge')).toBeHidden();
+    await expect(page.locator('#pipeline-output')).toBeHidden();
+    for (const id of PIPELINE_BUTTONS) await expect(page.locator(id)).toBeEnabled();
+
+    await page.locator('#btn-inject').click();
+    await expect(page.locator('#pipeline-badge')).toHaveText(UI.pipeline.runningPhase('inject'), {
+      timeout: 10000,
+    });
+    expect(pipe.runs).toBe(1);
+    for (const id of PIPELINE_BUTTONS) await expect(page.locator(id)).toBeDisabled();
+
+    // Hold the next poll's answer across the switch, then answer FAILED.
+    const held = await new Promise((resolve) => {
+      pipe.hold = resolve;
+    });
+    await switchToOtherUnit(page);
+    pipe.switched = true;
+    const landed = page.waitForResponse((r) => r.request() === held.request());
+    await held.fulfill({ json: { job: { ...FAILED_JOB, id: PIPELINE_JOB_ID } } });
+    await landed;
+    // Two ticks, so a poll left running would be counted: a stopped timer's ticks paint nothing, so only the count
+    // sees one that was never cleared.
+    await page.waitForTimeout(TWO_POLL_TICKS_MS);
+
+    expect(pipe.pollsAfterSwitch).toBe(0); // leaving stopped the poll (leaveModule already did)
+    await expect(page.locator('#pipeline-badge')).toBeHidden();
+    await expect(page.locator('#pipeline-output')).toBeHidden();
+    expect(await page.locator('#pipeline-output').evaluate((el) => el.textContent)).toBe('');
+    for (const id of PIPELINE_BUTTONS) await expect(page.locator(id)).toBeEnabled();
+  });
+});
