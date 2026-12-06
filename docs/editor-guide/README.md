@@ -4,11 +4,10 @@ Welcome to the Námsbókasafn translation team! This visual guide walks you thro
 
 > **Also see:** [Pass 1: Linguistic Review](../editorial/pass1-linguistic.md) and [Pass 2: Localization](../editorial/pass2-localization.md) for detailed editorial guidelines.
 
-> **About the screenshots:** they were taken by hand in March 2026 and have not been retaken.
-> Every one shows the March sidebar, and some pages have changed a lot since then. Orðasafn is
-> now read-only, but its screenshot still shows **Bæta við**. The editor's source line now names
-> the starting text. The profile screenshot shows an error page instead of the form. Where a
-> screenshot and the text disagree, the text describes the current server.
+> **About the screenshots:** three were retaken on 2026-12-06 against a local server, with a test
+> user and test data: the segment editor, Orðasafn and the profile page. The other six were taken
+> by hand in March 2026 and show the sidebar and some labels as they were then. Where a screenshot
+> and the text disagree, the text describes the current server.
 
 ---
 
