@@ -4987,6 +4987,7 @@ function _loadBookConfigForTest(bookSlug) {
 
 export {
   getNoteTypeLabel,
+  loadEquationTextDictionary, // §C295 (6b): the trace's loader is checked against this one
   translateTitle,
   formatChapterDir,
   calculateColspan,
