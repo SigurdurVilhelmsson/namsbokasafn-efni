@@ -20,6 +20,9 @@
  * are rulings is read from git history by `tools/figure-sidecar-rulings.js`, which writes the
  * entries; nothing here reads history, so the check below runs on a clone one commit deep.
  *
+ * A reversal changes the sidecar block and the entry's value together, back to provisional, in one
+ * commit; classifying that commit and running `--write` then makes the entry name it.
+ *
  * A ruled block that changed is a failure only in a sidecar with no `state`. Production rewrites a
  * sidecar on approval and sets `state` (`approved` or `flagged`, as `editorialState` reads it), so
  * in a sidecar with a state the editors' layer has superseded the ruling: reported, not failed.
