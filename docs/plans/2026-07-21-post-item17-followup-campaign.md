@@ -80,9 +80,41 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-07 (#947 and #946 merged on [USER]'s word once their checks passed: §C228's test fix, then the README and editor-guide refresh with the register entries of 2026-12-06 and 07) — RECORDS TWO MERGES, NOTHING TO DEPLOY; PUTS §C228'S FIX ON `main`; ANNOTATES THE 2026-12-07 §C228 ENTRY AND THE §C228 ITEM
+
+- **Asked, [USER], 2026-12-07:** "Merge #947 and #946 with merge commits once their checks pass, then annotate the register and roll the dashboard".
+- **[PR #947](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/947) merged first, as `00b5ddff2`, at 06:21:56Z,** with `gh pr merge --merge` pinned to the checked head `293d6f3e7`, and read back from `main`.
+  - The merge commit's parents are `1a905893c` (`main` with #942) and `293d6f3e7`, and it adds only `server/e2e/unsaved-text.spec.js`.
+  - Its four checks on `293d6f3e7` (`test`, `e2e`, `lint`, `audit`) passed before the merge, each on its first run, `e2e` included.
+- **[PR #946](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/946) merged second, as `290efb712`, at 06:25:00Z,** pinned the same way to its checked head `2ab053d73`.
+  - The merge commit's parents are `00b5ddff2` and `2ab053d73`.
+  - Its five checks on `2ab053d73` (`Validate Status Files`, `lint`, `audit`, `e2e`, `test`) passed before the merge.
+- **Why #946's checks still speak for the merged tree:** they ran against `1a905893c`, before #947 landed, but the two PRs share no file.
+  - #947 changes one E2E spec, and #946's only file under `server/` is `server/README.md`.
+  - `git merge-tree` onto `00b5ddff2` was clean.
+  - Read back: `main`'s tree at `290efb712` is #946's checked head plus #947's one file, and `git diff` lists nothing else.
+- **Branches:** GitHub deleted both remote branches itself (`delete_branch_on_merge` is on). The local `fix/c228-reload-counter` and its worktree `../namsbokasafn-efni-c228` are the session that built them to remove. The local `docs/readme-refresh-2026-12-06` is still in the main checkout, fully merged.
+- **The push-to-`main` runs on `00b5ddff2` and `290efb712` were still running when this entry was written;** their result is on the Actions tab.
+- **Nothing to deploy:** #947 changes a test only, and #946 changes documents only, since nothing loads `server/README.md`.
+  - By CLAUDE.md § Content delivery, production is still behind `main`. Its next content backup that has something to push is rejected until the next deploy rebases it back.
+  - That deploy is still owed for #942 (o23).
+- **§C228 after the merge:** the fixed case is on `main`. The counter starts before the click and subtracts the save's own reload.
+  - Not measured: how often the fixed case fails on CI.
+  - The fix's own new exposure, a stray `GET` of the unit between the save and the preview, is in the entry below.
+- **What #946 brought to `main`:**
+  - the README and editor-guide refresh, with its nine screenshots;
+  - the CLAUDE.md change;
+  - the 2026-12-06 dev-journal entry;
+  - the register entries of 2026-12-06 and 07: §C301, #942's merge, the overnight release push with its ⏸ block (Q1–Q5), and §C228's fix.
+  - The "pushed … in PR #946, not merged" and "open as PR #947, not merged" notes on those entries are superseded by this one, not edited.
+- **The release branches are unaffected:** `content/c140-25-recompose-ch03-ch04` (#943) and `content/chem-fable-rebuild-2026-12-06` (#945, when retargeted) each still merge clean onto `290efb712` (`git merge-tree`).
+- **Dashboard:** o24 is removed, since its work is finished and needs no deploy. The `other` card no longer asks for #946's merge, and the rows that cited the entries as "in PR #946, not merged" now cite them on `main`.
+- **This entry rides with the next PR.** It is on the local branch `docs/register-2026-12-07-946-947-merged`, cut from `290efb712`, not pushed.
+
 ### ⏭ 2026-12-07 (§C228 fixed test-first on [USER]'s word: the „Beita víðar“ case counts the unit's reloads from before the click and subtracts the save's own; committed as `293d6f3e7` on branch `fix/c228-reload-counter`, cut from `main` at `1a905893c`, local, not pushed) — ADVANCES §C228 (FIXED, NOT PUSHED); ANNOTATES §C228 AND THE 2026-12-07 #942 ENTRY'S §C228 LINE
 
 - ✏️ *2026-12-07: the fix is pushed on [USER]'s word and open as [PR #947](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/947), branch `fix/c228-reload-counter` at `293d6f3e7`, against `main`, not merged.*
+  - ✏️ *2026-12-07: merged as `00b5ddff2` (the entry above).*
 - **Asked, [USER], 2026-12-07:** "Fix §C228's flaky E2E case in server/e2e/unsaved-text.spec.js test-first: attach the reload counter before the click and subtract the save's own reload, on a new branch from main, then annotate o24 and roll the dashboard", then "When npm test is green, commit the §C228 fix on fix/c228-reload-counter with the drafted message". That answers o24 with the first of the two fixes §C228 names.
 - **The cause, now measured rather than read from the test:**
   - In all three red CI runs of 2026-12-06 (jobs 146125804717, 146166727428 and 146269995733), the server served the unit three times during the case: the first load, the save's reload and the propagation's reload. The passing re-run (job 146406081183) shows the same three.
@@ -4098,6 +4130,7 @@ Lines are as of the end of the final review's fix wave (the register commit that
 
 #### §C228 (NEW, 2026-11-17) — an E2E case counts a reload it can miss: red once on #729 and three times on 2026-12-06, each time green on the next run; its trigger has fired; the cause measured, and fixed test-first as `293d6f3e7` on `fix/c228-reload-counter`, not pushed
 - ✏️ *2026-12-07: the fix `293d6f3e7` is pushed on [USER]'s word and open as [PR #947](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/947), against `main`, not merged.*
+  - ✏️ *2026-12-07: merged as `00b5ddff2`, so the fix is on `main` (the 2026-12-07 entry that records #947's and #946's merges). How often the fixed case fails on CI is not measured.*
 - **What happened:** #729's first `e2e` run failed on one case of 348: `server/e2e/unsaved-text.spec.js`, "„Beita víðar“ that wrote 1 row(s) reloads the unit". Expected 1 reload of the unit, counted 0. The job was re-run on the same commit (`34e1350f2`) and passed. The same workflow had passed on `main` at `bde4a3c8c` and on the ten runs before that one in the workflow's list for 2026-11-17 (`main` and branches).
 - **Why #729 cannot have caused it:** the case runs on the E2E fixture book with the save, the preview and the propagation all stubbed, and #729 changes no file under `server/`.
 - **The likely cause, read from the test and not confirmed:** the case waits for the propagation response and only then attaches the listener that counts the unit's `GET` requests, then waits 700 ms. A reload request sent before the listener is attached is not counted. The 0-row twin of the case expects 0 and cannot fail this way. ✏️ *2026-12-07: confirmed by measurement: in all three red CI runs of 2026-12-06 the server served the unit's reload, as in a passing run, so the counter missed it (the 2026-12-07 entry that records the fix).*
