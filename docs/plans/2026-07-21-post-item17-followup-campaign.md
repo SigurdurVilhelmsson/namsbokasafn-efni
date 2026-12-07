@@ -95,6 +95,7 @@
 - **Production is three merges behind `main`** (#949, #941, #944), **with nothing waiting to push.** Read on production at 10:33Z, read-only: the 10:00Z content-backup run was healthy (heartbeat 10:00:09Z, `last_status: no_changes`), and the tree is clean.
 - **Dashboard:** no row names either PR. The "Other" card's headline records the two merges, and its next action notes that a deploy installs them.
 - **This entry rides with #950.** It is on `docs/register-2026-12-07-949-merged`, the branch of [PR #950](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/950), on top of `de9be0735`, not pushed.
+  - ✏️ *2026-12-07: pushed on [USER]'s word, in [PR #950](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/950), not merged.*
 
 ### ⏭ 2026-12-07 (#949 merged on [USER]'s word once its checks passed: the register entries for #948's merge and the deploy of `1baff5f86`, and [USER]'s 06:48 journal snapshot) — RECORDS A MERGE, NOTHING TO DEPLOY
 
