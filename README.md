@@ -12,7 +12,7 @@ The pipeline produces three distinct assets, each valuable on its own:
 2. **Translation memory** — Segment-aligned EN-IS parallel corpus in TMX format. Useful for training MT systems, fine-tuning Icelandic language models, and other translation projects.
 3. **Localized content** — Versions adapted specifically for Icelandic secondary school students, with SI units, local context, and extended exercises where beneficial.
 
-The project is also a **research evaluation of AI-assisted machine translation**, its cost and its quality. The machine translation is kept exactly as the Málstaður API returned it; an AI review pass and the editors' work are each kept as separate layers, so the three can be compared; and every post-processing step is documented. The rules are in [CLAUDE.md § Purpose](CLAUDE.md#purpose).
+The project is also a **research evaluation of AI-assisted machine translation**, its cost and its quality. The machine translation is kept exactly as the Málstaður API returned it, an AI edit of it is kept as a separate layer, and the editors' work is a third, so the three can be compared (see [Text layers](#text-layers)). Every post-processing step is documented, and Chemistry is also the book of an editing study (see [Research study](#research-study)). The rules are in [CLAUDE.md § Purpose](CLAUDE.md#purpose).
 
 Content licensing is **per book, not uniform** — see [Licensing](#licensing). The tooling is MIT-licensed, except the editorial server (`server/`), which is AGPL-3.0. If you're working on textbook translation for another language, the pipeline and tools are designed to be reusable.
 
@@ -30,6 +30,12 @@ Content licensing is **per book, not uniform** — see [Licensing](#licensing). 
 authorise a translation of this book: it was donated by its author and its translation
 rights are limited. Its CNXML source and glossary stay in the repository. Record:
 [docs/decisions/2026-09-23-organic-translation-stopped-openstax-notice.md](docs/decisions/2026-09-23-organic-translation-stopped-openstax-notice.md).
+
+**Development focuses on Chemistry.** A decision of 2026-08-22 withdrew Biology, Microbiology
+and College Physics from the website as a reversible pause, with nothing deleted in either
+repository
+([record](docs/decisions/2026-08-22-two-book-focus-and-publication-withdrawal.md)); with
+Organic Chemistry stopped a month later, Chemistry is the one book in development.
 
 Each book's licence is in its `books/<slug>/book-config.json` — see [Licensing](#licensing).
 Which books reach [namsbokasafn.is](https://namsbokasafn.is) is decided by the publication
@@ -56,15 +62,18 @@ fixtures, and `_slug-maps/` holds a dated page-rename record.
 - **Auth:** Microsoft Entra ID (Azure AD), JWT sessions
 - **Content format:** CNXML (OpenStax source) → extracted segments → translated → injected → rendered to HTML
 - **Machine translation:** Miðeind's Málstaður API (`tools/api-translate.js`)
-- **Math:** MathJax (@mathjax/src) with New Computer Modern font
+- **AI review:** Anthropic's API (`@anthropic-ai/sdk`), through the harness in `tools/ai-review/` — the AI layer of the [text layers](#text-layers)
+- **Math:** MathJax v4 (`@mathjax/src`) with New Computer Modern fonts, pre-rendered to SVG
 - **Testing:** Vitest (unit) + Playwright (E2E), ESLint, Prettier, Husky — run `npm test`
+- **Formal verification:** TLA+ models checked with TLC, and bounded exhaustive checks of the real code — see [Formal verification](#formal-verification)
 - **CI:** GitHub Actions — the workflows are in `.github/workflows/` (lint, tests, validate, security audit, docs check)
 
 ## Prerequisites
 
 - [Node.js](https://nodejs.org/) — the major version is in `.nvmrc`, the minimum minor in `package.json`'s `engines`. Install at least that minor: `engines` is advisory (Node never reads it), so an older minor of the same major installs cleanly and then throws the first time you run a tool that needs a newer one.
 - npm
-- For the server: `python3`, `make` and a C++ compiler — npm runs node-gyp when it installs `better-sqlite3`
+- For the server: `python3` and `make` — npm runs node-gyp when it installs `better-sqlite3`. A C++ compiler is used only where better-sqlite3 bundles no prebuilt binary for your platform; having one installed is the safe choice
+- Optional, for the TLA+ checks in [Formal verification](#formal-verification): Java and the TLC jar (`tla2tools.jar`); each `check.sh` pins the jar's version and hash
 
 For the workflow server in production:
 - Microsoft Entra ID app registration ([Azure Portal](https://portal.azure.com/))
@@ -137,7 +146,9 @@ node tools/cnxml-extract.js --book efnafraedi-2e --chapter 1
 # 2. Plan the machine translation and estimate its cost (a live run is paid, and refuses
 #    without exactly one glossary choice: --no-glossary, --glossary-only <list> or --full-glossary)
 node tools/api-translate.js --book efnafraedi-2e --chapter 1 --dry-run
-# 3. Inject the machine translation into CNXML and render the mt-preview track
+# 3. Inject the book's served layer into CNXML and render the mt-preview track. Without
+#    --source-dir, inject reads the served layer: pure MT, or for Chemistry the Fable layer
+#    (see "Text layers" below)
 node tools/cnxml-inject.js --book efnafraedi-2e --chapter 1
 node tools/cnxml-render.js --book efnafraedi-2e --chapter 1 --track mt-preview
 # Faithful: one reviewed module, as the server runs it (a full-chapter faithful inject fails each unreviewed module by design; never --allow-en-fallback)
@@ -153,21 +164,65 @@ for what to re-run after a change.
 ## The Pipeline
 
 ```
-CNXML (OpenStax) → Extract segments → Machine translate → Human review → Inject → Render to HTML
+CNXML (OpenStax) → Extract segments → Machine translate → [AI edit] → Human review → Inject → Render to HTML
 ```
 
-The tools are `cnxml-extract` → `api-translate` → (editor review in the web server) →
+The tools are `cnxml-extract` → `api-translate` → (where a book is served from an AI layer, that
+layer's tool: `promote-fable-layer` for Chemistry) → (editor review in the web server) →
 `cnxml-inject` → `cnxml-render`, with `generate-tm` building the translation memory from
 reviewed segments. The step-by-step guide is
 [docs/workflow/simplified-workflow.md](docs/workflow/simplified-workflow.md).
 
+### Text layers
+
+A book's Icelandic is kept in separate layers, one directory each under `books/<slug>/`, so the
+conditions can be compared ([CLAUDE.md § Purpose](CLAUDE.md#purpose)). A layer's directory exists
+only for a book that has that layer:
+
+| Layer | Directory | Written by |
+|-------|-----------|------------|
+| Pure machine translation | `02-mt-output/` | `api-translate.js`, as the Málstaður API returned it. It changes only through the API (a run, a re-buy or a top-up), never by hand: a defect in it is fixed in the editors' layer |
+| Selected segments | `02-mt-selected/` | `api-translate.js`: a sparse overlay of whole segments taken from a later API run, each pinned to the text it replaces |
+| AI-reviewed MT | `02-mt-revised/` | the AI term pass (`tools/ai-review/`), with its prompts, model, inputs, outputs and a per-change log |
+| Fable layer | `02-mt-fable/` | `tools/promote-fable-layer.js`, from the committed runs of the [Fable editor trial](experiments/fable-editor-trial/README.md): Claude Fable 5.2's edit of the machine translation, with each unit's provenance |
+| Human-reviewed text | `03-faithful-translation/` | the server, when a head editor's approved edits are applied |
+
+Which layer a book's editors start from, and which layer its `mt-preview` track publishes, is
+**one setting**: `SERVED_LAYER_BY_BOOK` in `tools/lib/served-layer.cjs`. A book it does not name
+is served from pure MT. Chemistry was set to the Fable layer by two decisions, one for the
+editors ([2026-11-24](docs/decisions/2026-11-24-editors-start-from-fable-text.md)) and one for the
+preview ([2026-12-04](docs/decisions/2026-12-04-chemistry-preview-publishes-fable-layer.md)); its
+pure MT stays frozen underneath.
+
 ### Two-pass editorial process
 
-**Pass 1: Linguistic review** — Editor reviews MT output for language quality, terminology, and accuracy. No localization changes. Output: faithful translation (preserved as-is).
+**Pass 1: Linguistic review** — Editor reviews the served text (machine translation, or for Chemistry the Fable layer) for language quality, terminology, and accuracy. No localization changes. Output: faithful translation (preserved as-is).
 
 **Pass 2: Localization** — Convert units to SI, add Icelandic context and examples, extend exercises where beneficial. All changes documented in localization logs. Output: localized version for students.
 
 The two-pass approach preserves the faithful translation as a standalone asset while allowing the localized version to diverge for educational purposes.
+
+## Research study
+
+Chemistry is the study book (`STUDY_BOOKS` in `server/lib/researchScope.js`). The study measures
+the editing workload from machine translation to publication: how much the editors change, and
+how long they spend. How those measurements are taken and analysed is fixed in a protocol before
+any data exists — see [docs/research/](docs/research/README.md).
+
+- **Consent.** Consent can be given only to a consent text listed in `APPROVED_CONSENT_TEXTS`
+  (`server/lib/researchConsentText.js`). The server's `/research` page shows an editor their
+  decision and lets a consenting editor withdraw.
+- **No editor data goes to an AI service.** No editor's text, edits or name is sent to the AI
+  provider, and no Claude Code session reads the research data
+  ([CLAUDE.md § Purpose](CLAUDE.md#purpose)).
+- **Separate storage.** Research data is kept in its own database beside `sessions.db`, with its
+  own off-box backup (`scripts/research-backup.sh`) and withdrawal script
+  (`server/scripts/research-withdrawal.js`).
+- **Frozen machine translation.** A study unit's machine translation is held fixed by a freeze
+  marker (`server/scripts/study-freeze.js`; `tools/lib/mt-lock.cjs` tells it apart from an
+  editing lock), so the text the editors' work is compared with cannot change under them. A
+  freeze marker is never cleared or edited; changing a frozen unit is a re-cut, which only the
+  project lead decides.
 
 ## Server Deployment
 
@@ -189,12 +244,26 @@ cd namsbokasafn-efni
 ```
 
 `deploy.sh` is the single deploy path — pinned by
-`tools/__tests__/deployPathSingleSource.test.js`. Do not hand-run the steps: it backs up the
-database first, pins Node to the systemd runtime before any `npm` runs, re-asserts the `ours`
-merge driver the pull needs, and stashes and re-applies the editorial changes the server has
-made on disk. A manual `git pull` skips all four.
+`tools/__tests__/deployPathSingleSource.test.js`. Do not hand-run the steps: it pins Node to
+the systemd runtime before any `npm` runs, backs up the database, stops the server and holds
+off the backup cron (a shared lock) for the git steps, re-asserts the `ours` merge driver the
+pull needs, stashes and re-applies the editorial changes the server has made on disk, then
+restarts the service and prints the `/api/health` verdict. A manual `git pull` skips all of
+that. `sudo` asks for a password when the service stops, so run it from an interactive shell.
+`scripts/verification/deploy-stash/` checks the stash → pull → pop steps against the live
+server's writers.
 
-See [docs/deployment/linode-deployment-checklist.md](docs/deployment/linode-deployment-checklist.md) for the full deployment guide.
+### Cron jobs and health
+
+`scripts/install-cron.sh` installs the server's cron jobs, with their schedules: the content
+backup that commits and pushes `books/` (`scripts/git-backup.sh`), the off-box database backup
+(`scripts/backup-db.sh`, which also runs the editorial retention steps), the research database's
+backup (`scripts/research-backup.sh`), and restore checks of both (`scripts/verify-db-backup.sh`,
+`scripts/verify-research-backup.sh`). `GET /api/health` reports the database, the migrations and
+each backup's heartbeat. Nothing polls it: `deploy.sh`'s printout is where you see it.
+
+See [docs/deployment/linode-deployment-checklist.md](docs/deployment/linode-deployment-checklist.md) for the full deployment guide,
+and [docs/technical/backup-and-restore.md](docs/technical/backup-and-restore.md) for backups.
 
 The server's pages and API are described in [server/README.md](server/README.md).
 
@@ -208,8 +277,10 @@ namsbokasafn-efni/
 │   ├── 02-structure/             # Document structure JSON (generated)
 │   ├── 02-mt-output/             # Machine translation as received (READ ONLY)
 │   ├── 02-mt-selected/           # Research layers, written only by their tools
-│   ├── 02-mt-revised/            #   (tools/lib/mt-layers.js)
-│   ├── ai-review/                #   and the AI-review harness
+│   ├── 02-mt-revised/            #   (tools/lib/mt-layers.js), the AI-review harness
+│   ├── 02-mt-fable/              #   and tools/promote-fable-layer.js — see "Text layers"
+│   ├── ai-review/                #
+│   ├── freeze/                   # Dated freeze manifests of the study's MT (study-freeze.js)
 │   ├── 03-faithful-translation/  # Editor-approved IS segments
 │   ├── 03-translated/            # Translated CNXML (from inject)
 │   ├── 04-localized-content/     # Localized IS segments (Pass 2)
@@ -222,7 +293,9 @@ namsbokasafn-efni/
 │   └── book-config.json          # Per-book configuration, incl. the licence
 ├── tools/                        # CLI pipeline tools -> docs/_generated/tools.md
 ├── server/                       # Ritstjóri, the editorial server -> server/README.md
-├── scripts/                      # Deploy, backups, validation, doc generation
+│   └── verification/             # Exhaustive checks of the server's protocols
+├── scripts/                      # Deploy, backups, cron, validation, doc generation
+│   └── verification/             # An exhaustive check of deploy.sh's stash → pull → pop
 ├── schemas/                      # JSON Schema definitions
 ├── experiments/                  # Research experiments and their evidence
 ├── test-results/                 # Dated measurement artefacts
@@ -259,6 +332,25 @@ npm run docs:check        # Verify generated docs are up-to-date
 npm run validate          # Validate all status files
 ```
 
+### Formal verification
+
+Protocols where a race or a crash could lose work are checked exhaustively, not only by tests.
+There are two kinds of check: a **TLA+ model** checked by TLC over every order of its actions,
+with each finding replayed on the real functions; and a **bounded exhaustive check** that drives
+the real code over every case of a small, finite input space, with nothing modelled.
+
+| Directory | Kind | What it checks |
+|-----------|------|----------------|
+| `server/verification/assign-gate/` | TLA+ | Who can hold a chemistry chapter assignment, and when a study unit opens |
+| `server/verification/mt-lock/` | TLA+ | The MT edit lock and the study freeze marker, against every writer of a unit's MT |
+| `server/verification/research-withdrawal/` | TLA+ | The research-withdrawal lifecycle |
+| `server/verification/glossary-export/` | exhaustive | The unattended glossary export's write gates |
+| `server/verification/migration-convergence/` | exhaustive | That the migrations reach the full schema after a crash at any point |
+| `scripts/verification/deploy-stash/` | exhaustive | `deploy.sh`'s stash → pull → pop, with real git in throwaway repos |
+
+The TLA+ checks need Java and TLC (see [Prerequisites](#prerequisites)). When to run each one,
+and how, is in its Claude Code skill (`.claude/skills/verify-*/SKILL.md`).
+
 ### Content sync to reader
 
 Delivery to readers is manual and runs from the reader repo:
@@ -294,6 +386,9 @@ sudo journalctl -u ritstjorn -f
 | [Publication Format](docs/technical/publication-format.md) | 3-track publication structure |
 | [Deployment](docs/deployment/linode-deployment-checklist.md) | Production server setup |
 | [Licence provenance](docs/provenance/openstax-cnxml-licence-provenance.md) | Why each book carries the licence it does |
+| [Research protocols](docs/research/README.md) | How the editing study's measurements are taken and analysed |
+| [Decisions](docs/decisions/) | Decisions no single plan owns, append-only |
+| [Active register](docs/plans/2026-07-21-post-item17-followup-campaign.md) | Open work: read its newest ⏩ RESUME block |
 | [Contributing](docs/contributing/getting-started.md) | How to get involved |
 
 ## Contributing
@@ -357,7 +452,9 @@ Based on open textbooks from [OpenStax](https://openstax.org/), Rice University.
 machine translation (Erlendur, Miðeind) which people then edit — so the machine
 is the translator, and the people are credited for **ritstjórn** and
 **yfirlestur**. No reviewer is credited on chapters that have not actually been
-reviewed; chapters marked *forskoðun* (preview) are raw machine translation.
+reviewed; chapters marked *forskoðun* (preview) have had no human review. A preview page
+renders the book's served layer: raw machine translation, or for Chemistry the Fable layer,
+an AI model's edit of it (see [Text layers](#text-layers)).
 
 | Hlutverk | |
 |----------|---|

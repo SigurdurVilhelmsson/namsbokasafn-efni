@@ -22,8 +22,10 @@ Content arrives here through the segment editor web UI:
 4. Inject + render produces faithful HTML for that module
 
 ⚠️ **A file here is not proof that every segment in it was reviewed.** `applyApprovedEdits()`
-writes the module's whole text, so segments nobody edited are written too, as machine
-translation (register §C202). The translation memory inherits this — see
+writes the module's whole text, so segments nobody edited are written too, as the text the
+editor was served: the book's served layer, which for this book is the Fable layer
+(`02-mt-fable/`), not pure machine translation (register §C202; `loadModuleForEditing` in
+`server/services/segmentParser.js`). The translation memory inherits this — see
 [`../tm/README.md`](../tm/README.md).
 
 ```bash
@@ -46,6 +48,9 @@ Dated facts, not status:
 - **2026-10-04** ([#535](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/535)): chemistry's
   faithful track was retired — its rendered faithful output in `03-translated/faithful/` and
   `05-publication/faithful/` was removed.
+- **2026-11-24** ([decision](../../../docs/decisions/2026-11-24-editors-start-from-fable-text.md)):
+  chemistry's editors start from the Fable layer (`02-mt-fable/`), Claude Fable 5.2's edit of that
+  machine translation, instead of from pure MT; the pure MT stays frozen underneath.
 
 ## Quality Standard
 

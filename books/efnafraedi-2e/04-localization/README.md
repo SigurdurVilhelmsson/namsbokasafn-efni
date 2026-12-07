@@ -1,6 +1,8 @@
 # 04-localization
 
-**Used by:** nothing. No code in `server/`, `tools/` or `scripts/` reads or writes this directory.
+**Used by:** nothing. No code in `server/`, `tools/` or `scripts/` writes this directory or reads
+its contents. The one mention is the content backup (`scripts/git-backup.sh`), which lists it
+among the paths it commits, so a file placed here would be pushed to `main`.
 
 ## What happened to it
 

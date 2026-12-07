@@ -57,6 +57,12 @@ register or with the code, the register and the code win.
 | [Admin Guide](admin-guide.md) | ⚠️ March 2026. Uses route names (`/status`, `/chapter`, `/review-queue`) that now redirect; the pages are listed in [server/README.md](../server/README.md#web-interface) |
 | [Manual Test Plan](testing/manual-test-plan-editors.md) | Manual testing procedures for editors (March 2026) |
 
+## Research
+
+| Document | Description |
+|----------|-------------|
+| [research/](research/README.md) | The chemistry editing study's protocols and their records: the B1 measurement protocol and the stopwatch check of its active-time instrument |
+
 ## Licence and provenance
 
 | Document | Description |
@@ -72,6 +78,7 @@ The licence itself is the `licence` block in each `books/<slug>/book-config.json
 | Location | What it holds |
 |----------|---------------|
 | [decisions/](decisions/) | Decisions no single item owns. Append-only; write new ones with `/decision-record` |
+| [lessons/](lessons/claude-md-evidence.md) | The measured evidence behind CLAUDE.md's durable rules, moved out of CLAUDE.md word for word |
 | [superpowers/specs/](superpowers/specs/) | Design and audit records owned by one item, frozen and banner-dated |
 | [superpowers/plans/](superpowers/plans/) | Implementation plans for those items |
 | [plans/](plans/) | Plans and roadmaps, including the active register |
@@ -94,6 +101,7 @@ These are dated records. They describe the project as it was, not as it is.
 | [Machine Translation Process Guide](workflow/mt-process.md) | ⛔ Retired manual MT route, kept as a record |
 | [Erlendur Bug Report](erlendur-bug-report.md) | MT service bug documentation (February 2026) |
 | [_archived/](_archived/) | Documentation from the old Markdown pipeline |
+| [Removed paths](archive/removed-paths.md) | Every file the 2026-12 simplification clean-up removed, with the commit to restore it from |
 
 ## Contributing
 
