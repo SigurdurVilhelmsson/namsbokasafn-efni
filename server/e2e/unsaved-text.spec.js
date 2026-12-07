@@ -1173,17 +1173,31 @@ test.describe('unsaved text: what leaving rows in place must not break', () => {
         })
       );
       const { stop } = answerDialogs(page, true); // the propagate confirm
+      // Count the unit's serves from before the click (§C228). A counter attached after the propagation's answer
+      // missed a reload the page sent at once, and read 0. The save's own reload comes first: propagateSegment awaits
+      // saveEdit, which awaits its reload, before it asks for the preview. So the count when the preview is asked
+      // for is the save's, and it is subtracted.
+      let serves = 0;
+      let servesAtPreview = null;
+      page.on('request', (r) => {
+        if (r.method() !== 'GET') return;
+        if (r.url().endsWith(MODULE_URL)) serves++;
+        else if (new URL(r.url()).pathname === `${MODULE_URL}/propagation-preview`) {
+          servesAtPreview = serves;
+        }
+      });
       const propagated = page.waitForResponse((r) => r.url().endsWith(`${MODULE_URL}/propagate`));
       await row.locator('.btn-propagate').click();
       await propagated;
-      // The save's own reload has been and gone before the preview. Count the unit's serves from here.
-      let serves = 0;
-      page.on('request', (r) => {
-        if (r.method() === 'GET' && r.url().endsWith(MODULE_URL)) serves++;
-      });
       await page.waitForTimeout(700);
       stop();
-      expect(serves).toBe(wrote.reloads ? 1 : 0);
+      expect({
+        saveReloads: servesAtPreview,
+        afterPreview: serves - (servesAtPreview ?? 0),
+      }).toEqual({
+        saveReloads: 1,
+        afterPreview: wrote.reloads ? 1 : 0,
+      });
     });
   }
 
