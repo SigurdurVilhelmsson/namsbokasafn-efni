@@ -81,6 +81,20 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-07 (#952 merged on [USER]'s word once its checks passed: the ctx guard's corpus test has its own 120 s limit) — RECORDS A MERGE; NO DEPLOY NEEDED
+
+- **Asked, [USER], 2026-12-07:** "Merge #952 with a merge commit once its checks pass, then annotate the register and roll the dashboard".
+- **What #952 changes:** one line in `tools/__tests__/remt-checks-extract.test.js`. "and the guard NEVER fires on a real module — 501 pairs, three books" now passes `120_000` as its per-test limit, instead of running under vitest's 30 s `testTimeout`. Why: the timeout in #943's merge-tree run, logged in a note under that entry.
+  - Control: with the limit set briefly to `1_000`, vitest reported "Test timed out in 1000ms" for this test, so the argument governs it. The file was restored from a golden copy and compared byte for byte.
+  - The whole file passed with the change; the guarded test took 8.5 s.
+- **[PR #952](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/952) merged as `40a2094f0` at 15:22:29Z,** with `gh pr merge --merge` pinned to the checked head `9dc4f55cc`, after confirming `main` was still `b27a7dec6`.
+  - Parents: `b27a7dec6` and `9dc4f55cc`. `main`'s tree is exactly the head's. GitHub deleted the branch.
+  - Its five checks passed on their first runs (audit, docs, e2e, lint, test). They started at 15:02:57Z, with `main` at `b27a7dec6`, the base it merged onto.
+- **Production is seven merges behind `main`** (#949, #941, #944, #950, #943, #951, #952), **with nothing waiting to push.** Read at 15:22Z, read-only: `HEAD` is `1baff5f86` and the tree is clean; the 14:00Z content-backup run was healthy (`last_status: no_changes`), and health is ok with no check failing.
+  - #952 changes only a test, so it changes nothing production runs. A deploy still installs #941's and #944's lockfiles and puts #943's figures in production's checkout.
+- **This entry and its note ride with [PR #953](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/953).** #953 opened at 15:06:21Z with `cdf141b32` and `737344ed4`, so this entry supersedes `cdf141b32`'s last line, which still calls it not pushed; that line is not edited.
+- **Dashboard:** the overview card's headline records #952 and production seven merges behind, and its sources cite these entries as pushed in #953.
+
 ### ⏭ 2026-12-07 (#951 merged on [USER]'s word once its checks passed: the register entries for #950's and #943's merges are on `main`; #943's merged tree passed its push-to-`main` runs) — RECORDS A MERGE; NO DEPLOY OF ITS OWN
 
 - **Asked, [USER], 2026-12-07:** "Merge #951 with a merge commit once its checks pass, then annotate the register and roll the dashboard".
@@ -109,6 +123,7 @@
   - Mechanism: `figure-sidecar-rulings.js` records a block's last change only when the block's value changes. #943 changes only each sidecar's `composedHash`, which nothing on `main` reads.
   - The full `npm test` ran on the exact merge tree: a detached local merge of `b2a5b4ffe` into `92cbf4489` (`409f391c6`, tree `d6a15766c`, never pushed), in #943's worktree. It had one red: a 30 s timeout in `tools/__tests__/remt-checks-extract.test.js`, "the guard NEVER fires on a real module — 501 pairs, three books", in a run that took about 31 minutes on a loaded machine. That file passed when re-run alone on the same tree.
     - ✏️ *2026-12-07: **logged, not fixed: that timeout is a margin problem in the test, not a defect in #943.** "and the guard NEVER fires on a real module — 501 pairs, three books" (`tools/__tests__/remt-checks-extract.test.js`, the ctx-guard block) walks three books' real modules and passes no limit of its own, so it runs under the 30 s `testTimeout` in `vitest.config.js`. Timed alone at 14:57Z, with the load average at 0.5, it took 7.2 s; in the 31-minute full run it took 50.4 s. It passed in #943's CI run. So a local full run on a busy machine can fail on it again with nothing wrong. The fix is a per-test limit as its last argument, which other corpus-scale tests in `tools/__tests__/` already pass (60 s to 600 s). Not done here.*
+    - ✏️ *2026-12-07: fixed by [#952](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/952), merged as `40a2094f0`: the test now passes `120_000` as its own limit. See that day's ⏭ entry.*
 - **[PR #943](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/943) merged as `5683d6efe` at 11:59:57Z,** with `gh pr merge --merge` pinned to the checked head `92cbf4489`, after confirming `main` was still `b2a5b4ffe`.
   - Parents: `b2a5b4ffe` and `92cbf4489`. **Its tree is `d6a15766c`, the tree the full run tested.**
   - It brings the 14 files of the overnight step 1: seven `_IS.svg` and seven sidecars whose only change is `composedHash`. GitHub deleted the branch, and #943's worktree is back on it at `92cbf4489`, clean.
