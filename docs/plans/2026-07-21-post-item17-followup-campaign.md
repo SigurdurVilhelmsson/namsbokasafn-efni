@@ -95,6 +95,7 @@
 - **§C301:** parts 1–3 are live. TE-06 and PR-01, logged with it, are still not built.
 - **Dashboard:** o23 records the deploy and keeps TE-06 and PR-01; the "Other" card drops "Deploy #942" and the clauses saying production is behind `main`.
 - **This entry rides with the next PR.** It is on the local branch `docs/register-2026-12-07-948-merged`, on top of `cb5453091`, not pushed.
+  - ✏️ *2026-12-07: pushed on [USER]'s word, in [PR #949](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/949), not merged.*
 
 ### ⏭ 2026-12-07 (#948 merged on [USER]'s word once its checks passed: the register entries for #947's, #946's and #940's merges and for #367's review and close) — RECORDS A MERGE, NOTHING TO DEPLOY
 
@@ -111,6 +112,7 @@
   - The "pushed … in PR #948, not merged" notes on those entries are superseded by this entry, not edited.
 - **Dashboard:** the sources that cited those entries as "pushed in PR #948, not merged" now cite them on `main`.
 - **This entry rides with the next PR.** It is on the local branch `docs/register-2026-12-07-948-merged`, cut from `1baff5f86`, not pushed.
+  - ✏️ *2026-12-07: pushed on [USER]'s word, in [PR #949](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/949), not merged.*
 
 ### ⏭ 2026-12-07 (#940 merged at 04:44:57Z, recorded only now on [USER]'s word: §C295 blocker 9's sidecar-label status file with [USER]'s 4 and 5 Oct verdict evidence) — RECORDS A MERGE NO ENTRY RECORDED, NOTHING TO DEPLOY; ADVANCES §C295 BLOCKER 9; ANNOTATES THE 2026-12-06 ENTRY THAT OPENED #940
 
