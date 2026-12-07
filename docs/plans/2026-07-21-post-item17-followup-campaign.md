@@ -99,6 +99,7 @@
   - Until that deploy, a content-backup run that has content to push is rejected, as it has been since #949's merge.
 - **Dashboard:** the overview card's sources cite these entries on `main`, and its headline records #952, #953 and production eight merges behind.
 - **This entry rides with the next PR.** It is on the local branch `docs/register-2026-12-07-953-merged`, cut from `62c679c66`, not pushed.
+  - ✏️ *2026-12-07: pushed on [USER]'s word, in [PR #954](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/954), not merged.*
 
 ### ⏭ 2026-12-07 (#952 merged on [USER]'s word once its checks passed: the ctx guard's corpus test has its own 120 s limit) — RECORDS A MERGE; NO DEPLOY NEEDED
 
