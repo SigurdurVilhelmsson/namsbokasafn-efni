@@ -80,6 +80,24 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-07 (#949 merged on [USER]'s word once its checks passed: the register entries for #948's merge and the deploy of `1baff5f86`, and [USER]'s 06:48 journal snapshot) — RECORDS A MERGE, NOTHING TO DEPLOY
+
+- **Asked, [USER], 2026-12-07:** "Merge #949 with a merge commit once its checks pass, then annotate the register and roll the dashboard".
+- **[PR #949](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/949) merged as `2e4820e14` at 07:59:12Z,** with `gh pr merge --merge` pinned to the checked head `cfe7d5e93`, and read back from `main`.
+  - Its parents are `1baff5f86` and `cfe7d5e93`.
+  - `main` had not moved, so its tree is exactly the checked head. The merge adds this file and `logs/dev-journal.md`.
+  - GitHub deleted the remote branch.
+- **Its four checks on `cfe7d5e93`** (`test`, `e2e`, `lint`, `audit`) passed, each on its first run. `Validate` is path-filtered and did not run.
+- **Nothing to deploy:** #949 changes no file production runs.
+- **Production is one merge behind `main` again, with nothing waiting to push.** The merge landed 48 seconds before the 08:00Z content-backup run, which was read on production afterwards, read-only:
+  - it was healthy: the heartbeat was written at 08:00:09Z, and `/api/health`'s `content_backup` carries `last_status: no_changes`;
+  - production's tree is clean and its `HEAD` is still `1baff5f86`.
+
+  By CLAUDE.md § Content delivery, the next run that has content to push is rejected until the next deploy rebases it back.
+- **Now on `main`:** the entries for #948's merge and for the deploy that put #942's §C301 changes live, the "pushed … in PR #949" notes under them (superseded by this entry, not edited), and [USER]'s 06:48 journal snapshot.
+- **Dashboard:** the sources that cited those entries as "pushed in PR #949, not merged" now cite them on `main`, and the "Other" card no longer says production is level with `main`.
+- **This entry rides with the next PR.** It is on the local branch `docs/register-2026-12-07-949-merged`, cut from `2e4820e14`, not pushed.
+
 ### ⏭ 2026-12-07 (deploy: [USER] ran `deploy.sh` and production pulled `1baff5f86` at 07:26:38Z; #942's two server changes, §C301's module order and default book, are live, and production is level with `main` again) — RECORDS A DEPLOY; ANNOTATES #942'S ENTRY AND §C301
 
 - **Reported, [USER], 2026-12-07:** "I've run the deploy script on prod. Check, and update the dashboard and registry accordingly".
