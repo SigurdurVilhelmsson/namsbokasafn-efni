@@ -80,6 +80,22 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-07 (#941 and #944 merged on [USER]'s word: minimatch 11.0.10 in the root and server lockfiles, fixing a low-severity advisory; production installs it at the next deploy) — RECORDS TWO MERGES; A DEPLOY INSTALLS THEM
+
+- **Asked, [USER], 2026-12-07:** "Merge #941 and #944 with merge commits, then annotate the register and roll the dashboard", after "Review the remaining open PRs".
+- **[PR #941](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/941) merged as `1d3d3e07b` at 10:32:53Z, then [PR #944](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/944) as `5091b0ba0` at 10:33:01Z.** Each was made with `gh pr merge --merge`, pinned to its checked head (`3e4c54d60`, `31647014f`), and read back from `main`.
+  - Parents: `2e4820e14` and `3e4c54d60` for #941; `1d3d3e07b` and `31647014f` for #944.
+  - `main` now differs from `2e4820e14` only in `package-lock.json` and `server/package-lock.json`, and both hold minimatch 11.0.10. GitHub deleted both branches.
+- **What they fix:** GHSA-3924-r96c-gp9w (low, published 2026-12-04, vulnerable range 11.0.6 to 11.0.9). The root tree had 11.0.8 and the server tree 11.0.9. The Security Audit job fails only at high, so it did not flag either.
+- **Reviewed before the merge** (the review [USER] asked for): each diff is three lockfile lines (version, resolved, integrity).
+  - The server's minimatch is held by its own override `"minimatch": "^11.0.1"` (added in `a751363b7`), which carries `archiver` → `readdir-glob` (which asks `^10.2.2`) onto 11. #944 moves within it.
+  - The book download in `server/routes/books.js` calls only `archive.file`, `.pipe`, `.on` and `.finalize`, never `.glob` or `.directory`, so it does not reach `readdir-glob`'s matcher.
+- **Their checks ran on an older `main`.** All four passed on their first runs, but against `505f41120` (#941's at 2026-12-06 21:06Z, #944's at 2026-12-07 01:52Z). `main` has since gained #940, #942, #947, #946, #948 and #949; none touches either lockfile, and both merged clean. So the merged trees are first tested by the push-to-`main` runs on `1d3d3e07b` and `5091b0ba0`, still running when this entry was written; their result is on the Actions tab.
+- **A deploy installs them:** both are lockfiles production installs from (`deploy.sh` runs `npm ci` in both trees).
+- **Production is three merges behind `main`** (#949, #941, #944), **with nothing waiting to push.** Read on production at 10:33Z, read-only: the 10:00Z content-backup run was healthy (heartbeat 10:00:09Z, `last_status: no_changes`), and the tree is clean.
+- **Dashboard:** no row names either PR. The "Other" card's headline records the two merges, and its next action notes that a deploy installs them.
+- **This entry rides with #950.** It is on `docs/register-2026-12-07-949-merged`, the branch of [PR #950](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/950), on top of `de9be0735`, not pushed.
+
 ### ⏭ 2026-12-07 (#949 merged on [USER]'s word once its checks passed: the register entries for #948's merge and the deploy of `1baff5f86`, and [USER]'s 06:48 journal snapshot) — RECORDS A MERGE, NOTHING TO DEPLOY
 
 - **Asked, [USER], 2026-12-07:** "Merge #949 with a merge commit once its checks pass, then annotate the register and roll the dashboard".
