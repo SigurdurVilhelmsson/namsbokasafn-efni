@@ -99,6 +99,7 @@
   - Left open, as the entry that opened #940 says: the two limits it names (a sidecar deleted and bought again; the history reader assumes linear per-sidecar history), and the titles' design after §C292's re-cut (o05).
 - **Dashboard:** o18 and the `other` card no longer ask for #940's merge. Their sources cite #940's entries on `main`.
 - **This entry rides with the next PR.** It is on the local branch `docs/register-2026-12-07-946-947-merged`, on top of `d81b908d7`, not pushed.
+  - ✏️ *2026-12-07: pushed on [USER]'s word, in [PR #948](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/948), not merged.*
 
 ### ⏭ 2026-12-07 (§C34: PR #367 reviewed on [USER]'s word; what is still relevant goes to the register before [USER] decides the PR) — ADVANCES §C34 (REVIEWED); ANNOTATES THE 2026-11-14 POINTER (IA-10) AND §C221; NEW §C302, §C303, §C304
 
@@ -117,6 +118,7 @@
 - **§C5 is untouched by #367.** Its `books.js` change is `GET /list` and one import; §C34's "touches `router.param('book')`" read the diff's `@@` hunk header, which names the enclosing code, not a change. The download route still has `requireAuth` only.
 - **The PR is [USER]'s to decide.** Its evidence survives it: the tag `s-2026-11-01-tip/pr367-ux-audit` on GitHub holds its head (99 evidence files, 2.4 MB; no secret beyond the E2E test secret).
 - **This entry is on `docs/register-2026-12-07-946-947-merged`, local, not pushed.**
+  - ✏️ *2026-12-07: pushed on [USER]'s word, in [PR #948](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/948), not merged.*
 - **#367 closed unmerged at 06:40:46Z on [USER]'s word**, with a comment pointing to the register; its remote branch and the tag `s-2026-11-01-tip/pr367-ux-audit` both still resolve to `614b2a9d8`.
 
 ### ⏭ 2026-12-07 (#947 and #946 merged on [USER]'s word once their checks passed: §C228's test fix, then the README and editor-guide refresh with the register entries of 2026-12-06 and 07) — RECORDS TWO MERGES, NOTHING TO DEPLOY; PUTS §C228'S FIX ON `main`; ANNOTATES THE 2026-12-07 §C228 ENTRY AND THE §C228 ITEM
@@ -149,6 +151,7 @@
 - **The release branches are unaffected:** `content/c140-25-recompose-ch03-ch04` (#943) and `content/chem-fable-rebuild-2026-12-06` (#945, when retargeted) each still merge clean onto `290efb712` (`git merge-tree`).
 - **Dashboard:** o24 is removed, since its work is finished and needs no deploy. The `other` card no longer asks for #946's merge, and the rows that cited the entries as "in PR #946, not merged" now cite them on `main`.
 - **This entry rides with the next PR.** It is on the local branch `docs/register-2026-12-07-946-947-merged`, cut from `290efb712`, not pushed.
+  - ✏️ *2026-12-07: pushed on [USER]'s word, in [PR #948](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/948), not merged.*
 
 ### ⏭ 2026-12-07 (§C228 fixed test-first on [USER]'s word: the „Beita víðar“ case counts the unit's reloads from before the click and subtracts the save's own; committed as `293d6f3e7` on branch `fix/c228-reload-counter`, cut from `main` at `1a905893c`, local, not pushed) — ADVANCES §C228 (FIXED, NOT PUSHED); ANNOTATES §C228 AND THE 2026-12-07 #942 ENTRY'S §C228 LINE
 
