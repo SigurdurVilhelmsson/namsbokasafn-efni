@@ -101,7 +101,7 @@
   - no reload after the save: both go red, `saveReloads` 0.
 - **The fix's own new exposure:** the counter now spans the save and the preview, so a stray GET of the unit in that window would be a new flake. The fixed pair passed 60 of 60 runs (`--repeat-each=30`, 6 workers).
 - **Run locally, on [USER]'s word, only these cases:** the pair, plus once the two other „Beita víðar“ cases the first filter matched. All four stub their saves, and after each run the worktree had no change but the spec.
-- **Gates:** `npm run lint` and `npm run format:check` exit 0, and the full `npm test` passed in the worktree (782 test files; exit 0, read from its logged exit line). The pre-commit hook ran lint-staged over the spec.
+- **Gates:** `npm run lint` and `npm run format:check` exit 0, and the full `npm test` passed in the worktree (782 test files; exit 0, read from its logged exit line). The pre-commit hook ran lint-staged over the spec. ✏️ *2026-12-07: that sentence is wrong. The worktree has no `.husky/_/`, the directory `core.hooksPath` names, because husky creates it on `npm install` and the worktree's dependencies are symlinked. So no pre-commit hook ran on `293d6f3e7`. The lint and format checks this line names were run by hand over the whole tree, before the commit.*
 - **Not pushed, no PR:** both are [USER]'s to ask for. The change is in the worktree `../namsbokasafn-efni-c228`.
 - **This entry is on `docs/readme-refresh-2026-12-06`, local, not pushed.** That branch is open as #946, so the entry reaches #946 only with a push.
   - ✏️ *2026-12-07: pushed on [USER]'s word, in [PR #946](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/946), not merged.*
