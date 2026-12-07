@@ -81,6 +81,26 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-07 (#953 merged on [USER]'s word once its checks passed: the register entries for #951's and #952's merges and the timeout note are on `main`) — RECORDS A MERGE; NO DEPLOY OF ITS OWN
+
+- **Asked, [USER], 2026-12-07:** "Merge #953 with a merge commit once its checks pass, then annotate the register and roll the dashboard".
+- **The order kept:** that request came while #952's entry was still to go onto #953. #952 merged first, its entry went onto #953 as `86ad56732`, which restarted #953's checks, and #953 merged only once they had passed on that head.
+- **[PR #953](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/953) merged as `62c679c66` at 15:43:14Z.** It was made with `gh pr merge --merge`, pinned to the checked head `86ad56732`, after confirming `main` was still `40a2094f0`.
+  - Parents: `40a2094f0` and `86ad56732`. `main` differs from `40a2094f0` only in this register, which is byte-identical to the head's.
+  - The rest of `main` differs from the head only in #952's test file, because the branch was cut before #952 merged. GitHub deleted the branch.
+  - Its four checks passed on their first runs on `86ad56732`. They started at 15:24:07Z, after `main` had reached `40a2094f0`, so they tested the PR on the base it merged onto.
+- **Now on `main`, three commits:**
+  - the ⏭ entry for #951's merge (`cdf141b32`). Its last line still calls it not pushed; #952's entry supersedes that line, not edited;
+  - the ✏️ note on the `remt-checks-extract` timeout (`737344ed4`);
+  - the ⏭ entry for #952's merge, with the "fixed by #952" note (`86ad56732`).
+- **#952's push-to-`main` runs on `40a2094f0`:** Lint and Security Audit had completed successfully when this was written; Tests was still running.
+- **Production is eight merges behind `main`** (#949, #941, #944, #950, #943, #951, #952, #953), **with nothing waiting to push.** Read at 15:43Z, read-only: `HEAD` is `1baff5f86` and the tree is clean; the 14:00Z content-backup run was healthy (`last_status: no_changes`), and health is ok with no check failing.
+  - A deploy installs #941's and #944's lockfiles and puts #943's figures in production's checkout. #952 and #953 change nothing production runs.
+  - Until that deploy, a content-backup run that has content to push is rejected, as it has been since #949's merge.
+- **Dashboard:** the overview card's sources cite these entries on `main`, and its headline records #952, #953 and production eight merges behind.
+- **This entry rides with the next PR.** It is on the local branch `docs/register-2026-12-07-953-merged`, cut from `62c679c66`, not pushed.
+  - ✏️ *2026-12-07: pushed on [USER]'s word, in [PR #954](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/954), not merged.*
+
 ### ⏭ 2026-12-07 (#952 merged on [USER]'s word once its checks passed: the ctx guard's corpus test has its own 120 s limit) — RECORDS A MERGE; NO DEPLOY NEEDED
 
 - **Asked, [USER], 2026-12-07:** "Merge #952 with a merge commit once its checks pass, then annotate the register and roll the dashboard".
