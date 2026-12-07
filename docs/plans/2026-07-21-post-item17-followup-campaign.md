@@ -80,6 +80,22 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-07 (#948 merged on [USER]'s word once its checks passed: the register entries for #947's, #946's and #940's merges and for #367's review and close) — RECORDS A MERGE, NOTHING TO DEPLOY
+
+- **Asked, [USER], 2026-12-07:** "Merge #948 with a merge commit once its checks pass, then annotate the register and roll the dashboard".
+- **[PR #948](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/948) merged as `1baff5f86` at 07:22:48Z,** with `gh pr merge --merge` pinned to the checked head `2575de766`, and read back from `main`.
+  - Its parents are `290efb712` and `2575de766`.
+  - `main` had not moved, so its tree is exactly the checked head, and the merge adds only this file.
+  - GitHub deleted the remote branch.
+- **Its four checks on `2575de766`** (`test`, `e2e`, `lint`, `audit`) passed, each on its first run. `Validate` is path-filtered and did not run.
+- **The push-to-`main` runs on `1baff5f86` were still running when this entry was written;** their result is on the Actions tab.
+- **Nothing to deploy:** #948 changes this file only. Production stays behind `main` until the next deploy, which #942 needs (o23).
+- **Now on `main`:** the entries below for #940's merge, §C34's review of #367 (§C302–§C304) with #367's close, #947's and #946's merges, and the note on #942's `--delete-branch`.
+  - #367's closing comment now points at public text.
+  - The "pushed … in PR #948, not merged" notes on those entries are superseded by this entry, not edited.
+- **Dashboard:** the sources that cited those entries as "pushed in PR #948, not merged" now cite them on `main`.
+- **This entry rides with the next PR.** It is on the local branch `docs/register-2026-12-07-948-merged`, cut from `1baff5f86`, not pushed.
+
 ### ⏭ 2026-12-07 (#940 merged at 04:44:57Z, recorded only now on [USER]'s word: §C295 blocker 9's sidecar-label status file with [USER]'s 4 and 5 Oct verdict evidence) — RECORDS A MERGE NO ENTRY RECORDED, NOTHING TO DEPLOY; ADVANCES §C295 BLOCKER 9; ANNOTATES THE 2026-12-06 ENTRY THAT OPENED #940
 
 - **Asked, [USER], 2026-12-07:** "Add a register entry for #940's merge (2b5cb9116, 04:44:57Z) on docs/register-2026-12-07-946-947-merged, then roll the dashboard's o18 and the 'other' card so they stop asking me to merge #940".
