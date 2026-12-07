@@ -17,7 +17,7 @@ Fasarit
 Fastur efnishamur
 
 <!-- SEG:m68760:abstract-item:abstract-item-6 -->
-Kristalgrindur í kristalkenndum fastefnum
+Grindargerðir í kristalkenndum fastefnum
 
 <!-- SEG:m68760:caption:CNX_Chem_10_00_Punch-caption -->
 Fast koltvíoxíð („þurrís“, til vinstri) þurrgufar kröftuglega þegar það er sett í vökva (til hægri), kælir vökvann og myndar þétta þoku af vatni fyrir ofan mæliglasið. (heimild: breyting á verki eftir Paul Flowers)

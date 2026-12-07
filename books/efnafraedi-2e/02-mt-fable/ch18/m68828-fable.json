@@ -10,6 +10,23 @@
       "requestKeys": [
         "ch18/m68828/001"
       ]
+    },
+    {
+      "runId": "20261207T193259Z-1e0618f4",
+      "used": true,
+      "reason": "§C292: the chapter 18 outline line that repeats 18.12's title takes the ruled wording ([USER]'s title rulings of 2026-09-27, docs/decisions/2026-09-27-chemistry-terms-and-titles-ruling-sheet.md; amendments-2026-12-05.json), re-requested 2026-12-07 with the ruling in the request",
+      "segments": [
+        "m68828:abstract-item:abstract-item-12"
+      ],
+      "requestKeys": [
+        "ch18/m68828/s001"
+      ],
+      "rulingSet": {
+        "path": "experiments/terminology-consistency/results/2026-12-05/ruling-set-2026-12-05.json",
+        "sha256": "668c17890976150a6851663bda50be8fdd21a49b41ad5339ddfbf3225d26c1ad"
+      },
+      "harnessCommit": "11514f3ca9de777f3ad75ed86fdf6f2928151e57",
+      "termsRule": "all-matching"
     }
   ],
   "model": "claude-fable-5-2",
@@ -34,16 +51,16 @@
   "rerequested": [],
   "counts": {
     "segments": 16,
-    "changed": 4,
+    "changed": 3,
     "meaning": 1,
     "refusedMarkers": 0
   },
   "files": {
-    "segmentsSha256": "3a0c4d77b9eb77a08055b999d4359f07dfc4c320e42c03fcb95fa21242589654",
-    "tagsSha256": "5065fc5f0cbb145f38cad2c22294a319ab4203eb78513c4d78dced1c2fb6cb83"
+    "segmentsSha256": "03b6b6c795c7722dafa23f16b797b95fa05f0ea8aed76ac3a3b5032d4866c577",
+    "tagsSha256": "b7b3e9a0f836f43bd6c04f2e4280b0986694bf00f4176ed586722bec057e3eea"
   },
   "writtenBy": {
     "tool": "tools/promote-fable-layer.js",
-    "commit": "eb25236bbe01b5f704717c81ad56361b58cb6a33"
+    "commit": "c699eca69dd2e60b3e5162f88dd048505aec90ab"
   }
 }
