@@ -1,0 +1,5 @@
+{
+  "at": "2026-10-08T11:00:38.317Z",
+  "choice": "fix-wording",
+  "note": "Gangast undir fullkomna sýrujónun í vatni -> Fullkomin sýrujónun í vatni\nGangast undir fullkomna basajónun í vatni -> Fullkomin basajónun í vatni\nGangast ekki undir sýrujónun í vatni -> Engin sýrujónun í vatni\nGangast ekki undir basajónun í vatni -> Engin basajónun í vatni\n\nThen make sure linebreaks fit"
+}

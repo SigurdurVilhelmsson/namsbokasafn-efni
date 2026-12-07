@@ -4,8 +4,9 @@
     "The config cannot hold the field: each held value is a plain string that its validator and compose.py read as such. So each entry here is keyed on the figure basename and the block key, the table's own keys, and records the held value the status was given to, so a confirmation cannot pass to another wording.",
     "reviewStatus is provisional or confirmed (tools/lib/review-status.cjs); every ruling started provisional ([USER] 2026-12-05).",
     "Confirming one edits its reviewStatus. Reversing one changes the held value and this entry's value together, back to provisional. Removing a held value removes its entry. Git keeps the earlier value.",
-    "heldLabels holds the held values only. The labels [USER] worded straight into sidecars have no entries yet: that is the design step of [USER]'s answer to o18.",
-    "Read by tools/figure-run.js's report and checked against heldBlockValues by tools/__tests__/figure-label-status.test.js. Changes no figure's pixels."
+    "heldLabels holds the held values only. sidecarLabels holds the labels [USER] worded straight into sidecars ([USER]'s answer to that design, 2026-12-06: Q1 (a), Q2 (a), Q3 (b), Q4 no). A sidecar's blocks stay the working layer, so each entry records the value the ruling wrote, its reviewStatus, its origin, the commit that wrote it, and bought, the value the sidecar's first add carried (the one the ruling replaced).",
+    "sidecarLabels is written, and checked against history, by tools/figure-sidecar-rulings.js (--write, --check; a full clone). Confirming one edits its reviewStatus. Reversing one changes the sidecar block and the entry's value together, back to provisional, in one commit; then that commit is classified in RULING_COMMITS (tools/lib/figure-sidecar-rulings.js) and --write is run, so the entry's commit and origin name it (until then --check lists it as pending). A ruled block an editor changes in production (the sidecar gains a state) is superseded by the editors' layer: --check reports it, and nothing fails.",
+    "Read by tools/figure-run.js's report (heldLabels) and checked by tools/__tests__/figure-label-status.test.js: heldLabels against heldBlockValues, sidecarLabels against the sidecars. Changes no figure's pixels."
   ],
   "heldLabels": {
     "CNX_Chem_05_02_FoodLabel": {
@@ -60,6 +61,1669 @@
       "C|H or R": {
         "value": "C\nH eða R",
         "reviewStatus": "provisional"
+      }
+    }
+  },
+  "sidecarLabels": {
+    "CNX_Chem_00_AA_PeriodicPU_img": {
+      "Periodic Table of the Elements": {
+        "value": "Lotukerfið",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Lotukerfi frumefnanna"
+      },
+      "nitrogen": {
+        "value": "nitur",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "köfnunarefni"
+      }
+    },
+    "CNX_Chem_00_EE_LiqWatAbso": {
+      "VIS": {
+        "value": "SÝNIL",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "VÍS"
+      },
+      "Near IR": {
+        "value": "Nær-IR",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Nær-innrautt"
+      },
+      "Mid IR": {
+        "value": "Mið-IR",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Mið-innrautt"
+      },
+      "Water Full-Range Spectral Absorption Curve": {
+        "value": "Ljósgleypnirit vatns",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Frásogskúrfa vatns yfir allt litrófið"
+      },
+      "Far IR": {
+        "value": "Fjær-IR",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Fjar-innrautt"
+      },
+      "Absorption (1/m)": {
+        "value": "Gleypni (1/m)",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Frásog (1/m)"
+      }
+    },
+    "CNX_Chem_01_02_ConsMatter": {
+      "Pre-|beer": {
+        "value": "For‐\nbjór",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "For-bjór"
+      },
+      "Sheets of Pb and PbO2|and H2SO4": {
+        "value": "Plötur úr Pb og PbO2 og H2SO4",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Blöð af Pb og PbO2 og H2SO4"
+      }
+    },
+    "CNX_Chem_01_03_HazDiamond": {
+      "4 May detonate|3 Shock and heat may detonate|2 Violent chemical change|1 Unstable if heated|0 Stable": {
+        "value": "4 Getur sprungið 3 Hætta á sprengingu við högg og hita 2 Ofsafengin efnabreyting 1 Óstöðugt við hitun 0 Stöðugt",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "a352061144e9e1cc93b16b81ef52b004325093f4",
+        "bought": "4 Getur sprungið 3 Hætta á sprengingu við högg og hita 2 Ör efnahvarf 1 Óstöðugt við hitun 0 Stöðugt"
+      },
+      "Oxidizer|Acid|Alkali|Corrosive|Use no water|Radioactive": {
+        "value": "Oxunarefni\nSýra\nBasi\nÆtandi\nNotið ekki vatn\nGeislavirkt",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "a352061144e9e1cc93b16b81ef52b004325093f4",
+        "bought": "Oxunarefni Sýra Basi Ætandi Notið ekki vatn Geislavirkt"
+      },
+      "Health": {
+        "value": "Heilsufars‐",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "a352061144e9e1cc93b16b81ef52b004325093f4",
+        "bought": "Heilsa"
+      },
+      "4 Deadly|3 Extreme danger|2 Hazardous|1 Slightly hazardous|0 Normal material": {
+        "value": "4 Lífshættulegt 3 Mjög mikil hætta 2 Hættulegt 1 Lítilsháttar hætta 0 Venjulegt efni",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "a352061144e9e1cc93b16b81ef52b004325093f4",
+        "bought": "4 Lífshættulegt 3 Mikil hætta 2 Hættulegt 1 Lítilsháttar hætta 0 Venjulegt efni"
+      }
+    },
+    "CNX_Chem_01_03_PeriodicPU": {
+      "Periodic Table of the Elements": {
+        "value": "Lotukerfið",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Lotukerfi frumefnanna"
+      },
+      "nitrogen": {
+        "value": "nitur",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "köfnunarefni"
+      }
+    },
+    "CNX_Chem_02_02_CathodeRay": {
+      "Cathode ray": {
+        "value": "Katóðugeisli",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Katódageisli"
+      },
+      "Cathode (–)": {
+        "value": "Katóða (–)",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Katóna (–)"
+      }
+    },
+    "CNX_Chem_02_02_Millikan": {
+      "Charge in|coulombs (C)": {
+        "value": "Hleðsla í\ncoulombum (C)",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Hleðsla í kúlombum (C)"
+      },
+      "Oil sprayed|in fine droplets": {
+        "value": "Olíu úðað\ní fínum dropum",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Olíu úðað í fína dropa"
+      },
+      "X-ray to produce|charge on droplets": {
+        "value": "Röntgengeislar mynda\nhleðslu á dropunum",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "52df55194a1ecca5f60c57c2d1437e6417e844ac",
+        "bought": "Röntgengeislar til að mynda hleðslu á dropum"
+      },
+      "Pinhole": {
+        "value": "Nálarauga",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Nálargat"
+      },
+      "Electrically charged|brass plate": {
+        "value": "Rafhlaðin\nmessingplata",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Rafhlaðin messingplata"
+      },
+      "Charged oil droplet|under observation": {
+        "value": "Hlaðinn olíudropi\ntil athugunar",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Stakur hlaðinn olíudropi til athugunar"
+      },
+      "Telescopic|eyepiece": {
+        "value": "Augngler\nsjónauka",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Sjónaukaauggler"
+      }
+    },
+    "CNX_Chem_02_05_PerTable1": {
+      "Periodic Table of the Elements": {
+        "value": "Lotukerfið",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Lotukerfi frumefnanna"
+      },
+      "nitrogen": {
+        "value": "nitur",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "köfnunarefni"
+      }
+    },
+    "CNX_Chem_03_01_alsulfatemass_img": {
+      "Element": {
+        "value": "Frumefni",
+        "reviewStatus": "provisional",
+        "origin": "recommendation-accepted",
+        "commit": "4e52722f06675b7e5531dac3815413a85a0001fb",
+        "bought": "Þáttur"
+      },
+      "Average atomic|mass (amu)": {
+        "value": "Meðalatómmassi (amu)",
+        "reviewStatus": "provisional",
+        "origin": "recommendation-accepted",
+        "commit": "4e52722f06675b7e5531dac3815413a85a0001fb",
+        "bought": "Meðalatómamassi (amu)"
+      },
+      "Molecular mass": {
+        "value": "Sameindamassi",
+        "reviewStatus": "provisional",
+        "origin": "recommendation-accepted",
+        "commit": "4e52722f06675b7e5531dac3815413a85a0001fb",
+        "bought": "Mólmassi"
+      }
+    },
+    "CNX_Chem_03_01_aspirin": {
+      "Element": {
+        "value": "Frumefni",
+        "reviewStatus": "provisional",
+        "origin": "recommendation-accepted",
+        "commit": "4e52722f06675b7e5531dac3815413a85a0001fb",
+        "bought": "Þáttur"
+      },
+      "Average atomic|mass (amu)": {
+        "value": "Meðalatómmassi (amu)",
+        "reviewStatus": "provisional",
+        "origin": "recommendation-accepted",
+        "commit": "4e52722f06675b7e5531dac3815413a85a0001fb",
+        "bought": "Meðalatómamassi (amu)"
+      },
+      "Molecular mass": {
+        "value": "Sameindamassi",
+        "reviewStatus": "provisional",
+        "origin": "recommendation-accepted",
+        "commit": "4e52722f06675b7e5531dac3815413a85a0001fb",
+        "bought": "Mólmassi"
+      }
+    },
+    "CNX_Chem_03_01_chloroform": {
+      "Element": {
+        "value": "Frumefni",
+        "reviewStatus": "provisional",
+        "origin": "recommendation-accepted",
+        "commit": "4e52722f06675b7e5531dac3815413a85a0001fb",
+        "bought": "Þáttur"
+      },
+      "Average atomic|mass (amu)": {
+        "value": "Meðalatómmassi (amu)",
+        "reviewStatus": "provisional",
+        "origin": "recommendation-accepted",
+        "commit": "4e52722f06675b7e5531dac3815413a85a0001fb",
+        "bought": "Meðalsætismassi (amu)"
+      },
+      "Molecular mass": {
+        "value": "Sameindamassi",
+        "reviewStatus": "provisional",
+        "origin": "recommendation-accepted",
+        "commit": "4e52722f06675b7e5531dac3815413a85a0001fb",
+        "bought": "Mólmassi"
+      }
+    },
+    "CNX_Chem_03_01_glycinemass_img": {
+      "Element": {
+        "value": "Frumefni",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Þáttur"
+      },
+      "Molecular mass (g/mol compound)": {
+        "value": "Sameindamassi (g/mól efnasambands)",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Mólmassi (g/mól efnasambands)"
+      }
+    },
+    "CNX_Chem_03_01_saltMass": {
+      "Element": {
+        "value": "Frumefni",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "e52bde89a457e1f6676e5ce72c4943ab12e17064",
+        "bought": "Þáttur"
+      }
+    },
+    "CNX_Chem_03_02_argon_img-9025": {
+      "Moles of|Ar atoms (mol)": {
+        "value": "Mól Ar atóma (mól)",
+        "reviewStatus": "provisional",
+        "origin": "carried",
+        "commit": "b82685ccaf5e76b0fa60f296fc28ae9335caa002",
+        "bought": "Mól af Ar atómum (mól)"
+      },
+      "Multiply by molar|mass (g/mol)": {
+        "value": "Margfalda með mólmassa (g/mól)",
+        "reviewStatus": "provisional",
+        "origin": "carried",
+        "commit": "b82685ccaf5e76b0fa60f296fc28ae9335caa002",
+        "bought": "Margfaldaðu með mólmassa (g/mól)"
+      }
+    },
+    "CNX_Chem_03_02_copperMoles_img-a962": {
+      "Moles of|Cu atoms (mol)": {
+        "value": "Mól Cu atóma (mól)",
+        "reviewStatus": "provisional",
+        "origin": "carried",
+        "commit": "b82685ccaf5e76b0fa60f296fc28ae9335caa002",
+        "bought": "Mól af Cu atómum (mól)"
+      },
+      "Multiply by|Avogadro’s|number (mol–1)": {
+        "value": "Margfalda með tölu Avogadros (mól–1)",
+        "reviewStatus": "provisional",
+        "origin": "carried",
+        "commit": "b82685ccaf5e76b0fa60f296fc28ae9335caa002",
+        "bought": "Margfaldaðu með tölu Avogadros (mól–1)"
+      }
+    },
+    "CNX_Chem_03_02_potassium_img-f1d1": {
+      "Divide by molar|mass (g/mol)": {
+        "value": "Deila með mólmassa (g/mól)",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Deilið með mólmassa (g/mól)"
+      }
+    },
+    "CNX_Chem_03_05_Example2_img": {
+      "Multiply by|mass percent as ratio|(g HCl/g solution)": {
+        "value": "Margfalda með massahlutfalli (g HCl/g lausn)",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "a352061144e9e1cc93b16b81ef52b004325093f4",
+        "bought": "Margfaldaðu með massaprósentu sem hlutfalli (g HCl/g lausn)"
+      }
+    },
+    "CNX_Chem_04_01_rxn2": {
+      "Product side": {
+        "value": "Myndefnamegin",
+        "reviewStatus": "provisional",
+        "origin": "recommendation-accepted",
+        "commit": "4e52722f06675b7e5531dac3815413a85a0001fb",
+        "bought": "Vörumegin"
+      },
+      "Product": {
+        "value": "Myndefni",
+        "reviewStatus": "provisional",
+        "origin": "recommendation-accepted",
+        "commit": "4e52722f06675b7e5531dac3815413a85a0001fb",
+        "bought": "Vara"
+      }
+    },
+    "CNX_Chem_04_04_limiting": {
+      "After reaction": {
+        "value": "Eftir hvarf",
+        "reviewStatus": "provisional",
+        "origin": "recommendation-accepted",
+        "commit": "4e52722f06675b7e5531dac3815413a85a0001fb",
+        "bought": "Eftir viðbrögð"
+      }
+    },
+    "CNX_Chem_04_05_combmap_img": {
+      "Percent|composition": {
+        "value": "Prósentu‐\nsamsetning",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Prósentusamsetning"
+      },
+      "Empirical|formula": {
+        "value": "Reynslu‐\nformúla",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Reynsluformúla"
+      },
+      "Molar|mass": {
+        "value": "Mól‐\nmassi",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Mólmassi"
+      },
+      "Stoichiometric|factor": {
+        "value": "Hlutfalls‐\nstuðull",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Efnajöfnustuðull"
+      }
+    },
+    "CNX_Chem_05_01_SolTherm1": {
+      "Heat|exchange": {
+        "value": "Varma‐ skipti",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "a352061144e9e1cc93b16b81ef52b004325093f4",
+        "bought": "Varmaskipti"
+      },
+      "Heat|transfer|fluid": {
+        "value": "Varma‐ flutnings‐ vökvi",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "a352061144e9e1cc93b16b81ef52b004325093f4",
+        "bought": "Varmaflutningsvökvi"
+      }
+    },
+    "CNX_Chem_05_02_BombCalor": {
+      "Precision|thermometer": {
+        "value": "Nákvæmur\nhitamælir",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Nákvæmnishitamælir"
+      }
+    },
+    "CNX_Chem_05_02_FoodLabel": {
+      "Sample label for|macaroni & cheese": {
+        "value": "Sýnishorn af næringaryfirlýsingu fyrir makkarónur og ost",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "a352061144e9e1cc93b16b81ef52b004325093f4",
+        "bought": "Sýnishorn af innihaldslýsingu fyrir makkarónur og ost"
+      },
+      "Serving Size 1 cup (228g)|Servings Per Container 2": {
+        "value": "Skammtastærð 1 bolli (228 g) Fjöldi skammta í pakkningu 2",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "a352061144e9e1cc93b16b81ef52b004325093f4",
+        "bought": "Skammtastærð 1 bolli (228 g) Skammtar í íláti 2"
+      },
+      "Dietary Fiber 0g|Sugars 5g": {
+        "value": "Trefjar 0 g Sykurtegundir 5 g",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "a352061144e9e1cc93b16b81ef52b004325093f4",
+        "bought": "Trefjar 0 g Sykur 5 g"
+      },
+      "Vitamin A|Vitamin C|Calcium|Iron": {
+        "value": "A-vítamín C-vítamín Kalsíum Járn",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "a352061144e9e1cc93b16b81ef52b004325093f4",
+        "bought": "A-vítamín C-vítamín Kalk Járn"
+      },
+      "Total Fat| Sat Fat|Cholesterol|Sodium|Total Carbohydrate| Dietary Fiber": {
+        "value": "Heildarfita Mettuð fita Kólesteról Natríum Heildarkolvetni Trefjar",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "a352061144e9e1cc93b16b81ef52b004325093f4",
+        "bought": "Heildarfita Met. fita Kólesteról Natríum Heildarkolvetni Trefjar"
+      },
+      "Calories from Fat 110": {
+        "value": "Úr fitu 110",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "a352061144e9e1cc93b16b81ef52b004325093f4",
+        "bought": "Hitaeiningar úr fitu 110"
+      },
+      "Quick|guide to|% DV": {
+        "value": "Fljótleg leiðsögn um % af RDS",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "a352061144e9e1cc93b16b81ef52b004325093f4",
+        "bought": "Stuttar leiðbeiningar um % af dagskammti"
+      },
+      "is low": {
+        "value": "er lágt",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "a352061144e9e1cc93b16b81ef52b004325093f4",
+        "bought": "er lítið"
+      }
+    },
+    "CNX_Chem_05_02_HeatMeas": {
+      "Temperature|increased": {
+        "value": "Hiti hækkaði",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Hiti jókst"
+      },
+      "Temperature|decreased": {
+        "value": "Hiti lækkaði",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Hiti minnkaði"
+      }
+    },
+    "CNX_Chem_05_02_IcePack": {
+      "INSTANT": {
+        "value": "INSTANT",
+        "reviewStatus": "provisional",
+        "origin": "carried",
+        "commit": "37681bf72d10a02b3af3964a98371597f796f3c9",
+        "bought": "STRAX"
+      },
+      "SINGLE USE ONLY": {
+        "value": "SINGLE USE ONLY",
+        "reviewStatus": "provisional",
+        "origin": "carried",
+        "commit": "37681bf72d10a02b3af3964a98371597f796f3c9",
+        "bought": "AÐEINS TIL EINNOTA"
+      }
+    },
+    "CNX_Chem_06_01_emspectrum": {
+      "X-ray": {
+        "value": "Röntgen",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Röntgengeisli"
+      },
+      "Microwave|oven": {
+        "value": "Örbylgju‐\nofn",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Örbylgjuofn"
+      }
+    },
+    "CNX_Chem_06_03_Qnumbers": {
+      "Increasing|energy": {
+        "value": "Vaxandi orka",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Aukin orka"
+      }
+    },
+    "CNX_Chem_06_03_spin": {
+      "Spin +   ,|spin-up": {
+        "value": "Spuni + , spuni upp",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Snúður + , snúður upp"
+      },
+      "Spin –   ,|spin-down": {
+        "value": "Spuni – , spuni niður",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Snúður – , snúður niður"
+      }
+    },
+    "CNX_Chem_06_04_eLeveldiag": {
+      "Subshell electron capacity": {
+        "value": "Rafeindarýmd undirhvolfs",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Rafeindafjöldi undirhvolfs"
+      }
+    },
+    "CNX_Chem_06_05_CovalradiT": {
+      "Periodic Table of the Elements": {
+        "value": "Lotukerfið",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "52df55194a1ecca5f60c57c2d1437e6417e844ac",
+        "bought": "Lotukerfi frumefnanna"
+      }
+    },
+    "CNX_Chem_07_06_Egeom": {
+      "Two regions of |high electron |density (bonds |and/or |unshared |pairs)": {
+        "value": "Tvö svæði með háum rafeindaþéttleika (tengi og/eða ótengd pör)",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Tvö svæði með háum rafeindaþéttleika (tengi og/eða ódeild pör)"
+      },
+      "Three regions |of high |electron |density (bonds |and/or |unshared |pairs)": {
+        "value": "Þrjú svæði með háum rafeindaþéttleika (tengi og/eða ótengd pör)",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Þrjú svæði með háum rafeindaþéttleika (tengi og/eða ódeild pör)"
+      },
+      "Four regions |of high |electron |density (bonds |and/or |unshared |pairs)": {
+        "value": "Fjögur svæði með háum rafeindaþéttleika (tengi og/eða ótengd pör)",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Fjögur svæði með háum rafeindaþéttleika (tengi og/eða ódeild pör)"
+      },
+      "Five regions of |high electron |density (bonds |and/or |unshared |pairs)": {
+        "value": "Fimm svæði með háum rafeindaþéttleika (tengi og/eða ótengd pör)",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Fimm svæði með háum rafeindaþéttleika (tengi og/eða ódeild pör)"
+      },
+      "Six regions of |high electron |density (bonds |and/or |unshared |pairs)": {
+        "value": "Sex svæði með háum rafeindaþéttleika (tengi og/eða ótengd pör)",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Sex svæði með háum rafeindaþéttleika (tengi og/eða ódeild pör)"
+      },
+      "Spatial|arrangement": {
+        "value": "Rúmfræðileg\nuppröðun",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Rúmskipan"
+      },
+      "Line-dash-wedge|notation": {
+        "value": "Ritháttur með línum,\nstrikum og fleygum",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Línu-brota-fleygritháttur"
+      },
+      "Electron pair|geometry": {
+        "value": "Lögun\nrafeindasvæða",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Rafeindapara-rúmfræði"
+      },
+      "Trigonal planar;|all angles 120°": {
+        "value": "Þríhyrnd flöt; öll horn 120°",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Þríhyrnd flatneskja; öll horn 120°"
+      },
+      "Tetrahedral;|all angles |109.5°": {
+        "value": "Ferflötungslaga; öll horn 109,5°",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Fjórflettingur; öll horn 109,5°"
+      },
+      "Trigonal |bipyramidal;|angles of 90°  |or 120°|An attached |atom may be |equatorial (in |the plane of |the triangle) or |axial (above or |below the |plane of the |triangle).": {
+        "value": "Þríhyrnd tvípýramída; horn 90° eða 120°. Tengt atóm getur verið miðbaugslægt (í plani þríhyrningsins) eða áslægt (fyrir ofan eða neðan plan þríhyrningsins).",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Þríhyrndur tvípíramídi; horn 90° eða 120°. Tengt atóm getur verið miðbaugslægt (í plani þríhyrningsins) eða áslægt (fyrir ofan eða neðan plan þríhyrningsins)."
+      },
+      "Octahedral;|all angles 90° |or 180°": {
+        "value": "Áttflötungslaga; öll horn 90° eða 180°",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Áttflettingur; öll horn 90° eða 180°"
+      }
+    },
+    "CNX_Chem_07_06_molgeom": {
+      "Electron pair|geometries:|0 lone pair": {
+        "value": "Lögun\nrafeindasvæða:\n0 ótengt par",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Rúmfræði rafeindapara: 0 stök pör"
+      },
+      "1 lone pair": {
+        "value": "1 ótengt par",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "1 stakt par"
+      },
+      "2 lone pairs": {
+        "value": "2 ótengd pör",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "2 stök pör"
+      },
+      "3 lone pairs": {
+        "value": "3 ótengd pör",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "3 stök pör"
+      },
+      "4 lone pairs": {
+        "value": "4 ótengd pör",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "4 stök pör"
+      },
+      "Number of|electron|pairs": {
+        "value": "Fjöldi\nrafeinda‐\nsvæða",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Fjöldi rafeindapara"
+      },
+      "Trigonal planar": {
+        "value": "Þríhyrnd flöt",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Þríhyrnd flatarmynd"
+      },
+      "Bent or angular": {
+        "value": "Beygð",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Beygð eða hornrétt"
+      },
+      "Tetrahedral": {
+        "value": "Ferflötungslaga",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Fjórflettingur"
+      },
+      "Trigonal pyramid": {
+        "value": "Þríhyrnd pýramída",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Píramídi með þríhyrndan grunn"
+      },
+      "Trigonal bipyramid": {
+        "value": "Þríhyrnd tvípýramída",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Þríhyrnd tvípíramída"
+      },
+      "Sawhorse or seesaw": {
+        "value": "Vegasalt",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Vippa eða jafnvægisslá"
+      },
+      "T-shape": {
+        "value": "T‐laga",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "T-laga"
+      },
+      "Octahedral": {
+        "value": "Áttflötungslaga",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Áttflettingur"
+      },
+      "Square pyramid": {
+        "value": "Ferningspýramída",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Píramídi með ferhyrndan grunn"
+      },
+      "Square planar": {
+        "value": "Ferningslaga flöt",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Ferhyrnd flatarmynd"
+      }
+    },
+    "CNX_Chem_08_02_HybrdOrbit": {
+      "Arrangement": {
+        "value": "Uppröðun",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Fyrirkomulag"
+      },
+      "Regions of|Electron|Density": {
+        "value": "Fjöldi\nrafeinda‐\nsvæða",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "52df55194a1ecca5f60c57c2d1437e6417e844ac",
+        "bought": "Svæði rafeindaþéttleika"
+      },
+      "linear": {
+        "value": "línuleg",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "línulegt"
+      },
+      "trigonal planar": {
+        "value": "þríhyrnd flöt",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "þríhyrningsflatneskja"
+      },
+      "tetrahedral": {
+        "value": "ferflötungslaga",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "ferflötungur"
+      },
+      "trigonal|bipyramidal": {
+        "value": "þríhyrnd\ntvípýramída",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "tvípýramídi með þríhyrningsgrunnflöt"
+      },
+      "octahedral": {
+        "value": "áttflötungslaga",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "áttflötungur"
+      },
+      "Hybridization": {
+        "value": "Svigrúmablöndun",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Blendingun"
+      }
+    },
+    "CNX_Chem_08_02_sp2Geom": {
+      "Gives a trigonal|planar arrangement": {
+        "value": "Lögun verður þríhyrnd, flöt",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Gefur þríhyrningslaga sléttuskipan"
+      },
+      "Hybridization": {
+        "value": "Blöndun",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Blending"
+      }
+    },
+    "CNX_Chem_08_02_sp3Geom": {
+      "Gives a tetrahedral|arrangement": {
+        "value": "Verður ferflötungslaga",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Gefur fjórflötungsfyrirkomulag"
+      },
+      "Hybridization": {
+        "value": "Blöndun",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Blendingur"
+      }
+    },
+    "CNX_Chem_08_02_spGeom": {
+      "Hybridization": {
+        "value": "Blöndun",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Blendingur"
+      },
+      "Gives a linear|arrangement": {
+        "value": "Verður línulegt",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Myndar línulega uppröðun"
+      }
+    },
+    "CNX_Chem_09_04_KMT2": {
+      "Baseline": {
+        "value": "Viðmið",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Grunnlína"
+      }
+    },
+    "CNX_Chem_10_01_PentIso": {
+      "n-pentane|boiling point: 36 °C": {
+        "value": "n-pentan\nsuðumark: 36 °C",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Suðumark n-pentans: 36 °C"
+      },
+      "isopentane|boiling point: 27 °C": {
+        "value": "ísópentan\nsuðumark: 27 °C",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Suðumark ísópentans: 27 °C"
+      },
+      "neopentane|boiling point: 9.5 °C": {
+        "value": "neópentan\nsuðumark: 9,5 °C",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Suðumark neópentans: 9,5 °C"
+      }
+    },
+    "CNX_Chem_10_05_Graphene": {
+      "Buckyball": {
+        "value": "Knattkol (e. buckyball)",
+        "reviewStatus": "provisional",
+        "origin": "value-sheet",
+        "commit": "af04e63adfcfdf2ad3b1330123ca85fbcb27205d",
+        "bought": "Buckyball"
+      }
+    },
+    "CNX_Chem_10_06_CrystalSys": {
+      "System/Axes/Angles": {
+        "value": "Kerfi/Ásar/Horn",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Kerfi/ásar/horn"
+      },
+      "Cubic": {
+        "value": "Teningslaga",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Kúbískt"
+      },
+      "Tetragonal": {
+        "value": "Ferhyrnd",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Tetragónal"
+      },
+      "Rhombohedral": {
+        "value": "Tígulflötungur",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Rombóhedral"
+      },
+      "Orthorhombic": {
+        "value": "Rétthyrnd",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Ortorombískt"
+      },
+      "Triclinic": {
+        "value": "Þríhalla",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Tríklínískt"
+      },
+      "Monoclinic": {
+        "value": "Einhalla",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Mónóklínískt"
+      },
+      "Hexagonal": {
+        "value": "Sexhyrnd",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Hexagónal"
+      },
+      "Unit Cells": {
+        "value": "Grindareiningar",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Einingarfrumur"
+      },
+      "Simple": {
+        "value": "Einföld",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Einfalt"
+      },
+      "Body-centered": {
+        "value": "Miðlæg",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Miðjusett"
+      },
+      "Face-centered": {
+        "value": "Hliðlæg",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Flötungasett"
+      },
+      "Base-centered": {
+        "value": "Grunnmiðjuð",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Grunnsett"
+      }
+    },
+    "CNX_Chem_10_06_IntIonst": {
+      "Tetrahedral hole": {
+        "value": "Ferflötungshola",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Fjórflötungshola"
+      }
+    },
+    "CNX_Chem_10_06_XRyDiff1": {
+      "Constructive interference": {
+        "value": "Jákvæð víxlverkun",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Uppbyggileg víxlverkun"
+      },
+      "Destructive interference": {
+        "value": "Neikvæð víxlverkun",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Eyðandi víxlverkun"
+      }
+    },
+    "CNX_Chem_10_06_ZnSStrctr": {
+      "ZnS face-centered unit cell": {
+        "value": "ZnS hliðarsetin grindareining",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "e52bde89a457e1f6676e5ce72c4943ab12e17064",
+        "bought": "Flötungsmiðjuð einingarfruma ZnS"
+      }
+    },
+    "CNX_Chem_10_07_NaClStrctr": {
+      "Face-centered simple cubic structure": {
+        "value": "Hliðarsetinn, einfaldur teningur",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "e52bde89a457e1f6676e5ce72c4943ab12e17064",
+        "bought": "Flötungsmiðjaður einfaldur teningsgrindur"
+      }
+    },
+    "CNX_Chem_11_01_Icepack": {
+      "INSTANT": {
+        "value": "INSTANT",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "e52bde89a457e1f6676e5ce72c4943ab12e17064",
+        "bought": "STRAX"
+      },
+      "SINGLE USE ONLY": {
+        "value": "SINGLE USE ONLY",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "e52bde89a457e1f6676e5ce72c4943ab12e17064",
+        "bought": "AÐEINS TIL EINNOTA"
+      }
+    },
+    "CNX_Chem_11_04_refinery": {
+      "Refinery gas": {
+        "value": "Hreinsunargas",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Hreinsunarstöðvargas"
+      }
+    },
+    "CNX_Chem_12_05_COandO2": {
+      "No reaction": {
+        "value": "Ekkert efnahvarf",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Engin efnahvörf"
+      }
+    },
+    "CNX_Chem_12_05_RCooDgm": {
+      "Transition state": {
+        "value": "Virkniástand",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Umbreytingarástand"
+      }
+    },
+    "CNX_Chem_12_07_HetCats-230a": {
+      "Ethylene ": {
+        "value": "Etýlen",
+        "reviewStatus": "provisional",
+        "origin": "value-sheet",
+        "commit": "af04e63adfcfdf2ad3b1330123ca85fbcb27205d",
+        "bought": "Eten"
+      },
+      "Ni surface": {
+        "value": "Ni-yfirborð",
+        "reviewStatus": "provisional",
+        "origin": "value-sheet",
+        "commit": "af04e63adfcfdf2ad3b1330123ca85fbcb27205d",
+        "bought": "Nikkel yfirborð"
+      },
+      "Ethylene absorbed on |surface breaking π bonds": {
+        "value": "Etýlen aðsogast á yfirborðið og π-tengi rofna",
+        "reviewStatus": "provisional",
+        "origin": "value-sheet",
+        "commit": "af04e63adfcfdf2ad3b1330123ca85fbcb27205d",
+        "bought": "Eten frásogast á yfirborðið og rýfur π-tengi"
+      }
+    },
+    "CNX_Chem_14_02_phscale": {
+      "acidic": {
+        "value": "súr",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "a352061144e9e1cc93b16b81ef52b004325093f4",
+        "bought": "súrt"
+      },
+      "neutral": {
+        "value": "hlutlaus",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "a352061144e9e1cc93b16b81ef52b004325093f4",
+        "bought": "hlutlaust"
+      },
+      "basic": {
+        "value": "basísk",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "a352061144e9e1cc93b16b81ef52b004325093f4",
+        "bought": "basískt"
+      },
+      "bleach": {
+        "value": "bleikiklór",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "e52bde89a457e1f6676e5ce72c4943ab12e17064",
+        "bought": "klór"
+      },
+      "pure water|blood": {
+        "value": "hreint vatn\nblóð",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "a352061144e9e1cc93b16b81ef52b004325093f4",
+        "bought": "hreint vatn blóð"
+      }
+    },
+    "CNX_Chem_14_03_AcidpH": {
+      "Neutral": {
+        "value": "Hlutlaust",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Hlutlaus"
+      }
+    },
+    "CNX_Chem_14_03_corresp": {
+      "Undergo|complete|acid|ionization|in water": {
+        "value": "Fullkomin sýrujónun í vatni",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Gangast undir fullkomna sýrujónun í vatni"
+      },
+      "Do not|undergo|acid|ionization|in water": {
+        "value": "Engin sýrujónun í vatni",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Gangast ekki undir sýrujónun í vatni"
+      },
+      "Do not|undergo|base|ionization|in water": {
+        "value": "Engin basajónun í vatni",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Gangast ekki undir basajónun í vatni"
+      },
+      "Undergo|complete|base|ionization|in water": {
+        "value": "Fullkomin basajónun í vatni",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Gangast undir fullkomna basajónun í vatni"
+      }
+    },
+    "CNX_Chem_14_05_ICETable1_img": {
+      "Equilibrium constant (M)": {
+        "value": "Jafnvægisstyrkur (M)",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Jafnvægisfasti (M)"
+      }
+    },
+    "CNX_Chem_14_06_ICETable16_img": {
+      "Equilibrium constant (M)": {
+        "value": "Jafnvægisstyrkur (M)",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Jafnvægisfasti (M)"
+      }
+    },
+    "CNX_Chem_16_04_Scenarios": {
+      "Summary of the Four Scenarios for Enthalpy and Entropy Changes": {
+        "value": "Samantekt á fjórum sviðsmyndum fyrir vermis- og óreiðubreytingar",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Samantekt á fjórum sviðsmyndum fyrir breytingar á entalpíu og óreiðu"
+      },
+      "ΔG < 0 at high temperature|ΔG > 0 at low temperature|Process is spontaneous|at high temperature": {
+        "value": "ΔG < 0 við hátt hitastig ΔG > 0 við lágt hitastig Ferlið er sjálfgengt við hátt hitastig",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "ΔG < 0 við hátt hitastig ΔG > 0 við lágt hitastig Ferlið er sjálfsprottið við hátt hitastig"
+      },
+      "Process is spontaneous|at any temperature": {
+        "value": "Ferlið er sjálfgengt við öll hitastig",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Ferlið er sjálfsprottið við öll hitastig"
+      },
+      "Process is nonspontaneous|at any temperature": {
+        "value": "Ferlið er ekki sjálfgengt, sama hvert hitastigið er",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "52df55194a1ecca5f60c57c2d1437e6417e844ac",
+        "bought": "Ferlið er ekki sjálfsprottið við öll hitastig"
+      },
+      "ΔG < 0 at low temperature|ΔG > 0 at high temperature|Process is spontaneous|at low temperature": {
+        "value": "ΔG < 0 við lágt hitastig ΔG > 0 við hátt hitastig Ferlið er sjálfgengt við lágt hitastig",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "ΔG < 0 við lágt hitastig ΔG > 0 við hátt hitastig Ferlið er sjálfsprottið við lágt hitastig"
+      }
+    },
+    "CNX_Chem_17_03_GalvanCu": {
+      "Standard|hydrogen|electrode": {
+        "value": "Staðal‐\nvetnis‐\nrafskaut",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Stöðluð vetnisskaut"
+      },
+      "Voltmeter": {
+        "value": "Spennumælir",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Spenningamælir"
+      }
+    },
+    "CNX_Chem_17_05_AlkalineBat": {
+      "Porous separator": {
+        "value": "Gropin skilja",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Gropinn skilari"
+      },
+      "MnO2 powder mixed|with coal dust (cathode)": {
+        "value": "MnO2-duft blandað kolaryki (katóða)",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "MnO2-duft blandað kolaryki (bakskaut)"
+      },
+      "zinc powder with|potassium hydroxide|(anode)": {
+        "value": "Sinkduft með kalíumhýdroxíði (anóða)",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Sinkduft með kalíumhýdroxíði (forskaut)"
+      },
+      "Anode current collector": {
+        "value": "Anóðusafnari",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Forskautssafnari"
+      },
+      "Metal top cover (+)": {
+        "value": "Efra málmlok (+)",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Efri málmlok (+)"
+      },
+      "steel can, cathode|current collector": {
+        "value": "Stálhylki, katóðusafnari",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Stálhylki, bakskautssafnari"
+      },
+      "Metal bottom cover (−)": {
+        "value": "Neðra málmlok (−)",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Neðri málmlok (−)"
+      }
+    },
+    "CNX_Chem_17_05_Lead": {
+      "Cell divider": {
+        "value": "Skilrúm",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Frumuskil"
+      }
+    },
+    "CNX_Chem_17_07_Electroplate": {
+      "Spoon|(cathode)": {
+        "value": "Skeið (katóða)",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Skeið (bakskaut)"
+      },
+      "silver|(anode)": {
+        "value": "Silfur (anóða)",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Silfur (fórnarskaut)"
+      },
+      "Voltage|source": {
+        "value": "Spennu‐\ngjafi",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Spenngjafi"
+      }
+    },
+    "CNX_Chem_17_07_NaCl": {
+      "Cathode": {
+        "value": "Katóða",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Bakskaut"
+      },
+      "Porous screen": {
+        "value": "Glúpt skilrúm",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Glöggt skilrúm"
+      },
+      "Voltage|source": {
+        "value": "Spennu‐\ngjafi",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Spennugjafi"
+      },
+      "Anode": {
+        "value": "Anóða",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Forskaut"
+      }
+    },
+    "CNX_Chem_17_08_Daniell": {
+      "Zn anode": {
+        "value": "Zn-anóða",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Sink anóða"
+      },
+      "Cu cathode": {
+        "value": "Cu-katóða",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Kopar katóða"
+      }
+    },
+    "CNX_Chem_18_01_PeriodicPU3": {
+      "Metalloid": {
+        "value": "Hálfmálmar",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "52df55194a1ecca5f60c57c2d1437e6417e844ac",
+        "bought": "Hálfmálmur"
+      },
+      "Nonmetal": {
+        "value": "Málmleysingjar",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "52df55194a1ecca5f60c57c2d1437e6417e844ac",
+        "bought": "Málmleysingi"
+      },
+      "nitrogen": {
+        "value": "nitur",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "köfnunarefni"
+      }
+    },
+    "CNX_Chem_18_02_HallHerCell": {
+      "Al2O3 dissolved|in molten Na3AlF6": {
+        "value": "Al2O3 leyst\ní bráðnu Na3AlF6",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Al2O3 uppleyst í bráðnu Na3AlF6"
+      },
+      "Bubbles of O2, CO,|and CO2": {
+        "value": "Loftbólur af O2, CO,\nog CO2",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Loftbólur af O2, CO og CO2"
+      },
+      "Crust": {
+        "value": "Skorpa",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Skel"
+      },
+      "Steel shell": {
+        "value": "Stálhylki",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Stálskel"
+      },
+      "HF and particulates|exhaust to filter plant": {
+        "value": "HF og agnir\nfara í síuver",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "52df55194a1ecca5f60c57c2d1437e6417e844ac",
+        "bought": "HF og agnir fara í síuverksmiðju"
+      },
+      "Carbon|anode (+)": {
+        "value": "Kolefnis‐\nanóða (+)",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Koleindaskaut (+)"
+      },
+      "Carbon cathode (−)": {
+        "value": "Kolefniskatóða (−)",
+        "reviewStatus": "provisional",
+        "origin": "june-copies",
+        "commit": "215450bbc0d27629b09764ba80a287542eaff338",
+        "bought": "Koleindabakskaut (−)"
+      }
+    },
+    "CNX_Chem_18_07_Nitrogen": {
+      "Decomposers|(aerobic and anaerobic|bacteria and fungi)": {
+        "value": "Sundrendur (loftháðar og loftfirrðar bakteríur og sveppir)",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "e52bde89a457e1f6676e5ce72c4943ab12e17064",
+        "bought": "Sundrendur (loftháðar og loftfirrtar bakteríur og sveppir)"
+      },
+      "Nitrifying bacteria": {
+        "value": "Nítrandi bakteríur",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "e52bde89a457e1f6676e5ce72c4943ab12e17064",
+        "bought": "Nítrítgerlar"
+      },
+      "Nitrifying|bacteria": {
+        "value": "Nítrandi bakteríur",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "e52bde89a457e1f6676e5ce72c4943ab12e17064",
+        "bought": "Nítratgerlar"
+      },
+      "Denitrifying|bacteria": {
+        "value": "Afnítrandi bakteríur",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "e52bde89a457e1f6676e5ce72c4943ab12e17064",
+        "bought": "Afnítrunarbakteríur"
+      },
+      "Atmospheric|nitrogen (N2)": {
+        "value": "Nitur í andrúms‐\nlofti (N2)",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Andrúmslofts köfnunarefni (N2)"
+      }
+    },
+    "CNX_Chem_19_01_PeriodicEConfig": {
+      "Periodic Table of the Elements": {
+        "value": "Lotukerfið",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Lotukerfi frumefnanna"
+      },
+      "nitrogen": {
+        "value": "nitur",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "köfnunarefni"
+      }
+    },
+    "CNX_Chem_20_01_FracDistil": {
+      "Refinery gas": {
+        "value": "Hreinsunargas",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Hreinsunarstöðvargas"
+      }
+    },
+    "CNX_Chem_20_01_recycle": {
+      "Soda bottles and oven-ready food trays": {
+        "value": "Gosflöskur og ofnheld matarílát",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Gosflöskur og ofnheldir matarílát"
+      }
+    },
+    "CNX_Chem_20_03_aldket_img": {
+      "CH3CHO|An aldehyde|ethanal (acetaldehyde)": {
+        "value": "CH3CHO Dæmi um aldehýð etanal (asetaldehýð)",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "a352061144e9e1cc93b16b81ef52b004325093f4",
+        "bought": "CH3CHO Aldehýð etanal (asetaldehýð)"
+      },
+      "A ketone|butanone": {
+        "value": "Ketón bútanon",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "a352061144e9e1cc93b16b81ef52b004325093f4",
+        "bought": "Keton bútanon"
+      }
+    },
+    "CNX_Chem_20_04_DNA": {
+      "Sugar-|phosphate|backbone": {
+        "value": "Sykru-fosfat langband",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Sykr-fosfat burðarás"
+      },
+      "Sugar-phosphate|backbone": {
+        "value": "Sykru-fosfat langband",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Sykr-fosfat burðarás"
+      }
+    },
+    "CNX_Chem_21_06_IonRadSpec": {
+      "Gamma": {
+        "value": "Gamma",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Gammageislun"
+      },
+      "X-ray": {
+        "value": "Röntgen",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Röntgengeislun"
+      },
+      "Static|field": {
+        "value": "Stöðu‐\nsvið",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Stöðusvið"
+      },
+      "Power|line": {
+        "value": "Raf‐\nstrengur",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "52df55194a1ecca5f60c57c2d1437e6417e844ac",
+        "bought": "Rafmagnslína"
+      },
+      "AM|radio": {
+        "value": "AM\nútvarp",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "AM-útvarp"
+      },
+      "FM|radio": {
+        "value": "FM\nútvarp",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "FM-útvarp"
+      },
+      "Tanning|booth": {
+        "value": "Ljósa‐\nbekkur",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Ljósabekkur"
+      },
+      "Medical|x-rays": {
+        "value": "Röntgen‐\nmyndataka",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Röntgenmyndataka í læknisfræði"
+      }
+    },
+    "CNX_Chem_21_06_RadonExpos": {
+      "Bedrock": {
+        "value": "Berggrunnur",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Berggrunni"
+      },
+      "radium-222": {
+        "value": "radon-222",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "radíum-222"
+      },
+      "Inhalation of|radon decay|products": {
+        "value": "Innöndun\nhrörnunarafurða\nradons",
+        "reviewStatus": "provisional",
+        "origin": "review-answer",
+        "commit": "ea36477d69f82d3984d07d66659250618f3e7cd2",
+        "bought": "Innöndun radon-hrörnunarafurða"
       }
     }
   }

@@ -9,8 +9,23 @@
  * the MT is never sent. The config cannot hold the field inline: each value is a plain string that
  * the config validator and compose.py read as such. So each book's held labels carry it in a file
  * of their own, `figure-label-status.json`, keyed on the figure basename and the block key, which
- * are the table's own keys. The file namespaces its entries under `heldLabels`; the labels [USER]
- * worded straight into sidecars have no entries yet (o18's design step).
+ * are the table's own keys. The file namespaces those entries under `heldLabels`.
+ *
+ * The labels [USER] worded straight into sidecars are its second namespace, `sidecarLabels`, on
+ * [USER]'s answer to that design of 2026-12-06 ("Q1 (a), Q2 (a), Q3 (b), Q4 no, keep them as the
+ * working layer"). A sidecar's `blocks` stay the working layer, so a ruling sits in the block itself
+ * and its entry says where it came from: `{ value, reviewStatus, origin, commit, bought }`, keyed on
+ * the figure basename and the block key. `bought` is the value the sidecar's first add carried, the
+ * one the ruling replaced, and `commit` is the commit that wrote the ruling (full hash). Which blocks
+ * are rulings is read from git history by `tools/figure-sidecar-rulings.js`, which writes the
+ * entries; nothing here reads history, so the check below runs on a clone one commit deep.
+ *
+ * A reversal changes the sidecar block and the entry's value together, back to provisional, in one
+ * commit; classifying that commit and running `--write` then makes the entry name it.
+ *
+ * A ruled block that changed is a failure only in a sidecar with no `state`. Production rewrites a
+ * sidecar on approval and sets `state` (`approved` or `flagged`, as `editorialState` reads it), so
+ * in a sidecar with a state the editors' layer has superseded the ruling: reported, not failed.
  *
  * An entry is `{ value, reviewStatus }`. `value` is the held value the status was given to, byte for
  * byte, so a confirmation cannot silently pass to another wording: when the held value changes, the
@@ -31,6 +46,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { REVIEW_STATUSES } from './review-status.cjs';
+
+/**
+ * Where a sidecar ruling's value came from. `review-answer`: [USER]'s own wording, answering a
+ * review; `value-sheet`: a value-sheet row [USER] authorised; `june-copies`: the June copies'
+ * wording, as [USER] chose it; `recommendation-accepted`: a recommendation [USER] accepted;
+ * `carried`: an earlier ruling carried to a sibling figure on [USER]'s word.
+ */
+export const SIDECAR_LABEL_ORIGINS = Object.freeze([
+  'review-answer',
+  'value-sheet',
+  'june-copies',
+  'recommendation-accepted',
+  'carried',
+]);
 
 /** The status file's name, in a book's folder. */
 export const FIGURE_LABEL_STATUS_FILE = 'figure-label-status.json';
@@ -147,4 +176,127 @@ export function heldLabelStatusOf(figure, key, held, labels) {
     return { reviewStatus: 'provisional', note: `stale status entry (records "${entry.value}")` };
   }
   return { reviewStatus: entry.reviewStatus, note: null };
+}
+
+/**
+ * Check a parsed status file's `sidecarLabels` and return them. A bad entry throws, naming the
+ * figure and the block key.
+ * @param {unknown} doc
+ * @returns {Record<string, Record<string,{value:string, reviewStatus:string, origin:string,
+ *   commit:string, bought:string}>>|null}  null when the file has no `sidecarLabels`
+ */
+export function readSidecarLabelStatus(doc) {
+  const labels = isPlainObject(doc) ? own(doc, 'sidecarLabels') : undefined;
+  if (labels === undefined) return null;
+  if (!isPlainObject(labels)) {
+    throw new Error(`${FIGURE_LABEL_STATUS_FILE}: expected "sidecarLabels" to be an object`);
+  }
+  for (const [figure, entries] of Object.entries(labels)) {
+    if (!isPlainObject(entries)) {
+      throw new Error(
+        `${FIGURE_LABEL_STATUS_FILE}: sidecarLabels ${figure} needs an object of block keys`
+      );
+    }
+    for (const [key, entry] of Object.entries(entries)) {
+      const bad = (what) => {
+        throw new Error(`${FIGURE_LABEL_STATUS_FILE}: sidecarLabels ${figure} "${key}" ${what}`);
+      };
+      if (!isPlainObject(entry)) bad('needs an object');
+      if (typeof entry.value !== 'string') bad('needs a string value');
+      if (!REVIEW_STATUSES.includes(entry.reviewStatus)) {
+        bad(
+          `has reviewStatus "${entry.reviewStatus}"; expected one of ${REVIEW_STATUSES.join(', ')}`
+        );
+      }
+      if (!SIDECAR_LABEL_ORIGINS.includes(entry.origin)) {
+        bad(`has origin "${entry.origin}"; expected one of ${SIDECAR_LABEL_ORIGINS.join(', ')}`);
+      }
+      if (typeof entry.commit !== 'string' || !/^[0-9a-f]{40}$/.test(entry.commit)) {
+        bad('needs a full 40-character commit hash');
+      }
+      if (typeof entry.bought !== 'string') bad('needs a string bought value');
+    }
+  }
+  return labels;
+}
+
+/**
+ * Read a book's `sidecarLabels`.
+ * @param {string} bookDir  e.g. books/efnafraedi-2e
+ * @returns {ReturnType<typeof readSidecarLabelStatus>}  null when the book has no file, or a file
+ *   with no `sidecarLabels`
+ */
+export function loadSidecarLabelStatus(bookDir) {
+  const file = path.join(bookDir, FIGURE_LABEL_STATUS_FILE);
+  if (!fs.existsSync(file)) return null;
+  return readSidecarLabelStatus(JSON.parse(fs.readFileSync(file, 'utf8')));
+}
+
+/**
+ * Every sidecar in a book's `figure-text/`, parsed, keyed on its figure basename. A sidecar that
+ * does not parse throws, naming it: the check must not read a broken file as an absent one.
+ * @param {string} bookDir
+ * @returns {Record<string, {blocks: Record<string,string>, state?: string}>}
+ */
+export function loadBookSidecars(bookDir) {
+  const dir = path.join(bookDir, 'figure-text');
+  if (!fs.existsSync(dir)) return {};
+  const out = {};
+  for (const name of fs
+    .readdirSync(dir)
+    .filter((n) => n.endsWith('.is.json'))
+    .sort()) {
+    try {
+      out[name.slice(0, -'.is.json'.length)] = JSON.parse(
+        fs.readFileSync(path.join(dir, name), 'utf8')
+      );
+    } catch (e) {
+      throw new Error(`figure-text/${name}: ${e.message}`);
+    }
+  }
+  return out;
+}
+
+/**
+ * Each `sidecarLabels` entry against its sidecar ([USER]'s Q3 (b)). An entry agrees when its block
+ * holds its value. A block that holds another value fails in a sidecar with no `state`, and is
+ * superseded by the editors' layer in one with a state. A missing sidecar or block fails.
+ * @param {Record<string, {blocks: Record<string,string>, state?: string}>} sidecars
+ * @param {ReturnType<typeof readSidecarLabelStatus>} labels
+ * @returns {{failures: string[], superseded: string[]}}  each sorted
+ */
+export function sidecarLabelStatusDrift(sidecars, labels) {
+  const failures = [];
+  const superseded = [];
+  for (const [figure, entries] of Object.entries(labels || {})) {
+    const sidecar = own(sidecars, figure);
+    for (const [key, entry] of Object.entries(entries)) {
+      const where = `${figure} "${key}"`;
+      if (!sidecar) {
+        failures.push(
+          `${where}: the status file has an entry, and the book has no sidecar for ${figure}`
+        );
+        continue;
+      }
+      const block = own(sidecar.blocks, key);
+      if (block === undefined) {
+        failures.push(
+          `${where}: the status file has an entry, and the sidecar has no block for it`
+        );
+      } else if (block === entry.value) {
+        // agrees
+      } else if (sidecar.state) {
+        superseded.push(
+          `${where}: the sidecar holds "${block}" (state ${sidecar.state}), the ruling recorded ` +
+            `"${entry.value}" (${entry.reviewStatus}): superseded by the editors' layer`
+        );
+      } else {
+        failures.push(
+          `${where}: the sidecar holds "${block}" and has no state, the status entry records ` +
+            `"${entry.value}" (${entry.reviewStatus})`
+        );
+      }
+    }
+  }
+  return { failures: failures.sort(), superseded: superseded.sort() };
 }

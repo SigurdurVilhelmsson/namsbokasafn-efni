@@ -8,6 +8,13 @@
 // The tests compare the two files with each other and never pin a ruled value, so a reversal made by
 // the documented procedure (the held value and the entry's together, back to provisional) stays green
 // (CLAUDE.md § Chemistry's wording rulings are provisional).
+//
+// The second half, [USER]'s answer to the sidecar-labels design (2026-12-06: Q1 (a), Q2 (a), Q3 (b),
+// Q4 no): the labels [USER] worded straight into sidecars, under `sidecarLabels`. The corpus check
+// here reads no history (CI clones one commit deep): it compares each entry with its sidecar on disk.
+// A ruled block that changed fails only in a sidecar with no `state`; in one with a state, the
+// editors' layer has superseded it and it is reported, not failed. Which blocks are rulings is
+// re-derived from history by tools/figure-sidecar-rulings.js, tested in figure-sidecar-rulings.test.js.
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -20,6 +27,11 @@ import {
   loadFigureLabelStatus,
   heldLabelStatusDrift,
   heldLabelStatusOf,
+  SIDECAR_LABEL_ORIGINS,
+  readSidecarLabelStatus,
+  loadSidecarLabelStatus,
+  loadBookSidecars,
+  sidecarLabelStatusDrift,
 } from '../lib/figure-label-status.js';
 import { loadFigureTextConfig } from '../lib/figure-text-config.js';
 
@@ -205,5 +217,156 @@ describe("each book's status file agrees with heldBlockValues", () => {
     const covered = new Set(books.flatMap((b) => [...bookBasenames(path.join(ROOT, 'books', b))]));
     const orphans = Object.keys(cfg.heldBlockValues || {}).filter((f) => !covered.has(f));
     expect(orphans).toEqual([]);
+  });
+});
+
+describe('the status file: reading sidecarLabels', () => {
+  const SHA = 'a'.repeat(40);
+  const entry = (over = {}) => ({
+    value: 'Nýtt',
+    reviewStatus: 'provisional',
+    origin: 'review-answer',
+    commit: SHA,
+    bought: 'Gamalt',
+    ...over,
+  });
+  const doc = (sidecarLabels) => ({ about: 'x', heldLabels: {}, sidecarLabels });
+
+  it('accepts complete entries, and every origin in SIDECAR_LABEL_ORIGINS', () => {
+    const labels = Object.fromEntries(
+      SIDECAR_LABEL_ORIGINS.map((origin, i) => [`FIG_${i}`, { k: entry({ origin }) }])
+    );
+    expect(readSidecarLabelStatus(doc(labels))).toEqual(labels);
+  });
+
+  it('reads a file with no sidecarLabels as null', () => {
+    expect(readSidecarLabelStatus({ about: 'x', heldLabels: {} })).toBeNull();
+  });
+
+  it.each([
+    ['an unknown status', { reviewStatus: 'settled' }, /reviewStatus/],
+    ['an unknown origin', { origin: 'guess' }, /origin/],
+    ['a short commit', { commit: 'abc1234' }, /commit/],
+    ['no string value', { value: 7 }, /value/],
+    ['no string bought value', { bought: undefined }, /bought/],
+  ])('refuses %s, naming the figure and the key', (_, over, field) => {
+    expect(() => readSidecarLabelStatus(doc({ FIG_A: { k1: entry(over) } }))).toThrow(
+      new RegExp(`FIG_A.*"k1".*${field.source}`)
+    );
+  });
+
+  it('refuses a figure whose entries are not an object, and a namespace that is not one', () => {
+    expect(() => readSidecarLabelStatus(doc({ FIG_A: ['k1'] }))).toThrow(/FIG_A/);
+    expect(() => readSidecarLabelStatus(doc([]))).toThrow(/sidecarLabels/);
+  });
+
+  it('reads a book with no file as null', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'figure-label-status-'));
+    try {
+      expect(loadSidecarLabelStatus(tmp)).toBeNull();
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('sidecarLabelStatusDrift: each entry against its sidecar (Q3 (b))', () => {
+  const SHA = 'b'.repeat(40);
+  const labels = {
+    FIG_A: {
+      'Two|lines': {
+        value: 'Tvær\nlínur',
+        reviewStatus: 'confirmed',
+        origin: 'review-answer',
+        commit: SHA,
+        bought: 'Tvær línur',
+      },
+      One: {
+        value: 'Ein',
+        reviewStatus: 'provisional',
+        origin: 'june-copies',
+        commit: SHA,
+        bought: 'Eitt',
+      },
+    },
+  };
+  const sidecars = (blocksA, state) => ({
+    FIG_A: { blocks: blocksA, ...(state ? { state } : {}) },
+  });
+  const AGREE = { 'Two|lines': 'Tvær\nlínur', One: 'Ein', Other: 'Annað' };
+
+  it('CONTROL: every entry agreeing with its sidecar reports nothing', () => {
+    expect(sidecarLabelStatusDrift(sidecars(AGREE), labels)).toEqual({
+      failures: [],
+      superseded: [],
+    });
+  });
+
+  it('fails a ruled block that changed in a sidecar with no state, naming both values', () => {
+    const r = sidecarLabelStatusDrift(sidecars({ ...AGREE, One: 'Eitt' }), labels);
+    expect(r.superseded).toEqual([]);
+    expect(r.failures).toHaveLength(1);
+    expect(r.failures[0]).toMatch(/FIG_A "One".*"Eitt".*no state.*"Ein"/);
+  });
+
+  it.each(['approved', 'flagged'])(
+    'reports, and does not fail, a ruled block an editor changed (state %s)',
+    (state) => {
+      const r = sidecarLabelStatusDrift(sidecars({ ...AGREE, One: 'Ritstýrt' }, state), labels);
+      expect(r.failures).toEqual([]);
+      expect(r.superseded).toHaveLength(1);
+      expect(r.superseded[0]).toMatch(
+        new RegExp(`FIG_A "One".*"Ritstýrt".*${state}.*"Ein".*superseded`)
+      );
+    }
+  );
+
+  it('does not count a state alone as superseding: a block that still holds its ruling agrees', () => {
+    expect(sidecarLabelStatusDrift(sidecars(AGREE, 'approved'), labels)).toEqual({
+      failures: [],
+      superseded: [],
+    });
+  });
+
+  it('fails an entry whose figure has no sidecar, or whose block the sidecar lacks', () => {
+    expect(sidecarLabelStatusDrift({}, labels).failures).toHaveLength(2);
+    const { One, ...withoutOne } = AGREE; // eslint-disable-line no-unused-vars
+    const r = sidecarLabelStatusDrift(sidecars(withoutOne, 'approved'), labels);
+    expect(r.failures).toEqual([expect.stringMatching(/FIG_A "One".*no block/)]);
+  });
+
+  it('never reads a block such as constructor from Object', () => {
+    const odd = { FIG_A: { constructor: { ...labels.FIG_A.One } } };
+    expect(sidecarLabelStatusDrift(sidecars(AGREE), odd).failures).toHaveLength(1);
+  });
+});
+
+const SIDECAR_REMEDY =
+  'a sidecar block with an entry under sidecarLabels changed in a sidecar with no state: change the ' +
+  "entry's value with it, back to provisional (a reversal), or remove the entry if the block is no " +
+  'longer a ruling; then run node tools/figure-sidecar-rulings.js --book <slug> --check on a full clone';
+
+describe("each book's sidecarLabels agree with its sidecars", () => {
+  const books = fs
+    .readdirSync(path.join(ROOT, 'books'))
+    .filter((b) => loadSidecarLabelStatus(path.join(ROOT, 'books', b)));
+
+  it('chemistry has sidecarLabels, with entries in sidecars that exist', () => {
+    // CONTROL: an absent namespace or an unread figure-text folder would leave the check below
+    // nothing to compare.
+    expect(books).toContain('efnafraedi-2e');
+    const labels = loadSidecarLabelStatus(CHEMISTRY);
+    expect(Object.keys(labels).length).toBeGreaterThan(0);
+    const sidecars = loadBookSidecars(CHEMISTRY);
+    expect(Object.keys(labels).every((figure) => Object.hasOwn(sidecars, figure))).toBe(true);
+  });
+
+  it.each(books)('%s: every ruled block holds its ruling, or an editor has superseded it', (b) => {
+    const dir = path.join(ROOT, 'books', b);
+    const { failures } = sidecarLabelStatusDrift(
+      loadBookSidecars(dir),
+      loadSidecarLabelStatus(dir)
+    );
+    expect(failures, SIDECAR_REMEDY).toEqual([]);
   });
 });
