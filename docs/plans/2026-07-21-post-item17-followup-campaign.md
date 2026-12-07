@@ -80,6 +80,23 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-07 (#950 merged on [USER]'s word once its checks passed: the register entries for #949's, #941's and #944's merges and §C16(b)'s glob note are on `main`; #941's and #944's merged trees passed their push-to-`main` runs) — RECORDS A MERGE; NO DEPLOY OF ITS OWN
+
+- **Asked, [USER], 2026-12-07:** "Merge #950 with a merge commit once its checks pass, then annotate the register and roll the dashboard".
+- **[PR #950](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/950) merged as `b2a5b4ffe` at 11:15:54Z.** It was made with `gh pr merge --merge`, pinned to the checked head `896246cd0`, and read back from `main`.
+  - Parents: `5091b0ba0` and `896246cd0`. `main` differs from `5091b0ba0` only in this register, which is exactly the head's. GitHub deleted the branch.
+  - Its four checks passed on their first runs. They started at 10:53Z, after `main` had reached `5091b0ba0`, so they tested the PR on the base it merged onto.
+- **Now on `main`, four commits:**
+  - the ⏭ entry for #949's merge (`de9be0735`). Its last line still calls it not pushed: it went out in #950 at 08:09Z without a note, and this entry supersedes that line, not edited;
+  - the ⏭ entry for #941's and #944's merges (`1c4ce65d0`), and the "pushed … in PR #950" note under it (`a18c35f11`, superseded by this entry, not edited);
+  - §C16(b)'s note on the undeclared `glob` (`896246cd0`).
+- **#941's and #944's merged trees are now tested.** Their PR checks had run on `505f41120`, and the push-to-`main` runs on `1d3d3e07b` and `5091b0ba0`, still running when their entry was written, have since completed successfully: Lint, Security Audit and Tests on each.
+- **Production is four merges behind `main`** (#949, #941, #944, #950), **with nothing waiting to push.** Read at 11:16Z, read-only: `HEAD` is `1baff5f86` and the tree is clean; the 10:00Z content-backup run was healthy (heartbeat 10:00:09Z, `last_status: no_changes`), and health is ok.
+  - Only #941 and #944 change what it runs; a deploy installs them.
+  - Until that deploy, a content-backup run that has content to push is rejected, as it has been since #949's merge.
+- **Dashboard:** the sources that cited these entries as "pushed in PR #950, not merged" now cite them on `main`. The "Other" card's headline records #950 and production four merges behind.
+- **This entry rides with the next PR.** It is on the local branch `docs/register-2026-12-07-950-merged`, cut from `b2a5b4ffe`, not pushed.
+
 ### ⏭ 2026-12-07 (#941 and #944 merged on [USER]'s word: minimatch 11.0.10 in the root and server lockfiles, fixing a low-severity advisory; production installs it at the next deploy) — RECORDS TWO MERGES; A DEPLOY INSTALLS THEM
 
 - **Asked, [USER], 2026-12-07:** "Merge #941 and #944 with merge commits, then annotate the register and roll the dashboard", after "Review the remaining open PRs".
