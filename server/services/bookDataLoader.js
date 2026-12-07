@@ -52,14 +52,56 @@ function enrichChapters(slug, chapterNums) {
 }
 
 /**
- * Enrich module objects with human-readable titles from book data.
- * Mutates the module objects in place.
+ * Sort key for a module, as a numeric tuple compared lexicographically.
+ *
+ * `listChapterModules` returns modules in `fs.readdirSync` order, and module ids do not follow
+ * sections (chemistry's 1.6 is m68683, its 1.5 m68690), so Ritill showed 1.6 before 1.5 (register
+ * §C301, from PR #367's audit). Order: the chapter metadata unit, the intro, then sections by
+ * number (1.10 after 1.9, not after 1.1). A module with no parseable section sorts last.
+ * @param {{moduleId: string, section?: string|null}} m
+ * @returns {number[]}
+ */
+function moduleSortKey(m) {
+  if (m.moduleId === 'chapter-metadata') return [-Infinity];
+  const s = m.section;
+  if (s === 'intro') return [-1];
+  if (s === null || s === undefined || s === '') return [Infinity];
+  const parts = String(s)
+    .split('.')
+    .map((p) => Number.parseInt(p, 10));
+  return parts.some((n) => Number.isNaN(n)) ? [Infinity] : parts;
+}
+
+/**
+ * Compare two numeric tuples lexicographically; the shorter sorts first on a tie ("1" before "1.1").
+ * @param {number[]} a
+ * @param {number[]} b
+ * @returns {number}
+ */
+function compareKeys(a, b) {
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const x = a[i] ?? -Infinity;
+    const y = b[i] ?? -Infinity;
+    if (x !== y) return x < y ? -1 : 1;
+  }
+  return 0;
+}
+
+const byDocumentOrder = (a, b) => compareKeys(moduleSortKey(a), moduleSortKey(b));
+
+/**
+ * Enrich module objects with human-readable titles from book data, then sort them into document
+ * order. Mutates the array and its objects in place.
  * @param {string} slug - Book slug
  * @param {Array<{moduleId: string}>} modules - Module objects to enrich
  */
 function enrichModules(slug, modules) {
   const bookData = getBookData(slug);
-  if (!bookData) return;
+  // Sort even when the book has no data file: directory order is never document order.
+  if (!bookData) {
+    modules.sort(byDocumentOrder);
+    return;
+  }
   const moduleMap = {};
   for (const ch of bookData.chapters || []) {
     for (const mod of ch.modules || []) {
@@ -77,6 +119,7 @@ function enrichModules(slug, modules) {
       m.section = meta.section || null;
     }
   }
+  modules.sort(byDocumentOrder);
 }
 
 module.exports = { getBookData, enrichChapters, enrichModules };
