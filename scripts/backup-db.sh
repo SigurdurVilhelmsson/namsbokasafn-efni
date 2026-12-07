@@ -46,7 +46,9 @@ mkdir -p "$BACKUP_DIR"
 # /api/health's checks.retention reports it. Its report (stdout) holds counts and is discarded here; its stderr, a
 # failure's reason (an error code and message, never a row's value), stays in this log, so a retention that cannot
 # run is diagnosable before the health check would show it (final review I-3).
-# /usr/bin first: better-sqlite3's binary is built for the service's /usr/bin/node.
+# /usr/bin first, so retention and the copy run on the service's own Node. Not for better-sqlite3's sake: its bundled
+# prebuild is an N-API addon and loads under Node 22, 24 and 26 alike (corrected 2026-12-07; this used to say the
+# binary "is built for the service's /usr/bin/node". See deploy.sh step 0).
 # Two test seams (scripts/__tests__); cron sets neither. RETENTION_NODE is the node for the editorial-retention call
 # only; BACKUP_NODE is the node for every server/scripts/editorial-backup.js call (today the copy). Both default to
 # the same /usr/bin-first node.

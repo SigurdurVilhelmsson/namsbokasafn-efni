@@ -28,21 +28,30 @@ echo "=== Deploy: namsbokasafn-efni ==="
 # Why: /usr/bin/npm is a shell script whose shebang is `#!/usr/bin/env node`.
 # It picks up whichever `node` is first in PATH. If the interactive shell
 # has nvm with a newer Node active (e.g. Node 24), `/usr/bin/npm` runs
-# under that Node, and better-sqlite3's install step resolves a binding for
-# the wrong NODE_MODULE_VERSION. systemd then runs the service under
-# `/usr/bin/node` and the binary fails to load with
-# "Module did not self-register".
+# under that Node. Under better-sqlite3 12 that resolved a binding for the
+# wrong NODE_MODULE_VERSION; systemd then ran the service under
+# `/usr/bin/node` and the binary failed to load with
+# "Module did not self-register" (the 2026-05-10 incident).
 #
 # ⚠️ Corrected 2026-07-28 (better-sqlite3 12 → 13, PR #341): this used to say
 # "prebuild-install fetches a binary". v12 did download one from GitHub
 # releases at install time; v13 dropped prebuild-install and BUNDLES the
 # prebuilt binaries in its tarball (`prebuilds/linux-x64.node`), so there is
-# no install-time fetch to get wrong any more. The PATH pin still matters —
-# npm auto-runs node-gyp because the package ships a binding.gyp, and the
-# loaded binding must match the Node systemd will run.
+# no install-time fetch to get wrong any more.
 #
-# The fix is to prepend /usr/bin to PATH so `node` resolves to the same
-# binary systemd uses, regardless of nvm state in the calling shell.
+# ⚠️ Corrected 2026-12-07 (measured on better-sqlite3 13.2.0): this used to
+# say the pin still matters because "npm auto-runs node-gyp ... and the loaded
+# binding must match the Node systemd will run". npm does still run node-gyp
+# (step 5), but the binding need not match: the bundled prebuild is an N-API
+# addon (it exports napi_register_module_v1 and no node_register_module_vNN;
+# binding.gyp sets NAPI_VERSION=10), so one binary serves every Node that
+# offers N-API 10. One installed tree, with no build/ directory at all,
+# opened a database under Node 22, 24 and 26 (NODE_MODULE_VERSION 127, 137
+# and 147). The running service maps that prebuild, not anything in build/.
+#
+# The pin stays for what it still does: npm, node-gyp and the .nvmrc check
+# below all run on the binary systemd uses, regardless of nvm state in the
+# calling shell. An addon that is not N-API would need exactly that again.
 export PATH="/usr/bin:$PATH"
 
 # Sanity check: the active Node major must match .nvmrc. If a future
@@ -229,8 +238,9 @@ fi
 # 5. Install any new dependencies (root + server)
 # Use /usr/bin/npm explicitly so the install uses the system npm. The PATH
 # pin in step 0 above ensures npm itself runs under /usr/bin/node, which
-# is also what systemd uses for the service. Both pins together close the
-# binary-ABI drift that broke prod on 2026-05-10.
+# is also what systemd uses for the service. Both pins together closed the
+# binary-ABI drift that broke prod on 2026-05-10 (better-sqlite3 12; since
+# 13 the addon is N-API and cannot drift that way, see step 0).
 SYSTEM_NPM=/usr/bin/npm
 if [ ! -x "$SYSTEM_NPM" ]; then
   echo "ERROR: $SYSTEM_NPM not found. Aborting deploy."
@@ -258,16 +268,34 @@ echo "Installing dependencies (root)..."
 $SYSTEM_NPM ci --omit=dev --ignore-scripts --no-audit --no-fund 9>&-
 
 echo "Installing server dependencies..."
-# No --ignore-scripts here: npm auto-runs node-gyp for better-sqlite3 (it
-# ships a binding.gyp), and that step is what leaves a loadable SQLite
-# binding in node_modules. Skipping it and the server crashes on start.
+# No --ignore-scripts here, though on this box (linux-x64, glibc) nothing
+# depends on the one script it would skip. npm runs `node-gyp rebuild` for
+# better-sqlite3 because the package ships a binding.gyp, even though its
+# package.json has no install script and sets "gypfile": false and the lock
+# records no hasInstallScript. That step compiles nothing: binding.gyp asks
+# lib/binding.js whether a prebuild exists and, finding one, makes every
+# target type none, so build/Release holds only an empty obj.target. The
+# binding the service loads is the bundled `prebuilds/linux-x64.node`.
 #
 # ⚠️ Corrected 2026-07-28 (better-sqlite3 12 → 13, PR #341): this used to say
 # the postinstall "(prebuild-install) fetches the native .node binary". v13
 # bundles its prebuilt binaries in the tarball instead — nothing is fetched,
 # and the loaded binding is `prebuilds/linux-x64.node`, not `build/Release`.
-# The install step still needs python3 + make + g++ on this box (present:
-# Ubuntu 24.04, build-essential installed), so it must not be skipped.
+#
+# ⚠️ Corrected 2026-12-07 (measured on better-sqlite3 13.2.0): this used to
+# say the node-gyp step "is what leaves a loadable SQLite binding in
+# node_modules. Skipping it and the server crashes on start", and that the
+# step "must not be skipped". Neither holds:
+#   - prod's running service maps prebuilds/linux-x64.node (read from
+#     /proc/<pid>/maps). Its build/ was written by that morning's deploy,
+#     1 s after the package was unpacked, and holds no object file;
+#   - a scratch `npm ci --omit=dev --ignore-scripts` of server/'s manifests
+#     (npm 10.9.7) leaves no build/ at all, and better-sqlite3 still loads
+#     and queries an in-memory database. That was require + query, not a
+#     full server boot.
+# While the step runs it still needs python3 + make (present here,
+# build-essential installed), and g++ only where no bundled prebuild
+# matches the machine. An install with them absent was not measured.
 #
 # --no-audit --no-fund: see the root install above. This is where it was
 # measured, and where it hurt.
