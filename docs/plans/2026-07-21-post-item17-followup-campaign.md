@@ -208,6 +208,7 @@
 ### ⏭ 2026-12-07 (#942 merged on [USER]'s word once its `test` and `e2e` checks passed: §C301's module order, and the default book with editors included; its first `e2e` run went red on §C228's case, and a re-run on the same head passed) — RECORDS A MERGE, NOT A DEPLOY; ANNOTATES THE 2026-12-06 §C301 ENTRY'S E2E AND PUSHED LINES, THE §C301 ITEM, AND §C228, WHOSE TRIGGER HAS FIRED
 
 - **Merged on [USER]'s word, 2026-12-07** ("Merge PR #942 once its test and e2e checks pass, then annotate §C301's register entry as merged and roll the dashboard"). The merge commit `1a905893c` was made at 04:54:32Z with `gh pr merge --merge`, pinned to the checked head `c37bf7eaa`, and read back from `main`: its parents are `2b5cb9116` (`main` with #940) and `c37bf7eaa`. GitHub deleted the branch.
+  - ✏️ *2026-12-07: the call was `gh pr merge 942 --merge --delete-branch --match-head-commit c37bf7eaa…` (04:54:28Z, read from the merging session's transcript), so `--delete-branch` asked for the deletion too, beside the repository's `delete_branch_on_merge` setting. The line above is incomplete, not wrong.*
 - **The checks on `c37bf7eaa`:**
   - `test` passed at 22:32:24Z on 2026-12-06.
   - `e2e`'s first run (run 47708990331, attempt 1) failed at 22:21:11Z on one case: `server/e2e/unsaved-text.spec.js:1140`, "„Beita víðar“ that wrote 1 row(s) reloads the unit", which expected 1 reload and counted 0. 449 passed, 1 skipped and 4 did not run.
