@@ -95,6 +95,7 @@
   - Until that deploy, a content-backup run that has content to push is rejected, as it has been since #949's merge.
 - **Dashboard, one roll for #954 and #955:** the overview card's sources cite the #953 entry and its note, and the #954 entry, on `main`, and this entry as local; its headline records #954, #955 and production ten merges behind.
 - **This entry rides with the next PR.** It is on the local branch `docs/register-2026-12-07-955-merged`, cut from `76e3d2f0a`, not pushed.
+  - ✏️ *2026-12-07: pushed on [USER]'s word, in [PR #956](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/956), not merged.*
 
 ### ⏭ 2026-12-07 (#954 merged on [USER]'s word once its checks passed: the register entry for #953's merge and its "pushed as #954" note are on `main`) — RECORDS A MERGE; NO DEPLOY OF ITS OWN
 
