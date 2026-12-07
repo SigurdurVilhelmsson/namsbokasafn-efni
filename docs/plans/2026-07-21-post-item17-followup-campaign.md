@@ -80,6 +80,26 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-07 (#940 merged at 04:44:57Z, recorded only now on [USER]'s word: §C295 blocker 9's sidecar-label status file with [USER]'s 4 and 5 Oct verdict evidence) — RECORDS A MERGE NO ENTRY RECORDED, NOTHING TO DEPLOY; ADVANCES §C295 BLOCKER 9; ANNOTATES THE 2026-12-06 ENTRY THAT OPENED #940
+
+- **Asked, [USER], 2026-12-07:** "Add a register entry for #940's merge (2b5cb9116, 04:44:57Z) on docs/register-2026-12-07-946-947-merged, then roll the dashboard's o18 and the 'other' card so they stop asking me to merge #940".
+- **Why now:** #940 merged ten minutes before #942, and no entry recorded it. #942's entry names `2b5cb9116` only as `main`'s first parent ("`main` with #940"). So the dashboard kept asking for the merge (o18 and the `other` card) after it had happened.
+- **[PR #940](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/940) merged as `2b5cb9116` at 04:44:57Z,** read back from `main`. Its parents are `505f41120` (`main` with #939) and `dc1854e29`, the PR's last head.
+  - **Who merged it is not recorded.** GitHub shows only the shared account. The two Claude Code sessions working in this repository that night made no tool call that merges #940: each searched its own transcript, and their merge calls were #942, and #947 and #946.
+  - The five checks on `dc1854e29` (`Validate`, `Security Audit`, `Documentation Check`, `Lint`, `Tests`) each passed on their first run on 2026-12-06, the last at 22:14:37Z.
+  - The push-to-`main` runs on `2b5cb9116` have finished; their result is on the Actions tab.
+- **What it brought to `main`:** 236 files.
+  - §C295 blocker 9's `sidecarLabels`: 217 entries in 71 figures, all provisional, with its reader, its check and figure-run's report lines.
+  - The override fix (`80564482b`).
+  - [USER]'s step-8 verdict notes and the 4 and 5 Oct verdict exports: 226 files under `experiments/figure-text-translation/`.
+  - The 2026-12-06 entries that rode with it.
+  - Every commit o18 cites is in `2b5cb9116`'s history.
+- **Nothing to deploy:** no file under `server/` changes. As with #939, production is a merge behind `main` until the next deploy, which #942 needs anyway (o23).
+- **§C295 blocker 9 after the merge:** both status files are on `main` (#939's held labels and #940's sidecar labels).
+  - Left open, as the entry that opened #940 says: the two limits it names (a sidecar deleted and bought again; the history reader assumes linear per-sidecar history), and the titles' design after §C292's re-cut (o05).
+- **Dashboard:** o18 and the `other` card no longer ask for #940's merge. Their sources cite #940's entries on `main`.
+- **This entry rides with the next PR.** It is on the local branch `docs/register-2026-12-07-946-947-merged`, on top of `d81b908d7`, not pushed.
+
 ### ⏭ 2026-12-07 (§C34: PR #367 reviewed on [USER]'s word; what is still relevant goes to the register before [USER] decides the PR) — ADVANCES §C34 (REVIEWED); ANNOTATES THE 2026-11-14 POINTER (IA-10) AND §C221; NEW §C302, §C303, §C304
 
 - **Asked, [USER], 2026-12-07:** "Review PR 367. Find out what is still relevant and should go into the registry before deciding what to do with the PR", then "Commit the #367 draft's register text on docs/register-2026-12-07-946-947-merged, roll the board with o06's new wording and the three new rows, then close PR #367".
@@ -253,6 +273,7 @@
   - The full `npm test` at `d8bfeabe7`, run from the worktree root, exited 0, read from its logged exit line and vitest's summary; the only uncommitted change in the worktree while it ran was this entry (docs only). `npm run lint`, `npm run format:check` and `npm run docs:check` exit 0 at the tree this entry commits.
 - **Left open:** the two other limits the entry below names (a sidecar deleted and bought again; the history reader assumes linear per-sidecar history), and the titles' design after §C292's re-cut (o05). The figure-run change is not in the code review of `505f41120..27d39d98d`.
 - **Needs no deploy.** No server file changes.
+- ✏️ *2026-12-07: #940 merged as `2b5cb9116` at 04:44:57Z, recorded only in the 2026-12-07 entry that records #940's merge.*
 
 ### ⏭ 2026-12-06 (§C295 blocker 9: [USER] answered the sidecar-labels design; the labels [USER] worded straight into sidecars get their review status, `sidecarLabels`, built test-first on branch `fix/c295-sidecar-label-status` and pushed as a ready PR, not to be merged until its override defect is fixed) — ADVANCES §C295 BLOCKER 9; ANNOTATES THE O18 ENTRY'S SIDECAR BULLET (ITS COUNTS BY ORIGIN MOVED) AND ITS "BLOCKER 9 IS NARROWED" LINE, AND THE §C295 HELD-LABELS BULLET AND OPEN-CHOICES LINE, AND ADDS A §C295 BULLET; IT DOES NOT CHANGE ANY OTHER ITEM'S NEXT
 
