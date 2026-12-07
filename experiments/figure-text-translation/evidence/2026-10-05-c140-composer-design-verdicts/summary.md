@@ -1,0 +1,31 @@
+- **R-22** Close figure review on the live site until version 6 deploys
+- **R-21** Redraw under version 6 with your 7 ruled values, bullets and R-15 wordings
+- **R-17** Amend the rule: a spaces-only line is not a line
+- **R-19** Allow it: a closing 'g)' may end a line
+- **R-15a** something else — *"If I were doing this manually, I would enlarge the colored boxes so the text fits. They are background for comments on the actual label and there is space to expand the ones on the left to the left, and the one on the right to the right so the text fits properly, without altering the content of the image. If this is either not possible or not viable for coding, I would go with rule on wording."*
+- **R-15b** Athugaðu orku — *"The comments are general language drawing attention to specific parts of the label. The wording in the label is fixed, but the wording in the comments can be altered without altering the purpose of the image. Even "Athuga orku" would be OK if it fit better (and we don't expand the fields for the comments)."*
+- **R-15c** Úr fitu 110 beside Hitaeiningar 250
+- **R-15d** Minnkaðu þessi efni
+- **R-15e** Fáðu nóg af þessum
+- **R-15f** Skýringar
+- **R-15g** something else — *"Splitting it into three lines (5% eða/minna er/lágt)"*
+- **R-15h** Byrja hér
+- **R-8e** No
+- **R-10** Keep the rule; wording stays Transfita 3 g
+- **R-12** Yes, extend the acceptance to the three faces
+- **R-13** Include it
+- **R-14** Redraw under version 6 with fonts and subscript fixes
+- **R-18** Use June's break points as the wording, with Útblástursgufa
+- **R-20** Keep the wrap you accepted
+- **R-5a** Allow an explicit line break in the value
+- **R-8c** Yes, move them
+- **R-8d** something else — *"Use feminine for the three labels. Fits with Sýnislausn (feminine): súr, hlutlaus, basísk"*
+- **R-9** Fix by code
+- **R-2a** Each label at its own source position, lines centred on it — *"Agree with your recommendation"*
+- **R-3** Allow shrinking to keep the source rows
+- **R-4** Yes, at the source's own break only
+- **R-5b** A wording edit
+- **R-6a** The rule decides the number of lines only
+- **R-8a** 1.0 pt
+- **R-8b** One centred neighbour is enough
+- **R-16** Yes: shrink to 0.8 × source size, only where the source is below 7.5 pt

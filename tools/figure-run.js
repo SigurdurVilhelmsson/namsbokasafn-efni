@@ -100,7 +100,15 @@ import {
   FIGURE_LABEL_STATUS_FILE,
   loadFigureLabelStatus,
   heldLabelStatusOf,
+  loadSidecarLabelStatus,
+  sidecarLabelStatusDrift,
 } from './lib/figure-label-status.js';
+import {
+  ORIGIN_OVERRIDES,
+  deriveSidecarRulings,
+  readSidecarHistories,
+  isShallowRepository,
+} from './lib/figure-sidecar-rulings.js';
 
 const require = createRequire(import.meta.url);
 const { enumerateChapterImages } = require('./lib/figure-enumerate.cjs');
@@ -1875,6 +1883,62 @@ export function loadHeldBlockValues(readFile = fs.readFileSync) {
 }
 
 /**
+ * §C295 blocker 9 — a book's committed sidecar histories, for the report's `pending:` lines. Throws
+ * on a shallow clone, where every sidecar's first add reads as its current value.
+ * @param {string} bookDir
+ */
+function readCommittedSidecarHistories(bookDir) {
+  if (isShallowRepository(REPO_ROOT)) {
+    throw new Error('this clone is shallow; run on a full clone (git fetch --unshallow)');
+  }
+  return readSidecarHistories(REPO_ROOT, path.relative(REPO_ROOT, bookDir));
+}
+
+/**
+ * §C295 blocker 9, Q3 (b) — the report's `sidecarLabels` lines for the figures this run worked on,
+ * as `figure-sidecar-rulings.js --check` prints them: each ruling an editor's change superseded (from
+ * the sidecars on disk) and each reversal recorded by hand whose commit is not yet classified (from
+ * committed history), with a count of the other findings only `--check` prints. Read after the loop,
+ * since a live run can rewrite a sidecar. It never throws: the report prints after the money, so a
+ * history it cannot read becomes a note.
+ * @param {object|null} labels  the book's `sidecarLabels`, null when it has none
+ * @param {string[]} basenames  this run's figures
+ * @param {{bookDir: string, readSidecarFor: Function, readHistories: Function}} io
+ * @returns {{superseded: string[], pending: string[], others: number, note: string|null}|null}
+ *   null when none of this run's figures has an entry
+ */
+function sidecarLabelNotes(labels, basenames, { bookDir, readSidecarFor, readHistories }) {
+  if (!labels) return null;
+  const pick = (obj) =>
+    Object.fromEntries(basenames.filter((b) => Object.hasOwn(obj, b)).map((b) => [b, obj[b]]));
+  const mine = pick(labels);
+  if (Object.keys(mine).length === 0) return null;
+  const sidecars = {};
+  for (const b of Object.keys(mine)) {
+    const sidecar = readSidecarFor(bookDir, b);
+    if (sidecar) sidecars[b] = sidecar;
+  }
+  const { failures, superseded } = sidecarLabelStatusDrift(sidecars, mine);
+  let pending = [];
+  let refused = 0;
+  let note = null;
+  try {
+    const overrides = Object.fromEntries(
+      Object.entries(ORIGIN_OVERRIDES).map(([commit, figures]) => [commit, pick(figures)])
+    );
+    const derived = deriveSidecarRulings(pick(readHistories(bookDir)), {
+      existing: mine,
+      overrides,
+    });
+    pending = derived.pending;
+    refused = derived.refusals.length;
+  } catch (err) {
+    note = `pending reversals not read: ${err.message}`;
+  }
+  return { superseded, pending, others: failures.length + refused, note };
+}
+
+/**
  * §C140 ⑦ — the paper-size name `[w, h]` matches in either orientation within the tolerance, or
  * null. The same rule as `sources.paper_size_name`, over the same table.
  */
@@ -2047,6 +2111,8 @@ export async function runFigures(args, deps = {}) {
     heldBlockValues: deps.heldBlockValues || loadHeldBlockValues(),
     labels: loadFigureLabelStatus(bookDir),
   };
+  // §C295 blocker 9 — likewise: a malformed `sidecarLabels` refuses the run before anything is bought.
+  const sidecarLabels = loadSidecarLabelStatus(bookDir);
   const mediaFs = deps.mediaFs || {};
   const mapped = new Map(loadImageBasenameMap(bookDir).map((e) => [e.originalImage, e]));
   const mintIndex = new Set();
@@ -2420,6 +2486,16 @@ export async function runFigures(args, deps = {}) {
       figures: selected,
       // §C295 o18 (c) — what the report reads each held label's review status from.
       heldStatus,
+      // §C295 blocker 9 — the sidecarLabels lines, for this run's figures; never a verdict reason.
+      sidecarLabelNotes: sidecarLabelNotes(
+        sidecarLabels,
+        selected.map((r) => r.basename),
+        {
+          bookDir,
+          readSidecarFor,
+          readHistories: deps.readSidecarHistories || readCommittedSidecarHistories,
+        }
+      ),
       tally,
       // 🔴 COUNTED OVER THE RECORDS, BECAUSE A TALLY COUNTS BUCKETS AND THIS IS A PROPERTY
       // OF A FIGURE INSIDE ONE. A `translated` figure may still carry labels the read layer
@@ -2896,6 +2972,24 @@ export function summarise(result) {
     lines.push(
       `  → no ${FIGURE_LABEL_STATUS_FILE} in this book, so each held label reads provisional`
     );
+  }
+  // §C295 blocker 9, Q3 (b) — the labels [USER] worded straight into sidecars: the lines
+  // `figure-sidecar-rulings.js --check` prints, for this run's figures. Reported, never failed.
+  const sl = result.sidecarLabelNotes;
+  if (sl) {
+    lines.push(
+      ...nameList(`sidecar labels from ${FIGURE_LABEL_STATUS_FILE}, by figure`, [
+        ...sl.superseded.map((line) => `superseded: ${line}`),
+        ...sl.pending.map((line) => `pending: ${line}`),
+      ])
+    );
+    if (sl.others > 0) {
+      lines.push(
+        `  → ${sl.others} other sidecar-label finding(s) for these figures: run node ` +
+          `tools/figure-sidecar-rulings.js --book ${result.book} --check`
+      );
+    }
+    if (sl.note) lines.push(`  → ${sl.note}`);
   }
   // §C140 '6' (G8) — the layout decisions no other list shows, one line per entry. An M1 shrink
   // names the size it shrank from (`step` does not change, G10); a rule this driver does not know

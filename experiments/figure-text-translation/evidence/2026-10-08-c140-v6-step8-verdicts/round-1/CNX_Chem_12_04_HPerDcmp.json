@@ -1,0 +1,5 @@
+{
+  "at": "2026-10-08T10:34:59.409Z",
+  "choice": "fix-wording",
+  "note": "Multiple s in second and fourth label\nOnly 12 h and 24 h have translation (h -> klst) but also keep source text"
+}
