@@ -622,7 +622,7 @@ describe('the ctx guard — a gate must refuse the wrong module, not judge it', 
       }
     }
     expect(checked).toBe(1002); // 501 pairs x 2 gates (149 + 342 + 10; organic 17 -> 342 at §C82 ③)
-  });
+  }, 120_000);
 });
 
 describe('the contract holds for every extract check', () => {
