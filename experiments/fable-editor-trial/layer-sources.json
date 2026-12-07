@@ -30,5 +30,52 @@
       "run": "20261124T160650Z-80e6dd69",
       "reason": "m68783/001 truncated at max_tokens in 20261124T150045Z-8c3d8453; re-sent with --char-budget 15000"
     }
+  },
+  "segments": {
+    "ch10/m68760": {
+      "run": "20261207T193253Z-b5df64a2",
+      "segments": ["m68760:abstract-item:abstract-item-6"],
+      "expect": {
+        "m68760:abstract-item:abstract-item-6": "Grindargerðir í kristalkenndum fastefnum"
+      },
+      "reason": "§C292: the chapter 10 outline line that repeats 10.6's title takes the ruled wording ([USER]'s title rulings of 2026-09-27, docs/decisions/2026-09-27-chemistry-terms-and-titles-ruling-sheet.md; amendments-2026-12-05.json), re-requested 2026-12-07 with the ruling in the request",
+      "reviewStatus": "provisional"
+    },
+    "ch10/m68773": {
+      "run": "20261207T193253Z-b5df64a2",
+      "segments": ["m68773:title:auto-1"],
+      "expect": {
+        "m68773:title:auto-1": "Grindargerðir í kristalkenndum fastefnum"
+      },
+      "reason": "§C292: 10.6's title takes the ruled wording ([USER]'s title rulings of 2026-09-27, docs/decisions/2026-09-27-chemistry-terms-and-titles-ruling-sheet.md; amendments-2026-12-05.json), re-requested 2026-12-07 with the ruling in the request",
+      "reviewStatus": "provisional"
+    },
+    "ch11/chapter-metadata": {
+      "run": "20261207T193203Z-484ebd84",
+      "segments": ["chapter:title:ch11"],
+      "expect": {
+        "chapter:title:ch11": "Lausnir og svif"
+      },
+      "reason": "§C292: the chapter 11 title takes the ruled wording ([USER]'s title rulings of 2026-09-27, docs/decisions/2026-09-27-chemistry-terms-and-titles-ruling-sheet.md; amendments-2026-12-05.json), re-requested 2026-12-07 with the ruling in the request",
+      "reviewStatus": "provisional"
+    },
+    "ch18/m68828": {
+      "run": "20261207T193259Z-1e0618f4",
+      "segments": ["m68828:abstract-item:abstract-item-12"],
+      "expect": {
+        "m68828:abstract-item:abstract-item-12": "Tilvist, framleiðsla og eiginleikar eðalgastegunda"
+      },
+      "reason": "§C292: the chapter 18 outline line that repeats 18.12's title takes the ruled wording ([USER]'s title rulings of 2026-09-27, docs/decisions/2026-09-27-chemistry-terms-and-titles-ruling-sheet.md; amendments-2026-12-05.json), re-requested 2026-12-07 with the ruling in the request",
+      "reviewStatus": "provisional"
+    },
+    "ch18/m68840": {
+      "run": "20261207T193259Z-1e0618f4",
+      "segments": ["m68840:title:auto-1"],
+      "expect": {
+        "m68840:title:auto-1": "Tilvist, framleiðsla og eiginleikar eðalgastegunda"
+      },
+      "reason": "§C292: 18.12's title takes the ruled wording ([USER]'s title rulings of 2026-09-27, docs/decisions/2026-09-27-chemistry-terms-and-titles-ruling-sheet.md; amendments-2026-12-05.json), re-requested 2026-12-07 with the ruling in the request",
+      "reviewStatus": "provisional"
+    }
   }
 }

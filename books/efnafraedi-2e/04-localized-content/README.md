@@ -20,7 +20,7 @@ from its faithful file in `03-faithful-translation/`. To render a chapter's loca
 ```bash
 # --source-dir picks the segments; the localized track is detected from it.
 # An explicit --track must match the track --source-dir maps to, so
-# `--track localized` alone (which would read 02-mt-output) is refused.
+# `--track localized` alone (which would read the book's served MT layer) is refused.
 node tools/cnxml-inject.js --book efnafraedi-2e --chapter NN --source-dir 04-localized-content
 node tools/cnxml-render.js --book efnafraedi-2e --chapter NN --track localized
 ```

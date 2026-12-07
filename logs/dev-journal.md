@@ -1394,3 +1394,48 @@ ec9d6e0ce Merge pull request #922 from SigurdurVilhelmsson/docs/register-split-r
 **Why:** —
 
 ---
+
+## 2026-12-06 06:44 - P7 show-output control committed and reviewed (no issues); full E2E running, PR not yet opened, o19 not yet rolled. Goal: open the PR and roll o19, then the chain #926–#932 plus the new PR awaits merge and deploy
+
+**Branch:** feat/c153-show-output-control (worktree `namsbokasafn-efni-c153b`, cut from #932's tip `987b9752e`, not pushed)
+**Modified:**
+ (clean)
+
+**Recent commits:**
+a3162b475 docs(editor): "Sýna úttak" / "Fela úttak" approved as is (§C153, P7)
+0a8fca622 feat(editor): a failed "Vista + Birta" shows its whole output behind a visible control (§C153, P7)
+987b9752e docs(register): P6 and P7 answered — warn stays; "Vista + Birta" gets a "show output" control (not built)
+
+**Why:** —
+
+---
+
+## 2026-12-06 17:55 - #934–#938 merged and deployed, register entry on local docs branch reg1206, dashboard v213/v70, worktrees cleaned; main Tests on 6c40f29ed pending
+
+**Branch:** main
+**Modified:**
+ M logs/dev-journal.md
+
+**Recent commits:**
+768b34220 Merge pull request #925 from SigurdurVilhelmsson/docs/removed-paths-row103-citation
+8901cb462 Merge pull request #924 from SigurdurVilhelmsson/docs/register-2026-12-05-pr921-merged
+5667c4b7e docs(archive): removed-paths may re-point a moved citation; row 103's now names the archive
+
+**Why:** —
+
+---
+
+## 2026-12-07 06:48 - PR #367 reviewed and closed; register d81b908d7 on docs/register-2026-12-07-946-947-merged; board v231/v85; handoff sent to the other session
+
+**Branch:** docs/register-2026-12-07-946-947-merged
+**Modified:**
+(clean before this entry)
+
+**Recent commits:**
+374aaf9f5 docs(register): #940's merge (2b5cb9116, 04:44:57Z), which no entry recorded
+d81b908d7 docs(register): §C34 — PR #367 reviewed; three new items, notes on IA-10 and §C221
+09e14f0c8 docs(register): #947 and #946 merged; §C228's fix is on main
+
+**Why:** —
+
+---

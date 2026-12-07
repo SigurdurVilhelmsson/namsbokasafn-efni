@@ -10,6 +10,23 @@
       "requestKeys": [
         "ch11/chapter-metadata/001"
       ]
+    },
+    {
+      "runId": "20261207T193203Z-484ebd84",
+      "used": true,
+      "reason": "§C292: the chapter 11 title takes the ruled wording ([USER]'s title rulings of 2026-09-27, docs/decisions/2026-09-27-chemistry-terms-and-titles-ruling-sheet.md; amendments-2026-12-05.json), re-requested 2026-12-07 with the ruling in the request",
+      "segments": [
+        "chapter:title:ch11"
+      ],
+      "requestKeys": [
+        "ch11/chapter-metadata/s001"
+      ],
+      "rulingSet": {
+        "path": "experiments/terminology-consistency/results/2026-12-05/ruling-set-2026-12-05.json",
+        "sha256": "668c17890976150a6851663bda50be8fdd21a49b41ad5339ddfbf3225d26c1ad"
+      },
+      "harnessCommit": "11514f3ca9de777f3ad75ed86fdf6f2928151e57",
+      "termsRule": "all-matching"
     }
   ],
   "model": "claude-fable-5-2",
@@ -34,16 +51,16 @@
   "rerequested": [],
   "counts": {
     "segments": 1,
-    "changed": 1,
+    "changed": 0,
     "meaning": 0,
     "refusedMarkers": 0
   },
   "files": {
-    "segmentsSha256": "3d9823eaf84d55d12693b75f2dd2732db1899855f93e7a8c688d714cd31b6648",
-    "tagsSha256": "87a2f753a852668a8c8fbc875d4f853dd26d9584e99f1238d4255fb691c5f856"
+    "segmentsSha256": "785c29ec9c78d1f41b867a42af889a8535beeb2f8f03d81e517f21ea9a11d6f8",
+    "tagsSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   "writtenBy": {
     "tool": "tools/promote-fable-layer.js",
-    "commit": "eb25236bbe01b5f704717c81ad56361b58cb6a33"
+    "commit": "c699eca69dd2e60b3e5162f88dd048505aec90ab"
   }
 }

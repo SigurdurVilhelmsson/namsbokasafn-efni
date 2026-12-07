@@ -1,2 +1,2 @@
 <!-- SEG:chapter:title:ch11 -->
-Lausnir og kvoður
+Lausnir og svif

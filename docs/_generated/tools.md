@@ -34,6 +34,7 @@
 | `exercise-extract` | segments (item 9 / D3). |
 | `export-corpus` | Emits, per segment, the four pipeline tiers {EN, MT, faithful, localized} |
 | `figure-run` | The M5 figure driver. It enumerates a chapter's figures, resolves each to its ar |
+| `figure-sidecar-rulings` | Records or checks the figure labels [USER] worded straight into sidecars. |
 | `generate-glossary` | translated CNXML files. Produces a book-wide glossary sorted by |
 | `generate-image-mapping` | Generate or update a book's image mapping from a directory of translated figure  |
 | `generate-index` | translated CNXML files and organizing them alphabetically with |
@@ -74,6 +75,6 @@ These tools are deprecated and replaced by Matecat Align in the simplified workf
 
 ---
 
-*53 tools total (53 active, 0 deprecated)*
+*54 tools total (54 active, 0 deprecated)*
 
 See [cli-reference.md](../technical/cli-reference.md) for detailed usage instructions.

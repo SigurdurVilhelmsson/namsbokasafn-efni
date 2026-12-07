@@ -9,7 +9,10 @@
  * (docs/decisions/2026-10-26-pre-s-week-ai-layer-answers.md), and raised it to USD 250 on
  * 2026-11-24 for the whole-book run of the Fable editor trial
  * (docs/decisions/2026-11-24-cap-usd-raised-to-250-for-fable-run.md), and returned it to USD 100
- * after that run (docs/decisions/2026-11-24-cap-usd-back-to-100-after-fable-run.md). It is the ceiling for EVERY
+ * after that run (docs/decisions/2026-11-24-cap-usd-back-to-100-after-fable-run.md), and raised it to USD 150 on
+ * 2026-12-07 for §C292's five-segment re-request, on that run's branch only
+ * (docs/decisions/2026-12-07-cap-usd-raised-to-150-for-c292-rerequest.md), and returned it to USD 100 after
+ * that run (docs/decisions/2026-12-07-cap-usd-back-to-100-after-c292-run.md). It is the ceiling for EVERY
  * ledger, not only the trial's. It lives here, once, and
  * `tools/__tests__/ai-review-config.test.js` pins it. Prose elsewhere points here.
  *

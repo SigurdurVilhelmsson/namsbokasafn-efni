@@ -4,11 +4,19 @@ Web-ready semantic HTML produced by the Extract-Inject-Render pipeline (`cnxml-r
 
 ## Three Publication Tracks
 
-| Track | Source | When Published |
-|-------|--------|----------------|
-| `mt-preview/` | `02-mt-output/` (unreviewed MT) | Immediately after MT — early access for students |
-| `faithful/` | `03-faithful-translation/` (reviewed) | Per-module, as reviews are completed and approved |
-| `localized/` | `04-localized-content/` (adapted) | After Pass 2 localization complete |
+| Track | Source | Rendered |
+|-------|--------|----------|
+| `mt-preview/` | The book's served layer, unreviewed: `02-mt-output/` (pure MT), or for this book `02-mt-fable/` (the Fable layer, an AI model's edit of the MT) | Before review — early access for students |
+| `faithful/` | `03-faithful-translation/` (reviewed) | Per module, as reviews are completed and approved |
+| `localized/` | `04-localized-content/` (adapted) | After Pass 2 localization is complete |
+
+The preview's source is one setting, `SERVED_LAYER_BY_BOOK` in `tools/lib/served-layer.cjs`, which
+also decides what the editors start from. Chemistry was set to the Fable layer by
+[a decision of 2026-12-04](../../../docs/decisions/2026-12-04-chemistry-preview-publishes-fable-layer.md);
+the pure MT stays frozen underneath.
+
+Rendering prepares pages here. When a chapter reaches readers is a separate, manual sync, timed
+with the books' users ([decision of 2026-09-16](../../../docs/decisions/2026-09-16-chapters-prepared-sync-timed-by-classroom-use.md)).
 
 A track's directory exists only once something has been rendered to it. Chemistry's faithful
 track was retired on 2026-10-04
@@ -61,13 +69,13 @@ see CLAUDE.md, *Prune-on-rename*.
 ## Pipeline
 
 ```
-02-mt-output/ ──→ cnxml-inject ──→ cnxml-render ──→ 05-publication/mt-preview/
+served layer (02-mt-output/ or 02-mt-fable/) ──→ cnxml-inject ──→ cnxml-render ──→ 05-publication/mt-preview/
 03-faithful-translation/ ──→ cnxml-inject ──→ cnxml-render ──→ 05-publication/faithful/
 04-localized-content/ ──→ cnxml-inject ──→ cnxml-render ──→ 05-publication/localized/
 ```
 
 **Tools:**
-- `cnxml-inject.js` — inject translated segments into CNXML structure (`--source-dir` chooses which segments; the track follows from it)
+- `cnxml-inject.js` — inject translated segments into CNXML structure (`--source-dir` chooses which segments and the track follows from it; without `--source-dir` it reads the served layer, for the preview)
 - `cnxml-render.js` — render CNXML to semantic HTML with pre-rendered MathJax SVG
 
 ## HTML Output
@@ -83,7 +91,7 @@ End-of-chapter pages are compiled from tagged sections across all modules in the
 ## CLI Usage
 
 ```bash
-# MT preview for a chapter
+# MT preview for a chapter (inject reads the served layer: 02-mt-fable/ for this book)
 node tools/cnxml-inject.js --book efnafraedi-2e --chapter 1
 node tools/cnxml-render.js --book efnafraedi-2e --chapter 1 --track mt-preview
 
