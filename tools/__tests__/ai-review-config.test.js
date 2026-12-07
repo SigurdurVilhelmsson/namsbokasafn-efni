@@ -31,8 +31,8 @@ afterEach(() => {
 });
 
 describe('CAP_USD', () => {
-  it('is USD 100 again after the whole-book Fable run (100 from 2026-10-26, 250 for that run on 2026-11-24)', () => {
-    expect(CAP_USD).toBe(100);
+  it('is USD 150 for §C292’s five-segment re-request (100 from 2026-10-26; 250 for the whole-book Fable run on 2026-11-24, then 100 again)', () => {
+    expect(CAP_USD).toBe(150);
   });
 });
 
