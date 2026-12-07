@@ -1,0 +1,113 @@
+{
+  "schema": "fable-editor-trial/1",
+  "book": "efnafraedi-2e",
+  "chapterDir": "ch10",
+  "termPassRun": "20261108T193214Z-76357476",
+  "layer1Commit": "0093d8da4620a2041e583d3f84d39e9b49f055a2",
+  "units": [
+    {
+      "stem": "m68760",
+      "layer1Sha256": "47b5a9cd64d7ef2b30f19410381fb68db5b686a51a850bba0e6ba3089590f849",
+      "overlaySha256": null,
+      "enSha256": "c8373b5a2ee501495c658ad210558cd4ba125f5dff23e29efba170b2bad6e59d"
+    },
+    {
+      "stem": "m68761",
+      "layer1Sha256": "aa84c2c06b4ae255a9c9f9c50bc914b54852448c5920d438629ce7de26b90146",
+      "overlaySha256": null,
+      "enSha256": "59b4d8f202c48a59e0a9bb48a5593c318d09951f3a06a2cb0818cd9cbc175628"
+    },
+    {
+      "stem": "m68764",
+      "layer1Sha256": "d4cf62b98eab8a7546fde8c88e0573d50d930797ea1c95381817807e408f0b04",
+      "overlaySha256": null,
+      "enSha256": "66567f26e27c718122376aecb614d87761c21d775247c12b9376c60ce2884d47"
+    },
+    {
+      "stem": "m68768",
+      "layer1Sha256": "b51d9acb45596ffc5461572d274d2e1f6f7c684816452f6eced36b1b25037f8f",
+      "overlaySha256": null,
+      "enSha256": "1c97f05faa39f2ab1b92e55d68e8f00d79de7e6bc545eb4aec656699eb8d2f0f"
+    },
+    {
+      "stem": "m68769",
+      "layer1Sha256": "334bfe19bfb53d36f7c88ad12dc1c00d5568d79c3a6012cee3fa91e0a9257857",
+      "overlaySha256": null,
+      "enSha256": "1d836a5b39546374ea70805810cd526cead506267071cd91eb4dddad808e7dac"
+    },
+    {
+      "stem": "m68770",
+      "layer1Sha256": "9bc81f8f7bdb6195d73bffcdac789d41881b316627308f1dc512248f076843dd",
+      "overlaySha256": null,
+      "enSha256": "d18d158bee5d4801e989dd7ad2035f3e04d504cbf67928e7cd881d8e096da934"
+    },
+    {
+      "stem": "m68773",
+      "layer1Sha256": "e71005bc612ed1d75cd10b222c2de7d509524ede4354b5a88abc1daa4230638b",
+      "overlaySha256": null,
+      "enSha256": "90c0bfef672dea2d1dd326dc0ce2a19ffb7b38dd8ff7800106e0c9f710b99d94"
+    },
+    {
+      "stem": "chapter-metadata",
+      "layer1Sha256": "661ec5a05820fe521c56509e91bed20341e448f5f61261b80678a7a7909627e0",
+      "overlaySha256": null,
+      "enSha256": "66599f0abd79f0d4a792dfaf2ebac56d0ccc11eb6295b28a444775eb757f49be"
+    }
+  ],
+  "enDrift": [
+    {
+      "stem": "m68761",
+      "tpEnSha256": "b003f39f00fa111967abe8def023c7ff48662faae6056b5cc2dc2ebc3950d896",
+      "nowEnSha256": "59b4d8f202c48a59e0a9bb48a5593c318d09951f3a06a2cb0818cd9cbc175628",
+      "rule": "later-repeats-removed (G1.12)"
+    },
+    {
+      "stem": "m68764",
+      "tpEnSha256": "65b2a49797ea109c8695b97bbec2d20d13121fb666c66514dd562b6ebb241dd9",
+      "nowEnSha256": "66567f26e27c718122376aecb614d87761c21d775247c12b9376c60ce2884d47",
+      "rule": "later-repeats-removed (G1.12)"
+    },
+    {
+      "stem": "m68768",
+      "tpEnSha256": "c59e1468d743adef8a0f45de001c2b51f969fffbd9ac8c24983aa81ea74a01a7",
+      "nowEnSha256": "1c97f05faa39f2ab1b92e55d68e8f00d79de7e6bc545eb4aec656699eb8d2f0f",
+      "rule": "later-repeats-removed (G1.12)"
+    },
+    {
+      "stem": "m68769",
+      "tpEnSha256": "df2ed96e739dcf074fbbc100cc068fd8a894d64b043abf38a1a4a75485e91320",
+      "nowEnSha256": "1d836a5b39546374ea70805810cd526cead506267071cd91eb4dddad808e7dac",
+      "rule": "later-repeats-removed (G1.12)"
+    },
+    {
+      "stem": "m68773",
+      "tpEnSha256": "6d65e6172394a809c0f5eedaee7837aab84f2d64f23a56f46719a22b613a3ada",
+      "nowEnSha256": "90c0bfef672dea2d1dd326dc0ce2a19ffb7b38dd8ff7800106e0c9f710b99d94",
+      "rule": "later-repeats-removed (G1.12)"
+    }
+  ],
+  "userFormat": "fable-editor-user/1",
+  "charBudget": 30000,
+  "modules": null,
+  "segments": [
+    "m68773:title:auto-1",
+    "m68760:abstract-item:abstract-item-6"
+  ],
+  "termsRule": "all-matching",
+  "requests": [
+    {
+      "key": "ch10/m68760/s001",
+      "stem": "m68760",
+      "keys": [
+        "m68760:abstract-item:abstract-item-6"
+      ]
+    },
+    {
+      "key": "ch10/m68773/s001",
+      "stem": "m68773",
+      "keys": [
+        "m68773:title:auto-1"
+      ]
+    }
+  ]
+}

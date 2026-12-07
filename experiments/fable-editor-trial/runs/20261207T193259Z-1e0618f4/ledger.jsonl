@@ -1,0 +1,6 @@
+{"type":"reserve","id":"res-721a7956-0ee0-4a57-8a09-b2496106207c","runId":"20261207T193259Z-1e0618f4","use":"fable-editor","usd":2.581192,"at":"2026-12-07T19:32:59.365Z"}
+{"type":"settle","id":"res-721a7956-0ee0-4a57-8a09-b2496106207c","runId":"20261207T193259Z-1e0618f4","use":"fable-editor","usd":0.019664,"at":"2026-12-07T19:33:00.461Z"}
+{"type":"release","id":"res-721a7956-0ee0-4a57-8a09-b2496106207c","runId":"20261207T193259Z-1e0618f4","use":"fable-editor","usd":2.561528,"at":"2026-12-07T19:33:00.461Z"}
+{"type":"reserve","id":"res-51d0a035-4d3e-4488-8348-3a165023145b","runId":"20261207T193259Z-1e0618f4","use":"fable-editor","usd":2.603232,"at":"2026-12-07T19:33:00.662Z"}
+{"type":"settle","id":"res-51d0a035-4d3e-4488-8348-3a165023145b","runId":"20261207T193259Z-1e0618f4","use":"fable-editor","usd":0.039696,"at":"2026-12-07T19:33:02.076Z"}
+{"type":"release","id":"res-51d0a035-4d3e-4488-8348-3a165023145b","runId":"20261207T193259Z-1e0618f4","use":"fable-editor","usd":2.563536,"at":"2026-12-07T19:33:02.076Z"}
