@@ -1,7 +1,7 @@
 # Decision: the paid-AI ceiling CAP_USD rises from USD 100 to USD 150 for §C292's five-segment Fable re-request, on the run's branch only, and returns to USD 100 after the run
 
 - **Date:** 2026-12-07
-- **Status:** Accepted
+- **Status:** Superseded by `docs/decisions/2026-12-07-cap-usd-back-to-100-after-c292-run.md` (`CAP_USD` back to USD 100 after the run)
 - **Context owners:** [USER] (ruled in chat on 2026-12-07, choosing option (a) of Q2 in the register's 2026-12-06
   overnight ⏸ block, which was Claude's recommendation); [CODE] measured the ledgers and the arithmetic below
 - **Supersedes:** `docs/decisions/2026-11-24-cap-usd-back-to-100-after-fable-run.md`
