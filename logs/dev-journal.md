@@ -1424,3 +1424,18 @@ a3162b475 docs(editor): "Sýna úttak" / "Fela úttak" approved as is (§C153, P
 **Why:** —
 
 ---
+
+## 2026-12-07 06:48 - PR #367 reviewed and closed; register d81b908d7 on docs/register-2026-12-07-946-947-merged; board v231/v85; handoff sent to the other session
+
+**Branch:** docs/register-2026-12-07-946-947-merged
+**Modified:**
+(clean before this entry)
+
+**Recent commits:**
+374aaf9f5 docs(register): #940's merge (2b5cb9116, 04:44:57Z), which no entry recorded
+d81b908d7 docs(register): §C34 — PR #367 reviewed; three new items, notes on IA-10 and §C221
+09e14f0c8 docs(register): #947 and #946 merged; §C228's fix is on main
+
+**Why:** —
+
+---
