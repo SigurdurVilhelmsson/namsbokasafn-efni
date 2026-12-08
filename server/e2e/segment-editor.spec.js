@@ -334,7 +334,7 @@ test.describe('B-1 Icelandic section title in editor header', () => {
       .toBeGreaterThan(1);
     await chapterSelect.selectOption('1');
     // Open the m68664 module card specifically
-    await page.locator('.module-card[onclick*="m68664"]').click();
+    await page.locator('.module-card[data-module-id="m68664"]').click();
     await expect(page.locator('#module-title')).toContainText('Efnafræði í samhengi', {
       timeout: 10000,
     });

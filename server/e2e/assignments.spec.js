@@ -124,8 +124,9 @@ test.describe('Úthlutanir: one assignee per chapter', () => {
 
     await page.goto('/admin');
     await page.locator('#users-tbody tr', { hasText: EDITOR_B }).click();
-    // The dialog lists the books of the catalogue table, which the throwaway database does not hold, so the
-    // book's line is added here. What is under test is what the dialog does with the answer.
+    // The seed links efnafraedi-2e to a catalogue row (books-chapter-status.spec.js), so /api/admin/books lists
+    // it and the dialog already offers it. The option is still added here, now a harmless duplicate kept for
+    // determinism. What is under test is what the dialog does with the answer.
     await page.locator('#assign-book').evaluate((el, slug) => el.add(new Option(slug, slug)), BOOK);
     await page.selectOption('#assign-book', BOOK);
     await page.fill('#assign-chapter', '8');

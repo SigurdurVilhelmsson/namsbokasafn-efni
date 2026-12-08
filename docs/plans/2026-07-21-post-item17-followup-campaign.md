@@ -220,6 +220,110 @@
 - **Dashboard:** the overview card's headline records #969's merge and production two merges behind. Its sources and o05's cite the entry for #967's and #968's merges and its Q2 note on `main`, and this entry as local. Built on tasks v248 and tracks v114.
 - **This entry rides with the next code PR,** on [USER]'s word. It is on the local branch `docs/register-2026-12-08-969-merged`, cut from `1224a8741`, not pushed.
 
+### ⏭ 2026-12-08 (#972 merged on [USER]'s word once its checks passed: §C305 slice 2, the segment editor's 27 inline click handlers go through one dispatcher; both slices [USER] chose for §C305 are on `main`; not deployed) — RECORDS A MERGE
+
+- **Asked, [USER], 2026-12-08:** "Merge PR #972 into main with a merge commit, delete its branch, then record the merge in the register and move the dashboard citations to the merge commit.", then "Push docs/register-2026-12-08-972-merged and open its PR against main, no merge."
+- **[PR #972](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/972) merged as `6dce096f8` at 16:05:32Z.** It was made with `gh pr merge --merge`, pinned to the checked head `80c7e071f`, after confirming `main` was still `2d1bac289`.
+  - Parents: `2d1bac289` and `80c7e071f`. The branch already held `2d1bac289`, so `main`'s tree is the head's tree (`f924040cc`).
+  - GitHub deleted `feat/c305-editor-inline-handlers` on merge, as the repository is set to, and the local branch is deleted too. Its worktree now holds this entry's branch.
+  - Its four checks passed on head `80c7e071f`: lint, audit, e2e (6m43s) and test (12m28s). They started at 15:41:34Z, while `main` was at `2d1bac289`, so they tested the PR on the base it merged onto. check-docs and validate did not run: their path filters leave out these paths.
+  - `apply-render-output.spec.js:869`, which failed once in the local full run (see slice 2's entry), passed in that e2e run. One pass does not show the race is gone, so it stays open.
+- **The B1 calibration ran on this code.** CI's e2e job runs it as a step of its own ("Run the B1 calibration", `.github/workflows/test.yml`). That step passed in run 48096654976 on head `80c7e071f`, whose tree is `main`'s at `6dce096f8`.
+  - On `main` itself, the same step passed again in the push run on `6dce096f8` (run 48101585050, e2e job 16:05:38Z to 16:12:57Z).
+  - This is not yet freeze step 1. Step 1 asks for the calibration to pass on `main` at the code the freeze carries, and editor changes stay open until 19 December (see Next). If nothing else lands before then, this is that code.
+- **Now on `main`:** `server/public/js/editor-actions.js` and the dispatcher in `segment-editor.js`; the 27 converted sites; the guard test `server/__tests__/editorNoInlineHandlers.test.js`; the rewritten client pins and the term-popup E2E; slice 2's execution amendments in the §C305 slices plan; slice 2's ⏭ entry, and the ✏️ on the entry for #970's merge.
+- **Both slices [USER] chose for §C305 are on `main`:** slice 1 as #970 and slice 2 as #972. The book glossary page had nothing inline, so its part is guard check 6.
+- **Not deployed.** The dispatcher reaches production with the next deploy, which needs no migration and no step of its own.
+  - Production is **six merges behind `main`** since the last recorded deploy, `957669a5c`: #968, #969, #945, #970, #971 and #972, read from `git log --first-parent 957669a5c..origin/main`, not from production. This entry's own PR makes seven once it merges.
+  - Until that deploy, a content-backup run that has content to push is rejected, as it has been since #968's merge.
+  - After it, an editor whose browser still holds the old `segment-editor.js` or `term-highlight.js` sees a dead term popup until a hard refresh (parked in slice 2's entry).
+- **Next, in B1's order:** the calibration on `main` at the code the freeze carries (freeze step 1), then [USER]'s stopwatch re-run on it (freeze step 2), then the freeze PR (step 5).
+  - The stopwatch runbook (`docs/research/b1-stopwatch-check.md`, step 1) runs the check in a local worktree at production's deployed commit. So the re-run waits for a deploy that carries this merge and any editor change after it, and per the ruling it comes after the last editor change on 19 December.
+  - Still [USER]'s: the order against §C301, the open parts of IA-6, IA-8, IA-10 and IA-11, and §C218. Any of them merged before 19 December moves the code that the calibration and the re-run must be on.
+- **Dashboard:**
+  - s30's title says slice 2 is merged as #972, not deployed, and both slices are on `main`; the skerfur card follows. Both cite slice 2's entry at #972's merge commit, and this entry in its PR.
+  - The overview card reads six merges behind, read from `main`'s history. The other session was told; the card is its own.
+  - s09, gates G1.5 and G1.6, and the 19 December date are unchanged: their order still holds.
+- **This entry is on `docs/register-2026-12-08-972-merged`**, cut from `6dce096f8`, and goes up as its own PR against `main` on [USER]'s word, not merged. Until it lands, `main`'s copy of slice 2's entry still reads "open as PR #972, not merged".
+
+### ⏭ 2026-12-08 (§C305 slice 2 built and reviewed on [USER]'s word: the segment editor's 27 inline click handlers go through one dispatcher; open as PR #972, not merged) — RECORDS A BUILD AND A PUSH; SUPERSEDES THE ✏️ ON THE ENTRY FOR #970'S MERGE
+
+- **Asked, [USER], 2026-12-08:** "Start slice 2 subagent-driven: Tasks 3–4 of docs/superpowers/plans/2026-12-08-c305-restructuring-slices.md on feat/c305-editor-inline-handlers cut from main, then the whole-branch review. Don't push.", then "Keep going: once Task 3's review is clean, run Task 4 (the 27 sites, the dispatcher, the pins and the term-popup E2E), then the whole-branch review for slice 2 on Fable. Don't push."
+- **Built on `feat/c305-editor-inline-handlers`**, cut from `6526626e0` (#970's merge), with `main` merged in at `2d1bac289` (#971).
+  - `e1ec0809d`, Task 3: `server/public/js/editor-actions.js`, the 19-action table and the rule that turns `data-` strings into each handler's arguments. A number field must be a string of digits; an empty or other value refuses the click.
+  - `7e92af3a9`, Task 4: the 27 sites carry `data-action` and `data-` fields, read by one document click dispatcher in the bubble phase. Also the guard test `server/__tests__/editorNoInlineHandlers.test.js`, the client pins rewritten by what they protect, and the term-popup E2E.
+  - `3ed9e23de`, Task 4's fix round: the suggestion pause selected the term span and the module card through `[onclick]`, so the conversion had stopped those two clicks from starting the pause. The selector now reads `[data-action]`, which on this page selects the same 27 elements `[onclick]` did (measured), and guard check 8 pins it.
+  - `eb1b161e0`: merges `main` and the ✏️ on the entry for #970's merge.
+  - `94791e1d2`, the whole-branch review's fixes: comments that still described `onclick`; `Object.hasOwn` replaced by the older idiom, so no new browser floor; guard check 7 refuses a second registration; new guard check 9, each site carries its action's field names; stronger reject and discuss pins; refusal tests for string and element fields; CSS comments on the `cursor: pointer` that iOS Safari needs.
+- **Reviews:**
+  - Task 3 was clean. Task 4's one Important finding is the pause selector above, fixed in one round and re-reviewed clean.
+  - The whole-branch review ran on Fable. It found no Critical issue and no change to what a click does: it compared all 27 sites with the table by script and ran the real dispatcher in Chromium (ids holding quotes and `&`, clicks on child elements, Enter and Space, the suggestion swallow). Its one Important finding was the register line that said Task 4 was still being built; this entry replaces it. Its minor findings went into one fix wave, re-reviewed clean.
+- **Parked, each with its reason:**
+  - No browser test clicks Nota, Hafna or the unapprove button. The E2E seed book is Fable-served and renders none, and seeding one was out of scope. Guard check 9 pins their field names, and the Fable review's Chromium run covered the three clicks.
+  - A missing `editor-actions.js` would leave every control dead, with an error in the console. The script order is pinned, and the old page had the same exposure to a failed `segment-editor.js` fetch.
+  - No script tag on the page carries a version, so after a deploy an editor whose browser still holds an old `term-highlight.js` or `segment-editor.js` beside the new files sees a dead term popup until a hard refresh. That holds for every client-JS change, not only this one.
+- **Checked locally at `94791e1d2`:** the full unit suite passed, and lint and format:check are clean. CI decides the PR.
+  - The full E2E run had one failure, in a test this branch does not reach: `server/e2e/apply-render-output.spec.js:869` ("after a run loses its connection…") wants the mock to have answered at least 40 polls and saw 23. Run alone on the same code it passed 5 times out of 5.
+  - The likely cause is a race in the test. The page gives up after 40 timer ticks (`pollAttempts` against `MAX_POLL_ATTEMPTS` in `segment-editor.js`), while the test counts requests its mock answered. The fake clock runs the 40 ticks at once, so on a loaded machine "connection lost" can show before the mock has answered 40.
+  - The branch's diff changes no poll code. Not fixed here; open, for whoever next sees the test red in CI.
+- **Pushed, [USER], 2026-12-08:** "Push feat/c305-editor-inline-handlers and open PR B against main, no merge. Then move the dashboard citations off "not pushed" and record the push in the register." Pushed at `92a8d0e72` and opened as [PR #972](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/972) against `main`, after confirming `main` was still `2d1bac289` and the branch merged onto it cleanly. Not merged.
+- **Next:** [USER]'s word to merge PR #972 once its checks pass. It must merge by 19 December, the last editor change before the B1 freeze. Then, per the ruling on §C305's three questions, the scripted calibration passes on `main` at that code and [USER] re-runs the stopwatch check on it.
+  - Still [USER]'s: the order against §C301, the open parts of IA-6, IA-8, IA-10 and IA-11, and §C218.
+- **Dashboard:** s30's title and the skerfur card say slice 2 is built and reviewed and open as PR #972, not merged, and that your word to merge it is next. Both cite this entry.
+- **This entry is on `feat/c305-editor-inline-handlers`** and travels in PR #972.
+
+### ⏭ 2026-12-08 (#970 merged on [USER]'s word once its checks passed: §C305 slice 1, `books.html`'s three chapter badges read one rule from one endpoint; not deployed) — RECORDS A MERGE; ANNOTATES THE 2026-12-08 ENTRY FOR §C305'S SLICES
+
+- **Asked, [USER], 2026-12-08:** "Merge #970 with a merge commit once its checks pass, delete its branch, then record the merge in the register and move the dashboard citations to the merge commit", then "Push docs/register-2026-12-08-970-merged and open its PR against main, no merge", then "Merge the register PR for #970's merge with a merge commit once its checks pass, delete its branch, then move the dashboard citations to that merge commit".
+- **[PR #970](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/970) merged as `6526626e0` at 13:39:45Z.** It was made with `gh pr merge --merge`, pinned to the checked head `879e5aad3`, after confirming `main` was still `15e2d9865`.
+  - Parents: `15e2d9865` and `879e5aad3`. The branch was cut before #945, so `main`'s tree is the head's plus #945's content. `git merge-tree` had found no file touched by both sides.
+  - GitHub's copy of `feat/c305-books-chapter-status` is deleted, and so is the local branch. Its worktree now holds this entry's branch.
+  - Its four checks passed on head `879e5aad3`: lint, audit, e2e (6m11s) and test (18m1s). They started at 13:20:55Z, while `main` was at `15e2d9865`, so they tested the PR on the base it merged onto. check-docs and validate did not run: their path filters leave out these paths.
+- **Now on `main`:**
+  - `server/public/js/chapter-status.js` (the card's rule);
+  - `books.html`'s card, chapter header and Kafli tab reading that rule from `/api/admin/books/:slug`;
+  - the guard test, the unit tests, and the E2E spec with its seed;
+  - the §C305 slices plan;
+  - the ⏭ entry for §C305's slices, with [USER]'s rulings, slice 1's build, the production check and the push.
+- **Physics:** the merge was made knowing that the Kafli badge for `edlisfraedi-2e` reads empty (see the production-check bullet in the §C305 slices entry).
+- **Not deployed.** The new badges reach production with the next deploy, which needs no migration and no step of its own.
+  - Production is **four merges behind `main`** since the last recorded deploy, `957669a5c`: #968, #969, #945 and #970. That count is read from `main`'s history, not from production. This entry's own PR makes five once it merges.
+  - Until that deploy, a content-backup run that has content to push is rejected, as it has been since #968's merge.
+- **Next:** [USER]'s word to start slice 2. Slice 2 moves the segment editor's inline click handlers into one delegated dispatcher, on `feat/c305-editor-inline-handlers`, and must merge by 19 December.
+  - ✏️ *2026-12-08, after the merge: this bullet was out of date when it merged. [USER] had already said "Start slice 2 subagent-driven: Tasks 3–4 of docs/superpowers/plans/2026-12-08-c305-restructuring-slices.md on feat/c305-editor-inline-handlers cut from main, then the whole-branch review. Don't push." Slice 2's build is recorded in the ⏭ entry for it (§C305 slice 2 built and reviewed).*
+  - Still [USER]'s: the order against §C301, the open parts of IA-6, IA-8, IA-10 and IA-11, and §C218.
+- **Dashboard:**
+  - s30's title and both §C305 citations, there and on the skerfur card, name #970's merge commit and this entry's merge commit.
+  - The overview card reads five merges behind, counting this entry's PR. The other session agreed to the count changing on its card.
+- **The other session's register branch** `docs/register-2026-12-08-969-merged` (not pushed) adds three entries to this file. Whichever lands second merges the other's text.
+- **This entry is on `docs/register-2026-12-08-970-merged`**, cut from `6526626e0`. On [USER]'s word it goes up as its own PR against `main` and is merged once that PR's checks pass. The dashboard then cites that merge commit.
+
+### ⏭ 2026-12-08 ([USER] chooses §C305's slices and their order: first `books.html`'s single chapter-status derivation, then the inline scripts out of the segment editor and the book glossary page; the plan is written) — RECORDS A RULING; ANNOTATES §C305; NEW PLAN
+
+- **Ruled, [USER], 2026-12-08:** "For §C305's restructuring by 19 December: start with the books.html single chapter-status derivation, then move the inline scripts out of segment-editor.js and the book glossary page. Write the plan first and record the slice choice and order in the register."
+- **The plan:** [`docs/superpowers/plans/2026-12-08-c305-restructuring-slices.md`](../superpowers/plans/2026-12-08-c305-restructuring-slices.md). Two branches and two PRs, in [USER]'s order:
+  - **Slice 1, PR A:** `books.html`'s three chapter badges read one rule (`server/public/js/chapter-status.js`, new) from one endpoint (`/api/admin/books/:slug`). The page is not instrumented.
+  - **Slice 2, PR B:** the segment editor's inline click handlers move into one delegated dispatcher. It is instrumented, so PR B merges by 19 December.
+- **Measured while writing the plan, on `main` at `13d14377a` (code read and counted, not run in a browser):**
+  - **The segment editor page has no inline `<script>` block** (its 20 `<script>` tags all have a `src`). What it has is **27 inline click handlers**: 25 `onclick=` in template strings in `segment-editor.js`, 1 in `segment-editor.html` and 1 in `term-highlight.js`. Slice 2 moves those.
+  - **The book glossary page has nothing inline to move.** `book-glossary.html` has no `<script>` without a `src` and no `on…=` attribute, and its own three scripts carry no handler string. `book-glossary.js` already dispatches through `data-action`, the idiom slice 2 copies. So for that page, slice 2 is a guard test that keeps it as it is, and the restructuring that gates B1 changes only the segment editor. ✅ **Confirmed by [USER] at plan review, 2026-12-08:** "the glossary page only needs the guard".
+  - **The three badges come from three endpoints and two rules.** The card reads `/api/admin/books/:slug` and uses DB section counts, faithful files and a pipeline-progress fallback. The chapter header and the Kafli tab count faithful files from `/api/segment-editor/:book/:chapter`. Their words differ too ("Ekki byrjað" against "Ekki hafið"). Chemistry has no faithful file on disk, so the header and the Kafli tab read "Ekki hafið" for every chapter today.
+  - **Moving click handlers cannot move an activity tick.** `activity-ticks.js` listens for `mousedown` in the capture phase, never for `click`.
+- **Which rule the one derivation uses.** The plan recommended the card's rule and words, which change the header and the Kafli tab (a chemistry chapter with MT then reads "Í vinnslu" in all three places). The alternative, faithful files only, would have changed the cards.
+  - ✅ **Ruled by [USER] at plan review, 2026-12-08:** "I confirm the card's rule and words for chapter status". A later reversal would change only `chapterProgress` and its tests.
+- **Still open, [USER]'s:** the order of this restructuring against the other editor items in the same window (§C301, the open parts of IA-6, IA-8, IA-10 and IA-11, and §C218's drafts keyed by user).
+- **Execution, [USER], 2026-12-08:** "Go subagent-driven, starting with slice 1." Slice 1 is built on `feat/c305-books-chapter-status`, cut from this branch so the plan and this entry travel with PR A.
+  - **Slice 1 is built and reviewed, and open as [PR #970](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/970), not merged** (`feat/c305-books-chapter-status`, `0d61c5c11`..`9ed224171`). Each task had its own review, then a whole-branch review found one Important gap, fixed in one round and re-reviewed clean:
+    - **The gap:** the first E2E went red on wording only. Its chapter had no progress, a state where the old header rule and the card's rule agree and differ only in words. The E2E chapter now has MT pipeline progress and no faithful file, the case this slice exists for. Run on `main`'s `books.html`, the header and the Kafli tab each read "Ekki hafið" where the card reads "Í vinnslu"; with the branch, all three agree. A chapter the admin endpoint does not carry now shows an empty badge, and a test runs that path.
+    - **Two execution amendments are written into the plan:** the card gets no `data-chapter` attribute, and the E2E seed links `efnafraedi-2e` to a catalogue row, because the admin book routes JOIN `openstax_catalogue`.
+    - **For the PR body:** with no faithful files on disk, a chemistry chapter with MT now reads "Í vinnslu" in the chapter header beside a faithful count of 0/N. That is the ruled rule, not a bug.
+    - **The check before merge passed, 2026-12-08:** [USER] ran the read-only query on production (slugs and a 0/1 flag, no personal data). `efnafraedi-2e` has a `catalogue_id`, so the chapter header and the Kafli tab keep a badge for every chemistry chapter. `edlisfraedi-2e` has none. Both admin book routes JOIN `openstax_catalogue` (the list and the single book), so physics already has no card in the library. ✏️ *Corrected the same day, after PR #970 opened: its Kafli tab is reachable through the page itself, not only by a typed link.* The Kafli tab's book dropdown is filled from `/api/books/list`, which reads `VALID_BOOKS` (`server/config.js`: hardcoded defaults plus every active `registered_books` row, no catalogue JOIN), and physics is on it. So an editor who picks Eðlisfræði 2e there sees an empty status badge for every chapter, where `main` derived one from faithful files. No other book is affected: every other default slug is linked on production. Physics is withheld, so the merge is [USER]'s call.
+    - **Pushed, [USER], 2026-12-08:** "Push feat/c305-books-chapter-status and open PR A against main with the PR-body note, no merge." Pushed at `960a1fec1` and opened as [PR #970](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/970) against `main`, with the note above in its body. Not merged.
+      - ✏️ *2026-12-08: merged on [USER]'s word as `6526626e0` at 13:39:45Z, not deployed (see the ⏭ entry for #970's merge).*
+    - **Next:** [USER]'s word to merge PR #970; then slice 2 (the segment editor's inline handlers), which must merge by 19 December.
+- **Dashboard:** rolled (s30 and the skerfur card name the two slices, then the plan-review rulings, then slice 1 built, then PR #970 open).
+- **This entry, the §C305 annotation and the plan travel in PR #970.** They were written on the local branch `docs/2026-12-08-c305-slices-plan`, cut from `13d14377a`, with `main` merged in after #969 (`add41247e`, conflict resolved with this entry on top). `feat/c305-books-chapter-status` was cut from that branch at `f77b74949`, so PR #970 carries its commits. The docs branch itself was never pushed.
+
 ### ⏭ 2026-12-08 (#967 and #968 merged on [USER]'s word, with #959, #960, #962, #963, #958 and #961 between them; [USER] deployed `957669a5c` and the study-freeze check passed on production; GitHub marked #957 merged through #968) — RECORDS MERGES AND A DEPLOY; ANNOTATES THE 2026-12-06 ⏸ BLOCK'S Q2
 
 - **Asked, [USER], 2026-12-08:**
@@ -2236,6 +2340,11 @@
   - the last editor change is **19 December 2026**.
 
   The two questions and the estimate above are kept as they were asked. Which slices go in, and in what order, is still [USER]'s.
+- **✅ Slices chosen by [USER], 2026-12-08 (the ⏭ entry of that date):**
+  1. first `books.html`'s single chapter-status derivation;
+  2. then the inline scripts out of the segment editor and the book glossary page.
+
+  The plan is [`docs/superpowers/plans/2026-12-08-c305-restructuring-slices.md`](../superpowers/plans/2026-12-08-c305-restructuring-slices.md). Measured while writing it: the segment editor has no inline `<script>` block but 27 inline click handlers, and the book glossary page has nothing inline, so slice 2 changes only the segment editor. At plan review, 2026-12-08, [USER] ruled the card's rule and words for the derivation and confirmed the glossary page needs only the guard; execution is subagent-driven, slice 1 first.
 - **The window is shared.** In it, this restructuring competes with the editor-facing items editors will meet in January: §C301, what is still open of the audit's IA-6, IA-8, IA-10 and IA-11 (the 2026-11-14 pointer), and §C218's drafts keyed by user. Their order is [USER]'s.
 - **Behaviour is preserved.** Every change keeps the ids and classes E2E and the calibration spec select on, and keeps native `confirm`/`prompt`. The segment editor sends every one of them through `ActivityTicks.modal` (`viaModal`).
   - Replacing such a dialog changes what ticks record: a native dialog blocks the timers and is logged as one `modal` record, while an in-page one would be ticked.

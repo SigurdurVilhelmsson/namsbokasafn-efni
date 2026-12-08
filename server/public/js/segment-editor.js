@@ -2,7 +2,8 @@
  * Segment Editor — Pass 1 linguistic review
  *
  * All state and functions are encapsulated in this IIFE.
- * Only functions needed by HTML onclick handlers are exposed on window.
+ * Only functions the HTML or other scripts call by name are exposed on window; clicks run through one delegated
+ * dispatcher (data-action), not inline handlers.
  */
 (function () {
   'use strict';
@@ -746,7 +747,7 @@
             ? `<span class="module-section">${escapeHtml(m.section)}</span> `
             : '';
           return `
-            <div class="module-card" onclick="loadModule('${m.moduleId}')" title="${escapeHtml(m.moduleId)} — Smelltu til að opna">
+            <div class="module-card" data-action="loadModule" data-module-id="${escapeHtml(m.moduleId)}" title="${escapeHtml(m.moduleId)} — Smelltu til að opna">
               <strong>${sectionLabel}${escapeHtml(displayTitle)}</strong>
               <div class="module-badges">
                 ${m.hasEnSource ? '<span class="module-badge en">EN</span>' : ''}
@@ -2261,27 +2262,27 @@
 
   /**
    * A group's accept button. The key travels in an escaped data attribute and reaches the handler as
-   * this.dataset.groupKey: a key holds '#', '|' and ':', so it is never written into the onclick itself (R14). The
-   * segment id is read from the row the button sits in, so the row stays the one element carrying data-segment-id.
+   * dataset.groupKey: a key holds '#', '|' and ':', so it is written only as an escaped data attribute (R14). The
+   * segment id is read from the row the button sits in (every reader selects the `tr[data-segment-id]`).
    * `named`: the one-change button, named by aria-label (and title) rather than by its visible text (R20).
    */
   function suggestionAcceptButton(group, label, named) {
     const name = named
       ? ` title="${escapeHtml(UI.suggestions.notaTitle)}" aria-label="${escapeHtml(UI.suggestions.notaTitle)}"`
       : '';
-    return `<button type="button" class="sugg-btn sugg-nota" data-group-key="${escapeHtml(group.key)}"${name} onclick="acceptSuggestionGroup(this.closest('tr').dataset.segmentId, this.dataset.groupKey)">${escapeHtml(label)}</button>`;
+    return `<button type="button" class="sugg-btn sugg-nota" data-group-key="${escapeHtml(group.key)}"${name} data-action="acceptSuggestionGroup">${escapeHtml(label)}</button>`;
   }
 
   /**
    * A group's reject button (Hafna), drawn exactly where Nota is drawn and by the same mechanism: an escaped
-   * data-group-key, read as this.dataset.groupKey. The one-change button is named "Hafna tillögu" by aria-label and
+   * data-group-key, read as dataset.groupKey. The one-change button is named "Hafna tillögu" by aria-label and
    * title (R20), distinct from the head editor's own Hafna.
    */
   function suggestionRejectButton(group, label, named) {
     const name = named
       ? ` title="${escapeHtml(UI.suggestions.hafnaTitle)}" aria-label="${escapeHtml(UI.suggestions.hafnaTitle)}"`
       : '';
-    return `<button type="button" class="sugg-btn sugg-hafna" data-group-key="${escapeHtml(group.key)}"${name} onclick="rejectSuggestionGroup(this.closest('tr').dataset.segmentId, this.dataset.groupKey)">${escapeHtml(label)}</button>`;
+    return `<button type="button" class="sugg-btn sugg-hafna" data-group-key="${escapeHtml(group.key)}"${name} data-action="rejectSuggestionGroup">${escapeHtml(label)}</button>`;
   }
 
   /**
@@ -2326,7 +2327,7 @@
   /** Windows' default double-click time. Changing it changes the measured task: a register entry and a spec amendment. */
   const SUGGESTION_PAUSE_MS = 500;
   /** A click on one of these starts the pause; a click in the text (a textarea, plain words) does not. */
-  const PAUSING_CONTROLS = 'button, a[href], [onclick], [role="button"]';
+  const PAUSING_CONTROLS = 'button, a[href], [data-action], [role="button"]';
   let suggestionPauseUntil = 0;
   let suggestionPauseTimer = null;
 
@@ -2354,7 +2355,7 @@
     document.documentElement.removeAttribute('data-sugg-paused');
   }
 
-  // In the capture phase on document, so it runs before a button's own onclick: a swallowed click reaches no handler,
+  // In the capture phase on document, so it runs before the delegated click dispatcher: a swallowed click reaches no handler,
   // sends nothing and records nothing. It restarts the pause, so a quick third click is swallowed too. Mouse and
   // keyboard alike (Enter on a focused button is a click).
   document.addEventListener(
@@ -2370,6 +2371,62 @@
     },
     true
   );
+
+  // ================================================================
+  // CLICK ACTIONS (§C305 slice 2)
+  // ================================================================
+  // Every button this page draws names its action in `data-action`, and ONE document listener answers it, instead
+  // of an inline handler per button. The argument types (a numeric id must arrive as a number) are
+  // editor-actions.js's rule, unit-tested there; the table of action names is pinned against this one by
+  // editorNoInlineHandlers.test.js, so an action with no handler fails a test instead of a click doing nothing.
+  const ACTION_HANDLERS = {
+    loadModule,
+    acceptSuggestionGroup,
+    rejectSuggestionGroup,
+    toggleFableComparison,
+    insertRepetition,
+    openEditPanel,
+    saveEdit,
+    propagateSegment,
+    revertEdit,
+    closeEditPanel,
+    openDiscussion,
+    reopenEdit,
+    unapproveEdit,
+    reviewEdit,
+    revokeAcceptance,
+    acceptSegmentAndAdvance,
+    wrapSelection,
+    showTermPopup,
+    closeTermPopup,
+  };
+
+  /** The delegated click handler: `data-action` names the handler, the element's data-* and its row give the arguments. */
+  function onEditorActionClick(event) {
+    const target = event.target;
+    const el = target instanceof Element ? target.closest('[data-action]') : null;
+    if (!el) return;
+    const name = el.dataset.action;
+    if (!Object.prototype.hasOwnProperty.call(ACTION_HANDLERS, name)) return;
+    const fields = {
+      ...el.dataset,
+      rowSegmentId: el.closest('tr')?.dataset.segmentId,
+      element: el,
+    };
+    const args = window.editorActions.editorActionArgs(name, fields);
+    if (args === null) {
+      console.warn(
+        'segment editor: click action refused (missing or malformed data attribute)',
+        name
+      );
+      return;
+    }
+    ACTION_HANDLERS[name](...args);
+  }
+  // Bubble phase and registered here, before any showTermPopup adds closeTermPopupOnOutside: the capture-phase
+  // swallow above stops a paused suggestion click before it reaches this, and the popup's outside-click listener
+  // runs after it.
+  document.addEventListener('click', onEditorActionClick);
 
   /** Groups whose reject request is in flight ("segmentId|groupKey"), so a double click sends one request. */
   const rejectsInFlight = new Set();
@@ -2626,7 +2683,7 @@
           <div class="term-issue fable-flag" data-fable-flag="1">
             <span class="term-issue-icon">&#9888;</span>
             <span>${escapeHtml(UI.fableFlag.line)}</span>
-            <button type="button" class="btn btn-secondary fable-flag-btn" aria-expanded="${open ? 'true' : 'false'}" onclick="toggleFableComparison(this.closest('tr').dataset.segmentId)">${escapeHtml(UI.fableFlag.button)}</button>
+            <button type="button" class="btn btn-secondary fable-flag-btn" aria-expanded="${open ? 'true' : 'false'}" data-action="toggleFableComparison">${escapeHtml(UI.fableFlag.button)}</button>
           </div>
           <div class="fable-comparison" data-fable-comparison="1"${open ? '' : ' hidden'}>
             <div class="fable-comparison-en">${escapeHtml(seg.en || '')}</div>
@@ -2650,7 +2707,7 @@
           <div class="repetition-hint" title="Sama setning var þegar samþykkt annars staðar">
             <div class="repetition-hint-label">&#10003; Þegar samþykkt í ${where}</div>
             <div class="repetition-hint-text">${escapeHtml(s.is_text)}</div>
-            <button type="button" class="btn btn-sm btn-secondary" onclick="insertRepetition('${seg.segmentId}')">Nota þessa þýðingu</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-action="insertRepetition" data-segment-id="${escapeHtml(seg.segmentId)}">Nota þessa þýðingu</button>
           </div>`;
     }
 
@@ -2688,7 +2745,7 @@
             // topic, then the replies — which anyone on the page can read and answer.
             latestEdit.status === 'discuss'
               ? `
-            <button class="btn btn-sm btn-secondary btn-thread" data-edit-id="${latestEdit.id}" onclick="openDiscussion(${latestEdit.id})" style="margin-top: 0.25rem;" title="${UI.discussion.openTitle}">
+            <button class="btn btn-sm btn-secondary btn-thread" data-edit-id="${latestEdit.id}" data-action="openDiscussion" style="margin-top: 0.25rem;" title="${UI.discussion.openTitle}">
               &#128172; ${UI.discussion.open}
             </button>
           `
@@ -2706,11 +2763,11 @@
             <div class="review-actions" style="margin-top: 0.25rem;">
               ${
                 latestEdit.approvable === true
-                  ? `<button class="btn btn-sm btn-approve" onclick="reviewEdit(${latestEdit.id}, 'approve')" title="Samþykkja">&#10003;</button>`
+                  ? `<button class="btn btn-sm btn-approve" data-action="reviewEdit" data-edit-id="${latestEdit.id}" data-verdict="approve" title="Samþykkja">&#10003;</button>`
                   : ''
               }
-              <button class="btn btn-sm btn-reject" onclick="reviewEdit(${latestEdit.id}, 'reject')" title="Hafna">&#10007;</button>
-              <button class="btn btn-sm btn-discuss" onclick="reviewEdit(${latestEdit.id}, 'discuss')" title="Ræða">&#128172;</button>
+              <button class="btn btn-sm btn-reject" data-action="reviewEdit" data-edit-id="${latestEdit.id}" data-verdict="reject" title="Hafna">&#10007;</button>
+              <button class="btn btn-sm btn-discuss" data-action="reviewEdit" data-edit-id="${latestEdit.id}" data-verdict="discuss" title="Ræða">&#128172;</button>
             </div>
             ${
               // §C262: "another head editor approves it" is true only of the reader's own edit, where self-approval is
@@ -2729,7 +2786,7 @@
             (latestEdit.status === 'discuss' || latestEdit.status === 'rejected') &&
             !latestEdit.applied_at
               ? `
-            <button class="btn btn-sm btn-reopen" onclick="reopenEdit(${latestEdit.id})" style="margin-top: 0.25rem;" title="${UI.tooltips.reopenEdit}">
+            <button class="btn btn-sm btn-reopen" data-action="reopenEdit" data-edit-id="${latestEdit.id}" style="margin-top: 0.25rem;" title="${UI.tooltips.reopenEdit}">
               &#8634; Opna aftur
             </button>
           `
@@ -2738,7 +2795,7 @@
           ${
             isHeadEditor && latestEdit.status === 'approved' && !latestEdit.applied_at
               ? `
-            <button class="btn btn-sm btn-secondary" onclick="unapproveEdit(${latestEdit.id})" style="margin-top: 0.25rem;" title="Afturkalla samþykki — breytir stöðu í 'bíður'">
+            <button class="btn btn-sm btn-secondary" data-action="unapproveEdit" data-edit-id="${latestEdit.id}" style="margin-top: 0.25rem;" title="Afturkalla samþykki — breytir stöðu í 'bíður'">
               &#8617; Afturkalla
             </button>
           `
@@ -2747,7 +2804,7 @@
           ${
             canEdit
               ? `
-            <button class="btn btn-sm btn-secondary btn-edit" onclick="openEditPanel('${seg.segmentId}')" style="margin-top: 0.25rem;"${isPublished ? ` title="${UI.editAgain.tooltip}"` : ''}>
+            <button class="btn btn-sm btn-secondary btn-edit" data-action="openEditPanel" data-segment-id="${escapeHtml(seg.segmentId)}" style="margin-top: 0.25rem;"${isPublished ? ` title="${UI.editAgain.tooltip}"` : ''}>
               ${isPublished ? UI.editAgain.button : 'Breyta'}
             </button>
           `
@@ -2779,7 +2836,7 @@
           </div>
           ${
             canRevoke
-              ? `<button class="btn btn-sm btn-secondary" onclick="revokeAcceptance(${acceptance.id})" style="margin-top: 0.25rem;">&#8617; ${UI.acceptance.revokeButton}</button>`
+              ? `<button class="btn btn-sm btn-secondary" data-action="revokeAcceptance" data-acceptance-id="${acceptance.id}" style="margin-top: 0.25rem;">&#8617; ${UI.acceptance.revokeButton}</button>`
               : ''
           }
         `;
@@ -2794,7 +2851,7 @@
             : '';
       actionsHtml += `
           ${contestedHint}
-          <button class="btn btn-sm btn-accept" onclick="acceptSegmentAndAdvance('${seg.segmentId}', 'single')"${stacked} title="${editorLabels().acceptTooltip}">&#10003; ${editorLabels().acceptButton}</button>
+          <button class="btn btn-sm btn-accept" data-action="acceptSegmentAndAdvance" data-segment-id="${escapeHtml(seg.segmentId)}" data-mode="single"${stacked} title="${editorLabels().acceptTooltip}">&#10003; ${editorLabels().acceptButton}</button>
         `;
     } else if (blockReason === 'DISCUSS_OPEN') {
       actionsHtml += `<div class="accept-context-hint"${stacked}>${UI.acceptance.discussBlocked}</div>`;
@@ -2805,7 +2862,7 @@
     if (!latestEdit) {
       const precededByAcceptanceUi = !!acceptance || !blockReason;
       actionsHtml += `
-          <button class="btn btn-sm btn-secondary btn-edit" onclick="openEditPanel('${seg.segmentId}')"${precededByAcceptanceUi ? ' style="margin-top: 0.25rem;"' : ''}>
+          <button class="btn btn-sm btn-secondary btn-edit" data-action="openEditPanel" data-segment-id="${escapeHtml(seg.segmentId)}"${precededByAcceptanceUi ? ' style="margin-top: 0.25rem;"' : ''}>
             Breyta
           </button>
         `;
@@ -2841,12 +2898,12 @@
             <div class="edit-panel" id="edit-${cssId(seg.segmentId)}">
               <div class="preview-panel" id="preview-${cssId(seg.segmentId)}"></div>
               <div class="format-toolbar">
-                <button type="button" class="tb-bold" onclick="wrapSelection('textarea-${cssId(seg.segmentId)}','bold')" title="Feitletrað (Ctrl+B)"><b>B</b></button>
-                <button type="button" class="tb-italic" onclick="wrapSelection('textarea-${cssId(seg.segmentId)}','italic')" title="Skáletrað (Ctrl+I)"><i>I</i></button>
-                <button type="button" class="tb-term" onclick="wrapSelection('textarea-${cssId(seg.segmentId)}','term')" title="Hugtak (Ctrl+T)">T</button>
-                <button type="button" onclick="wrapSelection('textarea-${cssId(seg.segmentId)}','underline')"><u>U</u></button>
-                <button type="button" onclick="wrapSelection('textarea-${cssId(seg.segmentId)}','sub')" title="Niðurskrift">x<sub>2</sub></button>
-                <button type="button" onclick="wrapSelection('textarea-${cssId(seg.segmentId)}','sup')" title="Uppskrift">x<sup>2</sup></button>
+                <button type="button" class="tb-bold" data-action="wrapSelection" data-textarea-id="textarea-${escapeHtml(cssId(seg.segmentId))}" data-format="bold" title="Feitletrað (Ctrl+B)"><b>B</b></button>
+                <button type="button" class="tb-italic" data-action="wrapSelection" data-textarea-id="textarea-${escapeHtml(cssId(seg.segmentId))}" data-format="italic" title="Skáletrað (Ctrl+I)"><i>I</i></button>
+                <button type="button" class="tb-term" data-action="wrapSelection" data-textarea-id="textarea-${escapeHtml(cssId(seg.segmentId))}" data-format="term" title="Hugtak (Ctrl+T)">T</button>
+                <button type="button" data-action="wrapSelection" data-textarea-id="textarea-${escapeHtml(cssId(seg.segmentId))}" data-format="underline"><u>U</u></button>
+                <button type="button" data-action="wrapSelection" data-textarea-id="textarea-${escapeHtml(cssId(seg.segmentId))}" data-format="sub" title="Niðurskrift">x<sub>2</sub></button>
+                <button type="button" data-action="wrapSelection" data-textarea-id="textarea-${escapeHtml(cssId(seg.segmentId))}" data-format="sup" title="Uppskrift">x<sup>2</sup></button>
               </div>
               <div class="editor-overlay-wrap">
                 <div class="marker-backdrop" id="backdrop-${cssId(seg.segmentId)}" aria-hidden="true"></div>
@@ -2862,10 +2919,10 @@
                   <option value="omission" title="Vantar efni eða hluta úr upprunalega textanum" ${selectedCat === 'omission' ? 'selected' : ''}>Úrfelling</option>
                 </select>
                 <input type="text" id="note-${cssId(seg.segmentId)}" placeholder="Athugasemd (valkvætt)" value="${escapeHtml(ownLatest?.editor_note || '')}">
-                <button class="btn btn-sm btn-primary" onclick="saveEdit('${seg.segmentId}')">Vista</button>
-                <button class="btn btn-sm btn-secondary btn-propagate" onclick="propagateSegment('${seg.segmentId}')" title="${UI.segmentEditor.propagateTooltip}">${UI.segmentEditor.propagateButton}</button>
-                <button class="btn btn-sm btn-secondary btn-revert" onclick="revertEdit('${seg.segmentId}')" title="${editorLabels().revertTooltip}">&#8617; ${UI.segmentEditor.revertButton}</button>
-                <button class="btn btn-sm btn-secondary" onclick="closeEditPanel('${seg.segmentId}')">Hætta við</button>
+                <button class="btn btn-sm btn-primary" data-action="saveEdit" data-segment-id="${escapeHtml(seg.segmentId)}">Vista</button>
+                <button class="btn btn-sm btn-secondary btn-propagate" data-action="propagateSegment" data-segment-id="${escapeHtml(seg.segmentId)}" title="${UI.segmentEditor.propagateTooltip}">${UI.segmentEditor.propagateButton}</button>
+                <button class="btn btn-sm btn-secondary btn-revert" data-action="revertEdit" data-segment-id="${escapeHtml(seg.segmentId)}" title="${editorLabels().revertTooltip}">&#8617; ${UI.segmentEditor.revertButton}</button>
+                <button class="btn btn-sm btn-secondary" data-action="closeEditPanel" data-segment-id="${escapeHtml(seg.segmentId)}">Hætta við</button>
               </div>
             </div>
           </td>
@@ -5302,7 +5359,7 @@
    * own domain offers them equally and the resolver picks none, as in the term panel.
    *
    * ⚠️ The term rides in `data-term`, never in an inline handler. `escapeHtml` is the right escaping
-   * for an attribute value, but inside `onclick="…('…')"` the browser decodes `&#x27;` back to `'`
+   * for an attribute value, but inside an inline `onclick="…('…')"` the browser decodes `&#x27;` back to `'`
    * before the script parser runs, so a stored term with a quote could break out of the string.
    * `termLookupClick` reads the attribute instead.
    */
@@ -5789,7 +5846,7 @@
   })();
 
   // ================================================================
-  // EXPOSE TO WINDOW (for HTML onclick/inline handlers)
+  // EXPOSE TO WINDOW (for HTML and other scripts that call these by name)
   // ================================================================
   window.renderMarkdownPreview = renderMarkdownPreview;
   window.loadModule = loadModule;
