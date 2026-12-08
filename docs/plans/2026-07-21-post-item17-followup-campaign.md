@@ -100,6 +100,40 @@
   - The branch was pushed on [USER]'s word as PR #968, not merged.
   - #968 conflicts with `main` in this file, as #957 does, and the conflict is left for [USER].
 
+### ⏭ 2026-12-08 (#964 and #965 merged on [USER]'s word: `server/.npmrc` sets `allow-remote=root`, and `server/package.json` approves better-sqlite3's install script; both prepare the server's install for npm 12) — RECORDS TWO MERGES; NO DEPLOY NEEDED
+
+- **Asked, [USER], 2026-12-08:** "Merge #964 and #965 with merge commits, delete their branches, then add the register merge entries and roll the dashboard", then "Push docs/register-2026-12-08-964-965-merged and open its PR, no merge".
+- **[PR #964](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/964) merged as `3c9af32cc` at 07:35:19Z.** It was made with `gh pr merge --merge`, pinned to the checked head `6d58324fb`, after confirming `main` was still `15043866f`.
+  - Parents: `15043866f` and `6d58324fb`. `main`'s tree is exactly the head's.
+  - **What it adds:** `server/.npmrc` with `allow-remote=root`. npm 12 refuses a URL dependency unless `allow-remote` permits it (its default is `none`), and `npm ci` has already emptied `node_modules` when it refuses. The server's xlsx is such a dependency (the SheetJS CDN tarball). `root` permits only the URLs written in `server/package.json`.
+  - It also corrects two code comments that said "there is no `.npmrc`": they now say no `.npmrc` sets `engine-strict`.
+  - Its five checks passed on their first runs, on base `15043866f`.
+- **[PR #965](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/965) merged as `71f71cc5e` at 07:35:30Z.** It was made the same way, pinned to the checked head `6fdc8cbba`, onto `3c9af32cc`.
+  - Parents: `3c9af32cc` and `6fdc8cbba`. Against `3c9af32cc` it changes only `server/package.json`.
+  - **What it adds:** `"allowScripts": { "better-sqlite3": true }`, the entry npm 12.2.3's own `npm install-scripts approve better-sqlite3 --no-allow-scripts-pin` writes.
+    - npm 12 skips a dependency install script that `allowScripts` doesn't approve, and ends the install with a four-line warning. With the entry, it runs better-sqlite3's `node-gyp rebuild` as npm 10 and 11 do; on linux-x64 that step compiles nothing.
+    - `false` would also silence the warning, and would keep the step skipped. It was measured; it was not chosen.
+  - Its four checks passed on their first runs, on base `15043866f`. check-docs did not run: its path filter does not include `server/package.json`.
+  - The two PRs share no file. #965's npm 12 scratch arms carried #964's `.npmrc`, so the merged pair is the configuration measured.
+- **GitHub deleted both branches.** Their worktrees and local branches are removed.
+- **Measured 2026-12-08 on scratch copies** (each PR's description gives the method):
+  - With both settings in place, npm 12.2.3 ran both of deploy.sh's `npm ci` steps, root and server: exit 0, no warning.
+  - xlsx 0.20.3 and better-sqlite3 load, and the loaded binary is the bundled `prebuilds/linux-x64.node`.
+  - Production's npm 10.9.9 knows neither setting: no file in its `lib/` or its `@npmcli` packages names `allow-remote` or `allowScripts`. Its output and installed tree are the same with and without them.
+- **Not fixed, recorded here:**
+  - When `npm ci`'s fetch fails for any other reason, it still leaves `server/node_modules` empty, on npm 10 as well as 12 (measured in #964 with `--offline` and an empty cache). A CDN or registry outage during a deploy would still leave the service with no modules.
+  - Under npm 12 with `true`, neither a failing better-sqlite3 build step nor a cold node-gyp header cache was measured.
+- **Push-to-`main` runs, read at 07:45Z:** Lint and Security Audit had completed successfully on both merge commits, `3c9af32cc` and `71f71cc5e`. Tests was still running on both.
+- **Production is thirteen merges behind `main`** (#949, #941, #944, #950, #943, #951, #952, #953, #954, #955, #956, #964, #965), **with nothing waiting to push.**
+  - Read at 07:36Z, read-only: `HEAD` is `1baff5f86`, the tree is clean, and nothing is ahead of its `origin/main` ref.
+  - The last content-backup run was healthy (`last_status: no_changes`, `age_hours: 2`). Health is ok, with no check failing.
+  - A deploy installs #941's and #944's lockfiles and puts #943's figures in production's checkout. #964 and #965 change nothing that production's npm 10.9.9 does.
+  - Until that deploy, a content-backup run that has content to push is rejected, as it has been since #949's merge.
+- **The entry for #956's merge is not on `main`.** It is in [PR #957](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/957), not merged.
+  - This entry is cut from `71f71cc5e`, without it. Both entries go directly above the 2026-12-07 entry for #955, so whichever PR merges second has that one conflict to resolve.
+- **Dashboard:** the overview card's headline records #964, #965 and production thirteen merges behind. Its sources cite both merges, and this entry as pushed in its own PR.
+- **This entry rides with its own PR,** opened on [USER]'s word from `docs/register-2026-12-08-964-965-merged`, cut from `71f71cc5e`.
+
 ### ⏭ 2026-12-07 (#956 merged on [USER]'s word once its checks passed: the register entry for #955's merge and its "pushed as #956" note are on `main`) — RECORDS A MERGE; NO DEPLOY OF ITS OWN
 
 - **Asked, [USER], 2026-12-07:** "Merge #956 with a merge commit once its checks pass, then annotate the register and roll the dashboard".
