@@ -81,6 +81,27 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-08 ([USER] rules §C305's three questions: the B1 freeze PR waits for the restructuring of the segment editor and the book glossary, [USER] re-runs the stopwatch check on the restructured editor, and the last editor change is 19 December) — RECORDS A RULING; ANNOTATES B1'S NEXT (IN THE 2026-12-02 ENTRY FOR PR #878) AND §C305
+
+- **Ruled, [USER], 2026-12-08,** answering the questions §C305 and B1's NEXT carried:
+  1. **The B1 freeze PR (freeze step 5) waits** for §C305's restructuring of the segment editor and the book glossary.
+  2. **[USER] re-runs the stopwatch check** (freeze step 2, design §8.6) on the restructured editor. The 2026-12-02 pass at production's `74535b3cc` stays recorded; it measured the editor before the restructuring.
+  3. **The last editor change is 19 December 2026.**
+- **B1's order from here:**
+  1. §C305's restructuring of the two instrumented pages lands by 19 December, the last editor change before the freeze.
+  2. The scripted calibration (`server/e2e/b1-calibration.spec.js`) passes on `main` at that code (freeze step 1).
+  3. [USER]'s stopwatch re-run on that code passes, and its result is recorded in the register (freeze step 2).
+  4. The freeze PR (step 5), then the tag, the OSF registration and the registration record (steps 6–8).
+
+  The ruling does not reopen freeze steps 3 and 4 (the log exemption, 2026-11-30; P15's values, 2026-12-02).
+- **Still open, [USER]'s:** which of §C305's candidate slices go into the restructuring, and their order against the other editor items in the same window (§C301, the open parts of IA-6, IA-8, IA-10 and IA-11, and §C218's drafts keyed by user).
+- **Dashboard:** rolled.
+  - s30 records the ruling, is due 19 December, and blocks the freeze PR.
+  - s09 and gate G1.5 name the new order.
+  - Gate G1.6 goes back to partly done until the re-run.
+  - Dates gains 19 December.
+- **This entry rides in #968,** with §C305 and the annotation it answers, so the questions never show as open on `main`.
+
 ### ⏭ 2026-12-08 (the editor's architecture: [USER] rules no framework move now, and a restructuring of the vanilla client toward a framework's shape instead) — NEW §C305; NEW DECISION RECORD; ANNOTATES B1'S NEXT (IN THE 2026-12-02 ENTRY FOR PR #878) AND §C218
 
 - **Asked, [USER], 2026-12-08:** the pros and cons of moving the editor interface to Svelte, in line with namsbokasafn-vefur, then whether another framework would suit better (Matecat's and OpenStax's own systems as examples).
@@ -1788,6 +1809,10 @@
   ✏️ *2026-12-08: §C305 restructures the segment editor and the book glossary before the first unit opens. Whether
   the freeze PR waits for that restructuring, and whether the stopwatch check is re-run on the restructured editor,
   are [USER]'s to rule. The design's §6.5 does not say that a later editor change undoes the 2026-12-02 pass.*
+  ✏️ *2026-12-08, ruled by [USER] the same day (the ⏭ 2026-12-08 entry on §C305's three questions): the freeze PR waits
+  for that restructuring, [USER] re-runs the stopwatch check on the restructured editor, and the last editor change is
+  19 December. So B1's NEXT is §C305's restructuring, landed by 19 December; then the scripted calibration passing on
+  `main` and [USER]'s stopwatch re-run on that code; then the freeze PR.*
 
 ### ⏭ 2026-12-02 (freeze step 2: [USER]'s stopwatch check passes at T = 120 s; freeze steps 1 and 4 recorded; three deploys recorded, #866–#875 now live; the runbook's fixes from the run, in [PR #876](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/876), which carries this entry) — ADVANCES THE B1 FREEZE: STEPS 1 TO 4 ARE DONE, THE FREEZE PR IS NEXT; CORRECTS "NOT DEPLOYED" FOR #867–#875; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
@@ -2013,6 +2038,12 @@
 
   The design's §6.5 does not say that a later editor change undoes the 2026-12-02 pass. #942 changed the editor on 2026-12-07, after the pass, and its entries do not mention B1.
 - **The date is [USER]'s.** The 2026-12-08 session estimated about 19 December for the last editor change. It worked back from a first unit in early January through the freeze PR, the tag and the registration, around Christmas, plus a stopwatch re-run if one is ruled.
+- **✅ Ruled by [USER], 2026-12-08 (the ⏭ entry of that date):**
+  - the B1 freeze PR waits for the restructuring of the segment editor and the book glossary;
+  - [USER] re-runs the stopwatch check on the restructured editor;
+  - the last editor change is **19 December 2026**.
+
+  The two questions and the estimate above are kept as they were asked. Which slices go in, and in what order, is still [USER]'s.
 - **The window is shared.** In it, this restructuring competes with the editor-facing items editors will meet in January: §C301, what is still open of the audit's IA-6, IA-8, IA-10 and IA-11 (the 2026-11-14 pointer), and §C218's drafts keyed by user. Their order is [USER]'s.
 - **Behaviour is preserved.** Every change keeps the ids and classes E2E and the calibration spec select on, and keeps native `confirm`/`prompt`. The segment editor sends every one of them through `ActivityTicks.modal` (`viaModal`).
   - Replacing such a dialog changes what ticks record: a native dialog blocks the timers and is logged as one `modal` record, while an in-page one would be ticked.
