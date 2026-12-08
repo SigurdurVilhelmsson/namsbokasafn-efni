@@ -106,6 +106,8 @@
 - **Dashboard:** rolled on e3's roll x (tasks v261, tracks v127).
 - Rides with the next code PR, like the entries below it.
 
+✏️ *2026-12-08, later: pushed on [USER]'s word as [PR #974](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/974), not merged, with efni `main` (`042a0eff4`) merged in as `896cb080d`. So this entry and the four below it, down to #969's merge, go as #974 instead of with the next code PR. `main`'s four §C305 entries follow them, each block whole.*
+
 ### ⏭ 2026-12-08 (vefur's e2e went red with efni #945's content, on vefur `main` and on #468, with the app unchanged; the test-only fix is namsbokasafn-vefur #469, ready for review, not merged, its checks passed) — RECORDS A VEFUR PR; NO MERGE, NO DEPLOY; ANNOTATES THE #468 ENTRY
 
 - **What went red.** vefur CI's e2e job syncs efni `main`. After #945 merged (`15e2d9865`, 09:41Z), four vefur e2e tests failed on every #468 head and on a control dispatch on vefur `main` `2f56470` (run 48075325248): `pagination.spec.ts` 724, 1863 and 2006, and `practice-review.spec.ts` 54. On the same vefur commit all four passed against the pre-#945 content (`1224a8741`). #453's last run (2026-12-07) predates #945.
