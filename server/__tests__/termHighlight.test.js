@@ -12,7 +12,8 @@ describe('highlightTermsInHtml — basic behaviour', () => {
     ]);
     expect(out).toContain('class="term-highlight"');
     expect(out).toContain('data-term-id="7"');
-    expect(out).toContain('showTermPopup(7, this)');
+    expect(out).toContain('data-action="showTermPopup"');
+    expect(out).not.toContain('onclick');
     expect(out).toContain('>mole</span>');
   });
 
