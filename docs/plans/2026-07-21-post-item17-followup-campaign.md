@@ -87,6 +87,28 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-08 ([USER] rules the reader credit's wording: chemistry's colophon and the front page's "Um verkefnið" card say "vélþýðing yfirfarin af gervigreind", and both teacher-review claims go; open as draft namsbokasafn-vefur #468, not merged) — RECORDS A RULING; NO MERGE, NO DEPLOY; ANNOTATES THE 2026-12-04 RELEASE PATH'S OPEN ITEMS
+
+- **The ruling ([USER], 2026-12-08, in session):** "Use your suggestion: "vélþýðing yfirfarin af gervigreind" in the efnafraedi-2e colophon in bookCredits.ts and in the "Um verkefnið" card in +page.svelte. Drop both teacher-review claims, the Ritstjórn og fagyfirlestur line and the biology mention. Open the vefur PR, don't merge."
+  - It answers the 2026-12-04 path's open item, the reader credit's wording, and both items found there for vefur.
+  - Like every chemistry wording ruling it is provisional (CLAUDE.md § Chemistry's wording rulings are provisional): a later wording is a new vefur change, and #468's test pins no wording.
+- **Built:** namsbokasafn-vefur #468 (draft), branch `fix/chem-credit-ai-review`, head `f987589`, one commit on vefur `main` `2f56470`, opened at 13:21:20Z. Worktree `~/dev/repos/namsbokasafn-vefur-creditwording`.
+  - **Colophon:** the preface's last sentence becomes "Textinn sem hér birtist er vélþýðing yfirfarin af gervigreind."; the *Ritstjórn og fagyfirlestur* row goes. `summary`, which the book home, both print routes and the PDF metadata read, becomes "Vélþýðing yfirfarin af gervigreind. Frumþýðing: Erlendur (Miðeind)."
+  - **Card:** "Efnafræðibókin er vélþýðing yfirfarin af gervigreind." It names chemistry alone, because the catalogue also lists the three paused preview books, which are MT with no AI pass. The blanket "Efnið er …" is in the PR body as the alternative.
+  - Three `D20: proposed` markers: the ruled phrase is [USER]'s, and the sentences around it wait for [USER]'s D20 check.
+  - `scripts/lib/pdf-attribution.test.js` pinned the old `summary` word for word; it now checks for the engine credit alone.
+  - Local checks in the worktree: `npm run check`, `npm run lint` and `npm test` passed. The build and e2e are left to CI.
+- **Ship order:** the phrase is true of chemistry's text only once the sync of `15e2d9865`'s Fable track reaches readers. So #468 ships with the release (preview, #453, the sync), never on an earlier train; the PR body says so.
+- **Clause D.3 (the 2026-12-04 decision checks it "with that vefur edit"), read only, nothing changed:**
+  - the reader's notice, "Vélþýtt efni. Þessi eining hefur ekki enn verið yfirlesin og kann að innihalda þýðingarvillur.", warns of translation errors;
+  - it does not tell readers to check factual statements independently, and it does not say an AI produced the text;
+  - the banner is left out of print and PDF by design, so a printed chapter carries no notice. No PDF is published.
+  - Whether that meets D.3 is open, and [USER]'s.
+- **Left in vefur, listed in #468's body, not edited:** `faq.ts`'s "yfirlestri sérfræðinga"; `/for-teachers`'s table marking chapter 1 "Yfirfarið"; the roster's roles in `about.ts`, `README.md`, `CONTENT-LICENSE.md` and `LICENSE`; `book.ts`'s "staðfært" and "Yfirlesnir kaflar"; an unused tagline in a comment.
+- **Open, [USER]'s:** D.3; whether the copies left change; the D20 check of the three strings; #468's merge, with the release.
+- **Dashboard:** rolled on e3's roll p (tasks v253, tracks v119): o05 and the 'other' card.
+- Rides with the next code PR, like the two entries below it.
+
 ### ⏭ 2026-12-08 (#945 merged on [USER]'s word: chemistry's preview track rebuilt from the Fable layer, with the seven recomposed figures and §C206's new baseline; release step 2 of the 2026-12-04 path is on `main`, and readers see none of it until [USER]'s preview and sync) — RECORDS A MERGE, NO DEPLOY OF ITS OWN; ANNOTATES THE 2026-12-04 RELEASE PATH AND THE 2026-12-06 ⏸ BLOCK'S "THEN" LINE
 
 - **On [USER]'s word, 2026-12-08:** "Merge #945 with a merge commit once its checks pass, delete its branch, then add the register merge entry on the local branch docs/register-2026-12-08-969-merged and roll the dashboard". [USER] interrupted Claude's first read of the PR and then wrote "Continue with the publishing track of the fable 5.2 overlay and the updated images"; the merge went ahead under both.
@@ -1322,11 +1344,13 @@
 - **Open, [USER]'s:**
   - whether 1.8's reading leg (ruled 2026-11-08 for the September MT) and its term-consistency leg are judged again on Fable's text;
   - the reader credit's wording, if it is to name the AI pass (vefur's edit). The editor's approved wording is "vélþýðing yfirfarin af gervigreind".
+    ✏️ *2026-12-08: ruled by [USER]: that phrase, in the colophon and the front page's card, open as draft namsbokasafn-vefur #468; see that day's ⏭ entry.*
 - **Found for vefur, both paths** (vefur owns them; they gate the sync as §C207 does):
   - chemistry's colophon (`src/lib/data/bookCredits.ts`) says the MT "var síðan yfirfarin, leiðrétt og staðfærð af kennurum" and lists *Ritstjórn og fagyfirlestur*, while after this sync no chemistry chapter is reviewed;
   - the front page's "Um verkefnið" card says "yfirlesið af kennurum" and that the project covers biology.
 
   Both break vefur's own rule, "We never claim yfirlestur where it has not happened".
+  ✏️ *2026-12-08: both are changed in draft namsbokasafn-vefur #468 (not merged), which ships with the sync; see that day's ⏭ entry.*
 - **Dashboard:** one row for §C291.
 
 #### §C291 (NEW, 2026-12-04) — chemistry's preview publishes the layer the book is served from (option (i) of the 2026-12-04 ruling); built, merged as #910 and deployed 2026-12-05
