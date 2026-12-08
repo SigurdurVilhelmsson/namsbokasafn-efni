@@ -86,6 +86,23 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-08 (§C153's connection-lost E2E reads its poll count once the count settles: `apply-render-output.spec.js:869`'s load-sensitive race fixed on [USER]'s word, test only; open as a PR, not merged) — RECORDS A FIX; SUPERSEDES THE "OPEN" NOTES ON THAT TEST IN SLICE 2'S ENTRY AND THE ENTRY FOR #972'S MERGE
+
+- **Asked, [USER], 2026-12-08:** "Fix the load-sensitive race in server/e2e/apply-render-output.spec.js:869 (pollAttempts counts timer ticks, the mock counts answered requests) on its own branch cut from main. Don't push.", then "write the register entry for the race fix on fix/e2e-apply-render-poll-race. Don't push.", then "Push fix/e2e-apply-render-poll-race and open its PR against main, no merge."
+- **Cause.** The test read `ctl.polls` the moment the badge said "connection lost". The page decides on ticks, not answers: `pollAttempts++` runs as each tick fires, before that tick's fetch is answered. `page.clock.runFor` awaits a real task after each timer it fires (Playwright's injected clock, read in 1.65.1), so the page handles answers between ticks. An early failed answer handled after tick 40 paints the badge while requests from later ticks are still on their way to the test's route handler. The full local E2E run at `94791e1d2` read 23.
+- **Fix, `7a0cf4742` on `fix/e2e-apply-render-poll-race`, cut from `042a0eff4`:** the test waits for the count with `expect.poll(...).toBeGreaterThanOrEqual(40)`.
+  - The settled count is fixed by construction. Every tick sends one request, which stopping the poll does not cancel, and the page stops only after its fortieth tick, so the count settles at 40 or 41.
+  - The comment above `CONNECTION_LOST_AFTER_MS` now says the page counts ticks without an answered poll.
+  - `segment-editor.js` is untouched, so this is no editor change for B1's window.
+- **Measured locally:**
+  - With the mock recording each poll 2 s after answering it (a temporary edit, restored from a golden copy and checked with `cmp`), the old line failed 3 runs of 3, reading 0, and the new line passed 3 of 3.
+  - Unforced, the race did not recur in 110 runs of the old test: 20 on one worker under CPU load, 30 on six workers, and 60 on six workers under CPU load. Two runs stopped at 40 polls rather than 41, one in each six-worker batch, which shows answers being handled between ticks.
+  - The fixed test passed its whole file once, and 30 runs on six workers.
+  - All of it ran on Playwright 1.65.1, the version installed here. The lockfile names 1.65.2 (#960), so CI's e2e job is the first run on that version.
+- **Next:** CI's e2e job runs the test on the PR, on Playwright 1.65.2; then [USER]'s word to merge.
+- **Dashboard:** unchanged. The race was never on it.
+- **This entry is on `fix/e2e-apply-render-poll-race`**, cut from `042a0eff4`, pushed on [USER]'s word and opened as a PR against `main`, not merged.
+
 ### ⏭ 2026-12-08 (#972 merged on [USER]'s word once its checks passed: §C305 slice 2, the segment editor's 27 inline click handlers go through one dispatcher; both slices [USER] chose for §C305 are on `main`; not deployed) — RECORDS A MERGE
 
 - **Asked, [USER], 2026-12-08:** "Merge PR #972 into main with a merge commit, delete its branch, then record the merge in the register and move the dashboard citations to the merge commit.", then "Push docs/register-2026-12-08-972-merged and open its PR against main, no merge."
