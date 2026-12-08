@@ -87,6 +87,24 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-08 (vefur's e2e went red with efni #945's content, on vefur `main` and on #468, with the app unchanged; the test-only fix is namsbokasafn-vefur #469, ready for review, not merged, its checks passed) — RECORDS A VEFUR PR; NO MERGE, NO DEPLOY; ANNOTATES THE #468 ENTRY
+
+- **What went red.** vefur CI's e2e job syncs efni `main`. After #945 merged (`15e2d9865`, 09:41Z), four vefur e2e tests failed on every #468 head and on a control dispatch on vefur `main` `2f56470` (run 48075325248): `pagination.spec.ts` 724, 1863 and 2006, and `practice-review.spec.ts` 54. On the same vefur commit all four passed against the pre-#945 content (`1224a8741`). #453's last run (2026-12-07) predates #945.
+- **Why.** Each is a test premise that expired with the content; none is an app bug.
+  - #945 gave all 1,148 chemistry images a width and a height. The pager leaves a sized image lazy and does not wait for it, so 1863 (parts 1–2 eager) failed, and 724's 300 ms precondition held only by chance. Measured locally: the pager came up about 350 ms after arrival with sizes, and about 2.2 s with them stripped.
+  - 2006's tall-page budget ran to the window's foot; the pager's runs to the docked bar's top. The new §1.2 wording made one page tall by the pager's measure and not by the test's.
+  - practice-review 54 pinned `prósentunýtni`; the Fable text reads `prósentuheimtur`.
+- **Fix:** namsbokasafn-vefur [#469](https://github.com/SigurdurVilhelmsson/namsbokasafn-vefur/pull/469), branch `test/e2e-premises-after-efni-945`, head `0c53bbf`, one commit on vefur `main` `2f56470`, tests only:
+  - a fixture serves sections with their image sizes stripped, so 724 and 1863 keep testing the pager's path for images without a size;
+  - a new test: an image with a size stays lazy. It goes red when the pager's sized-image skip is removed (checked by mutation);
+  - 2006 reads the docked bar's measured top; practice-review 54 asserts the marker it finds the problem by.
+- **State:** its checks passed on `0c53bbf` (run 48086765939). A `/code-review` of it found no issues and posted nothing. Marked ready for review on [USER]'s word, 2026-12-08; not merged.
+- **For the release path:** #468 and #453 pick the fix up only on a new CI event after #469 merges (a push or a branch update); a re-run from the Actions tab reuses the old merge commit. Nothing in efni changes.
+- **Worktrees:** `~/dev/repos/namsbokasafn-vefur-e2edebug` (#469's branch) and `~/dev/repos/namsbokasafn-efni-pre945` (detached at `1224a8741`, the pre-#945 content). Removing them is [USER]'s call.
+- **Open, [USER]'s:** #469's merge.
+- **Dashboard:** rolled on e3's roll u (tasks v258, tracks v124).
+- Rides with the next code PR, like the entries below it.
+
 ### ⏭ 2026-12-08 ([USER] rules the reader credit's wording: chemistry's colophon and the front page's "Um verkefnið" card say "vélþýðing yfirfarin af gervigreind", and both teacher-review claims go; open as draft namsbokasafn-vefur #468, not merged) — RECORDS A RULING; NO MERGE, NO DEPLOY; ANNOTATES THE 2026-12-04 RELEASE PATH'S OPEN ITEMS
 
 - **The ruling ([USER], 2026-12-08, in session):** "Use your suggestion: "vélþýðing yfirfarin af gervigreind" in the efnafraedi-2e colophon in bookCredits.ts and in the "Um verkefnið" card in +page.svelte. Drop both teacher-review claims, the Ritstjórn og fagyfirlestur line and the biology mention. Open the vefur PR, don't merge."
@@ -131,6 +149,8 @@
 - *seven `D20: proposed` markers now, not eight, since a removal has no string to check, and the D20 choice named above is settled;*
 - *`npm run check`, `npm run lint` and `npm test` passed on the new tree;*
 - *the dashboard roll still waits for e3's roll r, and now covers all four commits.*
+
+✏️ *2026-12-08, last: #468's e2e failed on all four heads, and so did a control run on vefur `main`; the cause is efni #945's content, not #468's diff. The test-only fix is vefur #469 (the entry above). After #469 merges, #468 needs a new CI event (a push or a branch update) to pick it up.*
 
 ### ⏭ 2026-12-08 (#945 merged on [USER]'s word: chemistry's preview track rebuilt from the Fable layer, with the seven recomposed figures and §C206's new baseline; release step 2 of the 2026-12-04 path is on `main`, and readers see none of it until [USER]'s preview and sync) — RECORDS A MERGE, NO DEPLOY OF ITS OWN; ANNOTATES THE 2026-12-04 RELEASE PATH AND THE 2026-12-06 ⏸ BLOCK'S "THEN" LINE
 
