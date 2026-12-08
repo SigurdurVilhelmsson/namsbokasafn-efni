@@ -425,8 +425,12 @@ describe('the unit review bar, the ✓ by `approvable`, and the reviewer Ctrl+En
       /latestEdit\.approvable !== true && latestEdit\.editor_username === userName\s*\?\s*`<div class="review-note">\$\{escapeHtml\(UI\.unitReview\.otherApproves\)\}<\/div>`\s*:\s*''/
     );
     // reject and discuss are not gated on it
-    expect(row).toContain('data-verdict="reject"');
-    expect(row).toContain('data-verdict="discuss"');
+    expect(row).toContain(
+      '<button class="btn btn-sm btn-reject" data-action="reviewEdit" data-edit-id="${latestEdit.id}" data-verdict="reject"'
+    );
+    expect(row).toContain(
+      'data-action="reviewEdit" data-edit-id="${latestEdit.id}" data-verdict="discuss"'
+    );
   });
   it('the bar counts the rows drawn, less the rows the in-place redraw protects, and redraws after every change', () => {
     const select = code(fnBody('reviewBarSelection', 'renderReviewBar'));

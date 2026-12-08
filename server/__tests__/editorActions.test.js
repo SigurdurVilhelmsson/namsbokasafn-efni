@@ -46,6 +46,12 @@ describe('editorActionArgs', () => {
   it('a missing string field refuses', () => {
     expect(editorActionArgs('saveEdit', {})).toBeNull();
   });
+  it.each([42, null, {}, ['x']])('a string field given %j refuses', (v) => {
+    expect(editorActionArgs('saveEdit', { segmentId: v })).toBeNull();
+  });
+  it.each([null, undefined, 'el', 7, true])('an element field given %j refuses', (v) => {
+    expect(editorActionArgs('showTermPopup', { termId: '7', element: v })).toBeNull();
+  });
   it('closeTermPopup takes no arguments', () => {
     expect(editorActionArgs('closeTermPopup', {})).toEqual([]);
   });

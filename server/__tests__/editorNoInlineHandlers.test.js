@@ -84,6 +84,27 @@ describe('the segment editor has no inline event handlers (§C305 slice 2)', () 
     expect(checked).toBeGreaterThan(0);
   });
 
+  it('every data-action site carries a data- attribute for each field its action reads, except the two the dispatcher supplies', () => {
+    // the dispatcher supplies rowSegmentId (from the row) and element (the clicked element) itself
+    const supplied = new Set(['rowSegmentId', 'element']);
+    const kebab = (f) => 'data-' + f.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
+    let sites = 0;
+    for (const [file, text] of Object.entries(EDITOR_FILES)) {
+      for (const tag of text.matchAll(/<[a-z]+\b[^<]*?\bdata-action="(\w+)"[^<]*?>/g)) {
+        sites++;
+        for (const [field] of EDITOR_ACTIONS[tag[1]]) {
+          if (supplied.has(field)) continue;
+          const attr = kebab(field);
+          expect(
+            new RegExp(`\\b${attr}=`).test(tag[0]),
+            `${file}: ${tag[1]} needs ${attr} in ${tag[0].slice(0, 90)}`
+          ).toBe(true);
+        }
+      }
+    }
+    expect(sites).toBeGreaterThan(0);
+  });
+
   it('segment-editor.html loads editor-actions.js before segment-editor.js', () => {
     const a = EDITOR_HTML.indexOf('<script src="/js/editor-actions.js"></script>');
     const b = EDITOR_HTML.indexOf('<script src="/js/segment-editor.js"></script>');
@@ -96,7 +117,10 @@ describe('the segment editor has no inline event handlers (§C305 slice 2)', () 
     expect(raw.match(/document\.addEventListener\('click', onEditorActionClick\)/g)).toHaveLength(
       1
     );
-    expect(raw.match(/onEditorActionClick/g).length).toBeGreaterThan(1);
+    // over comment-stripped source, the name occurs exactly twice: its definition and its one registration, so a
+    // second registration (an arrow wrapper, a capture-phase one) fails here too
+    expect(EDITOR_JS.match(/onEditorActionClick/g)).toHaveLength(2);
+    expect(EDITOR_JS).toMatch(/function onEditorActionClick\(/);
     // nothing else registers it (another listener call, or a third argument)
     expect(raw).not.toMatch(/addEventListener\(\s*'click',\s*onEditorActionClick\s*,/);
     expect(raw.match(/addEventListener\([^)]*onEditorActionClick/g)).toHaveLength(1);

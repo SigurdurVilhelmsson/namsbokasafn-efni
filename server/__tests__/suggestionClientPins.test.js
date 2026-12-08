@@ -42,7 +42,7 @@ describe('the row draws its suggestions (spec §4)', () => {
     );
   });
 
-  it('the accept button reads the segment id from its row, so only rows carry data-segment-id', () => {
+  it('the accept button reads the segment id from its row, which every reader selects as tr[data-segment-id]', () => {
     const button = fnBody('suggestionAcceptButton', 'suggestionSwapHtml');
     expect(button).toContain('data-action="acceptSuggestionGroup"');
     expect(button).toContain('data-group-key="${escapeHtml(group.key)}"');

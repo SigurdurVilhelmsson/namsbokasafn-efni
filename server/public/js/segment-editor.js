@@ -2,7 +2,8 @@
  * Segment Editor — Pass 1 linguistic review
  *
  * All state and functions are encapsulated in this IIFE.
- * Only functions needed by HTML onclick handlers are exposed on window.
+ * Only functions the HTML or other scripts call by name are exposed on window; clicks run through one delegated
+ * dispatcher (data-action), not inline handlers.
  */
 (function () {
   'use strict';
@@ -2261,8 +2262,8 @@
 
   /**
    * A group's accept button. The key travels in an escaped data attribute and reaches the handler as
-   * this.dataset.groupKey: a key holds '#', '|' and ':', so it is never written into the onclick itself (R14). The
-   * segment id is read from the row the button sits in, so the row stays the one element carrying data-segment-id.
+   * dataset.groupKey: a key holds '#', '|' and ':', so it is written only as an escaped data attribute (R14). The
+   * segment id is read from the row the button sits in (every reader selects the `tr[data-segment-id]`).
    * `named`: the one-change button, named by aria-label (and title) rather than by its visible text (R20).
    */
   function suggestionAcceptButton(group, label, named) {
@@ -2274,7 +2275,7 @@
 
   /**
    * A group's reject button (Hafna), drawn exactly where Nota is drawn and by the same mechanism: an escaped
-   * data-group-key, read as this.dataset.groupKey. The one-change button is named "Hafna tillögu" by aria-label and
+   * data-group-key, read as dataset.groupKey. The one-change button is named "Hafna tillögu" by aria-label and
    * title (R20), distinct from the head editor's own Hafna.
    */
   function suggestionRejectButton(group, label, named) {
@@ -2354,7 +2355,7 @@
     document.documentElement.removeAttribute('data-sugg-paused');
   }
 
-  // In the capture phase on document, so it runs before a button's own onclick: a swallowed click reaches no handler,
+  // In the capture phase on document, so it runs before the delegated click dispatcher: a swallowed click reaches no handler,
   // sends nothing and records nothing. It restarts the pause, so a quick third click is swallowed too. Mouse and
   // keyboard alike (Enter on a focused button is a click).
   document.addEventListener(
@@ -2375,7 +2376,7 @@
   // CLICK ACTIONS (§C305 slice 2)
   // ================================================================
   // Every button this page draws names its action in `data-action`, and ONE document listener answers it, instead
-  // of an inline onclick per button. The argument types (a numeric id must arrive as a number) are
+  // of an inline handler per button. The argument types (a numeric id must arrive as a number) are
   // editor-actions.js's rule, unit-tested there; the table of action names is pinned against this one by
   // editorNoInlineHandlers.test.js, so an action with no handler fails a test instead of a click doing nothing.
   const ACTION_HANDLERS = {
@@ -2406,7 +2407,7 @@
     const el = target instanceof Element ? target.closest('[data-action]') : null;
     if (!el) return;
     const name = el.dataset.action;
-    if (!Object.hasOwn(ACTION_HANDLERS, name)) return;
+    if (!Object.prototype.hasOwnProperty.call(ACTION_HANDLERS, name)) return;
     const fields = {
       ...el.dataset,
       rowSegmentId: el.closest('tr')?.dataset.segmentId,
@@ -5358,7 +5359,7 @@
    * own domain offers them equally and the resolver picks none, as in the term panel.
    *
    * ⚠️ The term rides in `data-term`, never in an inline handler. `escapeHtml` is the right escaping
-   * for an attribute value, but inside `onclick="…('…')"` the browser decodes `&#x27;` back to `'`
+   * for an attribute value, but inside an inline `onclick="…('…')"` the browser decodes `&#x27;` back to `'`
    * before the script parser runs, so a stored term with a quote could break out of the string.
    * `termLookupClick` reads the attribute instead.
    */
@@ -5845,7 +5846,7 @@
   })();
 
   // ================================================================
-  // EXPOSE TO WINDOW (for HTML onclick/inline handlers)
+  // EXPOSE TO WINDOW (for HTML and other scripts that call these by name)
   // ================================================================
   window.renderMarkdownPreview = renderMarkdownPreview;
   window.loadModule = loadModule;
