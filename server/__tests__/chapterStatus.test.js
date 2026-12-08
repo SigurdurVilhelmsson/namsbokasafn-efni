@@ -23,6 +23,16 @@ describe('chapterProgress', () => {
       pctComplete: 43,
     });
   });
+  it('nonzero DB counts keep the pipeline fallback off: pctComplete stays 0', () => {
+    const r = chapterProgress(ch({ inReview: 1 }, { pipelineProgress: { pct: 100 } }));
+    expect(r.pctComplete).toBe(0);
+  });
+
+  it('nonzero DB counts keep the pipeline fallback off: the state is in progress, not complete', () => {
+    const r = chapterProgress(ch({ inReview: 1 }, { pipelineProgress: { pct: 100 } }));
+    expect(r.state).toBe('in-progress');
+  });
+
   it('all sections approved or published → complete at 100', () => {
     expect(chapterProgress(ch({ total: 5, published: 2, reviewApproved: 3 }))).toMatchObject({
       state: 'complete',

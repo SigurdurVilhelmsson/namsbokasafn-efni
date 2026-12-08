@@ -3,29 +3,41 @@ const { test, expect } = require('@playwright/test');
 const { loginAs } = require('./helpers/auth');
 
 /**
- * §C305 slice 1: the chapter card, the chapter-detail header and the Kafli tab
- * show one chapter status. The row they read is planted by seed-fixture.js.
+ * §C305 slice 1: the chapter card, the chapter-detail header and the Kafli tab show one chapter status,
+ * by one rule. The rows they read are planted by seed-fixture.js: chapter 21 of efnafraedi-2e has MT
+ * pipeline progress and no faithful files, so the rule reads "Í vinnslu" through the pipeline fallback,
+ * where the old header rule read "Ekki hafið". Chapter 20 has no book_chapters row.
  */
+const WORD = 'Í vinnslu';
+
+async function openCard(page) {
+  await loginAs(page, 'admin');
+  await page.goto('/library');
+  await page.locator('.book-card', { hasText: 'Efnafræði 2e' }).click();
+  const card = page.locator('.chapter-card', { hasText: 'E2E status chapter' });
+  const pill = card.locator('.stage-pill');
+  await expect(pill).toHaveClass(/in-progress/);
+  await expect(pill).toHaveText(WORD);
+  return card;
+}
+
 test.describe('Books: one chapter status in three places', () => {
-  test('card, header and Kafli tab show the same word', async ({ page }) => {
-    await loginAs(page, 'admin');
-    await page.goto('/library');
-
-    await page.locator('.book-card', { hasText: 'Efnafræði 2e' }).click();
-    const card = page.locator('.chapter-card', { hasText: 'E2E status chapter' });
-    const cardBadge = card.locator('.chapter-card-badge, .stage-pill');
-    await expect(cardBadge.first()).toBeVisible();
-    const T = ((await cardBadge.first().textContent()) || '').trim();
-    expect(['Klárt', 'Í vinnslu', 'Ekki byrjað']).toContain(T);
-
+  test('header shows the card status', async ({ page }) => {
+    const card = await openCard(page);
     await card.click();
-    await expect(page.locator('#chapter-detail-badge')).toHaveText(T);
+    await expect(page.locator('#chapter-detail-badge')).toHaveText(WORD);
+  });
 
-    await page.locator('.library-tab[data-view="chapter"]').click();
-    await page.locator('#cv-book-select').selectOption('efnafraedi-2e');
-    await expect(page.locator('#cv-chapter-select option[value="1"]')).toHaveCount(1);
-    await page.locator('#cv-chapter-select').selectOption('1');
-    await page.locator('#cv-load-btn').click();
-    await expect(page.locator('#cv-chapter-status')).toHaveText(T);
+  test('Kafli tab shows the card status', async ({ page }) => {
+    await openCard(page);
+    await page.goto('/library?view=chapter&book=efnafraedi-2e&chapter=21');
+    await expect(page.locator('#cv-chapter-status')).toHaveText(WORD);
+  });
+
+  test('Kafli tab paints nothing for a chapter without a row', async ({ page }) => {
+    await loginAs(page, 'admin');
+    await page.goto('/library?view=chapter&book=efnafraedi-2e&chapter=20');
+    // It starts as "Hleður...", so an empty value means the null paint ran.
+    await expect(page.locator('#cv-chapter-status')).toHaveText('');
   });
 });
