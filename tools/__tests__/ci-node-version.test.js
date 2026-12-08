@@ -80,7 +80,7 @@ describe('CI Node version tracks .nvmrc', () => {
    * from 23) and a throw on anything earlier in the 22 line.
    *
    * ⚠️ THIS PINS A DECLARATION, NOT A PROTECTION, AND THE DIFFERENCE MATTERS.
-   * `engines` is advisory here: there is no `.npmrc`, `engine-strict` is false, npm only
+   * `engines` is advisory here: no `.npmrc` sets `engine-strict`, so it is false, npm only
    * warns, and Node never reads the field at all. A box on 22.11 would install and run
    * and still throw. **What actually keeps `server/` safe is STRUCTURAL** — the parser is
    * required LAZILY, so `listStructureFigures`, the only function `server/` calls, never
