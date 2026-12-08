@@ -109,10 +109,10 @@
 
   None of the range's 1,112 chemistry files is under `02-mt-output`, `02-mt-fable`, `02-for-mt` or `02-structure`.
 - **Production is level with `main`,** so a content-backup run with content to push is a fast-forward again, until the next merge to `main`. The next one is #974 (the register entries for vefur #469's merge, open), which changes only `docs/`.
-- **B1:** the restructured editor is on production at `042a0eff4`. Its tree differs from `6dce096f8`'s only in this file, and the calibration passed in CI on a head with `6dce096f8`'s tree (see the entry for #972's merge); that is not yet freeze step 1. If no other editor change lands before 19 December, `042a0eff4` is the deployed commit the stopwatch runbook's step 1 starts from.
+- **B1:** the restructured editor is on production at `042a0eff4`. Its tree differs from `6dce096f8`'s only in this file, and at `6dce096f8` the calibration passed on `main` in its push run (48101585050) as well as on the PR head (see the entry for #972's merge); that is not yet freeze step 1. If no other editor change lands before 19 December, `042a0eff4` is the deployed commit the stopwatch runbook's step 1 starts from.
 - **Next:** as in the entry for #972's merge. The order against the other editor items before 19 December is [USER]'s; after the last editor change come the calibration on `main` at that code, the stopwatch re-run at the deployed commit, and the freeze PR.
-- **Dashboard:** s30's title and the skerfur card say both slices are deployed, and the skerfur headline lists them on production; both cite this entry on its local branch. The overview card's "seven merges behind" sentence now records the deploy and cites this entry. That card was the other session's; it closed before making the change and handed the card back, so this session made it.
-- **This entry is on `docs/register-2026-12-08-042a0eff4-deployed`**, cut from `042a0eff4`, local, not pushed.
+- **Dashboard:** s30's title and the skerfur card say both slices are deployed, and the skerfur headline lists them on production; both cite this entry. The overview card's "seven merges behind" sentence now records the deploy and cites this entry. That card was the other session's; it closed before making the change and handed the card back, so this session made it.
+- **This entry is on `docs/register-2026-12-08-042a0eff4-deployed`**, cut from `042a0eff4`, pushed on [USER]'s word and opened as a PR against `main`, not merged.
 
 ### ⏭ 2026-12-08 (#972 merged on [USER]'s word once its checks passed: §C305 slice 2, the segment editor's 27 inline click handlers go through one dispatcher; both slices [USER] chose for §C305 are on `main`; not deployed) — RECORDS A MERGE
 
