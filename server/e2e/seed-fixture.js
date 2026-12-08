@@ -101,6 +101,24 @@ try {
     domains.forEach((domain, i) => insertPriority.run(book.id, domain, i + 1));
   }
 
+  // One chapter for efnafraedi-2e's admin chapter list, so the book detail draws a chapter card
+  // (books-chapter-status.spec.js owns these rows; no other spec reads that list). The admin book
+  // list and book detail JOIN openstax_catalogue, so the book needs a catalogue row to appear at
+  // all. The chapter has no progress, so the card reads "Ekki byrjað" and the chapter header and
+  // the Kafli tab must read the same word.
+  db.prepare(
+    `INSERT OR IGNORE INTO openstax_catalogue (slug, title, chapter_count) VALUES ('chemistry-2e', 'Chemistry 2e', 1)`
+  ).run();
+  const chemistryCatalogue = db
+    .prepare(`SELECT id FROM openstax_catalogue WHERE slug = 'chemistry-2e'`)
+    .get();
+  db.prepare(`UPDATE registered_books SET catalogue_id = ? WHERE slug = 'efnafraedi-2e'`).run(
+    chemistryCatalogue.id
+  );
+  db.prepare(
+    `INSERT OR IGNORE INTO book_chapters (book_id, chapter_num, title_en) VALUES (?, 1, ?)`
+  ).run(bookBySlug.get('efnafraedi-2e').id, 'E2E status chapter');
+
   // ⚠️ Concept seeds for server/e2e/terminology-multibook.spec.js's issue-path
   // and match-shape tests. D1-a (docs/superpowers/specs/2026-08-10-terminology
   // -concept-model-part-b4b1-design.md §3): the concept model has no write path

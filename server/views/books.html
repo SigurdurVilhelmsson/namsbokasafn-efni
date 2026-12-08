@@ -1457,6 +1457,7 @@
     <script src="/js/theme.js"></script>
     <script src="/js/htmlUtils.js"></script>
     <script src="/js/chapter-label.js"></script>
+    <script src="/js/chapter-status.js"></script>
     <script>
       // ========================================================================
       // LIBRARY PAGE — Merged books + chapter + images
@@ -1740,36 +1741,15 @@
 
           chaptersEl.innerHTML = book.chapters
             .map(function (ch) {
+              var p = chapterStatus.chapterProgress(ch);
               var total = ch.progress.total;
-              var dbCompleted = (ch.progress.published || 0) + (ch.progress.reviewApproved || 0);
-              var completed = Math.max(dbCompleted, ch.hasFaithful || 0);
-              var inProgress =
-                (ch.progress.inReview || 0) +
-                (ch.progress.inMT || 0) +
-                (ch.progress.inLocalization || 0);
-              var notStarted = Math.max(0, total - completed - inProgress);
-              var pctComplete = total > 0 ? Math.round((completed / total) * 100) : 0;
-              var pctInProgress = total > 0 ? Math.round((inProgress / total) * 100) : 0;
-
-              // When DB shows zero progress, fall back to filesystem-based pipeline progress
-              var pp = ch.pipelineProgress;
-              var usePipeline = completed + inProgress === 0 && pp && pp.pct > 0;
-              if (usePipeline) {
-                pctComplete = pp.pct;
-              }
-
-              var badgeClass =
-                pctComplete === 100
-                  ? 'complete'
-                  : pctComplete > 0 || completed + inProgress > 0
-                    ? 'in-progress'
-                    : 'not-started';
-              var badgeText =
-                pctComplete === 100
-                  ? 'Kl\u00e1rt'
-                  : pctComplete > 0 || completed + inProgress > 0
-                    ? '\u00cd vinnslu'
-                    : 'Ekki byrja\u00f0';
+              var completed = p.completed;
+              var inProgress = p.inProgress;
+              var notStarted = p.notStarted;
+              var pctComplete = p.pctComplete;
+              var pctInProgress = p.pctInProgress;
+              var badgeClass = p.state;
+              var badgeText = p.text;
 
               var legendHtml = '';
               if (completed > 0)
@@ -1857,6 +1837,39 @@
       // BOOKS VIEW — Chapter detail panel (merged from books + chapter)
       // ========================================================================
 
+      // One chapter-status rule (chapter-status.js) for the card, the chapter
+      // header and the Kafli tab. Always fetched fresh so a reopened chapter
+      // shows its current status.
+      async function adminChapter(slug, chapterNum) {
+        try {
+          var book = await fetchJson('/api/admin/books/' + slug);
+          var n = Number(chapterNum);
+          return (
+            (book.chapters || []).find(function (c) {
+              return c.chapterNum === n;
+            }) || null
+          );
+        } catch (err) {
+          console.error('Failed to load chapter status:', err);
+          return null;
+        }
+      }
+
+      function paintChapterBadge(el, ch) {
+        var p = chapterStatus.chapterProgress(ch);
+        if (!p) {
+          el.textContent = '';
+          el.className = 'chapter-card-badge';
+          return;
+        }
+        el.textContent = p.text;
+        el.className = 'chapter-card-badge ' + p.state;
+      }
+
+      async function paintChapterBadgeFor(elementId, slug, chapterNum) {
+        paintChapterBadge(document.getElementById(elementId), await adminChapter(slug, chapterNum));
+      }
+
       async function loadChapterDetailFromBooks(slug, chapterNum) {
         selectedBook = slug;
         selectedChapter = chapterNum;
@@ -1903,6 +1916,7 @@
           loadChapterActivity(slug, chapterNum),
           loadChapterStatus(slug, chapterNum),
           loadAdminChapterSections(slug, chapterNum),
+          paintChapterBadgeFor('chapter-detail-badge', slug, chapterNum),
         ]);
 
         // Scroll to detail
@@ -1985,18 +1999,6 @@
           document.getElementById('stat-sections').textContent = total;
           document.getElementById('stat-progress').textContent = faithful + '/' + total;
 
-          // Update badge
-          var badgeEl = document.getElementById('chapter-detail-badge');
-          if (faithful === total && total > 0) {
-            badgeEl.textContent = 'Kl\u00e1rt';
-            badgeEl.className = 'chapter-card-badge complete';
-          } else if (faithful > 0) {
-            badgeEl.textContent = '\u00cd vinnslu';
-            badgeEl.className = 'chapter-card-badge in-progress';
-          } else {
-            badgeEl.textContent = 'Ekki hafi\u00f0';
-            badgeEl.className = 'chapter-card-badge not-started';
-          }
         } catch (err) {
           console.error('Error loading sections:', err);
         }
@@ -2360,6 +2362,7 @@
           cvLoadSections(book, chapter),
           cvLoadIssues(book, chapter),
           cvLoadActivity(book, chapter),
+          paintChapterBadgeFor('cv-chapter-status', book, chapter),
         ]);
       }
 
@@ -2378,19 +2381,6 @@
           // Update stats
           document.getElementById('cv-stat-sections').textContent = total;
           document.getElementById('cv-stat-progress').textContent = faithful + '/' + total;
-
-          // Update status badge
-          var statusBadge = document.getElementById('cv-chapter-status');
-          if (faithful === total && total > 0) {
-            statusBadge.textContent = 'Kl\u00e1rt';
-            statusBadge.className = 'chapter-card-badge complete';
-          } else if (faithful > 0) {
-            statusBadge.textContent = '\u00cd vinnslu';
-            statusBadge.className = 'chapter-card-badge in-progress';
-          } else {
-            statusBadge.textContent = 'Ekki hafi\u00f0';
-            statusBadge.className = 'chapter-card-badge not-started';
-          }
 
           // Render modules list
           if (modules.length === 0) {
