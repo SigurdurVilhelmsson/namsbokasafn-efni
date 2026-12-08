@@ -116,6 +116,16 @@
 - *the list of copies left in vefur loses those two. It keeps the roster's roles, `book.ts`'s wording, the comment, and `/for-teachers`'s out-of-date "Þekkt vandamál" list, which makes no review claim;*
 - *the dashboard is rolled again for it.*
 
+✏️ *2026-12-08, later still: [USER] asked for `/for-teachers`'s out-of-date "Þekkt vandamál" list in #468 too, made true of today's chemistry. Third commit `1c9cf28`, so #468's head is now `1c9cf2881`, still a draft, not merged. This note supersedes two lines of the one above: "Þekkt vandamál" is no longer among the copies left in vefur, and the dashboard was not rolled for the second commit. One roll covers both follow-ups, and it waits until e3's roll r is live (r follows #970's merge entry, which goes as its own PR).*
+- *"today's chemistry" was measured on `15e2d9865`, what the sync publishes, not on the live site:*
+  - *all 21 chapters, each with its introduction, exercises, answer key, summary and key terms, plus the preface and the 13 appendices;*
+  - *710 of the 1,147 published images are translated copies;*
+  - *the other 437 were not examined for text; 7 of them are retired copies known to keep English, so 7 is a floor.*
+- *"Efni sem vantar" (chapter 1 missing its introduction and exercises; chapters 5–21 "ekki þýddir enn") becomes "Efni bókarinnar": every chapter published, with introduction, exercises and answer key, plus the preface and appendices.*
+- *The three figure items become one: most figures' text is translated, some is still English. "Innri tenglar" goes because its stated cause is gone; the links themselves were not checked. The equation items and "Ytri tenglar" stay, not re-checked.*
+- *Eight `D20: proposed` markers now. One choice is named for the D20 check: "Efni bókarinnar" states no problem but sits under "Þekkt vandamál"; the alternative is to drop it.*
+- *`npm run check`, `npm run lint` and `npm test` passed on the new tree.*
+
 ### ⏭ 2026-12-08 (#945 merged on [USER]'s word: chemistry's preview track rebuilt from the Fable layer, with the seven recomposed figures and §C206's new baseline; release step 2 of the 2026-12-04 path is on `main`, and readers see none of it until [USER]'s preview and sync) — RECORDS A MERGE, NO DEPLOY OF ITS OWN; ANNOTATES THE 2026-12-04 RELEASE PATH AND THE 2026-12-06 ⏸ BLOCK'S "THEN" LINE
 
 - **On [USER]'s word, 2026-12-08:** "Merge #945 with a merge commit once its checks pass, delete its branch, then add the register merge entry on the local branch docs/register-2026-12-08-969-merged and roll the dashboard". [USER] interrupted Claude's first read of the PR and then wrote "Continue with the publishing track of the fable 5.2 overlay and the updated images"; the merge went ahead under both.
