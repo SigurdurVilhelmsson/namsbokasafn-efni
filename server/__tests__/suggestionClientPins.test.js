@@ -34,17 +34,20 @@ describe('the row draws its suggestions (spec §4)', () => {
     );
   });
 
-  it('a group key reaches an onclick only through an escaped data attribute', () => {
-    expect(src).toContain('this.dataset.groupKey');
+  it('a group key reaches a handler only through an escaped data attribute', () => {
     expect(src).toMatch(/data-group-key="\$\{escapeHtml\(/);
-    // No onclick interpolates a template value that holds a key.
-    expect(src).not.toMatch(/onclick="[^"]*\$\{[^}]*(?:groupKey|\.key\b)[^}]*\}/);
+    // No data- attribute interpolates a group key except through escapeHtml(.
+    expect(src).not.toMatch(
+      /data-[\w-]+="[^"]*\$\{(?!escapeHtml\()[^}]*(?:groupKey|\.key\b)[^}]*\}/
+    );
   });
 
   it('the accept button reads the segment id from its row, so only rows carry data-segment-id', () => {
     const button = fnBody('suggestionAcceptButton', 'suggestionSwapHtml');
-    expect(button).toContain(
-      "onclick=\"acceptSuggestionGroup(this.closest('tr').dataset.segmentId,"
+    expect(button).toContain('data-action="acceptSuggestionGroup"');
+    expect(button).toContain('data-group-key="${escapeHtml(group.key)}"');
+    expect(fnBody('suggestionRejectButton', 'suggestionSwapHtml')).toContain(
+      'data-action="rejectSuggestionGroup"'
     );
     expect(button).not.toContain('data-segment-id');
   });
@@ -202,8 +205,8 @@ describe('Hafna rejects a group in place (Task 4)', () => {
   it('the reject button is named Hafna tillögu and uses the escaped key, in the swap and on the ruling line', () => {
     const button = fnBody('suggestionRejectButton', 'suggestionSwapHtml');
     expect(button).toContain('aria-label="${escapeHtml(UI.suggestions.hafnaTitle)}"');
-    expect(button).toContain('this.dataset.groupKey');
-    expect(button).not.toMatch(/rejectSuggestionGroup\([^)]*\$\{/);
+    expect(button).toContain('data-group-key="${escapeHtml(group.key)}"');
+    expect(button).toContain('data-action="rejectSuggestionGroup"');
     expect(fnBody('suggestionSwapHtml', 'suggestionRulingHtml')).toContain(
       'suggestionRejectButton(group, UI.suggestions.hafna, true)'
     );

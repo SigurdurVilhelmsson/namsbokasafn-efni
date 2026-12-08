@@ -74,7 +74,7 @@
         tokens[i] = tok.replace(
           pattern,
           (match) =>
-            `<span class="${cls}" data-term-id="${m.headwordId}" onclick="showTermPopup(${m.headwordId}, this)">${match}</span>`
+            `<span class="${cls}" data-term-id="${m.headwordId}" data-action="showTermPopup">${match}</span>`
         );
         used.add(key);
         done = true;

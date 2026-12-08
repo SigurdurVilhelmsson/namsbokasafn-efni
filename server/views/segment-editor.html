@@ -2261,7 +2261,7 @@
       <div class="term-popup" id="term-popup">
         <div class="term-popup-header">
           <strong id="term-popup-en"></strong>
-          <button class="term-popup-close" onclick="closeTermPopup()">&times;</button>
+          <button class="term-popup-close" data-action="closeTermPopup">&times;</button>
         </div>
         <div id="term-popup-body"></div>
       </div>
@@ -2306,6 +2306,8 @@
     <script src="/js/suggestion-placement.js"></script>
     <script src="/js/marker-highlight.js"></script>
     <script src="/js/term-highlight.js"></script>
+    <!-- Before segment-editor.js: its one click dispatcher reads window.editorActions (§C305 slice 2). -->
+    <script src="/js/editor-actions.js"></script>
     <script src="/js/segment-editor.js"></script>
   </body>
 </html>

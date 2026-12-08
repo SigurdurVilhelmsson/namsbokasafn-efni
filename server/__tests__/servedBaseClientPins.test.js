@@ -40,7 +40,9 @@ describe('the save and the accept read the row, not moduleData (§5.18, T23)', (
     expect(acc).toContain('segmentSaveState.buildAcceptBody(');
     expect(acc).not.toMatch(/acceptedContent:\s*seg\.is/);
     expect(src).toContain("acceptSegmentAndAdvance(cur.segmentId, 'keyboard-stream')");
-    expect(src).toMatch(/onclick="acceptSegmentAndAdvance\('\$\{seg\.segmentId\}', 'single'\)"/);
+    expect(src).toMatch(
+      /data-action="acceptSegmentAndAdvance" data-segment-id="\$\{escapeHtml\(seg\.segmentId\)\}" data-mode="single"/
+    );
   });
 
   it('approve, reject and discuss send the hash of the edit the reviewer sees', () => {
@@ -414,17 +416,17 @@ describe('the unit review bar, the ✓ by `approvable`, and the reviewer Ctrl+En
   it("a row draws its ✓ only when the server says this reader may approve the edit; the note only on the reader's own edit", () => {
     const row = code(fnBody('renderSegmentRow', 'eligibilityView'));
     expect(row).toMatch(
-      /latestEdit\.approvable === true\s*\?\s*`<button class="btn btn-sm btn-approve" onclick="reviewEdit\(\$\{latestEdit\.id\}, 'approve'\)"/
+      /latestEdit\.approvable === true\s*\?\s*`<button class="btn btn-sm btn-approve" data-action="reviewEdit" data-edit-id="\$\{latestEdit\.id\}" data-verdict="approve"/
     );
-    expect(row.match(/reviewEdit\(\$\{latestEdit\.id\}, 'approve'\)/g)).toHaveLength(1);
+    expect(row.match(/data-verdict="approve"/g)).toHaveLength(1);
     // §C262: "another head editor approves it" is true only of the reader's own edit (self-approval refused). A closed
     // book or a head editor of another book also leaves `approvable` false, and there the note would be untrue.
     expect(row).toMatch(
       /latestEdit\.approvable !== true && latestEdit\.editor_username === userName\s*\?\s*`<div class="review-note">\$\{escapeHtml\(UI\.unitReview\.otherApproves\)\}<\/div>`\s*:\s*''/
     );
     // reject and discuss are not gated on it
-    expect(row).toContain(`onclick="reviewEdit(\${latestEdit.id}, 'reject')"`);
-    expect(row).toContain(`onclick="reviewEdit(\${latestEdit.id}, 'discuss')"`);
+    expect(row).toContain('data-verdict="reject"');
+    expect(row).toContain('data-verdict="discuss"');
   });
   it('the bar counts the rows drawn, less the rows the in-place redraw protects, and redraws after every change', () => {
     const select = code(fnBody('reviewBarSelection', 'renderReviewBar'));
