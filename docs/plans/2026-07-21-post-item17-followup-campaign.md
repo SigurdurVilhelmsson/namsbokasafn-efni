@@ -126,6 +126,12 @@
 - *Eight `D20: proposed` markers now. One choice is named for the D20 check: "Efni bókarinnar" states no problem but sits under "Þekkt vandamál"; the alternative is to drop it.*
 - *`npm run check`, `npm run lint` and `npm test` passed on the new tree.*
 
+✏️ *2026-12-08, later again: [USER] ruled that "Efni bókarinnar" goes from "Þekkt vandamál": it isn't a problem. Fourth commit `66a0348`, so #468's head is now `66a03482f`, still a draft, not merged. This note supersedes the note above where they differ:*
+- *nothing replaces "Efni sem vantar"; a code comment in its place records why it and "Innri tenglar" went;*
+- *seven `D20: proposed` markers now, not eight, since a removal has no string to check, and the D20 choice named above is settled;*
+- *`npm run check`, `npm run lint` and `npm test` passed on the new tree;*
+- *the dashboard roll still waits for e3's roll r, and now covers all four commits.*
+
 ### ⏭ 2026-12-08 (#945 merged on [USER]'s word: chemistry's preview track rebuilt from the Fable layer, with the seven recomposed figures and §C206's new baseline; release step 2 of the 2026-12-04 path is on `main`, and readers see none of it until [USER]'s preview and sync) — RECORDS A MERGE, NO DEPLOY OF ITS OWN; ANNOTATES THE 2026-12-04 RELEASE PATH AND THE 2026-12-06 ⏸ BLOCK'S "THEN" LINE
 
 - **On [USER]'s word, 2026-12-08:** "Merge #945 with a merge commit once its checks pass, delete its branch, then add the register merge entry on the local branch docs/register-2026-12-08-969-merged and roll the dashboard". [USER] interrupted Claude's first read of the PR and then wrote "Continue with the publishing track of the fable 5.2 overlay and the updated images"; the merge went ahead under both.
