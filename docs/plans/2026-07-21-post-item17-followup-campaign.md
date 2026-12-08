@@ -87,6 +87,25 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-08 (vefur #469 merged on [USER]'s word as `70606d53a`; #468 and #453 updated from vefur `main`, and the checks of both passed on efni `main`'s new chemistry content) — RECORDS A VEFUR MERGE; NO DEPLOY; ANNOTATES THE #469 AND #468 ENTRIES
+
+- **On [USER]'s word, 2026-12-08:** "Merge vefur #469 with a merge commit once its checks pass, delete its branch, then trigger a new CI run on #468 and #453 with a branch update (not a re-run) and report each e2e result when it finishes."
+- **The merge.** `70606d53a` at 16:21:08Z, with `gh pr merge --merge --match-head-commit 0c53bbf…`, so it merged only if the PR still pointed at the head its checks had passed on (run 48086765939). Its parents are `2f56470f4` (vefur `main`) and `0c53bbf92`.
+  - No open PR targeted the branch. GitHub deleted it on merge (vefur deletes head branches automatically), so Claude's own delete found nothing to delete.
+  - The worktree `~/dev/repos/namsbokasafn-vefur-e2edebug` and its local branch are left in place; removing them is [USER]'s call.
+  - Nothing is deployed: #469 changes tests only, and vefur deploys only by `workflow_dispatch` or a tag.
+- **The branch updates.** GitHub's update-branch (`PUT …/pulls/N/update-branch`, pinned with `expected_head_sha`), not a re-run, merged vefur `main` into each PR branch:
+  - #468: `66a03482f` → `11c8639dd`, run 48104939670. Still a draft, not merged.
+  - #453: `651638955` → `44afcc803`, run 48104946831. Still a draft, not merged.
+  - Each new head is a merge commit GitHub made, so a local copy of either branch is now one commit behind origin, #468's worktree `~/dev/repos/namsbokasafn-vefur-creditwording` included: pull before pushing.
+- **The checks.** Both runs synced efni `6dce096f8` (`main`, with #945's content). On each, all three checks passed (lint-and-test, security, e2e), and the e2e log shows no retried test. On #468 the four tests that #945's content turned red passed on the first attempt, with #469's new test.
+  - #453's e2e ran more tests than #468's, from #453's own data rather than a new spec: `e2e/section-redirects.spec.ts` writes four tests for each row of `SECTION_REDIRECTS`, so each of #453's 20 rows became tests. They passed against the new content: each old URL reaches its corrected section, and each target is a real page that does not redirect again.
+  - Claude's prediction for #453 missed this, having checked only whether #453 touched an e2e file. A test generated from app data moves with the data.
+- **For the release path:** the e2e that #945's content turned red no longer holds back #453 or #468. What remains is the 2026-12-04 path's own: [USER]'s preview, #468's D20 check and clause D.3, the merges of #453 and #468, and the sync.
+- **Open, [USER]'s:** the merges of #453 and #468, with the release; whether to remove the `namsbokasafn-vefur-e2edebug` and `namsbokasafn-efni-pre945` worktrees.
+- **Dashboard:** rolled on e3's roll x (tasks v261, tracks v127).
+- Rides with the next code PR, like the entries below it.
+
 ### ⏭ 2026-12-08 (vefur's e2e went red with efni #945's content, on vefur `main` and on #468, with the app unchanged; the test-only fix is namsbokasafn-vefur #469, ready for review, not merged, its checks passed) — RECORDS A VEFUR PR; NO MERGE, NO DEPLOY; ANNOTATES THE #468 ENTRY
 
 - **What went red.** vefur CI's e2e job syncs efni `main`. After #945 merged (`15e2d9865`, 09:41Z), four vefur e2e tests failed on every #468 head and on a control dispatch on vefur `main` `2f56470` (run 48075325248): `pagination.spec.ts` 724, 1863 and 2006, and `practice-review.spec.ts` 54. On the same vefur commit all four passed against the pre-#945 content (`1224a8741`). #453's last run (2026-12-07) predates #945.
@@ -104,6 +123,8 @@
 - **Open, [USER]'s:** #469's merge.
 - **Dashboard:** rolled on e3's roll u (tasks v258, tracks v124).
 - Rides with the next code PR, like the entries below it.
+
+✏️ *2026-12-08, later: merged on [USER]'s word as `70606d53a`; #468 and #453 were then updated from vefur `main`, and the checks of both passed (the entry above).*
 
 ### ⏭ 2026-12-08 ([USER] rules the reader credit's wording: chemistry's colophon and the front page's "Um verkefnið" card say "vélþýðing yfirfarin af gervigreind", and both teacher-review claims go; open as draft namsbokasafn-vefur #468, not merged) — RECORDS A RULING; NO MERGE, NO DEPLOY; ANNOTATES THE 2026-12-04 RELEASE PATH'S OPEN ITEMS
 
@@ -151,6 +172,8 @@
 - *the dashboard roll still waits for e3's roll r, and now covers all four commits.*
 
 ✏️ *2026-12-08, last: #468's e2e failed on all four heads, and so did a control run on vefur `main`; the cause is efni #945's content, not #468's diff. The test-only fix is vefur #469 (the entry above). After #469 merges, #468 needs a new CI event (a push or a branch update) to pick it up.*
+
+✏️ *2026-12-08, after #469's merge: #468 was updated from vefur `main` with GitHub's update-branch, so its head is now `11c8639dd` (a merge commit GitHub made), still a draft, not merged. Its checks passed on efni `main`'s new content (the entry for #469's merge, above).*
 
 ### ⏭ 2026-12-08 (#945 merged on [USER]'s word: chemistry's preview track rebuilt from the Fable layer, with the seven recomposed figures and §C206's new baseline; release step 2 of the 2026-12-04 path is on `main`, and readers see none of it until [USER]'s preview and sync) — RECORDS A MERGE, NO DEPLOY OF ITS OWN; ANNOTATES THE 2026-12-04 RELEASE PATH AND THE 2026-12-06 ⏸ BLOCK'S "THEN" LINE
 
