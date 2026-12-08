@@ -104,6 +104,7 @@
   - Production is **four merges behind `main`** since the last recorded deploy, `957669a5c`: #968, #969, #945 and #970. That count is read from `main`'s history, not from production. This entry's own PR makes five once it merges.
   - Until that deploy, a content-backup run that has content to push is rejected, as it has been since #968's merge.
 - **Next:** [USER]'s word to start slice 2. Slice 2 moves the segment editor's inline click handlers into one delegated dispatcher, on `feat/c305-editor-inline-handlers`, and must merge by 19 December.
+  - ✏️ *2026-12-08, after the merge: this bullet was out of date when it merged. [USER] had already said "Start slice 2 subagent-driven: Tasks 3–4 of docs/superpowers/plans/2026-12-08-c305-restructuring-slices.md on feat/c305-editor-inline-handlers cut from main, then the whole-branch review. Don't push." Slice 2 is being built on `feat/c305-editor-inline-handlers`, cut from `6526626e0`, and is not pushed. Task 3 (`server/public/js/editor-actions.js`, the action table and its argument rule) is committed as `e1ec0809d` and reviewed clean; Task 4 (the 27 sites, the dispatcher, the pins and the term-popup E2E) is being built. The dashboard's s30 and skerfur card follow this line.*
   - Still [USER]'s: the order against §C301, the open parts of IA-6, IA-8, IA-10 and IA-11, and §C218.
 - **Dashboard:**
   - s30's title and both §C305 citations, there and on the skerfur card, name #970's merge commit and this entry's merge commit.
