@@ -86,10 +86,10 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
-### ⏭ 2026-12-08 (§C305 slice 2 built and reviewed on [USER]'s word: the segment editor's 27 inline click handlers go through one dispatcher; not pushed) — RECORDS A BUILD; SUPERSEDES THE ✏️ ON THE ENTRY FOR #970'S MERGE
+### ⏭ 2026-12-08 (§C305 slice 2 built and reviewed on [USER]'s word: the segment editor's 27 inline click handlers go through one dispatcher; open as PR #972, not merged) — RECORDS A BUILD AND A PUSH; SUPERSEDES THE ✏️ ON THE ENTRY FOR #970'S MERGE
 
 - **Asked, [USER], 2026-12-08:** "Start slice 2 subagent-driven: Tasks 3–4 of docs/superpowers/plans/2026-12-08-c305-restructuring-slices.md on feat/c305-editor-inline-handlers cut from main, then the whole-branch review. Don't push.", then "Keep going: once Task 3's review is clean, run Task 4 (the 27 sites, the dispatcher, the pins and the term-popup E2E), then the whole-branch review for slice 2 on Fable. Don't push."
-- **Built on `feat/c305-editor-inline-handlers`**, cut from `6526626e0` (#970's merge), with `main` merged in at `2d1bac289` (#971). Not pushed.
+- **Built on `feat/c305-editor-inline-handlers`**, cut from `6526626e0` (#970's merge), with `main` merged in at `2d1bac289` (#971).
   - `e1ec0809d`, Task 3: `server/public/js/editor-actions.js`, the 19-action table and the rule that turns `data-` strings into each handler's arguments. A number field must be a string of digits; an empty or other value refuses the click.
   - `7e92af3a9`, Task 4: the 27 sites carry `data-action` and `data-` fields, read by one document click dispatcher in the bubble phase. Also the guard test `server/__tests__/editorNoInlineHandlers.test.js`, the client pins rewritten by what they protect, and the term-popup E2E.
   - `3ed9e23de`, Task 4's fix round: the suggestion pause selected the term span and the module card through `[onclick]`, so the conversion had stopped those two clicks from starting the pause. The selector now reads `[data-action]`, which on this page selects the same 27 elements `[onclick]` did (measured), and guard check 8 pins it.
@@ -106,10 +106,11 @@
   - The full E2E run had one failure, in a test this branch does not reach: `server/e2e/apply-render-output.spec.js:869` ("after a run loses its connection…") wants the mock to have answered at least 40 polls and saw 23. Run alone on the same code it passed 5 times out of 5.
   - The likely cause is a race in the test. The page gives up after 40 timer ticks (`pollAttempts` against `MAX_POLL_ATTEMPTS` in `segment-editor.js`), while the test counts requests its mock answered. The fake clock runs the 40 ticks at once, so on a loaded machine "connection lost" can show before the mock has answered 40.
   - The branch's diff changes no poll code. Not fixed here; open, for whoever next sees the test red in CI.
-- **Next:** [USER]'s word to push `feat/c305-editor-inline-handlers` and open PR B against `main`. It must merge by 19 December, the last editor change before the B1 freeze. Then, per the ruling on §C305's three questions, the scripted calibration passes on `main` at that code and [USER] re-runs the stopwatch check on it.
+- **Pushed, [USER], 2026-12-08:** "Push feat/c305-editor-inline-handlers and open PR B against main, no merge. Then move the dashboard citations off "not pushed" and record the push in the register." Pushed at `92a8d0e72` and opened as [PR #972](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/972) against `main`, after confirming `main` was still `2d1bac289` and the branch merged onto it cleanly. Not merged.
+- **Next:** [USER]'s word to merge PR #972 once its checks pass. It must merge by 19 December, the last editor change before the B1 freeze. Then, per the ruling on §C305's three questions, the scripted calibration passes on `main` at that code and [USER] re-runs the stopwatch check on it.
   - Still [USER]'s: the order against §C301, the open parts of IA-6, IA-8, IA-10 and IA-11, and §C218.
-- **Dashboard:** s30's title and the skerfur card say slice 2 is built and reviewed, not pushed, and that your word to push it is next. Both cite this entry.
-- **This entry is on `feat/c305-editor-inline-handlers`** and travels with PR B.
+- **Dashboard:** s30's title and the skerfur card say slice 2 is built and reviewed and open as PR #972, not merged, and that your word to merge it is next. Both cite this entry.
+- **This entry is on `feat/c305-editor-inline-handlers`** and travels in PR #972.
 
 ### ⏭ 2026-12-08 (#970 merged on [USER]'s word once its checks passed: §C305 slice 1, `books.html`'s three chapter badges read one rule from one endpoint; not deployed) — RECORDS A MERGE; ANNOTATES THE 2026-12-08 ENTRY FOR §C305'S SLICES
 
