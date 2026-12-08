@@ -101,6 +101,12 @@
   - ✅ **Ruled by [USER] at plan review, 2026-12-08:** "I confirm the card's rule and words for chapter status". A later reversal would change only `chapterProgress` and its tests.
 - **Still open, [USER]'s:** the order of this restructuring against the other editor items in the same window (§C301, the open parts of IA-6, IA-8, IA-10 and IA-11, and §C218's drafts keyed by user).
 - **Execution, [USER], 2026-12-08:** "Go subagent-driven, starting with slice 1." Slice 1 is built on `feat/c305-books-chapter-status`, cut from this branch so the plan and this entry travel with PR A.
+  - **Slice 1 is built and reviewed, not pushed** (`feat/c305-books-chapter-status`, `0d61c5c11`..`9ed224171`). Each task had its own review, then a whole-branch review found one Important gap, fixed in one round and re-reviewed clean:
+    - **The gap:** the first E2E went red on wording only. Its chapter had no progress, a state where the old header rule and the card's rule agree and differ only in words. The E2E chapter now has MT pipeline progress and no faithful file, the case this slice exists for. Run on `main`'s `books.html`, the header and the Kafli tab each read "Ekki hafið" where the card reads "Í vinnslu"; with the branch, all three agree. A chapter the admin endpoint does not carry now shows an empty badge, and a test runs that path.
+    - **Two execution amendments are written into the plan:** the card gets no `data-chapter` attribute, and the E2E seed links `efnafraedi-2e` to a catalogue row, because the admin book routes JOIN `openstax_catalogue`.
+    - **For the PR body:** with no faithful files on disk, a chemistry chapter with MT now reads "Í vinnslu" in the chapter header beside a faithful count of 0/N. That is the ruled rule, not a bug.
+    - **One check before merge, [USER]'s (no personal data):** whether production's `efnafraedi-2e` row has a `catalogue_id`. If it does not, the chapter header and the Kafli tab go blank for every chemistry chapter. If production's library already lists Efnafræði 2e with chapter cards, it does: the same JOIN feeds that list.
+    - **Next:** [USER]'s word to push and open PR A; then slice 2 (the segment editor's inline handlers), which must merge by 19 December.
 - **Dashboard:** rolled (s30 and the skerfur card name the two slices, then the plan-review rulings).
 - **This entry, the §C305 annotation and the plan are on the local branch `docs/2026-12-08-c305-slices-plan`**, cut from `13d14377a`, with `main` merged in after #969 (`add41247e`, conflict resolved with this entry on top), not pushed.
 
