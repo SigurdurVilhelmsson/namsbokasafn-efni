@@ -302,11 +302,19 @@ describe('K1 — shape drift, and the seven representations of "nothing"', () =>
     expect(r.findings[0].kind).toBe('baseline-malformed');
   });
 
+  // The drift is made here, on the real 16-bucket entry, rather than read from the committed
+  // tree: this case first relied on the July baseline being stale against ch12, and §C206's
+  // recapture (2026-12-06) removed that drift, as it was meant to. One bucket moved by a known
+  // amount, and the finding must name it, so the case cannot pass on drift from elsewhere.
   it('WARNs (never FAILs) on real drift — the 21% rate forbids blocking', async () => {
-    const r = await runCheck(K1, ctxFor(12, { renderBaseline: BASELINE_CH12 }));
+    const drifted = { ...BASELINE_CH12, em: BASELINE_CH12.em + 7 };
+    const r = await runCheck(K1, ctxFor(12, { renderBaseline: drifted }));
     expect(r.verdict).toBe(VERDICT.WARN);
     expect(r.findings.length).toBeGreaterThan(0);
     expect(r.findings.every((f) => f.type === 'shape-drift')).toBe(true);
+    expect(r.findings).toContainEqual(
+      expect.objectContaining({ bucket: 'em', expected: BASELINE_CH12.em + 7 })
+    );
   });
 
   it('is ADVISORY — a WARN on a blocking check would still halt via blockingFailures', () => {
