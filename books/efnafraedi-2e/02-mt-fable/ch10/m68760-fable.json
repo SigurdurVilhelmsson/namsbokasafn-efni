@@ -10,6 +10,23 @@
       "requestKeys": [
         "ch10/m68760/001"
       ]
+    },
+    {
+      "runId": "20261207T193253Z-b5df64a2",
+      "used": true,
+      "reason": "§C292: the chapter 10 outline line that repeats 10.6's title takes the ruled wording ([USER]'s title rulings of 2026-09-27, docs/decisions/2026-09-27-chemistry-terms-and-titles-ruling-sheet.md; amendments-2026-12-05.json), re-requested 2026-12-07 with the ruling in the request",
+      "segments": [
+        "m68760:abstract-item:abstract-item-6"
+      ],
+      "requestKeys": [
+        "ch10/m68760/s001"
+      ],
+      "rulingSet": {
+        "path": "experiments/terminology-consistency/results/2026-12-05/ruling-set-2026-12-05.json",
+        "sha256": "668c17890976150a6851663bda50be8fdd21a49b41ad5339ddfbf3225d26c1ad"
+      },
+      "harnessCommit": "11514f3ca9de777f3ad75ed86fdf6f2928151e57",
+      "termsRule": "all-matching"
     }
   ],
   "model": "claude-fable-5-2",
@@ -39,11 +56,11 @@
     "refusedMarkers": 0
   },
   "files": {
-    "segmentsSha256": "94a00b16c002e13b86b7f11a868fe8863ec0523ff7ab56e773f81b7d25adbd68",
-    "tagsSha256": "bc1dfadcf1b2cf8a1357722087af306e0a77fcfbd8fb111a1344fe40ab11c9bd"
+    "segmentsSha256": "bca82e62b2ed0d12b4592c9166ca7ae6da7da52beee16374bee64f3f1aa16fdf",
+    "tagsSha256": "3393531ba2b345832f2bba2ebf83176cc835c0a33ef1c081ca645fd28f4b86d7"
   },
   "writtenBy": {
     "tool": "tools/promote-fable-layer.js",
-    "commit": "eb25236bbe01b5f704717c81ad56361b58cb6a33"
+    "commit": "c699eca69dd2e60b3e5162f88dd048505aec90ab"
   }
 }

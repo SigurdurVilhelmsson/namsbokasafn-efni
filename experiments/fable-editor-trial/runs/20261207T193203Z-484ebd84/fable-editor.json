@@ -1,0 +1,81 @@
+{
+  "schema": "fable-editor-trial/1",
+  "book": "efnafraedi-2e",
+  "chapterDir": "ch11",
+  "termPassRun": "20261101T194656Z-5b9c7500",
+  "layer1Commit": "0093d8da4620a2041e583d3f84d39e9b49f055a2",
+  "units": [
+    {
+      "stem": "m68776",
+      "layer1Sha256": "309efe0a663d658b2460fb1d90160f8eddd758db944e27e6ef03c5444d70b4ca",
+      "overlaySha256": null,
+      "enSha256": "2174efd28bda8eb110fcbd4ed4125e72f39d64c68f5861d3e06ac77cbc00abe9"
+    },
+    {
+      "stem": "m68778",
+      "layer1Sha256": "daa3909dbc191f610ee8cca6986c415067265207ab887a7b4e78739c08d3e012",
+      "overlaySha256": null,
+      "enSha256": "8537f3248520a60b85a66353c34d9a0fd285de1bd6abb4dcb3aab5c5d3a298c8"
+    },
+    {
+      "stem": "m68781",
+      "layer1Sha256": "82fd700d03d8a5d485d78222bc3da07e41b1b91452596a134d575e0a43ce2f03",
+      "overlaySha256": null,
+      "enSha256": "d7cd4c29078ac5d70cfd3b5e26fafbba7302a73ac70078f4861a0513b3329f2d"
+    },
+    {
+      "stem": "m68782",
+      "layer1Sha256": "fb2bd1ff58ac0a148fd96fec33bcb2d821a455de13c4154ab337db1cca3ac9da",
+      "overlaySha256": null,
+      "enSha256": "b836240704976d78d36964e4a4a77474ec6e7bec5102c16cc2027dcdebb5c08a"
+    },
+    {
+      "stem": "m68783",
+      "layer1Sha256": "0aedd35fd0e4c6d1de474a485973564e236ea6bfa2c65da9fcee4729ec2e0a46",
+      "overlaySha256": null,
+      "enSha256": "b92fce2176c92bdd3e8048cc30fe501e1576e0fab734fd09247f436b0fb84e29"
+    },
+    {
+      "stem": "m68784",
+      "layer1Sha256": "c3323014ea9da3e839b690176225508ec93fca2013b976c60631face7a7725c6",
+      "overlaySha256": null,
+      "enSha256": "4ec833e3a492d51d818ab0a405811e2c34f84d697e579679bc17bbf6111945df"
+    },
+    {
+      "stem": "chapter-metadata",
+      "layer1Sha256": "785c29ec9c78d1f41b867a42af889a8535beeb2f8f03d81e517f21ea9a11d6f8",
+      "overlaySha256": null,
+      "enSha256": "c1d9fc10887ebaf9a96305472ad03d59d4fbb2c192baed988d441aa93f968c6f"
+    }
+  ],
+  "enDrift": [
+    {
+      "stem": "m68782",
+      "tpEnSha256": "614dd112860c27399afc931d314d3282be56cc88e85645e0a7233be80eb617c2",
+      "nowEnSha256": "b836240704976d78d36964e4a4a77474ec6e7bec5102c16cc2027dcdebb5c08a",
+      "rule": "later-repeats-removed (G1.12)"
+    },
+    {
+      "stem": "m68783",
+      "tpEnSha256": "94aa375913295a88058f750bf0dab870eba531e82206ca9710518999c2d177d1",
+      "nowEnSha256": "b92fce2176c92bdd3e8048cc30fe501e1576e0fab734fd09247f436b0fb84e29",
+      "rule": "later-repeats-removed (G1.12)"
+    }
+  ],
+  "userFormat": "fable-editor-user/1",
+  "charBudget": 30000,
+  "modules": null,
+  "segments": [
+    "chapter:title:ch11"
+  ],
+  "termsRule": "all-matching",
+  "requests": [
+    {
+      "key": "ch11/chapter-metadata/s001",
+      "stem": "chapter-metadata",
+      "keys": [
+        "chapter:title:ch11"
+      ]
+    }
+  ]
+}
