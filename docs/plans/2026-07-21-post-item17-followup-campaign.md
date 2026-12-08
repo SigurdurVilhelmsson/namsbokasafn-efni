@@ -81,6 +81,19 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-08 (the editor's architecture: [USER] rules no framework move now, and a restructuring of the vanilla client toward a framework's shape instead) — NEW §C305; NEW DECISION RECORD; ANNOTATES B1'S NEXT (IN THE 2026-12-02 ENTRY FOR PR #878) AND §C218
+
+- **Asked, [USER], 2026-12-08:** the pros and cons of moving the editor interface to Svelte, in line with namsbokasafn-vefur, then whether another framework would suit better (Matecat's and OpenStax's own systems as examples).
+- **Ruled, [USER], 2026-12-08:** "a whole-sale move to Svelte at this point is not a good idea". Instead, move the editor towards a framework's structure on its own, so a future shift (Svelte or something else) is easier, on a fork or after the study ends. Two answers the same day:
+  - no bundler, with native ES modules allowed;
+  - the segment editor and the book glossary are restructured only before the first unit opens.
+- **Recorded in** [`docs/decisions/2026-12-08-editor-restructured-toward-framework-shape.md`](../decisions/2026-12-08-editor-restructured-toward-framework-shape.md). The open work is the new **§C305**.
+- **Annotated in place:**
+  - B1's NEXT, in the 2026-12-02 entry for PR #878, carries §C305's two open questions: whether the freeze PR waits for the restructuring, and whether the stopwatch check is re-run.
+  - §C218's three-choice Back dialog carries the note that it would replace a native dialog the ticks wrap.
+- **Dashboard:** owed. §C305 needs a row, rolled when this branch is pushed, so that no row cites a local branch.
+- **Nothing is built, merged or deployed.** This entry, §C305 and the record are on branch `docs/2026-12-08-editor-framework-shape`, cut from `docs/register-2026-12-07-956-merged` (`4aa61fdfe`) so the #956 entry rides along.
+
 ### ⏭ 2026-12-07 (#956 merged on [USER]'s word once its checks passed: the register entry for #955's merge and its "pushed as #956" note are on `main`) — RECORDS A MERGE; NO DEPLOY OF ITS OWN
 
 - **Asked, [USER], 2026-12-07:** "Merge #956 with a merge commit once its checks pass, then annotate the register and roll the dashboard".
@@ -1711,6 +1724,9 @@
 - **Dashboard, when this merges:** o12, o13 and o14 → ruled, each a fix for Claude to build (who Claude, status to
   do), with the ruling in the title.
 - ▶ **B1's NEXT is unchanged: the freeze PR** (freeze step 5).
+  ✏️ *2026-12-08: §C305 restructures the segment editor and the book glossary before the first unit opens. Whether
+  the freeze PR waits for that restructuring, and whether the stopwatch check is re-run on the restructured editor,
+  are [USER]'s to rule. The design's §6.5 does not say that a later editor change undoes the 2026-12-02 pass.*
 
 ### ⏭ 2026-12-02 (freeze step 2: [USER]'s stopwatch check passes at T = 120 s; freeze steps 1 and 4 recorded; three deploys recorded, #866–#875 now live; the runbook's fixes from the run, in [PR #876](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/876), which carries this entry) — ADVANCES THE B1 FREEZE: STEPS 1 TO 4 ARE DONE, THE FREEZE PR IS NEXT; CORRECTS "NOT DEPLOYED" FOR #867–#875; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
@@ -1916,6 +1932,35 @@
 - **Webfonts:** a live `@import` in `common.css`, and links in `login.html` and `404.html`, load fonts from `fonts.googleapis.com` at run time. It slows the first paint on school networks, and every page view sends the visitor's IP address to Google. Self-host or keep: [USER]'s.
 - **No favicon:** no route serves one, no view links an icon, and `server/public/` has none, so browsers ask for `/favicon.ico` and get a 404.
 - **The login page** spends its space on the role list (Stjórnandi, Aðalritstjóri, Áhorfandi …), which a first-time user can neither choose nor act on.
+
+#### §C305 (NEW, 2026-12-08) — restructure Ritstjóri's vanilla client toward a framework's shape, so that a later framework move rewrites display code and keeps the logic; no framework and no bundler before the editing study ends; not built
+- **Ruled by [USER] on 2026-12-08:** no wholesale move to Svelte now. Pull logic out of display code and improve the code in place, so that a later move, on a fork or after the study, is easier. The reasoning, the evidence and the alternatives are in [`docs/decisions/2026-12-08-editor-restructured-toward-framework-shape.md`](../decisions/2026-12-08-editor-restructured-toward-framework-shape.md). It answers the reopening clause of the 2026-08-12 record without changing that record's decision.
+- **The shape:**
+  - value rules in DOM-free modules that `npm test` runs;
+  - display code that only renders from them;
+  - one derivation per concept;
+  - shared dialog, toast and string modules;
+  - inline `<script>` blocks and `on…=` handlers moved into files;
+  - highlighters that return data wherever a chain is touched.
+- **Constraints, both [USER]'s answers of 2026-12-08:**
+  - **No bundler and no build step in `deploy.sh`.** Native ES modules and vendored files are allowed, and the five client modules the server `require`s stay CommonJS-loadable.
+  - **The segment editor and the book glossary are restructured only before the first unit opens.** From then until the study ends they take bug fixes and dated interventions only, and other pages may go on.
+- **The order for the two instrumented pages:** their restructuring lands before the last editor change ahead of the B1 freeze, so the freeze's calibration step (`server/e2e/b1-calibration.spec.js` on `main`) runs on code that includes it.
+- **Open, [USER]'s to rule (annotated on B1's NEXT):**
+  - does the freeze PR wait for this restructuring, or close its window?
+  - is the stopwatch check re-run on the restructured editor?
+
+  The design's §6.5 does not say that a later editor change undoes the 2026-12-02 pass. #942 changed the editor on 2026-12-07, after the pass, and its entries do not mention B1.
+- **The date is [USER]'s.** The 2026-12-08 session estimated about 19 December for the last editor change. It worked back from a first unit in early January through the freeze PR, the tag and the registration, around Christmas, plus a stopwatch re-run if one is ruled.
+- **The window is shared.** In it, this restructuring competes with the editor-facing items editors will meet in January: §C301, what is still open of the audit's IA-6, IA-8, IA-10 and IA-11 (the 2026-11-14 pointer), and §C218's drafts keyed by user. Their order is [USER]'s.
+- **Behaviour is preserved.** Every change keeps the ids and classes E2E and the calibration spec select on, and keeps native `confirm`/`prompt`. The segment editor sends every one of them through `ActivityTicks.modal` (`viaModal`).
+  - Replacing such a dialog changes what ticks record: a native dialog blocks the timers and is logged as one `modal` record, while an in-page one would be ticked.
+  - Whether that needs a protocol ruling is [USER]'s; §C218's three-choice Back dialog is such a change (annotated there).
+- **Candidate slices, found in the 2026-12-08 research (code read, not run):**
+  - **`server/views/books.html` draws a chapter's status in three places from two derivations.** The card uses pipeline progress as a fallback; the detail header and the Kafli tab count faithful files only, in two copied blocks. One derivation fixes it. It is the 2026-08-12 record's condition (b), and the page is outside B1.
+  - **The inline-script pages:** `books.html`, `terminology.html`, `my-work.html` and `admin.html` hold the largest inline `<script>` blocks. Moving those blocks and their `on…=` handlers into files is what lets the CSP drop `'unsafe-inline'`.
+  - **`segment-editor.js` (5,815 lines on 2026-12-08)** can be split by region without changing behaviour. It is instrumented, so this happens before the first unit or not until the study ends.
+- **Not built.**
 
 #### §C288 (NEW, 2026-12-04) — the book download route keeps two residuals C20 logged and did not fix: a file removed during the walk saves a `.zip` that holds a JSON error, and a disconnect before the handler starts is not seen; lifted from C20, not built
 - **Lifted from C20's "🆕 Residual logged, NOT fixed here" and "🆕 Pre-existing, logged not fixed" lines**, so they survive C20's move to the closed-items archive.
@@ -4472,6 +4517,9 @@ Lines are as of the end of the final review's fix wave (the register commit that
 - **Shipped in #679:** a re-render never closes a row holding unsaved text; a save conflict keeps the typed text; Back, Escape, Hætta við, Endurstilla and "Nota þessa þýðingu" ask before they discard; a stale tab's save is refused (`UNSEEN_EDIT`, spec `✏️ AMENDED 2026-11-14`); text typed during a save stays (findings ED-01 to ED-05, part of ED-18).
 - **Left for later, each found by #679's reviews:** a note or a category alone does not count as unsaved; a save already queued for retry still lands after the pane is discarded; the editor's own pending edit, hidden under a newer edit that is not in flight, can still be overwritten unseen; a kept text can appear in a second tab of the same unit; drafts and queued saves are keyed by browser, not by user; figure cards are rebuilt by every reload; a row left in place is not told that a newer edit of it arrived until its Vista is refused; a replay that named its own row still inserts a second row once that row is approved; concurrent reloads have no sequence guard; the `UNSEEN_EDIT` research event carries two hashes and no edit id.
 - **Wanted later (answer 3):** Back asks with three choices (Vista, Henda, Hætta við), which needs an in-page dialog. Drafts keyed by user should come first, so a shared school computer does not offer one person's drafts to the next.
+  ✏️ *2026-12-08: that in-page dialog would replace a native `confirm()`. B1's ticks see native dialogs through
+  `ActivityTicks.modal`, and a native dialog blocks their timers, so the change alters what ticks record. Whether it
+  needs a protocol ruling is [USER]'s. §C305 keeps native dialogs in any restructuring until then.*
 
 #### §C219 (NEW, 2026-11-14) — chapter assignment (IA-2): the rest
 - **Shipped in #680 (answer 9):** one assignee per chapter; choosing another replaces the first, on Úthlutanir and in Stjórnandi's user dialog; only an active account with the editor role or above can be assigned; the page says where its list of editors comes from (AS-01, AS-02).
