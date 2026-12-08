@@ -81,6 +81,26 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-08 (#966 merged on [USER]'s word once its checks passed: the register entry for #964's and #965's merges is on `main`; #957 now conflicts with `main`) — RECORDS A MERGE; NO DEPLOY OF ITS OWN
+
+- **Asked, [USER], 2026-12-08:** "Merge #966 with a merge commit once its checks pass, delete its branch, then add the register merge entry and roll the dashboard".
+- **[PR #966](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/966) merged as `198a6a98e` at 08:08:17Z.** It was made with `gh pr merge --merge`, pinned to the checked head `eb91ecfcb`, after confirming `main` was still `71f71cc5e`.
+  - Parents: `71f71cc5e` and `eb91ecfcb`. `main`'s tree is exactly the head's; only this register changed. GitHub deleted the branch, and its worktree and local branch are removed.
+  - Its four checks passed on their first runs. They started at 07:46:24Z, while `main` was at `71f71cc5e`, so they tested the PR on the base it merged onto. check-docs did not run: its path filter does not include `docs/plans/`.
+- **Now on `main`, one commit:** the ⏭ entry for #964's and #965's merges (`eb91ecfcb`).
+- **#964's and #965's push-to-`main` runs** on `3c9af32cc` and `71f71cc5e` have completed successfully: Lint, Security Audit and Tests on each. Their Tests runs finished at 07:51Z and 07:54Z; that entry had read them as still running at 07:45Z.
+- **#957 now conflicts with `main`, as that entry said it would.** #957's entry for #956's merge and the entry #966 brought both go directly above the 2026-12-07 entry for #955.
+  - GitHub reports #957 as conflicting, and `git merge-tree` of `main` and #957's head `4aa61fdfe` stops on this register file.
+  - #957 is left as it is: whether to merge it is still open with [USER].
+- **Production is fourteen merges behind `main`** (#949, #941, #944, #950, #943, #951, #952, #953, #954, #955, #956, #964, #965, #966), **with nothing waiting to push.**
+  - Read at 08:08Z, read-only: `HEAD` is `1baff5f86`, the tree is clean, and nothing is ahead of its `origin/main` ref.
+  - The last content-backup run was healthy (`last_status: no_changes`, `age_hours: 0`). Health is ok, with no check failing.
+  - A deploy installs #941's and #944's lockfiles and puts #943's figures in production's checkout. Nothing since #943 changes what production's npm 10.9.9 does.
+  - Until that deploy, a content-backup run that has content to push is rejected, as it has been since #949's merge.
+- **Dashboard:** the overview card's sources cite the entry for #964's and #965's merges on `main`, and this entry as local. Its headline records #966 and production fourteen merges behind.
+- **This entry rides with the next PR.** It is on the local branch `docs/register-2026-12-08-966-merged`, cut from `198a6a98e`, not pushed.
+  - ✏️ *2026-12-08: pushed on [USER]'s word, in [PR #967](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/967), not merged.*
+
 ### ⏭ 2026-12-08 (#964 and #965 merged on [USER]'s word: `server/.npmrc` sets `allow-remote=root`, and `server/package.json` approves better-sqlite3's install script; both prepare the server's install for npm 12) — RECORDS TWO MERGES; NO DEPLOY NEEDED
 
 - **Asked, [USER], 2026-12-08:** "Merge #964 and #965 with merge commits, delete their branches, then add the register merge entries and roll the dashboard", then "Push docs/register-2026-12-08-964-965-merged and open its PR, no merge".
