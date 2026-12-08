@@ -86,6 +86,32 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-08 (#972 merged on [USER]'s word once its checks passed: §C305 slice 2, the segment editor's 27 inline click handlers go through one dispatcher; both slices [USER] chose for §C305 are on `main`; not deployed) — RECORDS A MERGE
+
+- **Asked, [USER], 2026-12-08:** "Merge PR #972 into main with a merge commit, delete its branch, then record the merge in the register and move the dashboard citations to the merge commit.", then "Push docs/register-2026-12-08-972-merged and open its PR against main, no merge."
+- **[PR #972](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/972) merged as `6dce096f8` at 16:05:32Z.** It was made with `gh pr merge --merge`, pinned to the checked head `80c7e071f`, after confirming `main` was still `2d1bac289`.
+  - Parents: `2d1bac289` and `80c7e071f`. The branch already held `2d1bac289`, so `main`'s tree is the head's tree (`f924040cc`).
+  - GitHub deleted `feat/c305-editor-inline-handlers` on merge, as the repository is set to, and the local branch is deleted too. Its worktree now holds this entry's branch.
+  - Its four checks passed on head `80c7e071f`: lint, audit, e2e (6m43s) and test (12m28s). They started at 15:41:34Z, while `main` was at `2d1bac289`, so they tested the PR on the base it merged onto. check-docs and validate did not run: their path filters leave out these paths.
+  - `apply-render-output.spec.js:869`, which failed once in the local full run (see slice 2's entry), passed in that e2e run. One pass does not show the race is gone, so it stays open.
+- **The B1 calibration ran on this code.** CI's e2e job runs it as a step of its own ("Run the B1 calibration", `.github/workflows/test.yml`). That step passed in run 48096654976 on head `80c7e071f`, whose tree is `main`'s at `6dce096f8`.
+  - On `main` itself, the same step passed again in the push run on `6dce096f8` (run 48101585050, e2e job 16:05:38Z to 16:12:57Z).
+  - This is not yet freeze step 1. Step 1 asks for the calibration to pass on `main` at the code the freeze carries, and editor changes stay open until 19 December (see Next). If nothing else lands before then, this is that code.
+- **Now on `main`:** `server/public/js/editor-actions.js` and the dispatcher in `segment-editor.js`; the 27 converted sites; the guard test `server/__tests__/editorNoInlineHandlers.test.js`; the rewritten client pins and the term-popup E2E; slice 2's execution amendments in the §C305 slices plan; slice 2's ⏭ entry, and the ✏️ on the entry for #970's merge.
+- **Both slices [USER] chose for §C305 are on `main`:** slice 1 as #970 and slice 2 as #972. The book glossary page had nothing inline, so its part is guard check 6.
+- **Not deployed.** The dispatcher reaches production with the next deploy, which needs no migration and no step of its own.
+  - Production is **six merges behind `main`** since the last recorded deploy, `957669a5c`: #968, #969, #945, #970, #971 and #972, read from `git log --first-parent 957669a5c..origin/main`, not from production. This entry's own PR makes seven once it merges.
+  - Until that deploy, a content-backup run that has content to push is rejected, as it has been since #968's merge.
+  - After it, an editor whose browser still holds the old `segment-editor.js` or `term-highlight.js` sees a dead term popup until a hard refresh (parked in slice 2's entry).
+- **Next, in B1's order:** the calibration on `main` at the code the freeze carries (freeze step 1), then [USER]'s stopwatch re-run on it (freeze step 2), then the freeze PR (step 5).
+  - The stopwatch runbook (`docs/research/b1-stopwatch-check.md`, step 1) runs the check in a local worktree at production's deployed commit. So the re-run waits for a deploy that carries this merge and any editor change after it, and per the ruling it comes after the last editor change on 19 December.
+  - Still [USER]'s: the order against §C301, the open parts of IA-6, IA-8, IA-10 and IA-11, and §C218. Any of them merged before 19 December moves the code that the calibration and the re-run must be on.
+- **Dashboard:**
+  - s30's title says slice 2 is merged as #972, not deployed, and both slices are on `main`; the skerfur card follows. Both cite slice 2's entry at #972's merge commit, and this entry in its PR.
+  - The overview card reads six merges behind, read from `main`'s history. The other session was told; the card is its own.
+  - s09, gates G1.5 and G1.6, and the 19 December date are unchanged: their order still holds.
+- **This entry is on `docs/register-2026-12-08-972-merged`**, cut from `6dce096f8`, and goes up as its own PR against `main` on [USER]'s word, not merged. Until it lands, `main`'s copy of slice 2's entry still reads "open as PR #972, not merged".
+
 ### ⏭ 2026-12-08 (§C305 slice 2 built and reviewed on [USER]'s word: the segment editor's 27 inline click handlers go through one dispatcher; open as PR #972, not merged) — RECORDS A BUILD AND A PUSH; SUPERSEDES THE ✏️ ON THE ENTRY FOR #970'S MERGE
 
 - **Asked, [USER], 2026-12-08:** "Start slice 2 subagent-driven: Tasks 3–4 of docs/superpowers/plans/2026-12-08-c305-restructuring-slices.md on feat/c305-editor-inline-handlers cut from main, then the whole-branch review. Don't push.", then "Keep going: once Task 3's review is clean, run Task 4 (the 27 sites, the dispatcher, the pins and the term-popup E2E), then the whole-branch review for slice 2 on Fable. Don't push."
