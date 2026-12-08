@@ -50,5 +50,8 @@
   "license": "SEE LICENSE FILE",
   "devDependencies": {
     "@playwright/test": "^1.65.1"
+  },
+  "allowScripts": {
+    "better-sqlite3": true
   }
 }
