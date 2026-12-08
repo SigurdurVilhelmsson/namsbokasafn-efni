@@ -99,6 +99,7 @@
   - Until that deploy, a content-backup run that has content to push is rejected, as it has been since #949's merge.
 - **Dashboard:** the overview card's sources cite the entry for #964's and #965's merges on `main`, and this entry as local. Its headline records #966 and production fourteen merges behind.
 - **This entry rides with the next PR.** It is on the local branch `docs/register-2026-12-08-966-merged`, cut from `198a6a98e`, not pushed.
+  - ✏️ *2026-12-08: pushed on [USER]'s word, in [PR #967](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/967), not merged.*
 
 ### ⏭ 2026-12-08 (#964 and #965 merged on [USER]'s word: `server/.npmrc` sets `allow-remote=root`, and `server/package.json` approves better-sqlite3's install script; both prepare the server's install for npm 12) — RECORDS TWO MERGES; NO DEPLOY NEEDED
 
