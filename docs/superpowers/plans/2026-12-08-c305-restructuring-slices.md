@@ -212,6 +212,7 @@ git commit -m "fix(books): the card, the chapter header and the Kafli tab read o
     - `name` is not an own key (`Object.hasOwn`);
     - a `string` field is missing or empty;
     - a `number` field is not a safe integer after `Number()`;
+      - **Amended at execution, 2026-12-08:** and it must be a string of decimal digits (`/^[0-9]+$/`). `Number('')` is 0, a safe integer, yet the test `{ editId: '' }` expects `null`; `'0x10'`, `'1e3'`, `' 7'` and `'-1'` refuse as well.
     - an `element` field is not a non-null object.
 - **The table.** Each entry's arguments are, in order, the arguments its inline call passed:
 
@@ -313,6 +314,10 @@ git commit -m "feat(editor): editor-actions.js, the click-action table and its a
   6. The 2026-12-08 measurement, kept true:
      - `book-glossary.html` has no `<script>` without `src` and no `on…=`;
      - `book-glossary.js`, `book-glossary-view.js` and `bin-credit.js` have no `on…=` inside a template string.
+     - **Amended at execution, 2026-12-08:** the JS leg matches only the attribute shape `/\son[a-z]+\s*=\s*["'\\]/`. The literal `/\son[a-z]+\s*=/` matches `book-glossary-view.js`'s plain-JS `const one = singular(`. Check 1 keeps the literal regex: on the three editor files it matches only the 27 handlers.
+  7. **Added at execution, 2026-12-08:** `onEditorActionClick` occurs exactly twice in comment-stripped `segment-editor.js`: its definition, and one `document.addEventListener('click', onEditorActionClick)` with no third argument. The capture-phase listener that swallows a `.sugg-btn` click during the suggestion pause must run ahead of the dispatcher, and a capture-phase dispatcher would not be behind it. (The exactly-twice count is from the final review, which found that a second, wrapped capture-phase registration passed the first form of this check.)
+  8. **Added at execution, 2026-12-08 (Task 4's review):** `PAUSING_CONTROLS` contains `[data-action]` and not `[onclick]`. The suggestion pause selected the term span and the module card through `[onclick]`; on this page `[data-action]` selects the same 27 elements.
+  9. **Added at execution, 2026-12-08 (final review):** each `data-action` site carries a `data-<kebab>` attribute for every field of its action except `rowSegmentId` and `element`, which the dispatcher supplies. A misspelt field name would otherwise make the click a silent no-op.
 
 - [ ] **Step 2: Run it and see it fail.** Run: `npx vitest run server/__tests__/editorNoInlineHandlers.test.js`. Expected: FAIL on check 1, naming `segment-editor.js`. Check 6 passes already: that is its point.
 
@@ -320,6 +325,7 @@ git commit -m "feat(editor): editor-actions.js, the click-action table and its a
   - `onEditorActionClick(event)`:
     1. `const el = event.target.closest('[data-action]')`; return if `null`.
     2. Return unless `Object.hasOwn(ACTION_HANDLERS, el.dataset.action)`.
+       - **Amended at execution, 2026-12-08 (final review):** `Object.prototype.hasOwnProperty.call(ACTION_HANDLERS, name)`, as `editor-actions.js` does. `Object.hasOwn` would be a new browser floor for this page, which no other script on it sets.
     3. Build `fields = { ...el.dataset, rowSegmentId: el.closest('tr')?.dataset.segmentId, element: el }`.
     4. `args = editorActions.editorActionArgs(name, fields)`; on `null`, `console.warn` the action name and return.
     5. `ACTION_HANDLERS[name](...args)`.

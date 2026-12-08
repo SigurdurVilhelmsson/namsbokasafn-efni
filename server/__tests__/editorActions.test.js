@@ -40,9 +40,12 @@ describe('editorActionArgs', () => {
       expect(editorActionArgs('reopenEdit', f)).toBeNull();
     }
   );
-  it.each(['0x10', '1e3', ' 7', '-1'])('ruling P3: edit id %j refuses', (v) => {
-    expect(editorActionArgs('reopenEdit', { editId: v })).toBeNull();
-  });
+  it.each(['0x10', '1e3', ' 7', '-1'])(
+    'an edit id that is not plain decimal digits refuses: %j',
+    (v) => {
+      expect(editorActionArgs('reopenEdit', { editId: v })).toBeNull();
+    }
+  );
   it('a missing string field refuses', () => {
     expect(editorActionArgs('saveEdit', {})).toBeNull();
   });

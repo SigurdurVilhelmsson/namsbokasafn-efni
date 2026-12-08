@@ -98,7 +98,7 @@
 - **Reviews:**
   - Task 3 was clean. Task 4's one Important finding is the pause selector above, fixed in one round and re-reviewed clean.
   - The whole-branch review ran on Fable. It found no Critical issue and no change to what a click does: it compared all 27 sites with the table by script and ran the real dispatcher in Chromium (ids holding quotes and `&`, clicks on child elements, Enter and Space, the suggestion swallow). Its one Important finding was the register line that said Task 4 was still being built; this entry replaces it. Its minor findings went into one fix wave, re-reviewed clean.
-- **Parked, with the reasons recorded in the build's ledger:**
+- **Parked, each with its reason:**
   - No browser test clicks Nota, Hafna or the unapprove button. The E2E seed book is Fable-served and renders none, and seeding one was out of scope. Guard check 9 pins their field names, and the Fable review's Chromium run covered the three clicks.
   - A missing `editor-actions.js` would leave every control dead, with an error in the console. The script order is pinned, and the old page had the same exposure to a failed `segment-editor.js` fetch.
   - No script tag on the page carries a version, so after a deploy an editor whose browser still holds an old `term-highlight.js` or `segment-editor.js` beside the new files sees a dead term popup until a hard refresh. That holds for every client-JS change, not only this one.
