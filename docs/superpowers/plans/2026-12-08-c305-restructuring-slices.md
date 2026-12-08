@@ -140,7 +140,7 @@ git commit -m "feat(books): chapter-status.js, the one rule for a chapter's badg
   - `cvLoadChapter`;
   - `cvLoadSections`.
 - Test: `server/__tests__/booksChapterStatusSingle.test.js` (new)
-- Modify: `server/e2e/seed-fixture.js` (one `book_chapters` row)
+- Modify: `server/e2e/seed-fixture.js` (one `book_chapters` row, and a catalogue link for the book: see the execution amendment in Step 5)
 - Test: `server/e2e/books-chapter-status.spec.js` (new)
 
 **Interfaces:**
@@ -157,13 +157,13 @@ git commit -m "feat(books): chapter-status.js, the one rule for a chapter's badg
   - `expect(html).toContain('chapterStatus.chapterProgress(')`.
   - Both badge ids are painted through the one helper: `paintChapterBadgeFor('chapter-detail-badge'` and `paintChapterBadgeFor('cv-chapter-status'` each occur once.
   - `/js/chapter-status.js`'s `<script src>` comes before the inline `<script>` (compare `indexOf`).
-  - The card carries `data-chapter="' + ch.chapterNum + '"`.
+  - ~~The card carries `data-chapter="' + ch.chapterNum + '"`.~~ **Amended at execution, 2026-12-08:** dropped. `main`'s card has no such attribute, so a spec that located the card by it would fail the red arm (Step 6) on a missing element instead of on the badge. The E2E finds the card by its fixture title instead, and nothing else would read the attribute.
 
 - [ ] **Step 2: Run it and see it fail.** Run: `npx vitest run server/__tests__/booksChapterStatusSingle.test.js`. Expected: FAIL on the first assertion.
 
 - [ ] **Step 3: Wire `books.html`.**
   - Add `<script src="/js/chapter-status.js"></script>` after `/js/chapter-label.js`.
-  - In the card map, replace the moved block with `var p = chapterStatus.chapterProgress(ch);` and read every number and the badge from `p`. The card's HTML stays byte-identical except for the new `data-chapter` attribute on `.chapter-card`.
+  - In the card map, replace the moved block with `var p = chapterStatus.chapterProgress(ch);` and read every number and the badge from `p`. The card's HTML stays byte-identical (amended at execution: no `data-chapter` attribute; see Step 1).
   - Delete the badge blocks (the `if (faithful === total && total > 0)` chains) from `loadChapterSections` and `cvLoadSections`. Keep their `stat-sections`, `stat-progress`, `cv-stat-*` and module-list code.
   - Add `paintChapterBadgeFor('chapter-detail-badge', slug, chapterNum)` to `loadChapterDetailFromBooks`'s `Promise.all`, and `paintChapterBadgeFor('cv-chapter-status', book, chapter)` to `cvLoadChapter`'s.
 
@@ -172,9 +172,10 @@ git commit -m "feat(books): chapter-status.js, the one rule for a chapter's badg
 - [ ] **Step 5: Give the E2E book a chapter, then write the E2E test.**
   - The E2E database registers `efnafraedi-2e` with no `book_chapters` row, so its book detail shows no card. The fixture book that has chapter 1 is in no catalogue, so no list shows it. Specs never write to the E2E database: `seed-fixture.js` plants rows, each with a comment naming the spec that owns them.
   - So add one row to `seed-fixture.js`, after the registration loop: `book_chapters (book_id = efnafraedi-2e's id, chapter_num = 1, title_en = 'E2E status chapter')`, commented as owned by `books-chapter-status.spec.js`. First grep `server/e2e/*.spec.js` for other readers of `efnafraedi-2e`'s admin chapter list (`/api/admin/books/efnafraedi-2e`, `#chapters-grid`). If one asserts on that list, stop and report.
+  - **Amended at execution, 2026-12-08:** one row is not enough. `/api/admin/books` and `/api/admin/books/:slug` JOIN `openstax_catalogue`, and the E2E `efnafraedi-2e` has no `catalogue_id`, so the book appears in neither and no card is drawn. The seed therefore also plants an `openstax_catalogue` row (`chemistry-2e`, `INSERT OR IGNORE`) and sets `efnafraedi-2e`'s `catalogue_id` to it, under the same owning-spec comment. The whole E2E suite stayed green.
   - Write `server/e2e/books-chapter-status.spec.js`, signed in with `loginAs(page, 'admin')` as `segment-editor.spec.js` does:
   - open `/library`, then that book's detail;
-  - read `T = .chapter-card[data-chapter="1"] .chapter-card-badge` text;
+  - read `T` = the `.chapter-card-badge` text inside the `.chapter-card` whose text includes `E2E status chapter` (amended at execution: located by title, not by `data-chapter`);
   - click the card; `expect(page.locator('#chapter-detail-badge')).toHaveText(T)`;
   - then `.library-tab[data-view="chapter"]`, select the book in `#cv-book-select` and `1` in `#cv-chapter-select`; `expect(page.locator('#cv-chapter-status')).toHaveText(T)`.
   - Assert `T` is one of the three words, so an empty or still-loading badge cannot pass.
