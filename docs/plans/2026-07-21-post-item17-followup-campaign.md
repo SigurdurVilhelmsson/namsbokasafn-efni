@@ -86,6 +86,31 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-08 (#970 merged on [USER]'s word once its checks passed: §C305 slice 1, `books.html`'s three chapter badges read one rule from one endpoint; not deployed) — RECORDS A MERGE; ANNOTATES THE 2026-12-08 ENTRY FOR §C305'S SLICES
+
+- **Asked, [USER], 2026-12-08:** "Merge #970 with a merge commit once its checks pass, delete its branch, then record the merge in the register and move the dashboard citations to the merge commit", then "Push docs/register-2026-12-08-970-merged and open its PR against main, no merge", then "Merge the register PR for #970's merge with a merge commit once its checks pass, delete its branch, then move the dashboard citations to that merge commit".
+- **[PR #970](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/970) merged as `6526626e0` at 13:39:45Z.** It was made with `gh pr merge --merge`, pinned to the checked head `879e5aad3`, after confirming `main` was still `15e2d9865`.
+  - Parents: `15e2d9865` and `879e5aad3`. The branch was cut before #945, so `main`'s tree is the head's plus #945's content. `git merge-tree` had found no file touched by both sides.
+  - GitHub's copy of `feat/c305-books-chapter-status` is deleted, and so is the local branch. Its worktree now holds this entry's branch.
+  - Its four checks passed on head `879e5aad3`: lint, audit, e2e (6m11s) and test (18m1s). They started at 13:20:55Z, while `main` was at `15e2d9865`, so they tested the PR on the base it merged onto. check-docs and validate did not run: their path filters leave out these paths.
+- **Now on `main`:**
+  - `server/public/js/chapter-status.js` (the card's rule);
+  - `books.html`'s card, chapter header and Kafli tab reading that rule from `/api/admin/books/:slug`;
+  - the guard test, the unit tests, and the E2E spec with its seed;
+  - the §C305 slices plan;
+  - the ⏭ entry for §C305's slices, with [USER]'s rulings, slice 1's build, the production check and the push.
+- **Physics:** the merge was made knowing that the Kafli badge for `edlisfraedi-2e` reads empty (see the production-check bullet in the §C305 slices entry).
+- **Not deployed.** The new badges reach production with the next deploy, which needs no migration and no step of its own.
+  - Production is **four merges behind `main`** since the last recorded deploy, `957669a5c`: #968, #969, #945 and #970. That count is read from `main`'s history, not from production. This entry's own PR makes five once it merges.
+  - Until that deploy, a content-backup run that has content to push is rejected, as it has been since #968's merge.
+- **Next:** [USER]'s word to start slice 2. Slice 2 moves the segment editor's inline click handlers into one delegated dispatcher, on `feat/c305-editor-inline-handlers`, and must merge by 19 December.
+  - Still [USER]'s: the order against §C301, the open parts of IA-6, IA-8, IA-10 and IA-11, and §C218.
+- **Dashboard:**
+  - s30's title and both §C305 citations, there and on the skerfur card, name #970's merge commit and this entry's merge commit.
+  - The overview card reads five merges behind, counting this entry's PR. The other session agreed to the count changing on its card.
+- **The other session's register branch** `docs/register-2026-12-08-969-merged` (not pushed) adds three entries to this file. Whichever lands second merges the other's text.
+- **This entry is on `docs/register-2026-12-08-970-merged`**, cut from `6526626e0`. On [USER]'s word it goes up as its own PR against `main` and is merged once that PR's checks pass. The dashboard then cites that merge commit.
+
 ### ⏭ 2026-12-08 ([USER] chooses §C305's slices and their order: first `books.html`'s single chapter-status derivation, then the inline scripts out of the segment editor and the book glossary page; the plan is written) — RECORDS A RULING; ANNOTATES §C305; NEW PLAN
 
 - **Ruled, [USER], 2026-12-08:** "For §C305's restructuring by 19 December: start with the books.html single chapter-status derivation, then move the inline scripts out of segment-editor.js and the book glossary page. Write the plan first and record the slice choice and order in the register."
@@ -107,6 +132,7 @@
     - **For the PR body:** with no faithful files on disk, a chemistry chapter with MT now reads "Í vinnslu" in the chapter header beside a faithful count of 0/N. That is the ruled rule, not a bug.
     - **The check before merge passed, 2026-12-08:** [USER] ran the read-only query on production (slugs and a 0/1 flag, no personal data). `efnafraedi-2e` has a `catalogue_id`, so the chapter header and the Kafli tab keep a badge for every chemistry chapter. `edlisfraedi-2e` has none. Both admin book routes JOIN `openstax_catalogue` (the list and the single book), so physics already has no card in the library. ✏️ *Corrected the same day, after PR #970 opened: its Kafli tab is reachable through the page itself, not only by a typed link.* The Kafli tab's book dropdown is filled from `/api/books/list`, which reads `VALID_BOOKS` (`server/config.js`: hardcoded defaults plus every active `registered_books` row, no catalogue JOIN), and physics is on it. So an editor who picks Eðlisfræði 2e there sees an empty status badge for every chapter, where `main` derived one from faithful files. No other book is affected: every other default slug is linked on production. Physics is withheld, so the merge is [USER]'s call.
     - **Pushed, [USER], 2026-12-08:** "Push feat/c305-books-chapter-status and open PR A against main with the PR-body note, no merge." Pushed at `960a1fec1` and opened as [PR #970](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/970) against `main`, with the note above in its body. Not merged.
+      - ✏️ *2026-12-08: merged on [USER]'s word as `6526626e0` at 13:39:45Z, not deployed (see the ⏭ entry for #970's merge).*
     - **Next:** [USER]'s word to merge PR #970; then slice 2 (the segment editor's inline handlers), which must merge by 19 December.
 - **Dashboard:** rolled (s30 and the skerfur card name the two slices, then the plan-review rulings, then slice 1 built, then PR #970 open).
 - **This entry, the §C305 annotation and the plan travel in PR #970.** They were written on the local branch `docs/2026-12-08-c305-slices-plan`, cut from `13d14377a`, with `main` merged in after #969 (`add41247e`, conflict resolved with this entry on top). `feat/c305-books-chapter-status` was cut from that branch at `f77b74949`, so PR #970 carries its commits. The docs branch itself was never pushed.
