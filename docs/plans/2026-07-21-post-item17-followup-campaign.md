@@ -109,6 +109,13 @@
 - **Dashboard:** rolled on e3's roll p (tasks v253, tracks v119): o05 and the 'other' card.
 - Rides with the next code PR, like the two entries below it.
 
+✏️ *2026-12-08, later: [USER] asked for the FAQ answer and `/for-teachers`'s "Yfirfarið" table and section in #468 too ("same rule, no review claims, D20 markers, one more commit"). Second commit `4ddcb46`, so #468's head is now `4ddcb465f`, still a draft and not merged:*
+- *the FAQ's "Hvernig er efnið þýtt?" gives the method only: Erlendur's MT, chemistry's text "vélþýðing yfirfarin af gervigreind", the other books MT without that pass. Its sentence on hand translation goes too, because no published book is hand-translated;*
+- *`/for-teachers` loses the table that marked chapter 1 "Yfirfarið", and its CSS. One paragraph points to the reader's own "Vélþýtt efni" mark, so the page holds no per-chapter status to go stale. "Yfirfarið efni" becomes "Vélþýðing yfirfarin af gervigreind", with a line saying that pass is not a teachers' review;*
+- *six `D20: proposed` markers now, not three. `npm run check`, `npm run lint` and `npm test` passed again on the new head;*
+- *the list of copies left in vefur loses those two. It keeps the roster's roles, `book.ts`'s wording, the comment, and `/for-teachers`'s out-of-date "Þekkt vandamál" list, which makes no review claim;*
+- *the dashboard is rolled again for it.*
+
 ### ⏭ 2026-12-08 (#945 merged on [USER]'s word: chemistry's preview track rebuilt from the Fable layer, with the seven recomposed figures and §C206's new baseline; release step 2 of the 2026-12-04 path is on `main`, and readers see none of it until [USER]'s preview and sync) — RECORDS A MERGE, NO DEPLOY OF ITS OWN; ANNOTATES THE 2026-12-04 RELEASE PATH AND THE 2026-12-06 ⏸ BLOCK'S "THEN" LINE
 
 - **On [USER]'s word, 2026-12-08:** "Merge #945 with a merge commit once its checks pass, delete its branch, then add the register merge entry on the local branch docs/register-2026-12-08-969-merged and roll the dashboard". [USER] interrupted Claude's first read of the PR and then wrote "Continue with the publishing track of the fable 5.2 overlay and the updated images"; the merge went ahead under both.
