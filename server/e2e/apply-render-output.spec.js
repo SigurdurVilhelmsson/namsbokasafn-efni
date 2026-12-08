@@ -840,8 +840,8 @@ test.describe('a pipeline start that fails after the editor returns to its unit 
 
 // The apply status keeps both buttons disabled while a run's poll is live, so every way a run ends must leave no poll
 // live: otherwise a later status reload on the same unit would keep them disabled until a page reload.
-// pollApplyRenderJob gives up after forty failed polls, 1.5 s apart (MAX_POLL_ATTEMPTS in segment-editor.js). One tick
-// more, so the page clock fires every one of them.
+// pollApplyRenderJob gives up when a poll fails once forty ticks, 1.5 s apart, have passed without an answered one
+// (MAX_POLL_ATTEMPTS in segment-editor.js). One tick more, so the page clock fires every one of them.
 const CONNECTION_LOST_AFTER_MS = 41 * 1500;
 
 test.describe('a "Vista + Birta" run keeps its buttons disabled only while it runs (§C153)', () => {
@@ -882,7 +882,10 @@ test.describe('a "Vista + Birta" run keeps its buttons disabled only while it ru
     await expect(page.locator('#apply-badge')).toHaveText(UI.pipeline.connectionLost, {
       timeout: 10000,
     });
-    expect(ctl.polls).toBeGreaterThanOrEqual(40);
+    // The page counts ticks, not answers, and runFor lets the page handle answers between its ticks. So the badge can
+    // paint while requests from later ticks are still on their way to the route above: read the count once it
+    // settles. Every tick sends one request, and the page stops only after its fortieth.
+    await expect.poll(() => ctl.polls, { timeout: 10000 }).toBeGreaterThanOrEqual(40);
     expect(ctl.runs).toBe(1);
 
     // "Vista" saves and then reloads the unit's apply status, which has an approved edit waiting.
