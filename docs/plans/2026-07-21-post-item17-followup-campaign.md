@@ -103,6 +103,34 @@
 - **Dashboard:** unchanged. The race was never on it.
 - **This entry is on `fix/e2e-apply-render-poll-race`**, cut from `042a0eff4`, pushed on [USER]'s word and opened as a PR against `main`, not merged.
 
+### ⏭ 2026-12-08 ([USER] deployed `042a0eff4`: §C305's two slices and #945 are on production, the study-freeze check passes there, and production is level with `main`) — RECORDS A DEPLOY
+
+- **Asked, [USER], 2026-12-08:** "Check the deploy status of prod. I just ran the deploy script.", then "Yes: record the deploy of 042a0eff4 in the register on a local branch, move the dashboard to deployed, send the overview card's change to the other session, and write the register entry for the race fix on fix/e2e-apply-render-poll-race. Don't push."
+- **[USER] deployed `042a0eff4`** (#973's merge, `main`'s head) with `./scripts/deploy.sh` on production. Read afterwards, read-only, last at 17:14Z:
+  - production's reflog shows the deploy's rebase from `957669a5c` to `042a0eff4` at 16:48:30Z, and the service has been active since 16:48:38Z. The last boot was at 06:55Z, so the deploy is what started it;
+  - production's HEAD equals its `origin/main` and GitHub's `main` (0 ahead, 0 behind), the tree is clean, and `pipeline-output/.deployed-commit` names `042a0eff4`;
+  - health is ok, with no check failing; the last content-backup run was healthy (`last_status: no_changes`, `age_hours: 1`).
+- **The deploy took in seven merges:** #968, #969, #945, #970, #971, #972 and #973. The range holds no migration, no dependency or lockfile change and no change to `scripts/deploy.sh`.
+  - Editors get §C305's slices: `books.html`'s chapter badges read one rule from one endpoint (#970), and the segment editor's clicks go through one dispatcher (#972).
+  - #945's chemistry rebuild is now in production's checkout, under `03-translated` and `05-publication`. Readers see it only after [USER]'s preview and the sync, as before.
+  - An editor whose browser still holds the old `segment-editor.js` or `term-highlight.js` sees a dead term popup until a hard refresh (parked in slice 2's entry).
+- **The study-freeze check passes on production.** Claude ran `node server/scripts/study-freeze.js check` there, read-only (the tree stayed clean). Its output matched, line for line, the same command run here on `main`'s books tree:
+
+  ```
+  STUDY FREEZE CHECK: PASS
+  markers: 170/170 units hold the freeze marker
+  manifest: freeze-efnafraedi-2e-2026-12-07
+  compared: 170 unit(s) by English and MT file hash, 22591 segment(s) by served hash; 0 unit(s) served from faithful, their segments not compared
+  exit 0
+  ```
+
+  None of the range's 1,112 chemistry files is under `02-mt-output`, `02-mt-fable`, `02-for-mt` or `02-structure`.
+- **Production is level with `main`,** so a content-backup run with content to push is a fast-forward again, until the next merge to `main`. The next one is #974 (the register entries for vefur #469's merge, open), which changes only `docs/`.
+- **B1:** the restructured editor is on production at `042a0eff4`. Its tree differs from `6dce096f8`'s only in this file, and at `6dce096f8` the calibration passed on `main` in its push run (48101585050) as well as on the PR head (see the entry for #972's merge); that is not yet freeze step 1. If no other editor change lands before 19 December, `042a0eff4` is the deployed commit the stopwatch runbook's step 1 starts from.
+- **Next:** as in the entry for #972's merge. The order against the other editor items before 19 December is [USER]'s; after the last editor change come the calibration on `main` at that code, the stopwatch re-run at the deployed commit, and the freeze PR.
+- **Dashboard:** s30's title and the skerfur card say both slices are deployed, and the skerfur headline lists them on production; both cite this entry. The overview card's "seven merges behind" sentence now records the deploy and cites this entry. That card was the other session's; it closed before making the change and handed the card back, so this session made it.
+- **This entry is on `docs/register-2026-12-08-042a0eff4-deployed`**, cut from `042a0eff4`, pushed on [USER]'s word and opened as a PR against `main`, not merged.
+
 ### ⏭ 2026-12-08 (#972 merged on [USER]'s word once its checks passed: §C305 slice 2, the segment editor's 27 inline click handlers go through one dispatcher; both slices [USER] chose for §C305 are on `main`; not deployed) — RECORDS A MERGE
 
 - **Asked, [USER], 2026-12-08:** "Merge PR #972 into main with a merge commit, delete its branch, then record the merge in the register and move the dashboard citations to the merge commit.", then "Push docs/register-2026-12-08-972-merged and open its PR against main, no merge."
