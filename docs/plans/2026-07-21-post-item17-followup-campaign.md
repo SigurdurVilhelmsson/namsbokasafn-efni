@@ -85,6 +85,22 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-08 ([USER] chooses §C305's slices and their order: first `books.html`'s single chapter-status derivation, then the inline scripts out of the segment editor and the book glossary page; the plan is written) — RECORDS A RULING; ANNOTATES §C305; NEW PLAN
+
+- **Ruled, [USER], 2026-12-08:** "For §C305's restructuring by 19 December: start with the books.html single chapter-status derivation, then move the inline scripts out of segment-editor.js and the book glossary page. Write the plan first and record the slice choice and order in the register."
+- **The plan:** [`docs/superpowers/plans/2026-12-08-c305-restructuring-slices.md`](../superpowers/plans/2026-12-08-c305-restructuring-slices.md). Two branches and two PRs, in [USER]'s order:
+  - **Slice 1, PR A:** `books.html`'s three chapter badges read one rule (`server/public/js/chapter-status.js`, new) from one endpoint (`/api/admin/books/:slug`). The page is not instrumented.
+  - **Slice 2, PR B:** the segment editor's inline click handlers move into one delegated dispatcher. It is instrumented, so PR B merges by 19 December.
+- **Measured while writing the plan, on `main` at `13d14377a` (code read and counted, not run in a browser):**
+  - **The segment editor page has no inline `<script>` block** (its 20 `<script>` tags all have a `src`). What it has is **27 inline click handlers**: 25 `onclick=` in template strings in `segment-editor.js`, 1 in `segment-editor.html` and 1 in `term-highlight.js`. Slice 2 moves those.
+  - **The book glossary page has nothing inline to move.** `book-glossary.html` has no `<script>` without a `src` and no `on…=` attribute, and its own three scripts carry no handler string. `book-glossary.js` already dispatches through `data-action`, the idiom slice 2 copies. So for that page, slice 2 is a guard test that keeps it as it is. **For [USER] to confirm at plan review:** the restructuring that gates B1 therefore changes only the segment editor.
+  - **The three badges come from three endpoints and two rules.** The card reads `/api/admin/books/:slug` and uses DB section counts, faithful files and a pipeline-progress fallback. The chapter header and the Kafli tab count faithful files from `/api/segment-editor/:book/:chapter`. Their words differ too ("Ekki byrjað" against "Ekki hafið"). Chemistry has no faithful file on disk, so the header and the Kafli tab read "Ekki hafið" for every chapter today.
+  - **Moving click handlers cannot move an activity tick.** `activity-ticks.js` listens for `mousedown` in the capture phase, never for `click`.
+- **Open, [USER]'s, at plan review: which rule the one derivation uses.** The plan recommends the card's rule and words, which change the header and the Kafli tab (a chemistry chapter with MT then reads "Í vinnslu" in all three places). The alternative, faithful files only, would change the cards. Either ruling changes only `chapterProgress` and its tests.
+- **Still open, [USER]'s:** the order of this restructuring against the other editor items in the same window (§C301, the open parts of IA-6, IA-8, IA-10 and IA-11, and §C218's drafts keyed by user).
+- **Dashboard:** rolled (s30 and the skerfur card name the two slices).
+- **Nothing is built.** This entry, the §C305 annotation and the plan are on the local branch `docs/2026-12-08-c305-slices-plan`, cut from `13d14377a`, not pushed.
+
 ### ⏭ 2026-12-08 ([USER] rules §C305's three questions: the B1 freeze PR waits for the restructuring of the segment editor and the book glossary, [USER] re-runs the stopwatch check on the restructured editor, and the last editor change is 19 December) — RECORDS A RULING; ANNOTATES B1'S NEXT (IN THE 2026-12-02 ENTRY FOR PR #878) AND §C305
 
 - **Ruled, [USER], 2026-12-08,** answering the questions §C305 and B1's NEXT carried:
@@ -2049,6 +2065,11 @@
   - the last editor change is **19 December 2026**.
 
   The two questions and the estimate above are kept as they were asked. Which slices go in, and in what order, is still [USER]'s.
+- **✅ Slices chosen by [USER], 2026-12-08 (the ⏭ entry of that date):**
+  1. first `books.html`'s single chapter-status derivation;
+  2. then the inline scripts out of the segment editor and the book glossary page.
+
+  The plan is [`docs/superpowers/plans/2026-12-08-c305-restructuring-slices.md`](../superpowers/plans/2026-12-08-c305-restructuring-slices.md). Measured while writing it: the segment editor has no inline `<script>` block but 27 inline click handlers, and the book glossary page has nothing inline, so slice 2 changes only the segment editor. The derivation's rule is [USER]'s to confirm at plan review.
 - **The window is shared.** In it, this restructuring competes with the editor-facing items editors will meet in January: §C301, what is still open of the audit's IA-6, IA-8, IA-10 and IA-11 (the 2026-11-14 pointer), and §C218's drafts keyed by user. Their order is [USER]'s.
 - **Behaviour is preserved.** Every change keeps the ids and classes E2E and the calibration spec select on, and keeps native `confirm`/`prompt`. The segment editor sends every one of them through `ActivityTicks.modal` (`viaModal`).
   - Replacing such a dialog changes what ticks record: a native dialog blocks the timers and is logged as one `modal` record, while an in-page one would be ticked.
