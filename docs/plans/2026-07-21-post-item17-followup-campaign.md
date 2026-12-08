@@ -91,8 +91,14 @@
 - **Annotated in place:**
   - B1's NEXT, in the 2026-12-02 entry for PR #878, carries §C305's two open questions: whether the freeze PR waits for the restructuring, and whether the stopwatch check is re-run.
   - §C218's three-choice Back dialog carries the note that it would replace a native dialog the ticks wrap.
-- **Dashboard:** owed. §C305 needs a row, rolled when this branch is pushed, so that no row cites a local branch.
-- **Nothing is built, merged or deployed.** This entry, §C305 and the record are on branch `docs/2026-12-08-editor-framework-shape`, cut from `docs/register-2026-12-07-956-merged` (`4aa61fdfe`) so the #956 entry rides along.
+- **Dashboard:** rolled once the branch was pushed (tasks v243, tracks v109).
+  - New row s30 is §C305.
+  - s09, B1's row, carries the same open question as B1's NEXT.
+  - The skerfur card's next action names s30.
+- **Nothing is built, merged or deployed.**
+  - This entry, §C305 and the record are on branch `docs/2026-12-08-editor-framework-shape`. It was cut from `docs/register-2026-12-07-956-merged` (`4aa61fdfe`) so the #956 entry rides along.
+  - The branch was pushed on [USER]'s word as PR #968, not merged.
+  - #968 conflicts with `main` in this file, as #957 does, and the conflict is left for [USER].
 
 ### ⏭ 2026-12-07 (#956 merged on [USER]'s word once its checks passed: the register entry for #955's merge and its "pushed as #956" note are on `main`) — RECORDS A MERGE; NO DEPLOY OF ITS OWN
 
