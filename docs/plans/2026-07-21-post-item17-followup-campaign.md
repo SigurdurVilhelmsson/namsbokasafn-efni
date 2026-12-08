@@ -86,6 +86,21 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-08 (#969 merged on [USER]'s word once its checks passed: the entry for #967's and #968's merges, the six merges between them and the deploy of `957669a5c` is on `main`) — RECORDS A MERGE; NO DEPLOY OF ITS OWN
+
+- **Asked, [USER], 2026-12-08:** "Merge #969 with a merge commit once its checks pass, delete its branch, then add the register merge entry on a local branch (it rides with the next code PR) and roll the dashboard".
+- **[PR #969](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/969) merged as `1224a8741` at 09:30:48Z.** It was made with `gh pr merge --merge --match-head-commit`, pinned to the checked head `b24b0f30c`, after confirming `main` was still `13d14377a`.
+  - Parents: `13d14377a` and `b24b0f30c`. `main`'s tree is exactly the head's; only this register changed. GitHub deleted the branch, and its worktree and local branch are removed.
+  - Its four checks passed on their first runs. They started at 09:08:06Z on that head, whose parent is `13d14377a`, so they tested the PR on the base it merged onto. check-docs did not run: its path filter does not include `docs/plans/`.
+- **Now on `main`, one commit:** the ⏭ entry for #967's and #968's merges, with its ✏️ note under the 2026-12-06 ⏸ block's Q2 (`b24b0f30c`).
+- **Tests on #968's merge commit `13d14377a` completed successfully at 09:23:45Z.** That entry read it as still running at 09:05Z. It is the first push run to test all eight of that entry's merges together, so every push-to-`main` run from `198a6a98e` through `13d14377a` has now completed successfully. On `1224a8741`, Lint, Security Audit and Tests were running at 09:31Z.
+- **Production is two merges behind `main`: #968 and #969, both docs only.**
+  - Read at 09:31Z, read-only: `HEAD` is `957669a5c`, the tree is clean, and the service is active. Health is ok, with no check failing, and the last content-backup run was healthy (`last_status: no_changes`, `age_hours: 2`).
+  - Neither merge needs a deploy for its own sake. Until the next deploy, a content-backup run that has content to push is rejected; a quiet run pushes nothing.
+- **A local branch now conflicts with `main` in this file:** `docs/2026-12-08-c305-slices-plan` (`b91f83deb`, not pushed), which holds the entry for [USER]'s §C305 slice ruling. It adds its entry at the top of this list, as #969 did, and `git merge-tree` of `main` and that branch stops on this file. That branch resolves it when it is pushed.
+- **Dashboard:** the overview card's headline records #969's merge and production two merges behind. Its sources and o05's cite the entry for #967's and #968's merges and its Q2 note on `main`, and this entry as local. Built on tasks v248 and tracks v114.
+- **This entry rides with the next code PR,** on [USER]'s word. It is on the local branch `docs/register-2026-12-08-969-merged`, cut from `1224a8741`, not pushed.
+
 ### ⏭ 2026-12-08 (#967 and #968 merged on [USER]'s word, with #959, #960, #962, #963, #958 and #961 between them; [USER] deployed `957669a5c` and the study-freeze check passed on production; GitHub marked #957 merged through #968) — RECORDS MERGES AND A DEPLOY; ANNOTATES THE 2026-12-06 ⏸ BLOCK'S Q2
 
 - **Asked, [USER], 2026-12-08:**
