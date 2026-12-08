@@ -79,7 +79,7 @@ const path = require('path');
  *
  * 🔴 BUT THE FLOOR IS NOT WHAT MAKES THIS SAFE, AND THE LAZY LOAD IS — DO NOT
  * "SIMPLIFY" IT TO A TOP-LEVEL REQUIRE ON THE STRENGTH OF THAT FLOOR.
- * `engines` is advisory: no `.npmrc`, `engine-strict` false, npm only warns and
+ * `engines` is advisory: no `.npmrc` sets `engine-strict`, so npm only warns and
  * Node never reads it, so a box on 22.11 installs, runs, and throws. Loading
  * lazily confines the requirement to the CNXML half — `server/` requires this
  * module for `listStructureFigures`, which never reaches here (verified with a
