@@ -16,6 +16,7 @@
   - ✏️ *2026-12-07: [USER] chose (a), confirmed the re-cut for today (the five units only), and asked for the re-render onto #945. The raise to USD 150 is on the run's branch `content/c292-rerequest-2026-12-07` only: `docs/decisions/2026-12-07-cap-usd-raised-to-150-for-c292-rerequest.md`.*
   - ✏️ *2026-12-07: run, on that branch. Three runs, one per chapter, all complete: `20261207T193203Z-484ebd84` (ch11), `20261207T193253Z-b5df64a2` (ch10), `20261207T193259Z-1e0618f4` (ch18). Five usable answers, USD 0.279048 (35 ISK). Checked by value: each request carried its title's ruling; four inputs already held the ruled text and Fable kept it; the ch10 outline line was edited to the ruled text. The cap went back to USD 100 in its own commit (`59ad7d3f2`, record `docs/decisions/2026-12-07-cap-usd-back-to-100-after-c292-run.md`); the runs are promoted with their reports (`4eb0659d7`). Nothing is written under `books/`. Next: [USER]'s count of openings and saved edits on the five units (a counts-only script was handed over), then the `segments` entries, the re-cut and `promote-fable-layer.js`.*
   - ✏️ *2026-12-07: re-cut, on that branch, after [USER]'s count (counts only, run by [USER]): 0 openings and 0 saved segment edits on each of the five units. The whole book holds 151 saved edits and 0 openings, so the edit count has a working control and the openings count has none (an opening is recorded only for an assigned user). The chooser table's five `segments` entries, `expect` taken from `amendments-2026-12-05.json`, `reviewStatus: provisional` (`c699eca69`); `promote-fable-layer.js` replaced the five units' 15 files, and the served text changed at exactly the five named lines, each to the ruled wording (`dfa0fbc81`); `freeze-efnafraedi-2e-2026-12-07` supersedes `freeze-efnafraedi-2e-2026-11-25`: the same 22,591 lines, five differing, each in `is_sha256` alone, and `check` PASS with 170/170 freeze markers (`1845071bb`). Production, read-only, before any merge: `check` PASS at `1baff5f86` against the 2026-11-25 manifest, 170/170 markers. Re-render on #945's branch: it took this branch by a merge commit (`381ea1173`), then ch10, ch11 and ch18 were injected and rendered again (`72f4dba86`): manifest green and unchanged, nothing pruned, and over the whole rendered track no old title remains while each ruled title appears in exactly the files and counts the old one did. vefur's `check-content-renames.js` from #453's worktree printed the same output as before the re-render, byte for byte (26 renamed, 0 deleted, 22 rows checked, 0 stale), so #453 needs no change. Still [USER]'s: merging this branch's PR (#945 now contains it, so merge this one first), the deploy, then `check` on production.*
+  - ✏️ *2026-12-08: all three done on [USER]'s word. #958 merged as `a594aa879`; [USER] deployed `957669a5c` (production pulled it at 09:02:51Z), and `check` passed on production against `freeze-efnafraedi-2e-2026-12-07`, 170/170 markers. See that day's ⏭ entry for #967's and #968's merges.*
 - **Q3: merge #943** (the seven figures; ready; Tests, Lint and Security Audit green on its head). A merge commit, not a squash. ⚠️ **Retarget #945 to `main` before #943's branch is deleted** (`gh pr merge --delete-branch` would close #945 otherwise).
   - ✏️ *2026-12-07: done on [USER]'s word. #945 was retargeted to `main` first, then #943 merged as `5683d6efe`; see that day's ⏭ entry.*
 - **Q4: review §C206's new baseline.** `b8bd7dd7e` on #945 recaptures the render-fidelity baseline from the rebuild, whole book. Each of the 39 findings against July's baseline was adjudicated by element id against 01-source (the commit message holds the adjudication), and the rebuild matched the source in every case. That is Claude's judgment; it decides 1.8's "the free QC checks pass".
@@ -84,6 +85,55 @@
   - **Recommendation: (a) for now.** (b) makes green honest across runs, but it adds state to a file that prod's content cron commits and `merge=ours` resolves on every deploy, so the merge, not a run, would decide which side's refusals survive. Decide it with §C297's scale, which has not been measured since 2026-09-01.
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
+
+### ⏭ 2026-12-08 (#967 and #968 merged on [USER]'s word, with #959, #960, #962, #963, #958 and #961 between them; [USER] deployed `957669a5c` and the study-freeze check passed on production; GitHub marked #957 merged through #968) — RECORDS MERGES AND A DEPLOY; ANNOTATES THE 2026-12-06 ⏸ BLOCK'S Q2
+
+- **Asked, [USER], 2026-12-08:**
+  - "Merge #967 with a merge commit once its checks pass, delete its branch", then "Wait for #968 to merge, then write one register entry recording #967's and #968's merges, push it and open its PR, no merge".
+  - "Merge #959, #960, #962 and #963 with merge commits once their checks pass and delete their branches".
+  - "Merge #958 and #961 with merge commits once their checks pass and delete their branches, then give me the exact deploy and study-freeze check commands to run on production".
+  - "Deploy done and study-freeze check passed on production, output matched yours exactly at 957669a5c; record that in the combined register entry".
+- **Merged, in this order.** Each was made with `gh pr merge --merge --match-head-commit`, so it merged only if the PR still pointed at the head its checks had passed on. #968 was merged by the session that owns it, through the REST API, pinned the same way.
+
+  | PR | What it changes | Head | Merge commit | At (UTC) |
+  |---|---|---|---|---|
+  | [#967](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/967) | this register: the entry for #966's merge, with its "pushed in #967" note | `084fa2371` | `86c46a316` | 08:38:00 |
+  | [#959](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/959) | comments only, in `scripts/deploy.sh` and `scripts/backup-db.sh` | `f3538ddc5` | `b3120af0f` | 08:41:15 |
+  | [#960](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/960) | `@playwright/test` 1.65.1 → 1.65.2 (`server/`, dev) | `4c1474023` | `7098020e4` | 08:41:20 |
+  | [#963](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/963) | `globals` 17.14.0 → 17.15.0 (root, dev) | `e47dfe273` | `63244eec6` | 08:41:25 |
+  | [#962](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/962) | `prettier` 3.10.1 → 3.10.2 (root, dev) | `a1fcda597` | `cfa9a49ce` | 08:41:30 |
+  | [#958](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/958) | §C292: the five Fable title segments take the ruled wording; `freeze-efnafraedi-2e-2026-12-07` supersedes `freeze-efnafraedi-2e-2026-11-25` | `38f007803` | `a594aa879` | 08:48:06 |
+  | [#961](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/961) | `nodemailer` 10.6.1 → 10.6.3 (`server/`) | `f834a36d1` | `957669a5c` | 08:48:11 |
+  | [#968](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/968) | §C305's decision record, §C305, the two 2026-12-08 entries below this one, and #957's entry for #956's merge (`4aa61fdfe`) | `969a65a42` | `13d14377a` | 09:03:32 |
+
+  - Before merging, `git merge-tree` trials of the whole sequence found one conflicting pair, #967 and #968, both adding an entry at the top of this file. #968's owner merged `main` into its branch to resolve it. #958's own edits to this file (the 2026-12-06 ⏸ block) do not collide with #968's.
+  - No open PR targeted #958's or #961's branch; #945's base is `main`. #962 and #963 both edit the root `package-lock.json`: on `main` both manifests and both lockfiles parse with every new version in place.
+  - GitHub deleted every branch. #967's and #959's worktrees and local branches are removed. #958's worktree `namsbokasafn-efni-c292run` is kept, because removing it would delete ignored files there (`pipeline-output/`, `experiments/figure-text-translation/sources.local.json`, its Python libraries): [USER]'s call.
+- **#957 is closed.** GitHub marked it merged at 09:03:34Z, because its head `4aa61fdfe` reached `main` inside #968 (`git merge-base --is-ancestor 4aa61fdfe origin/main` confirms). The question of merging it, open since the entry for #966's merge, needs no answer.
+- **Push-to-`main` runs.** Lint, Security Audit and Tests completed successfully on `198a6a98e` (#966's merge; its Tests finished at 08:27Z), `86c46a316`, `b3120af0f`, `7098020e4`, `63244eec6`, `cfa9a49ce`, `a594aa879` and `957669a5c`. On `13d14377a`, Lint and Security Audit had succeeded and Tests was still running at 09:05Z.
+- **[USER] deployed `957669a5c`** with `./scripts/deploy.sh` on production. Read afterwards, read-only, at 09:04Z:
+  - production's reflog shows the pull from `1baff5f86` to `957669a5c` at 09:02:51Z, and the service has been active since 09:02:59Z;
+  - the tree is clean, and the server's installed `nodemailer` is 10.6.3;
+  - health is ok, with no check failing; the last content-backup run was healthy (`last_status: no_changes`, `age_hours: 1`).
+
+  The deploy took in 21 merges: #949, #941, #944, #950, #943, #951–#956, #964–#967, #959, #960, #963, #962, #958 and #961. They bring #941's and #944's lockfiles, #943's figures, #958's Fable layer and freeze manifest, and `nodemailer` 10.6.3 into production's checkout. The range holds no migration, and `scripts/deploy.sh`'s change in it is #959's comments. #964's `.npmrc` and #965's `allowScripts` change nothing under production's npm 10.9.9, as measured on #965.
+- **The study-freeze check passed on production, run by [USER] after the deploy.** [USER] reports its output matched, line for line, what the same command printed on a throwaway detached copy of `main` at `957669a5c`:
+
+  ```
+  STUDY FREEZE CHECK: PASS
+  markers: 170/170 units hold the freeze marker
+  manifest: freeze-efnafraedi-2e-2026-12-07
+  compared: 170 unit(s) by English and MT file hash, 22591 segment(s) by served hash; 0 unit(s) served from faithful, their segments not compared
+  exit 0
+  ```
+
+  - So production's check now compares against #958's re-cut, which it picks because no manifest supersedes it. The command was `node server/scripts/study-freeze.js check`. It is read-only and opens no database; it wrote nothing on the copy.
+  - The production result is [USER]'s; Claude did not re-run it there.
+- **Production is one merge behind `main`: #968 (`13d14377a`),** which merged 41 seconds after the deploy's pull and changes only `docs/`. Until the next deploy, a content-backup run that has content to push is rejected; a quiet run pushes nothing. Nothing else is queued to merge, since this entry's PR is not to be merged.
+- **What readers see is unchanged.** The deploy put the five ruled titles in production's checkout of the Fable layer. Readers get them through #945 (draft), which contains #958 and re-renders ch10, ch11 and ch18; then come [USER]'s preview and the sync, the 2026-12-06 ⏸ block's last line.
+- **Annotated in place:** the 2026-12-06 ⏸ block's Q2, whose last line still listed this merge, the deploy and the production `check` as [USER]'s.
+- **Dashboard:** the overview card's headline and sources record these merges, the deploy and the check. The citation moves for #968's own entries were made by #968's owner (tasks v246, tracks v112), as agreed between the two sessions.
+- **This entry is on branch `docs/register-2026-12-08-967-968-merged`, cut from `13d14377a`, pushed on [USER]'s word and opened as a PR, not merged.**
 
 ### ⏭ 2026-12-08 ([USER] rules §C305's three questions: the B1 freeze PR waits for the restructuring of the segment editor and the book glossary, [USER] re-runs the stopwatch check on the restructured editor, and the last editor change is 19 December) — RECORDS A RULING; ANNOTATES B1'S NEXT (IN THE 2026-12-02 ENTRY FOR PR #878) AND §C305
 
