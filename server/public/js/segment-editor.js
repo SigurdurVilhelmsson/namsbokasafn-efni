@@ -2326,7 +2326,7 @@
   /** Windows' default double-click time. Changing it changes the measured task: a register entry and a spec amendment. */
   const SUGGESTION_PAUSE_MS = 500;
   /** A click on one of these starts the pause; a click in the text (a textarea, plain words) does not. */
-  const PAUSING_CONTROLS = 'button, a[href], [onclick], [role="button"]';
+  const PAUSING_CONTROLS = 'button, a[href], [data-action], [role="button"]';
   let suggestionPauseUntil = 0;
   let suggestionPauseTimer = null;
 

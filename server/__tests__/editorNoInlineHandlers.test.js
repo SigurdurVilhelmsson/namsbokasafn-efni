@@ -101,6 +101,13 @@ describe('the segment editor has no inline event handlers (§C305 slice 2)', () 
     expect(raw).not.toMatch(/addEventListener\(\s*'click',\s*onEditorActionClick\s*,/);
     expect(raw.match(/addEventListener\([^)]*onEditorActionClick/g)).toHaveLength(1);
   });
+
+  it('a data-action control starts the suggestion pause, as an onclick control did', () => {
+    const m = read('public/js/segment-editor.js').match(/const PAUSING_CONTROLS = '([^']*)';/);
+    expect(m).not.toBeNull();
+    expect(m[1]).toContain('[data-action]');
+    expect(m[1]).not.toContain('[onclick]');
+  });
 });
 
 describe("the book glossary page's inline-handler-free state stays true (2026-12-08 measurement)", () => {
