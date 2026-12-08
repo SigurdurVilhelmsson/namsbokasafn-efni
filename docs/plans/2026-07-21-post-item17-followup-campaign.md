@@ -87,6 +87,51 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-08 (§C153's connection-lost E2E reads its poll count once the count settles: `apply-render-output.spec.js:869`'s load-sensitive race fixed on [USER]'s word, test only; open as a PR, not merged) — RECORDS A FIX; SUPERSEDES THE "OPEN" NOTES ON THAT TEST IN SLICE 2'S ENTRY AND THE ENTRY FOR #972'S MERGE
+
+- **Asked, [USER], 2026-12-08:** "Fix the load-sensitive race in server/e2e/apply-render-output.spec.js:869 (pollAttempts counts timer ticks, the mock counts answered requests) on its own branch cut from main. Don't push.", then "write the register entry for the race fix on fix/e2e-apply-render-poll-race. Don't push.", then "Push fix/e2e-apply-render-poll-race and open its PR against main, no merge."
+- **Cause.** The test read `ctl.polls` the moment the badge said "connection lost". The page decides on ticks, not answers: `pollAttempts++` runs as each tick fires, before that tick's fetch is answered. `page.clock.runFor` awaits a real task after each timer it fires (Playwright's injected clock, read in 1.65.1), so the page handles answers between ticks. An early failed answer handled after tick 40 paints the badge while requests from later ticks are still on their way to the test's route handler. The full local E2E run at `94791e1d2` read 23.
+- **Fix, `7a0cf4742` on `fix/e2e-apply-render-poll-race`, cut from `042a0eff4`:** the test waits for the count with `expect.poll(...).toBeGreaterThanOrEqual(40)`.
+  - The settled count is fixed by construction. Every tick sends one request, which stopping the poll does not cancel, and the page stops only after its fortieth tick, so the count settles at 40 or 41.
+  - The comment above `CONNECTION_LOST_AFTER_MS` now says the page counts ticks without an answered poll.
+  - `segment-editor.js` is untouched, so this is no editor change for B1's window.
+- **Measured locally:**
+  - With the mock recording each poll 2 s after answering it (a temporary edit, restored from a golden copy and checked with `cmp`), the old line failed 3 runs of 3, reading 0, and the new line passed 3 of 3.
+  - Unforced, the race did not recur in 110 runs of the old test: 20 on one worker under CPU load, 30 on six workers, and 60 on six workers under CPU load. Two runs stopped at 40 polls rather than 41, one in each six-worker batch, which shows answers being handled between ticks.
+  - The fixed test passed its whole file once, and 30 runs on six workers.
+  - All of it ran on Playwright 1.65.1, the version installed here. The lockfile names 1.65.2 (#960), so CI's e2e job is the first run on that version.
+- **Next:** CI's e2e job runs the test on the PR, on Playwright 1.65.2; then [USER]'s word to merge.
+- **Dashboard:** unchanged. The race was never on it.
+- **This entry is on `fix/e2e-apply-render-poll-race`**, cut from `042a0eff4`, pushed on [USER]'s word and opened as a PR against `main`, not merged.
+
+### ⏭ 2026-12-08 ([USER] deployed `042a0eff4`: §C305's two slices and #945 are on production, the study-freeze check passes there, and production is level with `main`) — RECORDS A DEPLOY
+
+- **Asked, [USER], 2026-12-08:** "Check the deploy status of prod. I just ran the deploy script.", then "Yes: record the deploy of 042a0eff4 in the register on a local branch, move the dashboard to deployed, send the overview card's change to the other session, and write the register entry for the race fix on fix/e2e-apply-render-poll-race. Don't push."
+- **[USER] deployed `042a0eff4`** (#973's merge, `main`'s head) with `./scripts/deploy.sh` on production. Read afterwards, read-only, last at 17:14Z:
+  - production's reflog shows the deploy's rebase from `957669a5c` to `042a0eff4` at 16:48:30Z, and the service has been active since 16:48:38Z. The last boot was at 06:55Z, so the deploy is what started it;
+  - production's HEAD equals its `origin/main` and GitHub's `main` (0 ahead, 0 behind), the tree is clean, and `pipeline-output/.deployed-commit` names `042a0eff4`;
+  - health is ok, with no check failing; the last content-backup run was healthy (`last_status: no_changes`, `age_hours: 1`).
+- **The deploy took in seven merges:** #968, #969, #945, #970, #971, #972 and #973. The range holds no migration, no dependency or lockfile change and no change to `scripts/deploy.sh`.
+  - Editors get §C305's slices: `books.html`'s chapter badges read one rule from one endpoint (#970), and the segment editor's clicks go through one dispatcher (#972).
+  - #945's chemistry rebuild is now in production's checkout, under `03-translated` and `05-publication`. Readers see it only after [USER]'s preview and the sync, as before.
+  - An editor whose browser still holds the old `segment-editor.js` or `term-highlight.js` sees a dead term popup until a hard refresh (parked in slice 2's entry).
+- **The study-freeze check passes on production.** Claude ran `node server/scripts/study-freeze.js check` there, read-only (the tree stayed clean). Its output matched, line for line, the same command run here on `main`'s books tree:
+
+  ```
+  STUDY FREEZE CHECK: PASS
+  markers: 170/170 units hold the freeze marker
+  manifest: freeze-efnafraedi-2e-2026-12-07
+  compared: 170 unit(s) by English and MT file hash, 22591 segment(s) by served hash; 0 unit(s) served from faithful, their segments not compared
+  exit 0
+  ```
+
+  None of the range's 1,112 chemistry files is under `02-mt-output`, `02-mt-fable`, `02-for-mt` or `02-structure`.
+- **Production is level with `main`,** so a content-backup run with content to push is a fast-forward again, until the next merge to `main`. The next one is #974 (the register entries for vefur #469's merge, open), which changes only `docs/`.
+- **B1:** the restructured editor is on production at `042a0eff4`. Its tree differs from `6dce096f8`'s only in this file, and at `6dce096f8` the calibration passed on `main` in its push run (48101585050) as well as on the PR head (see the entry for #972's merge); that is not yet freeze step 1. If no other editor change lands before 19 December, `042a0eff4` is the deployed commit the stopwatch runbook's step 1 starts from.
+- **Next:** as in the entry for #972's merge. The order against the other editor items before 19 December is [USER]'s; after the last editor change come the calibration on `main` at that code, the stopwatch re-run at the deployed commit, and the freeze PR.
+- **Dashboard:** s30's title and the skerfur card say both slices are deployed, and the skerfur headline lists them on production; both cite this entry. The overview card's "seven merges behind" sentence now records the deploy and cites this entry. That card was the other session's; it closed before making the change and handed the card back, so this session made it.
+- **This entry is on `docs/register-2026-12-08-042a0eff4-deployed`**, cut from `042a0eff4`, pushed on [USER]'s word and opened as a PR against `main`, not merged.
+
 ### ⏭ 2026-12-08 (vefur #469 merged on [USER]'s word as `70606d53a`; #468 and #453 updated from vefur `main`, and the checks of both passed on efni `main`'s new chemistry content) — RECORDS A VEFUR MERGE; NO DEPLOY; ANNOTATES THE #469 AND #468 ENTRIES
 
 - **On [USER]'s word, 2026-12-08:** "Merge vefur #469 with a merge commit once its checks pass, delete its branch, then trigger a new CI run on #468 and #453 with a branch update (not a re-run) and report each e2e result when it finishes."
