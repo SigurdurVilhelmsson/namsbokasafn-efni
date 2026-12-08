@@ -23,6 +23,7 @@
 - **Q5: Fable's four outline lines that disagree with their section titles** (11.2, 13.3, 17.2, 17.3; listed in the ⏭ entry). No reader sees them, because §C201 H2 draws the outline from the section titles. They are segments of the same kind as §C292's two outline lines. **Claude's pick:** leave them to the editors. The alternative is to add them to §C292's re-request, which amends its design.
 - **Still open from the 2026-12-04 entry, unchanged tonight:** whether 1.8's reading and term-consistency legs are judged again on Fable's text; the reader credit's wording and vefur's two claims of teacher review (chemistry's colophon, and the front page's "Um verkefnið" card, which also names biology); `atom → atóm`; §C294; argon (`state: flagged`).
 - **Then:** your preview of #945's track, and the sync (§C207's order; vefur's nginx example takes the 301 rows only after the old pages are gone, by its own rule).
+  - ✏️ *2026-12-08: #945 is merged as `15e2d9865` (that day's ⏭ entry), so your preview is next. Take it, and the sync, from `~/dev/repos/namsbokasafn-efni-release`, a detached checkout of `15e2d9865` made by step 1 of vefur's content-deploy checklist, never from the shared efni checkout, whose preview track predated #945 at 09:42Z. Q4 is still open.*
 
 ### ⏸ parked for [USER] (2026-12-05, overnight) — §C295's remaining blockers (3, 4, 6, 7, 9) each need your decision; tonight's three backlog choices (P6–P8) are answered; nothing for P1–P5 is built
 
@@ -130,6 +131,141 @@
 - **Next:** as in the entry for #972's merge. The order against the other editor items before 19 December is [USER]'s; after the last editor change come the calibration on `main` at that code, the stopwatch re-run at the deployed commit, and the freeze PR.
 - **Dashboard:** s30's title and the skerfur card say both slices are deployed, and the skerfur headline lists them on production; both cite this entry. The overview card's "seven merges behind" sentence now records the deploy and cites this entry. That card was the other session's; it closed before making the change and handed the card back, so this session made it.
 - **This entry is on `docs/register-2026-12-08-042a0eff4-deployed`**, cut from `042a0eff4`, pushed on [USER]'s word and opened as a PR against `main`, not merged.
+
+### ⏭ 2026-12-08 (vefur #469 merged on [USER]'s word as `70606d53a`; #468 and #453 updated from vefur `main`, and the checks of both passed on efni `main`'s new chemistry content) — RECORDS A VEFUR MERGE; NO DEPLOY; ANNOTATES THE #469 AND #468 ENTRIES
+
+- **On [USER]'s word, 2026-12-08:** "Merge vefur #469 with a merge commit once its checks pass, delete its branch, then trigger a new CI run on #468 and #453 with a branch update (not a re-run) and report each e2e result when it finishes."
+- **The merge.** `70606d53a` at 16:21:08Z, with `gh pr merge --merge --match-head-commit 0c53bbf…`, so it merged only if the PR still pointed at the head its checks had passed on (run 48086765939). Its parents are `2f56470f4` (vefur `main`) and `0c53bbf92`.
+  - No open PR targeted the branch. GitHub deleted it on merge (vefur deletes head branches automatically), so Claude's own delete found nothing to delete.
+  - The worktree `~/dev/repos/namsbokasafn-vefur-e2edebug` and its local branch are left in place; removing them is [USER]'s call.
+  - Nothing is deployed: #469 changes tests only, and vefur deploys only by `workflow_dispatch` or a tag.
+- **The branch updates.** GitHub's update-branch (`PUT …/pulls/N/update-branch`, pinned with `expected_head_sha`), not a re-run, merged vefur `main` into each PR branch:
+  - #468: `66a03482f` → `11c8639dd`, run 48104939670. Still a draft, not merged.
+  - #453: `651638955` → `44afcc803`, run 48104946831. Still a draft, not merged.
+  - Each new head is a merge commit GitHub made, so a local copy of either branch is now one commit behind origin, #468's worktree `~/dev/repos/namsbokasafn-vefur-creditwording` included: pull before pushing.
+- **The checks.** Both runs synced efni `6dce096f8` (`main`, with #945's content). On each, all three checks passed (lint-and-test, security, e2e), and the e2e log shows no retried test. On #468 the four tests that #945's content turned red passed on the first attempt, with #469's new test.
+  - #453's e2e ran more tests than #468's, from #453's own data rather than a new spec: `e2e/section-redirects.spec.ts` writes four tests for each row of `SECTION_REDIRECTS`, so each of #453's 20 rows became tests. They passed against the new content: each old URL reaches its corrected section, and each target is a real page that does not redirect again.
+  - Claude's prediction for #453 missed this, having checked only whether #453 touched an e2e file. A test generated from app data moves with the data.
+- **For the release path:** the e2e that #945's content turned red no longer holds back #453 or #468. What remains is the 2026-12-04 path's own: [USER]'s preview, #468's D20 check and clause D.3, the merges of #453 and #468, and the sync.
+- **Open, [USER]'s:** the merges of #453 and #468, with the release; whether to remove the `namsbokasafn-vefur-e2edebug` and `namsbokasafn-efni-pre945` worktrees.
+- **Dashboard:** rolled on e3's roll x (tasks v261, tracks v127).
+- Rides with the next code PR, like the entries below it.
+
+✏️ *2026-12-08, later: pushed on [USER]'s word as [PR #974](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/974), not merged, with efni `main` (`042a0eff4`) merged in as `896cb080d`. So this entry and the four below it, down to #969's merge, go as #974 instead of with the next code PR. `main`'s four §C305 entries follow them, each block whole.*
+
+### ⏭ 2026-12-08 (vefur's e2e went red with efni #945's content, on vefur `main` and on #468, with the app unchanged; the test-only fix is namsbokasafn-vefur #469, ready for review, not merged, its checks passed) — RECORDS A VEFUR PR; NO MERGE, NO DEPLOY; ANNOTATES THE #468 ENTRY
+
+- **What went red.** vefur CI's e2e job syncs efni `main`. After #945 merged (`15e2d9865`, 09:41Z), four vefur e2e tests failed on every #468 head and on a control dispatch on vefur `main` `2f56470` (run 48075325248): `pagination.spec.ts` 724, 1863 and 2006, and `practice-review.spec.ts` 54. On the same vefur commit all four passed against the pre-#945 content (`1224a8741`). #453's last run (2026-12-07) predates #945.
+- **Why.** Each is a test premise that expired with the content; none is an app bug.
+  - #945 gave all 1,148 chemistry images a width and a height. The pager leaves a sized image lazy and does not wait for it, so 1863 (parts 1–2 eager) failed, and 724's 300 ms precondition held only by chance. Measured locally: the pager came up about 350 ms after arrival with sizes, and about 2.2 s with them stripped.
+  - 2006's tall-page budget ran to the window's foot; the pager's runs to the docked bar's top. The new §1.2 wording made one page tall by the pager's measure and not by the test's.
+  - practice-review 54 pinned `prósentunýtni`; the Fable text reads `prósentuheimtur`.
+- **Fix:** namsbokasafn-vefur [#469](https://github.com/SigurdurVilhelmsson/namsbokasafn-vefur/pull/469), branch `test/e2e-premises-after-efni-945`, head `0c53bbf`, one commit on vefur `main` `2f56470`, tests only:
+  - a fixture serves sections with their image sizes stripped, so 724 and 1863 keep testing the pager's path for images without a size;
+  - a new test: an image with a size stays lazy. It goes red when the pager's sized-image skip is removed (checked by mutation);
+  - 2006 reads the docked bar's measured top; practice-review 54 asserts the marker it finds the problem by.
+- **State:** its checks passed on `0c53bbf` (run 48086765939). A `/code-review` of it found no issues and posted nothing. Marked ready for review on [USER]'s word, 2026-12-08; not merged.
+- **For the release path:** #468 and #453 pick the fix up only on a new CI event after #469 merges (a push or a branch update); a re-run from the Actions tab reuses the old merge commit. Nothing in efni changes.
+- **Worktrees:** `~/dev/repos/namsbokasafn-vefur-e2edebug` (#469's branch) and `~/dev/repos/namsbokasafn-efni-pre945` (detached at `1224a8741`, the pre-#945 content). Removing them is [USER]'s call.
+- **Open, [USER]'s:** #469's merge.
+- **Dashboard:** rolled on e3's roll u (tasks v258, tracks v124).
+- Rides with the next code PR, like the entries below it.
+
+✏️ *2026-12-08, later: merged on [USER]'s word as `70606d53a`; #468 and #453 were then updated from vefur `main`, and the checks of both passed (the entry above).*
+
+### ⏭ 2026-12-08 ([USER] rules the reader credit's wording: chemistry's colophon and the front page's "Um verkefnið" card say "vélþýðing yfirfarin af gervigreind", and both teacher-review claims go; open as draft namsbokasafn-vefur #468, not merged) — RECORDS A RULING; NO MERGE, NO DEPLOY; ANNOTATES THE 2026-12-04 RELEASE PATH'S OPEN ITEMS
+
+- **The ruling ([USER], 2026-12-08, in session):** "Use your suggestion: "vélþýðing yfirfarin af gervigreind" in the efnafraedi-2e colophon in bookCredits.ts and in the "Um verkefnið" card in +page.svelte. Drop both teacher-review claims, the Ritstjórn og fagyfirlestur line and the biology mention. Open the vefur PR, don't merge."
+  - It answers the 2026-12-04 path's open item, the reader credit's wording, and both items found there for vefur.
+  - Like every chemistry wording ruling it is provisional (CLAUDE.md § Chemistry's wording rulings are provisional): a later wording is a new vefur change, and #468's test pins no wording.
+- **Built:** namsbokasafn-vefur #468 (draft), branch `fix/chem-credit-ai-review`, head `f987589`, one commit on vefur `main` `2f56470`, opened at 13:21:20Z. Worktree `~/dev/repos/namsbokasafn-vefur-creditwording`.
+  - **Colophon:** the preface's last sentence becomes "Textinn sem hér birtist er vélþýðing yfirfarin af gervigreind."; the *Ritstjórn og fagyfirlestur* row goes. `summary`, which the book home, both print routes and the PDF metadata read, becomes "Vélþýðing yfirfarin af gervigreind. Frumþýðing: Erlendur (Miðeind)."
+  - **Card:** "Efnafræðibókin er vélþýðing yfirfarin af gervigreind." It names chemistry alone, because the catalogue also lists the three paused preview books, which are MT with no AI pass. The blanket "Efnið er …" is in the PR body as the alternative.
+  - Three `D20: proposed` markers: the ruled phrase is [USER]'s, and the sentences around it wait for [USER]'s D20 check.
+  - `scripts/lib/pdf-attribution.test.js` pinned the old `summary` word for word; it now checks for the engine credit alone.
+  - Local checks in the worktree: `npm run check`, `npm run lint` and `npm test` passed. The build and e2e are left to CI.
+- **Ship order:** the phrase is true of chemistry's text only once the sync of `15e2d9865`'s Fable track reaches readers. So #468 ships with the release (preview, #453, the sync), never on an earlier train; the PR body says so.
+- **Clause D.3 (the 2026-12-04 decision checks it "with that vefur edit"), read only, nothing changed:**
+  - the reader's notice, "Vélþýtt efni. Þessi eining hefur ekki enn verið yfirlesin og kann að innihalda þýðingarvillur.", warns of translation errors;
+  - it does not tell readers to check factual statements independently, and it does not say an AI produced the text;
+  - the banner is left out of print and PDF by design, so a printed chapter carries no notice. No PDF is published.
+  - Whether that meets D.3 is open, and [USER]'s.
+- **Left in vefur, listed in #468's body, not edited:** `faq.ts`'s "yfirlestri sérfræðinga"; `/for-teachers`'s table marking chapter 1 "Yfirfarið"; the roster's roles in `about.ts`, `README.md`, `CONTENT-LICENSE.md` and `LICENSE`; `book.ts`'s "staðfært" and "Yfirlesnir kaflar"; an unused tagline in a comment.
+- **Open, [USER]'s:** D.3; whether the copies left change; the D20 check of the three strings; #468's merge, with the release.
+- **Dashboard:** rolled on e3's roll p (tasks v253, tracks v119): o05 and the 'other' card.
+- Rides with the next code PR, like the two entries below it.
+
+✏️ *2026-12-08, later: [USER] asked for the FAQ answer and `/for-teachers`'s "Yfirfarið" table and section in #468 too ("same rule, no review claims, D20 markers, one more commit"). Second commit `4ddcb46`, so #468's head is now `4ddcb465f`, still a draft and not merged:*
+- *the FAQ's "Hvernig er efnið þýtt?" gives the method only: Erlendur's MT, chemistry's text "vélþýðing yfirfarin af gervigreind", the other books MT without that pass. Its sentence on hand translation goes too, because no published book is hand-translated;*
+- *`/for-teachers` loses the table that marked chapter 1 "Yfirfarið", and its CSS. One paragraph points to the reader's own "Vélþýtt efni" mark, so the page holds no per-chapter status to go stale. "Yfirfarið efni" becomes "Vélþýðing yfirfarin af gervigreind", with a line saying that pass is not a teachers' review;*
+- *six `D20: proposed` markers now, not three. `npm run check`, `npm run lint` and `npm test` passed again on the new head;*
+- *the list of copies left in vefur loses those two. It keeps the roster's roles, `book.ts`'s wording, the comment, and `/for-teachers`'s out-of-date "Þekkt vandamál" list, which makes no review claim;*
+- *the dashboard is rolled again for it.*
+
+✏️ *2026-12-08, later still: [USER] asked for `/for-teachers`'s out-of-date "Þekkt vandamál" list in #468 too, made true of today's chemistry. Third commit `1c9cf28`, so #468's head is now `1c9cf2881`, still a draft, not merged. This note supersedes two lines of the one above: "Þekkt vandamál" is no longer among the copies left in vefur, and the dashboard was not rolled for the second commit. One roll covers both follow-ups, and it waits until e3's roll r is live (r follows #970's merge entry, which goes as its own PR).*
+- *"today's chemistry" was measured on `15e2d9865`, what the sync publishes, not on the live site:*
+  - *all 21 chapters, each with its introduction, exercises, answer key, summary and key terms, plus the preface and the 13 appendices;*
+  - *710 of the 1,147 published images are translated copies;*
+  - *the other 437 were not examined for text; 7 of them are retired copies known to keep English, so 7 is a floor.*
+- *"Efni sem vantar" (chapter 1 missing its introduction and exercises; chapters 5–21 "ekki þýddir enn") becomes "Efni bókarinnar": every chapter published, with introduction, exercises and answer key, plus the preface and appendices.*
+- *The three figure items become one: most figures' text is translated, some is still English. "Innri tenglar" goes because its stated cause is gone; the links themselves were not checked. The equation items and "Ytri tenglar" stay, not re-checked.*
+- *Eight `D20: proposed` markers now. One choice is named for the D20 check: "Efni bókarinnar" states no problem but sits under "Þekkt vandamál"; the alternative is to drop it.*
+- *`npm run check`, `npm run lint` and `npm test` passed on the new tree.*
+
+✏️ *2026-12-08, later again: [USER] ruled that "Efni bókarinnar" goes from "Þekkt vandamál": it isn't a problem. Fourth commit `66a0348`, so #468's head is now `66a03482f`, still a draft, not merged. This note supersedes the note above where they differ:*
+- *nothing replaces "Efni sem vantar"; a code comment in its place records why it and "Innri tenglar" went;*
+- *seven `D20: proposed` markers now, not eight, since a removal has no string to check, and the D20 choice named above is settled;*
+- *`npm run check`, `npm run lint` and `npm test` passed on the new tree;*
+- *the dashboard roll still waits for e3's roll r, and now covers all four commits.*
+
+✏️ *2026-12-08, last: #468's e2e failed on all four heads, and so did a control run on vefur `main`; the cause is efni #945's content, not #468's diff. The test-only fix is vefur #469 (the entry above). After #469 merges, #468 needs a new CI event (a push or a branch update) to pick it up.*
+
+✏️ *2026-12-08, after #469's merge: #468 was updated from vefur `main` with GitHub's update-branch, so its head is now `11c8639dd` (a merge commit GitHub made), still a draft, not merged. Its checks passed on efni `main`'s new content (the entry for #469's merge, above).*
+
+### ⏭ 2026-12-08 (#945 merged on [USER]'s word: chemistry's preview track rebuilt from the Fable layer, with the seven recomposed figures and §C206's new baseline; release step 2 of the 2026-12-04 path is on `main`, and readers see none of it until [USER]'s preview and sync) — RECORDS A MERGE, NO DEPLOY OF ITS OWN; ANNOTATES THE 2026-12-04 RELEASE PATH AND THE 2026-12-06 ⏸ BLOCK'S "THEN" LINE
+
+- **On [USER]'s word, 2026-12-08:** "Merge #945 with a merge commit once its checks pass, delete its branch, then add the register merge entry on the local branch docs/register-2026-12-08-969-merged and roll the dashboard". [USER] interrupted Claude's first read of the PR and then wrote "Continue with the publishing track of the fable 5.2 overlay and the updated images"; the merge went ahead under both.
+- **Draft to ready.** #945 was a draft whose description asked for #958 to merge first. #958 merged as `a594aa879` that morning, so Claude marked #945 ready at 09:40:53Z, its head unchanged at `72f4dba86`.
+- **The merge.** `15e2d9865` at 09:41:12Z, with `gh pr merge --merge --match-head-commit 72f4dba86…`, so it merged only if the PR still pointed at the head its checks had passed on. Its parents are `1224a8741` (`main` with #969) and `72f4dba86`. GitHub deleted the branch at 09:41:16Z, and no open PR targeted it. The worktree `namsbokasafn-efni-fablerebuild` and its local branch are left in place: they hold ignored files only (`pipeline-output/` and 185 inject backups), so removing them is [USER]'s call.
+- **The checks.**
+  - On the head `72f4dba86`, all six passed on 2026-12-07: `test` at 21:16:26Z, `e2e` at 21:03:35Z, and `lint`, `audit`, `check-docs` and Validate Status Files by 20:58:30Z. They ran against a `main` that predates the eight merges of 2026-12-08, the dependency bumps among them.
+    - ✏️ *2026-12-08: twelve merges, not eight. `main` was `15043866f` (#956, 18:32Z on 7 Dec) when those checks ran, and twelve PR merges followed before #945 (`git rev-list --first-parent --merges --count 15043866f..1224a8741`).*
+  - The run that tested the merged tree is the push run on `15e2d9865`: Validate, Security Audit and Lint passed by 09:42:35Z; Tests passed at 09:55:12Z (`e2e` at 09:47:16Z, `test` at 09:55:11Z).
+  - Tests on `1224a8741`, still running when the entry below was written, passed at 09:43:17Z.
+- **Checked before the merge, by value (0 ISK):**
+  - `git merge-tree` of `main` (`1224a8741`) and the head: no conflict.
+  - The 706 figure files the PR changes under `05-publication/mt-preview/chapters/*/images/media/` are each byte-identical, by blob hash, to the file of the same name in `main`'s `books/efnafraedi-2e/media/`: 706 identical, 0 differing, 0 without a source. Control: a planted wrong hash counted as differing.
+  - The PR deletes 9 pages and renames 25 under `05-publication/mt-preview/`. All 34 old paths are keys of `slug-map.mt-preview.json`'s `renames` (66 entries), and every `to` exists on the head. ⚠️ The first version of this check looked for a `from` field, which the map does not have, and reported 0 of 34; the map keys `renames` on the old path.
+- **Checked after:** chemistry's `05-publication/`, `03-translated/` and `media/` trees on `main` are identical to the head's.
+- **Q4 is still open.** §C206's new baseline (`b8bd7dd7e`) is on `main` with the merge; [USER] has not answered Q4 itself. Q5 is open too.
+- **Production** is three merges behind `main`: #968 and #969 (docs only) and #945. Read-only at 09:48Z: HEAD `957669a5c`, tree clean, `ritstjorn` active, health `ok` with no check not ok, `content_backup` `no_changes` at 2 hours. **#945 is the first of the three to change paths `scripts/git-backup.sh` commits** (`03-translated/`, `05-publication/`, `translation-errors.json`, `residue-report.*.json`). Until the next deploy, a backup tick that has content to push is refused. The reader site is vefur's, fed by a sync from an efni checkout, so the release does not wait on an efni deploy.
+- **Release path, after this merge** (the 2026-12-04 list): step 1 (#943) and step 2 (#945) are on `main`. Left: step 3, [USER]'s preview; step 4, the redirect rows merged in vefur; step 5, the sync in §C207's order.
+  - ⚠️ **The sync must not read the shared efni checkout.** At 09:42Z it was on another session's branch, whose preview track predates #945 (`git diff --quiet HEAD origin/main -- books/efnafraedi-2e/05-publication` reports a difference), so `--source ../namsbokasafn-efni` would preview or publish the old track and exit 0. vefur's content-deploy checklist (`docs/guides/deployment.md`, "The checklist for a content deploy", written 2026-11-05 and never run) already guards this: its step 1 checks the named efni commit out on its own, as `~/dev/repos/namsbokasafn-efni-release`, and its step 3 requires the stamp to name that commit.
+  - vefur #453 (the 20 redirect rows) is still a draft. Read at 09:45Z: mergeable and clean against vefur `main` (`2f56470`; the branch is 5 commits behind it, 1 ahead), and every check passed on its head. Its rows were computed from #945's tree, which `main` now carries unchanged under `05-publication/`. The checklist re-runs `check-content-renames.js` against the release commit before the rows merge.
+    - ✏️ *2026-12-08: "09:45Z" was not read from a clock. The read lies between two `date -u` reads, 09:44:08Z and 09:48:19Z.*
+  - **Step 1 of vefur's checklist, efni side, done by Claude at 09:52Z:** `git worktree add --detach ~/dev/repos/namsbokasafn-efni-release 15e2d9865`, which is on `origin/main`, with an empty status. From #453's worktree, `check-content-renames.js --book efnafraedi-2e`, with the lane's `static/content/efnafraedi-2e` before and the release tree's `05-publication/mt-preview` after, printed "188 modules before, 188 after; 26 renamed, 0 deleted; 22 rows checked, 0 stale; every removed page has its redirect" and exited 0, byte-identical to the same check on #945's head tree. Control: with vefur `main`'s `sectionRedirects.ts`, which lacks #453's rows, it exited 1 with 20 STOP lines, one per #453 row. ⚠️ Not checked: that the lane's copy is still the server's (the train checklist's step 4 reads vefur's server).
+    - ✏️ *2026-12-08: "09:52Z" was not read from a clock either. The worktree's folder was created at 09:49:46Z (`stat`), and the check's output file was written at 09:50:12Z.*
+    - ✏️ *2026-12-08: the check reads `mt-preview` only, and the sync lays `faithful` on top. At `15e2d9865` chemistry has no file under `05-publication/faithful/` (`git ls-tree -r`, 0 paths), so the synced tree is the `mt-preview` track and the check covers it.*
+    - ✏️ *2026-12-08: vefur has no written preview procedure. Neither its `CLAUDE.md` nor `docs/guides/deployment.md` describes one; the content checklist has no preview step and needs the lane's content to stay the server's, so a preview must not be synced into the lane. `deployment.md` says the main checkout's content is "whatever was last synced there for other work". Where [USER]'s preview runs is open.*
+  - No `D20: proposed` string waits on vefur `main` (`git grep` on `origin/main` over `src` and `scripts`, exit 1).
+  - Still [USER]'s before the sync, unchanged: the reader credit's wording and vefur's two claims of teacher review (the 2026-12-04 entry's "Found for vefur"), 1.8's reading and term-consistency legs, and `atom → atóm`.
+- **Dashboard:** rolled on tasks v250 and tracks v116 (e3's roll m): the 'other' card's headline, next action and sources, and o05's title and source.
+- **This entry rides with the next code PR,** like the one below, on [USER]'s word. Both are on the local branch `docs/register-2026-12-08-969-merged`, not pushed.
+
+### ⏭ 2026-12-08 (#969 merged on [USER]'s word once its checks passed: the entry for #967's and #968's merges, the six merges between them and the deploy of `957669a5c` is on `main`) — RECORDS A MERGE; NO DEPLOY OF ITS OWN
+
+- **Asked, [USER], 2026-12-08:** "Merge #969 with a merge commit once its checks pass, delete its branch, then add the register merge entry on a local branch (it rides with the next code PR) and roll the dashboard".
+- **[PR #969](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/969) merged as `1224a8741` at 09:30:48Z.** It was made with `gh pr merge --merge --match-head-commit`, pinned to the checked head `b24b0f30c`, after confirming `main` was still `13d14377a`.
+  - Parents: `13d14377a` and `b24b0f30c`. `main`'s tree is exactly the head's; only this register changed. GitHub deleted the branch, and its worktree and local branch are removed.
+  - Its four checks passed on their first runs. They started at 09:08:06Z on that head, whose parent is `13d14377a`, so they tested the PR on the base it merged onto. check-docs did not run: its path filter does not include `docs/plans/`.
+- **Now on `main`, one commit:** the ⏭ entry for #967's and #968's merges, with its ✏️ note under the 2026-12-06 ⏸ block's Q2 (`b24b0f30c`).
+- **Tests on #968's merge commit `13d14377a` completed successfully at 09:23:45Z.** That entry read it as still running at 09:05Z. It is the first push run to test all eight of that entry's merges together, so every push-to-`main` run from `198a6a98e` through `13d14377a` has now completed successfully. On `1224a8741`, Lint, Security Audit and Tests were running at 09:31Z.
+- **Production is two merges behind `main`: #968 and #969, both docs only.**
+  - Read at 09:31Z, read-only: `HEAD` is `957669a5c`, the tree is clean, and the service is active. Health is ok, with no check failing, and the last content-backup run was healthy (`last_status: no_changes`, `age_hours: 2`).
+  - Neither merge needs a deploy for its own sake. Until the next deploy, a content-backup run that has content to push is rejected; a quiet run pushes nothing.
+- **A local branch now conflicts with `main` in this file:** `docs/2026-12-08-c305-slices-plan` (`b91f83deb`, not pushed), which holds the entry for [USER]'s §C305 slice ruling. It adds its entry at the top of this list, as #969 did, and `git merge-tree` of `main` and that branch stops on this file. That branch resolves it when it is pushed.
+- **Dashboard:** the overview card's headline records #969's merge and production two merges behind. Its sources and o05's cite the entry for #967's and #968's merges and its Q2 note on `main`, and this entry as local. Built on tasks v248 and tracks v114.
+- **This entry rides with the next code PR,** on [USER]'s word. It is on the local branch `docs/register-2026-12-08-969-merged`, cut from `1224a8741`, not pushed.
 
 ### ⏭ 2026-12-08 (#972 merged on [USER]'s word once its checks passed: §C305 slice 2, the segment editor's 27 inline click handlers go through one dispatcher; both slices [USER] chose for §C305 are on `main`; not deployed) — RECORDS A MERGE
 
@@ -1421,14 +1557,17 @@
   What changes is the rebuild's input layer, so the rebuild waits for §C291. 4.5's QC gains two checks: a value sentinel, by id, on segments where Fable changed the MT, and all 8 September segments rendering in Icelandic.
   ✏️ *2026-12-06 (overnight, the entry of that night): step 1 is open as #943 (ready, not merged). Step 2's rebuild and QC are built from `02-mt-fable` as draft #945, which waits on §C292 (added 2026-12-05, after this list) to merge, and then on a re-render of ch10, ch11 and ch18. Step 4's rows are open as draft namsbokasafn-vefur #453. Steps 3 and 5 are [USER]'s.*
   ✏️ *2026-12-07: step 1 is on `main`: #943 merged as `5683d6efe`. #945 now targets `main`, still a draft that waits on §C292.*
+  ✏️ *2026-12-08: step 2 is on `main`: #945 merged as `15e2d9865` on [USER]'s word; see that day's ⏭ entry. Steps 3 to 5 are open.*
 - **Open, [USER]'s:**
   - whether 1.8's reading leg (ruled 2026-11-08 for the September MT) and its term-consistency leg are judged again on Fable's text;
   - the reader credit's wording, if it is to name the AI pass (vefur's edit). The editor's approved wording is "vélþýðing yfirfarin af gervigreind".
+    ✏️ *2026-12-08: ruled by [USER]: that phrase, in the colophon and the front page's card, open as draft namsbokasafn-vefur #468; see that day's ⏭ entry.*
 - **Found for vefur, both paths** (vefur owns them; they gate the sync as §C207 does):
   - chemistry's colophon (`src/lib/data/bookCredits.ts`) says the MT "var síðan yfirfarin, leiðrétt og staðfærð af kennurum" and lists *Ritstjórn og fagyfirlestur*, while after this sync no chemistry chapter is reviewed;
   - the front page's "Um verkefnið" card says "yfirlesið af kennurum" and that the project covers biology.
 
   Both break vefur's own rule, "We never claim yfirlestur where it has not happened".
+  ✏️ *2026-12-08: both are changed in draft namsbokasafn-vefur #468 (not merged), which ships with the sync; see that day's ⏭ entry.*
 - **Dashboard:** one row for §C291.
 
 #### §C291 (NEW, 2026-12-04) — chemistry's preview publishes the layer the book is served from (option (i) of the 2026-12-04 ruling); built, merged as #910 and deployed 2026-12-05
