@@ -25,7 +25,7 @@
 - **The book glossary page has nothing inline to move.**
   - `server/views/book-glossary.html`: 10 `<script>` tags, all with `src`; no `on…=` attribute.
   - Its own scripts (`book-glossary.js`, `book-glossary-view.js`, `bin-credit.js`): no handler string. `book-glossary.js` already dispatches through `data-action` and one delegated listener.
-  - So slice 2 changes nothing on that page. Task 4's guard test keeps it as clean as it is.
+  - So slice 2 changes nothing on that page. Task 4's guard test keeps it as clean as it is. [USER] confirmed at plan review, 2026-12-08, that the guard is all the page needs.
 - **Moving a click handler cannot move an activity tick.** `activity-ticks.js` listens for `mousedown` in the capture phase on `document` (`listen()`, `ACTIVITY_EVENTS`), never for `click` (code read, not run).
 - **One handler's argument type is load-bearing.** `showTermPopup` finds its term with `m.headwordId === headwordId`, a strict compare against a number. A `data-` attribute yields a string, so an unconverted id makes the popup silently refuse to open.
 
@@ -64,11 +64,11 @@
 
 ## Slice 1 — one chapter-status derivation on `books.html` (branch `feat/c305-books-chapter-status`, PR A)
 
-**The rule is [USER]'s to confirm at plan review. This plan recommends the card's current rule and its words** ("Klárt" / "Í vinnslu" / "Ekki byrjað") as the one derivation, for two reasons:
+**Ruled by [USER] at plan review, 2026-12-08: the card's current rule and its words** ("Klárt" / "Í vinnslu" / "Ekki byrjað") are the one derivation. The plan had recommended them for two reasons:
 - it reads the most inputs: DB section counts, faithful files and pipeline progress;
 - it changes the fewest places: the card keeps what it shows, and the header and the Kafli tab change.
 
-Its visible consequence today: a chemistry chapter with MT reads "Í vinnslu" in all three places, beside a header stat of "0/N" faithful. The alternative, "editing started" (faithful files only), would turn every card to "Ekki hafið". Either ruling changes only `chapterProgress`'s body and its tests' expected values. Task 2's wiring and both tests' shapes stay.
+Its visible consequence today: a chemistry chapter with MT reads "Í vinnslu" in all three places, beside a header stat of "0/N" faithful. The alternative, "editing started" (faithful files only), would have turned every card to "Ekki hafið"; it was not chosen. A later reversal would change only `chapterProgress`'s body and its tests' expected values. Task 2's wiring and both tests' shapes would stay.
 
 ### Task 1: `chapter-status.js`, the rule
 
