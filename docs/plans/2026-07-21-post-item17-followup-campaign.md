@@ -98,7 +98,8 @@
 - **Nothing is built, merged or deployed.**
   - This entry, §C305 and the record are on branch `docs/2026-12-08-editor-framework-shape`. It was cut from `docs/register-2026-12-07-956-merged` (`4aa61fdfe`) so the #956 entry rides along.
   - The branch was pushed on [USER]'s word as PR #968, not merged.
-  - #968 conflicts with `main` in this file, as #957 does, and the conflict is left for [USER].
+  - #968 conflicted with `main` in this file, as #957 does. On [USER]'s word, `main` (`198a6a98e`) was merged into the branch at `1e77e920d`, keeping every entry newest first: this one, then #964 and #965's, then #957's 7 Dec entry.
+  - So #968 also carries #957's entry for #956's merge (`4aa61fdfe`). Merging #968 lands it, and #957 then adds nothing.
 
 ### ⏭ 2026-12-08 (#964 and #965 merged on [USER]'s word: `server/.npmrc` sets `allow-remote=root`, and `server/package.json` approves better-sqlite3's install script; both prepare the server's install for npm 12) — RECORDS TWO MERGES; NO DEPLOY NEEDED
 
