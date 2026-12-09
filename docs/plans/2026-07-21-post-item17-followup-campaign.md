@@ -115,9 +115,18 @@
     - On section pages, OpenStax holds the same math in a scroll box (49 of 57): its worked examples' `section` elements scroll sideways.
     - On chapter-end and answer pages, OpenStax solves nothing either. Its whole page grows wider than the screen and the phone zooms out: 13 of 16 answer-key pages and 11 of 15 chapter-end pages, against 0 of 45 section pages. The same places on ours are cut off at the screen edge, by `<main>`'s deliberate `overflow-x-clip` (S9.5).
     - At desktop width OpenStax overflows 3 pages (1 answer key, 2 chapter-end pages); ours cuts 4 places off.
-  - **Our math is not larger:** OpenStax's same formula is 7% wider in pixels (median over 459 pairs).
+  - **Our in-line math is not larger:** OpenStax's same formula is 7% wider in pixels (median over 428 pairs).
+    - ✏️ *2026-12-09: this said "median over 459 pairs". Those included the 31 display equations, whose first measurement was wrong (two bullets down), and which are not like for like: OpenStax sets them in display style, and the Icelandic words in them are longer.*
     - Our phone column is narrower: 318 px against 358 px (286 px on answer keys), because our phone margins are 36 px a side against 16 px.
     - Our text keeps `overflow-wrap: normal`, where OpenStax breaks long words; that accounts for our 14 text spills.
+  - **Display equations: on a phone, both sites scroll them.** Re-measured 2026-12-09.
+    - ✏️ *The first run called all 31 of OpenStax's display equations fitting. It measured each by its box, which is as wide as the column whatever the formula holds. The instrument now measures the formula itself.*
+    - On the phone, OpenStax scrolls 27 of the 31 in the equation's own box. 3 more fit the column but scroll 7 to 20 px in a box that a worked example's padding narrows, and 1 fits. Ours scrolls all 31.
+    - At desktop width, OpenStax fits 22 and scrolls 9. Ours fits 24 and widens 7 into the side margin, as designed.
+    - The control: an injected block formula 1,500 px wide reads as fitting under the old instrument and as scrolling under the new one; one 50 px wide fits under both. The preview's 491 places, and OpenStax's 42 places on those 24 pages that are not display equations, read the same under both.
+  - **OpenStax sets display equations in display style; efni sets them in text style.** OpenStax marks all 31 `display="true"`, so a fraction keeps a full-size numerator and denominator. Ours sets 1,558 of the 1,559 formulas in chemistry's `<equation>` elements in text style.
+    - The cause is in efni. `renderMathML` (`tools/lib/mathjax-render.js`) hands its `displayMode` argument to `convert()`, where it has no effect on MathML input. Measured: the same fraction comes out 7.936ex × 3.11ex with the argument true or false, and 10.811ex × 5.115ex only when the `<math>` element carries `display="block"`, which the source does on 1 of the 1,559. The hidden accessible copy gets that attribute; the visible one does not.
+    - A fix re-renders every chapter and makes display equations larger, so more of them would scroll on a phone.
 - **The rule experiments, measured 2026-12-08:** CSS injected into the preview, then the census predicate run again on the 55 phone and 18 desktop pages with a case.
   - Without a rule: 453 places past the reading area on the phone pages, 390 of them cut off.
   - **Extending the existing equation rule to chapter-end pages, or boxing display math, changes nothing:** 453 and 390.
@@ -136,12 +145,17 @@
   - with OpenDyslexic chosen, they show Literata;
   - text size, line spacing and line width do reach them.
   - The cause: `content.css` gives `article.cnx-module` the chosen face through `--font-family-base` and has no such rule for `article.chapter-resource`.
-- **The review page carries the comparison:** 99 of its overflow and scroll cases each have a line saying what OpenStax does with the same element (version `1796774418-72b4`; only its rows file changed, and the page's 42 checks pass).
+- **Also found on the way, vefur, measured 2026-12-09:**
+  - **The text-size setting misses tables, captions and note headings.** At the largest size, body text on §2.3 at phone width grows from 16 to 20 px, while table cells and figure captions stay at 14 px, note labels at 17 px and note headings at 24 px. OpenStax's text-size control, two steps up, makes body text, table cells, captions, box titles and headings all exactly 1.5 times larger.
+  - **In dark mode, the answer key's answers are close to invisible.** Their boxes keep the light background under light text: contrast 1.16 to 1, against 13.69 to 1 in light mode (chapter 4's answer key at phone width, on live as well as the preview).
+- **The review page carries the comparison:** 99 of its overflow and scroll cases each have a line saying what OpenStax does with the same element (version `1796780042-f9d0`; only its rows file changed, and the page's 42 checks pass).
+  - ✏️ *2026-12-09: 21 of those lines are corrected, all phone cases on the 24 pages that hold a display equation. 18 now say OpenStax scrolls where they said it fits; 2 say it fits the column while its own box still scrolls 7 or 20 px; one page's tally went from 1 scroll and 5 fits to 5 scrolls and 1 fit. The version was `1796774418-72b4`.*
 - **What this is not:** no rule is built in vefur or efni. Each was measured by injecting it into the preview, not reviewed as code, and only Chromium was measured.
 - **Open, [USER]'s:**
   - the verdicts on the review page;
   - when and how the display cases are settled, as Claude's pick in the 2026-12-06 ⏸ block's "Then" line. The census adds that 60 of the 67 overflow cases show on the live page too, so most of them hold nothing back by that pick;
-  - whether the candidate rules and the font fix are built in vefur, and whether before the sync;
+  - whether the candidate rules, the font fix and the two defects found on 9 December are built in vefur, and whether before the sync;
+  - whether efni sets display equations in display style, and when: a re-render of every chapter;
   - the figure and term cases: each needs a ruling of [USER]'s (`Measure`'s three options: recompose it without the hidden labels, keep the June copy, or use the English original; the wording; a distinct word for amphiprotic or amphoteric), and a change to Fable text is a new recorded run.
 - **Dashboard:** rolled on roll ak's output (tasks v269, tracks v140). o05's display clause and the overview card's next action say the census is done and its review page waits for [USER]'s verdicts, and both sources lead with this entry.
 - **This entry is on the local branch `docs/register-2026-12-08-release-preview-worktree`, not pushed.**
