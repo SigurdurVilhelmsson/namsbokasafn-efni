@@ -37,8 +37,13 @@
  *  - `scaled-down-30` keeps its print size (OpenStax draws it at 0.3; B7 rules it);
  *  - an unclassed untranslated image keeps exactly its own size, which already is OpenStax's;
  *  - an SVG no row names has a print size, not pixels, and keeps it;
- *  - a class nobody measured, a translated copy whose original raster cannot be found (or is
- *    ambiguous), or a book whose mapping is not configured, keeps its print size: no guess.
+ *  - a class nobody measured, or a translated copy whose original raster cannot be found (or is
+ *    ambiguous), keeps its print size: no guess.
+ * Whether an image is a raster is read from its bytes (the same sniff that sizes it), never from
+ * its name: a file whose name says raster and whose bytes are SVG has a print size, not pixels.
+ * cnxml-render installs the original lookup for every book it renders, so B1c reaches any book
+ * the CLI renders, with or without an image-mapping.json. Only a caller that never installs a
+ * lookup (unit tests) leaves every image at its print size.
  */
 
 import fs from 'node:fs';
@@ -169,11 +174,11 @@ function jpegDimensions(buf) {
 }
 
 /**
+ * The displayed size of an image file and the format its bytes say it is.
  * @param {string} filePath
- * @returns {{width:number,height:number}|null} the displayed size in CSS px, or
- *   null when there is none to state (see the header).
+ * @returns {{width:number,height:number,kind:'png'|'jpeg'|'gif'|'svg'}|null}
  */
-export function imageDimensions(filePath) {
+function sniffImage(filePath) {
   let buf;
   try {
     buf = fs.readFileSync(filePath);
@@ -181,13 +186,32 @@ export function imageDimensions(filePath) {
     return null;
   }
   let dims = null;
-  if (buf[0] === 0x89 && buf.toString('latin1', 1, 4) === 'PNG') dims = pngDimensions(buf);
-  else if (buf[0] === 0xff && buf[1] === 0xd8) dims = jpegDimensions(buf);
-  else if (buf.toString('latin1', 0, 4) === 'GIF8') dims = gifDimensions(buf);
-  else if (/\.svgz?$/i.test(filePath) || buf.toString('utf8', 0, 512).includes('<svg'))
+  let kind = null;
+  if (buf[0] === 0x89 && buf.toString('latin1', 1, 4) === 'PNG') {
+    dims = pngDimensions(buf);
+    kind = 'png';
+  } else if (buf[0] === 0xff && buf[1] === 0xd8) {
+    dims = jpegDimensions(buf);
+    kind = 'jpeg';
+  } else if (buf.toString('latin1', 0, 4) === 'GIF8') {
+    dims = gifDimensions(buf);
+    kind = 'gif';
+  } else if (/\.svgz?$/i.test(filePath) || buf.toString('utf8', 0, 512).includes('<svg')) {
     dims = svgDimensions(buf.toString('utf8'));
+    kind = 'svg';
+  }
   if (!dims || !(dims.width > 0) || !(dims.height > 0)) return null;
-  return dims;
+  return { width: dims.width, height: dims.height, kind };
+}
+
+/**
+ * @param {string} filePath
+ * @returns {{width:number,height:number}|null} the displayed size in CSS px, or
+ *   null when there is none to state (see the header).
+ */
+export function imageDimensions(filePath) {
+  const d = sniffImage(filePath);
+  return d ? { width: d.width, height: d.height } : null;
 }
 
 // The media directories, in the renderer's precedence (01-source/media first,
@@ -228,7 +252,7 @@ function srcBasename(src) {
   return !base || base === '.' || base === '..' ? null : base;
 }
 
-/** The displayed size of the published file `base`, looked up in the media dirs; cached. */
+/** The displayed size and format of the published file `base`, looked up in the media dirs; cached. */
 function publishedDimensions(base) {
   if (CACHE.has(base)) return CACHE.get(base);
   let dims = null;
@@ -237,7 +261,7 @@ function publishedDimensions(base) {
     // can carry a path: keep the lookup inside the dir, as copyChapterImages does.
     const file = safeJoin(dir, base);
     if (!file || !fs.existsSync(file)) continue;
-    dims = imageDimensions(file);
+    dims = sniffImage(file);
     break;
   }
   CACHE.set(base, dims);
@@ -262,7 +286,8 @@ const RASTER_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif'];
 /**
  * The pixel size of the original picture `name` (a basename without extension): the
  * first media dir holding it decides, and two candidates there (`.jpg` and `.png`, say)
- * are ambiguous, so they give null rather than a guess.
+ * are ambiguous, so they give null rather than a guess. A candidate whose bytes are not
+ * a raster has no pixel size, so it gives null too.
  */
 function originalRasterDimensions(name) {
   if (ORIGINAL_CACHE.has(name)) return ORIGINAL_CACHE.get(name);
@@ -272,7 +297,10 @@ function originalRasterDimensions(name) {
       (f) => f && fs.existsSync(f)
     );
     if (found.length === 0) continue;
-    if (found.length === 1) dims = imageDimensions(found[0]);
+    if (found.length === 1) {
+      const d = sniffImage(found[0]);
+      if (d && d.kind !== 'svg') dims = { width: d.width, height: d.height };
+    }
     break;
   }
   ORIGINAL_CACHE.set(name, dims);
@@ -291,12 +319,6 @@ export function openstaxInlineFactor(mediaClass) {
   if (cls === '') return 1;
   if (cls === 'scaled-down') return 0.6;
   return null;
-}
-
-/** Whether a published basename is a raster (its size is pixels, not a print size). */
-function isRasterName(base) {
-  const dot = base.lastIndexOf('.');
-  return dot > 0 && RASTER_EXTENSIONS.includes(base.slice(dot).toLowerCase());
 }
 
 /**
@@ -318,7 +340,7 @@ export function inlineMediaSizeAttrs(src, mediaClass) {
   const original = ORIGINAL_OF(base);
   let raster = null;
   if (original) raster = originalRasterDimensions(original);
-  else if (factor !== 1 && isRasterName(base)) raster = copy;
+  else if (factor !== 1 && copy.kind !== 'svg') raster = copy;
   if (!raster) return printSize;
   const width = Math.round(raster.width * factor);
   const height = Math.round((width * copy.height) / copy.width);

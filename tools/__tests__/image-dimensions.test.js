@@ -31,6 +31,14 @@ function png(w, h) {
   return b;
 }
 
+function gif(w, h) {
+  const b = Buffer.alloc(13);
+  b.write('GIF89a', 0, 'latin1');
+  b.writeUInt16LE(w, 6);
+  b.writeUInt16LE(h, 8);
+  return b;
+}
+
 /** A non-EXIF APP1 segment: XMP, which Photoshop writes after the EXIF one. */
 function xmpApp1() {
   const body = Buffer.from('http://ns.adobe.com/xap/1.0/\0<x:xmpmeta/>', 'latin1');
@@ -226,6 +234,19 @@ describe('B1b — inlineMediaSizeAttrs: a translated copy outside a figure takes
     setTranslatedImageOriginals((base) => (base === 'b_IS.svg' ? 'gone' : undefined));
     expect(inlineMediaSizeAttrs(SRC, 'scaled-down')).toBe(' width="312" height="120"');
   });
+
+  it('an original whose name says raster and whose bytes are SVG has no pixel size: print size', () => {
+    // 487.5pt x 187.5pt is 650 x 250 px, so reading it as pixels would give 390 x 150.
+    writeFileSync(join(dir, 'src', 'b.png'), svg('width="487.5pt" height="187.5pt"'));
+    expect(inlineMediaSizeAttrs(SRC, 'scaled-down')).toBe(' width="312" height="120"');
+  });
+
+  it('takes the height from the copy’s aspect where it differs from the original’s', () => {
+    // b.png is 650 x 250 (2.6); w_IS.svg is 300pt x 150pt = 400 x 200 px (2.0): 390 x 195, not 390 x 150.
+    writeFileSync(join(dir, 'book', 'w_IS.svg'), svg('width="300pt" height="150pt"'));
+    setTranslatedImageOriginals((base) => (base === 'w_IS.svg' ? 'b' : undefined));
+    expect(inlineMediaSizeAttrs('/m/w_IS.svg', 'scaled-down')).toBe(' width="390" height="195"');
+  });
 });
 
 describe('B1c — inlineMediaSizeAttrs: an untranslated raster outside a figure takes OpenStax’s width too', () => {
@@ -290,5 +311,31 @@ describe('B1c — inlineMediaSizeAttrs: an untranslated raster outside a figure 
   it('with no mapping configured, a raster is exactly imageSizeAttrs (no guess)', () => {
     setTranslatedImageOriginals(null);
     expect(inlineMediaSizeAttrs(RASTER, 'scaled-down')).toBe(imageSizeAttrs(RASTER));
+  });
+
+  it('a file whose name says raster and whose bytes are SVG has a print size: it keeps it', () => {
+    // 234pt x 90pt is 312 x 120 px; read as pixels it would become 187 x 72.
+    writeFileSync(join(dir, 'book', 'named.png'), svg('width="234pt" height="90pt"'));
+    expect(inlineMediaSizeAttrs('/m/named.png', 'scaled-down')).toBe(' width="312" height="120"');
+  });
+
+  it('a raster whose name has no raster extension is still a raster: 0.6 of its width', () => {
+    writeFileSync(join(dir, 'src', 'pic.jpe'), jpeg(650, 250));
+    expect(inlineMediaSizeAttrs('/m/pic.jpe', 'scaled-down')).toBe(' width="390" height="150"');
+  });
+
+  it('an upper-case .JPG is a raster', () => {
+    writeFileSync(join(dir, 'src', 'UP.JPG'), jpeg(650, 250));
+    expect(inlineMediaSizeAttrs('/m/UP.JPG', 'scaled-down')).toBe(' width="390" height="150"');
+  });
+
+  it('a GIF is a raster', () => {
+    writeFileSync(join(dir, 'src', 'g.gif'), gif(650, 250));
+    expect(inlineMediaSizeAttrs('/m/g.gif', 'scaled-down')).toBe(' width="390" height="150"');
+  });
+
+  it('takes the height from its own aspect, not as 0.6 of its height (169 x 158 -> 101 x 94, not 95)', () => {
+    writeFileSync(join(dir, 'src', 'h.png'), png(169, 158));
+    expect(inlineMediaSizeAttrs('/m/h.png', 'scaled-down')).toBe(' width="101" height="94"');
   });
 });
