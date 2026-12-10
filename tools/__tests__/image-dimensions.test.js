@@ -6,7 +6,9 @@ import {
   svgDimensions,
   imageDimensions,
   setImageMediaDirs,
+  setTranslatedImageOriginals,
   imageSizeAttrs,
+  inlineMediaSizeAttrs,
 } from '../lib/image-dimensions.js';
 
 /**
@@ -182,6 +184,47 @@ describe('H1 — imageSizeAttrs looks the file up the way the render copies it',
     expect(imageSizeAttrs('/content/x/chapters/01/images/media/../secret/outside.png')).toBe('');
     expect(imageSizeAttrs('/content/x/chapters/01/images/media/inside%2Epng')).toBe(
       ' width="10" height="20"'
+    );
+  });
+});
+
+describe('B1b — inlineMediaSizeAttrs: a translated copy outside a figure takes OpenStax’s width', () => {
+  // The copy b_IS.svg is 234 x 90 pt (312 x 120 px); its original b.png is 650 x 250 px.
+  const SRC = '/content/x/chapters/01/images/media/b_IS.svg';
+  let dir;
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'imgattrs-b1b-'));
+    mkdirSync(join(dir, 'src'));
+    mkdirSync(join(dir, 'book'));
+    writeFileSync(join(dir, 'src', 'b.png'), png(650, 250));
+    writeFileSync(join(dir, 'book', 'b_IS.svg'), svg('width="234pt" height="90pt"'));
+    setImageMediaDirs([join(dir, 'src'), join(dir, 'book')]);
+    setTranslatedImageOriginals((base) => (base === 'b_IS.svg' ? 'b' : undefined));
+  });
+  afterEach(() => {
+    setTranslatedImageOriginals(null);
+    setImageMediaDirs([]);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('scaled-down: 0.6 of the original’s width, at the copy’s aspect', () => {
+    expect(inlineMediaSizeAttrs(SRC, 'scaled-down')).toBe(' width="390" height="150"');
+  });
+
+  it('two candidate originals in one dir are ambiguous: print size, no guess', () => {
+    // A real size, so a first-candidate-wins rule would show (400 wide), not vanish at 1 px.
+    writeFileSync(join(dir, 'src', 'b.jpg'), png(400, 200));
+    expect(inlineMediaSizeAttrs(SRC, '')).toBe(' width="312" height="120"');
+  });
+
+  it('with no way to find originals, it is exactly imageSizeAttrs', () => {
+    setTranslatedImageOriginals(null);
+    expect(inlineMediaSizeAttrs(SRC, '')).toBe(imageSizeAttrs(SRC));
+  });
+
+  it('an image that is not a translated copy keeps its own size', () => {
+    expect(inlineMediaSizeAttrs('/content/x/chapters/01/images/media/b.png', 'scaled-down')).toBe(
+      ' width="650" height="250"'
     );
   });
 });

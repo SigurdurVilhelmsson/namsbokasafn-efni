@@ -17,6 +17,21 @@
  *  - a raster image gets its pixel size, swapped for a JPEG whose EXIF
  *    orientation turns it a quarter turn, because a browser shows it turned.
  * Anything unreadable gets no attributes, never a guess.
+ *
+ * 🔴 B1b ([USER] 2026-12-10, "OpenStax's width") SUPERSEDES §C162 FOR ONE CLASS OF IMAGE:
+ * a TRANSLATED drawing OUTSIDE a figure (a standalone `<media>`, or one inside a paragraph
+ * or a table cell). OpenStax draws those from the original raster: its pixel width, x0.6
+ * under the CNXML class `scaled-down`, capped by the column (and the cap x0.6 too), so a
+ * translated copy at print size drew at about half OpenStax's width. Measured on
+ * openstax.org at 1280 and 390 px: 15 standalone rows, and all 26 `scaled-down` drawings
+ * inside paragraphs (2026-12-10). `inlineMediaSizeAttrs` writes that width, with the
+ * height from the translated SVG's own aspect; the reader's CSS (`max-width`) supplies the
+ * column cap. Nothing else changes:
+ *  - a figure keeps its print size (B1 sizes figures by CSS, to the column);
+ *  - `scaled-down-30` keeps its print size (OpenStax draws it at 0.3; B7 rules it);
+ *  - an untranslated image keeps its own size, which already is OpenStax's;
+ *  - a class nobody measured, or a translated copy whose original raster cannot be found
+ *    (or is ambiguous), keeps its print size: no guess.
  */
 
 import fs from 'node:fs';
@@ -173,11 +188,53 @@ export function imageDimensions(filePath) {
 // is read from the file that is published). Set by cnxml-render per book.
 let MEDIA_DIRS = [];
 const CACHE = new Map();
+const ORIGINAL_CACHE = new Map();
+/** (published basename) => the English original's basename, without extension; see below. */
+let ORIGINAL_OF = null;
 
 /** @param {string[]} dirs */
 export function setImageMediaDirs(dirs) {
   MEDIA_DIRS = [...dirs];
   CACHE.clear();
+  ORIGINAL_CACHE.clear();
+}
+
+/**
+ * B1b: how to find a translated copy's original. cnxml-render passes the inverse of
+ * cnxml-inject's swap (books/<slug>/media/image-mapping.json, outputName → originalImage),
+ * read lazily so a book's mapping is read once and only when needed.
+ * @param {((basename: string) => string|undefined)|null} fn
+ */
+export function setTranslatedImageOriginals(fn) {
+  ORIGINAL_OF = typeof fn === 'function' ? fn : null;
+  ORIGINAL_CACHE.clear();
+}
+
+/** The decoded basename of a published src, or null. */
+function srcBasename(src) {
+  let base;
+  try {
+    base = decodeURIComponent(String(src).split(/[?#]/)[0].split('/').pop());
+  } catch {
+    return null;
+  }
+  return !base || base === '.' || base === '..' ? null : base;
+}
+
+/** The displayed size of the published file `base`, looked up in the media dirs; cached. */
+function publishedDimensions(base) {
+  if (CACHE.has(base)) return CACHE.get(base);
+  let dims = null;
+  for (const dir of MEDIA_DIRS) {
+    // The name is decoded after the split on '/', so an encoded slash (%2F)
+    // can carry a path: keep the lookup inside the dir, as copyChapterImages does.
+    const file = safeJoin(dir, base);
+    if (!file || !fs.existsSync(file)) continue;
+    dims = imageDimensions(file);
+    break;
+  }
+  CACHE.set(base, dims);
+  return dims;
 }
 
 /**
@@ -187,24 +244,67 @@ export function setImageMediaDirs(dirs) {
  */
 export function imageSizeAttrs(src) {
   if (!src || MEDIA_DIRS.length === 0) return '';
-  let base;
-  try {
-    base = decodeURIComponent(String(src).split(/[?#]/)[0].split('/').pop());
-  } catch {
-    return '';
-  }
-  if (!base || base === '.' || base === '..') return '';
-  if (CACHE.has(base)) return CACHE.get(base);
-  let attrs = '';
+  const base = srcBasename(src);
+  const d = base && publishedDimensions(base);
+  return d ? ` width="${d.width}" height="${d.height}"` : '';
+}
+
+/** The extensions an original OpenStax picture may carry. */
+const RASTER_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif'];
+
+/**
+ * The pixel size of the original picture `name` (a basename without extension): the
+ * first media dir holding it decides, and two candidates there (`.jpg` and `.png`, say)
+ * are ambiguous, so they give null rather than a guess.
+ */
+function originalRasterDimensions(name) {
+  if (ORIGINAL_CACHE.has(name)) return ORIGINAL_CACHE.get(name);
+  let dims = null;
   for (const dir of MEDIA_DIRS) {
-    // The name is decoded after the split on '/', so an encoded slash (%2F)
-    // can carry a path: keep the lookup inside the dir, as copyChapterImages does.
-    const file = safeJoin(dir, base);
-    if (!file || !fs.existsSync(file)) continue;
-    const d = imageDimensions(file);
-    if (d) attrs = ` width="${d.width}" height="${d.height}"`;
+    const found = RASTER_EXTENSIONS.map((ext) => safeJoin(dir, name + ext)).filter(
+      (f) => f && fs.existsSync(f)
+    );
+    if (found.length === 0) continue;
+    if (found.length === 1) dims = imageDimensions(found[0]);
     break;
   }
-  CACHE.set(base, attrs);
-  return attrs;
+  ORIGINAL_CACHE.set(name, dims);
+  return dims;
+}
+
+/**
+ * B1b: the factor OpenStax draws a media outside a figure at, by its CNXML class, or
+ * null for a class this rule does not cover (`scaled-down-30` is B7's; any other class
+ * was never measured).
+ * @param {string|null|undefined} mediaClass
+ * @returns {number|null}
+ */
+export function openstaxInlineFactor(mediaClass) {
+  const cls = String(mediaClass ?? '').trim();
+  if (cls === '') return 1;
+  if (cls === 'scaled-down') return 0.6;
+  return null;
+}
+
+/**
+ * The size attributes for an image in a `<media>` OUTSIDE a figure (see the header,
+ * B1b): a translated copy whose original raster is found gets OpenStax's width, the
+ * original's pixel width times `openstaxInlineFactor(mediaClass)`, and the height that
+ * keeps the copy's own aspect. Every other image gets exactly `imageSizeAttrs(src)`.
+ * @param {string} src - the published src
+ * @param {string|null|undefined} mediaClass - the CNXML `<media class>`
+ */
+export function inlineMediaSizeAttrs(src, mediaClass) {
+  const printSize = imageSizeAttrs(src);
+  const factor = openstaxInlineFactor(mediaClass);
+  if (!printSize || factor == null || !ORIGINAL_OF) return printSize;
+  const base = srcBasename(src);
+  const original = ORIGINAL_OF(base);
+  if (!original) return printSize;
+  const raster = originalRasterDimensions(original);
+  if (!raster) return printSize;
+  const copy = publishedDimensions(base);
+  const width = Math.round(raster.width * factor);
+  const height = Math.round((width * copy.height) / copy.width);
+  return width > 0 && height > 0 ? ` width="${width}" height="${height}"` : printSize;
 }
