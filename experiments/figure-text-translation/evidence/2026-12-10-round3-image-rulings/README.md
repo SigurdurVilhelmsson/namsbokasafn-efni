@@ -8,7 +8,7 @@
 - B11b: retire CHCl3 and hydronium.
 
 The campaign register's entry of that day records the rulings. This folder holds the measurements that informed
-them, and the one taken while acting on them (§1), on the branch `feat/chem-release-rulings-2026-12-10`. The
+them, and the ones taken while acting on them (§1, §4), on the branch `feat/chem-release-rulings-2026-12-10`. The
 earlier rounds' evidence is in `../2026-12-10-release-actions/` and its siblings.
 
 | Section | What it checks | Ruling it supports |
@@ -16,6 +16,7 @@ earlier rounds' evidence is in `../2026-12-10-release-actions/` and its siblings
 | §1 `b1c-openstax-width/` | openstax.org draws the 68 untranslated `scaled-down` drawings at 0.6 × min(natural, box) | B1c: the sizing rule extended to untranslated rasters |
 | §2 `b8-bar-census/` | AmmonDeriv's bar, a census of all 709 translated copies for such bars, and two copies it surfaced that lose content | B8: retire AmmonDeriv's copy; a new item for the two |
 | §3 `b11-content-scale/` | how far each translated drawing's content sits from OpenStax's under B1b, and why | B11a (cause 1) and B11b (cause 2) |
+| §4 `render-check/` | the whole-book render after B1c and the three retirements changed exactly what two blind predictions named | B1c, B8 and B11b as built |
 
 Nothing here was bought and nothing called a model: 0 ISK. The instruments are read-only. The scripts are kept
 **as they were run**, so they carry the absolute path of the vefur checkout whose Playwright they loaded (the
@@ -142,3 +143,54 @@ own pixels. This was measured **before** the rule was written.
   - It also records what a 60% cap on `span.scaled-down` would shrink at container widths of 784, 720, 318 and
     254 px.
   - B11's cause 1 and B1c's split between blocks and paragraphs come from it.
+
+## 4. `render-check/`: the render changed exactly what two blind predictions named
+
+After B1c (e0be4a644), the three retirements (14a0ad3ce) and the re-inject (91dec3c0c), all 23 chapter keys of
+`mt-preview` were rendered from the worktree root, then `generate-glossary` and `generate-index`. The glossary did
+not change. `index.json` changed only its timestamp, which was restored.
+
+**The prediction.** Two agents predicted, independently, which `<img>` the render would change. They worked while
+it ran and never saw its output or the B1c code; each was given the rule only.
+- The CNXML route (`cnxml-route/`) read the 149 modules of `03-translated/mt-preview` and the originals' pixel
+  sizes. It wrote one prediction per media, keyed by its id.
+- The page route (`page-route/`) read the pre-render pages through `git show 91dec3c0c:` only, matched each `<img>`
+  to its CNXML media, and wrote one prediction per changed `<img>`.
+- Their transcripts were checked afterwards for a working-tree read of `05-publication`, and there was none: every
+  page read went through `git show` or `git ls-tree` at the pinned commit.
+
+**The check.** `compare_render_b1c.py` takes every changed page under `05-publication/mt-preview/`. It splits both
+the `HEAD` copy and the new one into `<img>` and `<figure>` open tags and the text between them. The tag scan
+respects quoted values, so a raw `>` inside an attribute cannot cut a tag short. The text between tags must be
+identical. Every changed tag must be an `<img>` whose change both predictions name, at the same values, and every
+predicted change must happen. Anything else is a failure.
+
+`compare.json` records:
+- 20 pages changed;
+- 71 `<img>` changes, both routes predicting the same 71:
+  - 68 untranslated `scaled-down` rasters resized to 0.6 × their own width (§1's 68);
+  - the three retired drawings, each now pointing at its OpenStax `.jpg`, at the same rule's size:
+    - CHCl3 195 × 83;
+    - hydronium 585 × 206;
+    - AmmonDeriv 337 × 114;
+- 0 failures, no other file changed and nothing added.
+
+Both routes also predicted, correctly, what does **not** change:
+- Question3a on chapter 2's exercises page, an untranslated JPEG that carries B7's `scaled-down-30`, keeps its
+  325 × 24. The renderer puts
+  it in the same `<span class="scaled-down">` as a `scaled-down` drawing, so a rule keyed on the page's wrapper
+  would have resized it.
+- The 8 JPEGs with 200 dpi EXIF fields are sized by their pixels, as browsers size them.
+
+The render commit records the shell checks that go with it:
+- 0 references to the three retired `_IS` names remain in `03-translated/` or in any page;
+- 0 raw `[[` before and after;
+- the slug maps did not change;
+- the 705 translated copies the pages reference are byte-equal to their `media/` copies.
+
+**Blind spots.**
+- This answers *did exactly the predicted things change*, never *is this right*. Rightness rests on §1 for the
+  sizes and on the rulings for the choice of picture.
+- It reads HTML pages only.
+- The published `_IS.svg` copies of the three retired drawings stay under `05-publication/` until the post-release
+  prune.
