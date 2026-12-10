@@ -90,7 +90,7 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
-### ⏭ 2026-12-10 (chemistry's release is prepared for [USER]'s sync, and nothing is synced: `15e2d9865` needs no re-render, and the sync's dry run, the redirect check and the image check pass; four more reader fixes are in draft vefur #471, stacked on #470: Ctrl+P prints the formulas and fits the tables, the answer key gets its column, and dark mode gives inline drawings a white card; the decisions only [USER] can make are in one list) — RECORDS A PREPARED RELEASE AND A VEFUR DRAFT; NO MERGE, NO DEPLOY, NOTHING SYNCED
+### ⏭ 2026-12-10 (chemistry's release is prepared for [USER]'s sync, and nothing is synced: `15e2d9865` needs no re-render, and the sync's dry run and the redirect check pass, and every image reference resolves; six more reader fixes and a test repair are in draft vefur #471, stacked on #470: Ctrl+P prints the formulas and wraps the tables, the answer key gets its column, dark mode gives inline drawings a white card, and the light theme puts figures and inline drawings on white; the decisions only [USER] can make are in one list) — RECORDS A PREPARED RELEASE AND A VEFUR DRAFT; NO MERGE, NO DEPLOY, NOTHING SYNCED
 
 - **Asked, [USER], 2026-12-09:** "Get the "fable"-reviewed text and the new images published. Make the reader code and CSS as good as possible, make sure the images are correct and of good quality, and make the reader layout as good as possible, including the positioning of images and other components. Work unattended for as long as you can: collect the decisions only I can make into one list, and do all other work while you wait for me to come back." [USER]'s answers to the four questions that followed:
   - chemistry, the whole book, the preview track from `02-mt-fable`, re-rendered only if the pipeline has changed since #945;
@@ -104,33 +104,38 @@
   - **The images.** The release's 251 pages hold 1,148 `<img>` references, none to a missing file. 710 of `image-mapping.json`'s 711 rows show their translated copy; the 711th, appendix A's periodic table, gives way to the reader's own periodic table, as on live.
     - 6 figures go back to OpenStax's own image, per [USER]'s retirements of 2026-09-30 (§C140 ㊵).
     - 15 `_IS` files ship with no page showing them.
+    - This checks references and the mapping, not what readers see. Against live, the figures differ in three ways that stay [USER]'s, to fix or to accept in writing before the sync (the decision list's B1 to B3): their display size (§C162); 64 images that went from an opaque raster to a transparent drawing, whose white artwork shows on the warm page (#471 now carries a fix); and 21 low-resolution rasters.
   - **The lane's copy of chemistry is byte-identical to live** (256 of 256 HTML and JSON files, and 31 of 31 sampled images). This was checked over public HTTPS: Claude Code's permission check refused a read-only ssh to the server, so the deploy guide's checksum step against the server stays [USER]'s.
   - **The steps and the exact commands**, with what each should print, are in an off-repo note that is not durable: `~/.cache/namsbokasafn-audit/2026-12-09-publish-prep/PUBLISH-PREP.md`. Where it and vefur's `docs/guides/deployment.md` differ, the guide wins.
-- **Reader: draft vefur #471, stacked on #470** (head `f2c2d22`). Its base is `main`, so it shows #470's commits until #470 merges.
+- **Reader: draft vefur #471, stacked on #470** (head `a57536a`). Its base is `main`, so it shows #470's commits until #470 merges.
   - `a900f17`: the answer key gets the text column every other page has. A second `div.reading-content` counted the reading area's padding twice: 286 px against 318 px on a 390 px phone, and 736 px against 784 px at 1280 px.
   - `7eac6ef`: Ctrl+P prints the formulas. app.css's print block hid every `[aria-hidden="true"]`, which MathJax puts on every formula drawing, so it printed no formula at all. A formula wider than its box now shrinks to fit it.
   - `74fd7ad` (droppable): in the reading area a printed table is a table that wraps, in the print block's 10pt type with 3pt × 4pt cells.
   - `f2c2d22` (droppable): dark mode gives every inline image the white card that figures get. 98 see-through drawings on 32 pages sat on the dark page at 1.17:1.
+  - `9208691`, for [USER]'s review: `a900f17`'s message says no test relied on the doubled wrapper. The pre-paint width test (UI-22) did: it read that prerendered wrapper, and CI's e2e on `f2c2d22` failed it. The test now measures a probe it puts inside the prerendered book layout. A mutant that removes the stored width before the measurement fails it, 832 px against 608 px.
+  - `d4f3c66`, then `a57536a` (both droppable): the light theme puts figure images, then inline drawings, on white. Of the 64 images above, the light theme reaches 63: 57 figure images, and 6 inline drawings, of which 4 carry the white artwork and 2 are opaque. The 64th, chapter 10's Question4, sits in a plain exercise paragraph. The cost: 176 other figure images with see-through pixels (19 of them in a note) and 223 other inline drawings (218 of them line art) get the white ground too. On the real build, the three figures tested are pixel-identical to the injected test.
+  - Drop order, from the top: `a57536a`, then `d4f3c66`, then `f2c2d22`. `74fd7ad` drops alone.
   - **Measured** under print media, on the 195 chemistry pages with maths or tables:
     - at an A4 column (642 px), #470's head prints no formula and cuts 13 tables on 10 pages. #471 cuts 29 formulas, all in appendix M's table, and 3 tables: 2.3's, 20.1's (which loses its sixth column) and M's;
     - at 110% (584 px), 63 tables on 46 pages are cut on #470's head, and 8 on #471;
     - the cost: 110 formulas on 41 pages print smaller than their own size, none outside tables below 0.7 of it.
 
     #471's body has the per-commit table, the costs and the tests.
-  - At `f2c2d22`, lint, `svelte-check`, the unit tests and both e2e specs pass locally. CI's run is on the PR.
+  - At `a57536a`, lint, `svelte-check`, the unit tests and the e2e specs that read figures, images or backgrounds pass locally. CI's runs are on the PR.
 - ✏️ **The entry below's "a printed table and the PDFs stay whole" means that a printed table is not a scroll box.** Under print media at an A4 column, three of 12-exercises' tables are still cut at `<main>`'s edge on #470's head, by 42 to 128 px. #471 fits them.
 - **The decision list for [USER]** is off-repo and not durable: `~/.cache/namsbokasafn-audit/2026-12-09-publish-prep/DECISIONS.md`. It covers:
   - the merges of #470 and #471, and the three tables still too wide for A4;
-  - figure display size (§C162) and the other image items;
+  - figure display size (§C162) and the other image items, among them the white ground's cost and AmmonDeriv's dark bar, which live has too (figure register ⑮);
   - the dark card's cost;
   - headings in OpenDyslexic;
   - the style of display equations;
   - when to sync.
 - **Open, [USER]'s:**
   - the review and merge of #470, then #471, and whether either lands before the sync, which stays held;
+  - the review of `9208691`'s change to a UI-22 test;
   - the decision list;
   - the sync itself, and the checksum step against the server.
-- **Dashboard:** rolled on roll ao's output (tasks v273, tracks v143). o05's title and the overview card's next action say the release is prepared, with #471 open beside #470, and both sources lead with this entry.
+- **Dashboard:** rolled on roll ap's output (tasks v274, tracks v144). o05's title and the overview card's next action say the release is prepared, with #471's fixes and test repair open beside #470, and that three image differences from live are [USER]'s before the sync; both sources lead with this entry.
 - **This entry is on the local branch `docs/register-2026-12-08-release-preview-worktree`, not pushed.**
 
 ### ⏭ 2026-12-09 ([USER] rules #470's two decisions, both option (b), and both are built on the same branch: room for the focus ring at a box's sides, and chapter-end tables that scroll as module tables do; reviewed in a third round, pushed, #470's body updated, still a draft, not merged) — RECORDS TWO RULINGS AND A VEFUR BUILD; NO MERGE, NO DEPLOY, NOTHING SYNCED; ANSWERS TWO LINES OF THE ENTRY BELOW'S "OPEN" LIST

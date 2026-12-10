@@ -909,6 +909,7 @@ open:**
   [USER] ruling → campaign register §C140 ㊾ and the step-2 spec. Measured read-only; evidence
   `~/.cache/namsbokasafn-audit/2026-10-02-step2-rederive/`. ✏️ *Remedied by [USER]'s ruling (route 1): the
   three values were rewritten by value with the keys untouched (af04e63ad), and the '5' pass (85b656948) recomposed it.*
+- **⑮ (2026-12-10) `CNX_Chem_18_05_AmmonDeriv_img_IS.svg`, an inline drawing in 18.5, has a dark bar down its left edge, and its three structures sit small in the right part of a wide canvas.** Live's copy, a different file (93 KB against the composed 24 KB in `media/`), has the same bar: readers see it today, and the sync changes nothing about it. The reader's white ground (vefur #471) does not hide it, because the bar is opaque. Seen with both files opened as documents in Chromium; the mechanism is not diagnosed. Evidence, off-repo and not durable: `~/.cache/namsbokasafn-audit/2026-12-09-publish-prep/b2/ammonderiv/`.
 
 ## Provenance
 
