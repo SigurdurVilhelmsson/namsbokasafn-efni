@@ -85,11 +85,6 @@
     "extension": ".svg"
   },
   {
-    "originalImage": "CNX_Chem_01_05_Measure",
-    "outputName": "CNX_Chem_01_05_Measure_IS.svg",
-    "extension": ".svg"
-  },
-  {
     "originalImage": "CNX_Chem_01_05_SigDigits1_img",
     "outputName": "CNX_Chem_01_05_SigDigits1_img_IS.svg",
     "extension": ".svg"
@@ -3477,11 +3472,6 @@
   {
     "originalImage": "CNX_Chem_10_06_ConDec",
     "outputName": "CNX_Chem_10_06_ConDec_IS.svg",
-    "extension": ".svg"
-  },
-  {
-    "originalImage": "CNX_Chem_12_04_HPerDcmp",
-    "outputName": "CNX_Chem_12_04_HPerDcmp_IS.svg",
     "extension": ".svg"
   },
   {
