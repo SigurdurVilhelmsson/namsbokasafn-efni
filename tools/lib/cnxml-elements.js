@@ -915,9 +915,10 @@ export function processInlineContent(content, context) {
         normalizedSrc = `/content/${context.bookSlug}/chapters/${chapterStr}/images/media/${basename}`;
       }
 
-      // B1b: a media inside a paragraph or a table cell takes OpenStax's width when it is a
-      // translated copy (image-dimensions.js). The size reads the EXACT class; the wrapper
-      // below still folds every scaled-down* class into one span (B7's to rule).
+      // B1b/B1c: a media inside a paragraph or a table cell takes OpenStax's width when it is a
+      // translated copy or an untranslated raster (image-dimensions.js). The size reads the
+      // EXACT class; the wrapper below still folds every scaled-down* class into one span
+      // (B7's to rule).
       const imgTag = `<img src="${escapeAttr(normalizedSrc)}" alt="${escapeAttr(alt)}"${inlineMediaSizeAttrs(normalizedSrc, mediaClass)} loading="lazy"/>`;
       if (mediaClass.includes('scaled-down')) {
         return `<span class="scaled-down">${imgTag}</span>`;

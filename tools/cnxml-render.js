@@ -1533,7 +1533,8 @@ function renderMedia(media, context) {
   }
 
   const classValue = className ? `media-inline ${className}` : 'media-inline';
-  // B1b: a standalone media takes OpenStax's width when it is a translated copy (image-dimensions.js).
+  // B1b/B1c: a standalone media takes OpenStax's width when it is a translated copy or an
+  // untranslated raster (image-dimensions.js).
   return `<div${id ? ` id="${escapeAttr(id)}"` : ''} class="${escapeAttr(classValue)}">\n  <img src="${escapeAttr(normalizedSrc)}" alt="${escapeAttr(alt)}"${inlineMediaSizeAttrs(normalizedSrc, className)} loading="lazy">\n</div>`;
 }
 

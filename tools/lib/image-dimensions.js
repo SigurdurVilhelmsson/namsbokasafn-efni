@@ -26,12 +26,19 @@
  * openstax.org at 1280 and 390 px: 15 standalone rows, and all 26 `scaled-down` drawings
  * inside paragraphs (2026-12-10). `inlineMediaSizeAttrs` writes that width, with the
  * height from the translated SVG's own aspect; the reader's CSS (`max-width`) supplies the
- * column cap. Nothing else changes:
+ * column cap.
+ *
+ * 🔴 B1c ([USER] 2026-12-10, "extend") applies the same rule to an UNTRANSLATED raster outside a
+ * figure. An image no image-mapping row names is its own original, so its own pixels stand in for
+ * the original's: x0.6 under `scaled-down` (B1b's premise that an untranslated image already drew
+ * at OpenStax's width held for the unclassed ones only; the scaled-down ones drew at 1/0.6 of it,
+ * measured against openstax.org by media id on 2026-12-10). Nothing else changes:
  *  - a figure keeps its print size (B1 sizes figures by CSS, to the column);
  *  - `scaled-down-30` keeps its print size (OpenStax draws it at 0.3; B7 rules it);
- *  - an untranslated image keeps its own size, which already is OpenStax's;
- *  - a class nobody measured, or a translated copy whose original raster cannot be found
- *    (or is ambiguous), keeps its print size: no guess.
+ *  - an unclassed untranslated image keeps exactly its own size, which already is OpenStax's;
+ *  - an SVG no row names has a print size, not pixels, and keeps it;
+ *  - a class nobody measured, a translated copy whose original raster cannot be found (or is
+ *    ambiguous), or a book whose mapping is not configured, keeps its print size: no guess.
  */
 
 import fs from 'node:fs';
@@ -286,11 +293,19 @@ export function openstaxInlineFactor(mediaClass) {
   return null;
 }
 
+/** Whether a published basename is a raster (its size is pixels, not a print size). */
+function isRasterName(base) {
+  const dot = base.lastIndexOf('.');
+  return dot > 0 && RASTER_EXTENSIONS.includes(base.slice(dot).toLowerCase());
+}
+
 /**
  * The size attributes for an image in a `<media>` OUTSIDE a figure (see the header,
- * B1b): a translated copy whose original raster is found gets OpenStax's width, the
- * original's pixel width times `openstaxInlineFactor(mediaClass)`, and the height that
- * keeps the copy's own aspect. Every other image gets exactly `imageSizeAttrs(src)`.
+ * B1b and B1c): OpenStax's width, the original's pixel width times
+ * `openstaxInlineFactor(mediaClass)`, and the height that keeps the published image's
+ * own aspect. The original is found for a translated copy (B1b), and is the image
+ * itself for a raster no mapping row names (B1c; with factor 1 that is exactly its own
+ * size, so it is left as it is). Every other image gets exactly `imageSizeAttrs(src)`.
  * @param {string} src - the published src
  * @param {string|null|undefined} mediaClass - the CNXML `<media class>`
  */
@@ -299,11 +314,12 @@ export function inlineMediaSizeAttrs(src, mediaClass) {
   const factor = openstaxInlineFactor(mediaClass);
   if (!printSize || factor == null || !ORIGINAL_OF) return printSize;
   const base = srcBasename(src);
-  const original = ORIGINAL_OF(base);
-  if (!original) return printSize;
-  const raster = originalRasterDimensions(original);
-  if (!raster) return printSize;
   const copy = publishedDimensions(base);
+  const original = ORIGINAL_OF(base);
+  let raster = null;
+  if (original) raster = originalRasterDimensions(original);
+  else if (factor !== 1 && isRasterName(base)) raster = copy;
+  if (!raster) return printSize;
   const width = Math.round(raster.width * factor);
   const height = Math.round((width * copy.height) / copy.width);
   return width > 0 && height > 0 ? ` width="${width}" height="${height}"` : printSize;

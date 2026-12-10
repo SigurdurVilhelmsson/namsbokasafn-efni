@@ -222,9 +222,73 @@ describe('B1b — inlineMediaSizeAttrs: a translated copy outside a figure takes
     expect(inlineMediaSizeAttrs(SRC, '')).toBe(imageSizeAttrs(SRC));
   });
 
-  it('an image that is not a translated copy keeps its own size', () => {
-    expect(inlineMediaSizeAttrs('/content/x/chapters/01/images/media/b.png', 'scaled-down')).toBe(
-      ' width="650" height="250"'
-    );
+  it('a translated copy whose original raster is missing keeps its print size', () => {
+    setTranslatedImageOriginals((base) => (base === 'b_IS.svg' ? 'gone' : undefined));
+    expect(inlineMediaSizeAttrs(SRC, 'scaled-down')).toBe(' width="312" height="120"');
+  });
+});
+
+describe('B1c — inlineMediaSizeAttrs: an untranslated raster outside a figure takes OpenStax’s width too', () => {
+  // [USER] ruled B1c on 2026-12-10 ("extend"): an image no mapping row names is its own
+  // original, so OpenStax's rule applies to its own pixels. b.png is 650 x 250 px.
+  const RASTER = '/content/x/chapters/01/images/media/b.png';
+  let dir;
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'imgattrs-b1c-'));
+    mkdirSync(join(dir, 'src'));
+    mkdirSync(join(dir, 'book'));
+    writeFileSync(join(dir, 'src', 'b.png'), png(650, 250));
+    writeFileSync(join(dir, 'src', 'odd.png'), png(108, 77));
+    writeFileSync(join(dir, 'src', 'turned.jpg'), jpeg(300, 500, 6));
+    writeFileSync(join(dir, 'book', 'free.svg'), svg('width="234pt" height="90pt"'));
+    setImageMediaDirs([join(dir, 'src'), join(dir, 'book')]);
+    // A configured mapping in which no row names any of these files.
+    setTranslatedImageOriginals(() => undefined);
+  });
+  afterEach(() => {
+    setTranslatedImageOriginals(null);
+    setImageMediaDirs([]);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('scaled-down: 0.6 of its own width, at its own aspect', () => {
+    expect(inlineMediaSizeAttrs(RASTER, 'scaled-down')).toBe(' width="390" height="150"');
+  });
+
+  it('no class: exactly imageSizeAttrs (OpenStax draws it at its natural width already)', () => {
+    expect(inlineMediaSizeAttrs(RASTER, '')).toBe(imageSizeAttrs(RASTER));
+  });
+
+  it('scaled-down-30 keeps its own size (B7 rules it)', () => {
+    expect(inlineMediaSizeAttrs(RASTER, 'scaled-down-30')).toBe(' width="650" height="250"');
+  });
+
+  it('a class nobody measured keeps its own size', () => {
+    expect(inlineMediaSizeAttrs(RASTER, 'scaled-down extra')).toBe(' width="650" height="250"');
+  });
+
+  it('rounds the width to the nearest pixel and takes the height from its own aspect', () => {
+    // 108 x 0.6 = 64.8 -> 65; 65 x 77 / 108 = 46.3 -> 46.
+    expect(inlineMediaSizeAttrs('/m/odd.png', 'scaled-down')).toBe(' width="65" height="46"');
+  });
+
+  it('a quarter-turned JPEG scales the width a browser shows (500 x 300 -> 300 x 180)', () => {
+    expect(inlineMediaSizeAttrs('/m/turned.jpg', 'scaled-down')).toBe(' width="300" height="180"');
+  });
+
+  it('an SVG no row names has a print size, not pixels: it keeps it', () => {
+    expect(inlineMediaSizeAttrs('/m/free.svg', 'scaled-down')).toBe(' width="312" height="120"');
+  });
+
+  it('a translated RASTER copy whose original is missing is not its own original', () => {
+    // A row names t_IS.png, so it is a copy; its original t is in no media dir.
+    writeFileSync(join(dir, 'book', 't_IS.png'), png(500, 100));
+    setTranslatedImageOriginals((base) => (base === 't_IS.png' ? 't' : undefined));
+    expect(inlineMediaSizeAttrs('/m/t_IS.png', 'scaled-down')).toBe(' width="500" height="100"');
+  });
+
+  it('with no mapping configured, a raster is exactly imageSizeAttrs (no guess)', () => {
+    setTranslatedImageOriginals(null);
+    expect(inlineMediaSizeAttrs(RASTER, 'scaled-down')).toBe(imageSizeAttrs(RASTER));
   });
 });
