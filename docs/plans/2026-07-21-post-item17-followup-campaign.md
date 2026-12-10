@@ -91,6 +91,56 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-10 ([USER] rules B1b, B3b, B3c, B9 and B10 on the review page, and the four that change efni are built, prepare only, in draft PRs #978 and #979: inline drawings at OpenStax's width with a whole-book re-render; Electrolys's two copies redrawn by written exception; VapPress1 and kevpoly keep live's June copies, re-fonted; HPerDcmp and Measure go back to OpenStax's images; the composer fixes are logged for after the sync; three new image items wait for [USER]) — RECORDS FIVE RULINGS AND TWO DRAFT PRS; ANNOTATES FIGURE REGISTER ⑮, ⑯, ⑱ AND ⑲; ADDS FIGURE REGISTER ⑳ AND ㉑
+
+- **Asked, [USER], 2026-12-10:** "I've saved my choices on the Image rulings page. Read decisions/b1b, b3b, b3c, b9 and b10 from the page's store, report any item that is still open, and act on what I chose within the prepare-only rules. Then update DECISIONS.md and the register. The composer fixes should be logged for future work, after the sync."
+- **The five rulings**, read from the review page's store. None is open, and three carry a note:
+  - ⚖️ B1b, inline drawings: `openstax-width`.
+  - ⚖️ B3b, the eight source rasters: `accept`.
+  - ⚖️ B3c, which files the Electrolys fix may change: `two-files-exception`, with the note "Log the composer_version bump for later".
+  - ⚖️ B9, three figures draw text the source hides: `best-existing`, with the note "Log the composer fix for later".
+  - ⚖️ B10, kevpoly: `keep-live`, with the note "Log this in the composer list as the others".
+- **Built, prepare only, in two draft PRs against `main`. Nothing is merged, synced or deployed:**
+  - **#978** (`feat/c140-electrolys-mask-supersample`, head `179cdf4c9`): `maskSupersample`, with an empty table, and the B3, B9 and B10 measurements promoted into the repo (`1a20c059a`).
+  - **#979** (`feat/chem-release-rulings-2026-12-10`, head `1e74200a0`) contains #978's two commits:
+    - **B1b** (`210cc47aa`): a translated drawing outside a figure is written at OpenStax's width, the original raster's width × 0.6 for `scaled-down` and × 1 unclassed, with the height from the copy's own aspect. Figures, `scaled-down-30`, untranslated images and any other class keep their size. It extends what §C201 H1 writes.
+    - **B3c** (`a7b5237f1`, `4008a22f4`, `86ea4a46b`): figure register ⑱.
+    - **B9** (`3b6c52521`, `80782663b`, `919023548`): figure register ⑯.
+    - **B10** (`cc9558d3f`): figure register ⑲.
+    - The whole-book mt-preview render (`706b7c1c9`), and the measurements behind acting (`1e74200a0`, `experiments/figure-text-translation/evidence/2026-12-10-release-actions/`).
+- **Checked, read-only, 0 ISK:**
+  - The render changed 63 pages, and only what a prediction written before it named:
+    - the 355 drawings, each at its predicted width and height;
+    - 7 other changes: VapPress1's and kevpoly's frames, the two retired figures' OpenStax images, and three figures' review badges.
+  - The published copies of both Electrolys figures, VapPress1 and kevpoly equal their `media/` copies. No page names a retired copy, and no raw `[[` remains.
+  - 1,148 `<img>` on 251 pages, none to a missing file and none without width and height.
+  - vefur's redirect check and sync dry run, against #979's head on vefur `6e3112d`, give the same results as for `15e2d9865`: 26 renamed, 0 deleted, every removed page has its redirect; the same deletions, and nothing written. The redirect control fails as it should.
+  - On `1e74200a0`, `npm test`, the lint, the format check and the docs check exited 0 locally. CI's runs are on the PRs.
+- **The release commit changes.** It is now #979's merge commit, no longer `15e2d9865`. The order is [USER]'s:
+  1. a COUNT-only check of prod's figure review rows for VapPress1, HPerDcmp and Measure, because the deleted sidecars would orphan any (the command is in #979's body);
+  2. merge #979 and #978, with merge commits;
+  3. deploy efni;
+  4. move the release checkout to the merge commit, and run the dry run and the redirect check again;
+  5. the sync.
+- **The composer fixes, logged for after the sync, on [USER]'s word:** figure register ⑳, items (a) to (f). None is built, and none is needed for this sync.
+- **New for [USER]**, in the decision list (off-repo: `~/.cache/namsbokasafn-audit/2026-12-09-publish-prep/DECISIONS.md`), and to go on the review page:
+  - **B1c, on live too:** 68 untranslated `scaled-down` drawings are drawn at a median 1.67 times OpenStax's width. Claude's pick: extend B1b's rule to them, a small change and one more render.
+  - **B8, with options now:** AmmonDeriv, figure register ⑮: accept; retire it, so three Icelandic names go back to English; or recompose it after ⑳ (f).
+  - **B11, before the sync:** 16 framing outliers under B1b, for three causes (figure register ㉑):
+    - cause 1 is a vefur line for drawings inside paragraphs, which is vefur's work;
+    - cause 2, CHCl3 and hydronium, may be retired or kept at print size;
+    - cause 3 waits for ⑳ (f).
+  - **D6:** the COUNT-only check above.
+- **Corrected on the way:** figure register ⑲'s census line said the other 23 copies with masks are pixel-identical. A reproducible re-run leaves 19 of them unchanged and moves the rest by at most 18 levels, which cannot be seen.
+- **Open, [USER]'s:**
+  - B1c, B8 and B11, then D6, then the merges of #978 and #979 and the efni deploy;
+  - the review and merge of vefur #470, then #471;
+  - the sync itself.
+- **Dashboard:** rolled on roll ar's output (tasks v276, tracks v146).
+  - o05's title: the five rulings are built in draft #979 with #978, and the release commit is #979's merge. [USER]'s next steps are the count-only check, the two merges and an efni deploy, and three new image items.
+  - The 'other' card's next action says the same.
+- **This entry is on the local branch `docs/register-2026-12-08-release-preview-worktree`, not pushed.**
+
 ### ⏭ 2026-12-10 ([USER] rules B1 to B3 of the decision list on a review page: translated figures fill the text column, built in draft vefur #471 as `f713710`; #471's white ground stays, re-measured on that build; and re-rasterise, which a measurement then narrowed to Electrolys's two copies; five new image items wait for [USER] before the sync: B1b, B3b, B3c, B9 and B10) — RECORDS THREE RULINGS, A VEFUR BUILD AND MEASUREMENTS; NO MERGE, NO DEPLOY, NOTHING SYNCED; ANNOTATES THE ENTRY BELOW, §C162, §C168, §C201 H1 AND THE 2026-12-06 ⏸ BLOCK'S "THEN"; NEW §C306
 
 - **Asked, [USER], 2026-12-10:** "I've saved my choices on the Image rulings B1–B3 page. Read decisions/b1, b2 and b3 from the page's store, report any item that is still open, and act on what I chose within the prepare-only rules. Then update DECISIONS.md and the register."
