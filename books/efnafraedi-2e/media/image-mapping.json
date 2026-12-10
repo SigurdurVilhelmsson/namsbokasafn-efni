@@ -1075,11 +1075,6 @@
     "extension": ".svg"
   },
   {
-    "originalImage": "CNX_Chem_07_06_CHCl3_img",
-    "outputName": "CNX_Chem_07_06_CHCl3_img_IS.svg",
-    "extension": ".svg"
-  },
-  {
     "originalImage": "CNX_Chem_07_06_CS3a_img",
     "outputName": "CNX_Chem_07_06_CS3a_img_IS.svg",
     "extension": ".svg"
@@ -2195,11 +2190,6 @@
     "extension": ".svg"
   },
   {
-    "originalImage": "CNX_Chem_15_03_hydronium_img",
-    "outputName": "CNX_Chem_15_03_hydronium_img_IS.svg",
-    "extension": ".svg"
-  },
-  {
     "originalImage": "CNX_Chem_16_01_carbon",
     "outputName": "CNX_Chem_16_01_carbon_IS.svg",
     "extension": ".svg"
@@ -2362,11 +2352,6 @@
   {
     "originalImage": "CNX_Chem_18_04_OxStNonmts",
     "outputName": "CNX_Chem_18_04_OxStNonmts_IS.svg",
-    "extension": ".svg"
-  },
-  {
-    "originalImage": "CNX_Chem_18_05_AmmonDeriv_img",
-    "outputName": "CNX_Chem_18_05_AmmonDeriv_img_IS.svg",
     "extension": ".svg"
   },
   {
