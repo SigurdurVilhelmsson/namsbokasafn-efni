@@ -8,7 +8,7 @@
 - B11b: retire CHCl3 and hydronium.
 
 The campaign register's entry of that day records the rulings. This folder holds the measurements that informed
-them, and the ones taken while acting on them (§1, §4), on the branch `feat/chem-release-rulings-2026-12-10`. The
+them, and the ones taken while acting on them (§1, §4, §5), on the branch `feat/chem-release-rulings-2026-12-10`. The
 earlier rounds' evidence is in `../2026-12-10-release-actions/` and its siblings.
 
 | Section | What it checks | Ruling it supports |
@@ -17,6 +17,7 @@ earlier rounds' evidence is in `../2026-12-10-release-actions/` and its siblings
 | §2 `b8-bar-census/` | AmmonDeriv's bar, a census of all 709 translated copies for such bars, and two copies it surfaced that lose content | B8: retire AmmonDeriv's copy; a new item for the two |
 | §3 `b11-content-scale/` | how far each translated drawing's content sits from OpenStax's under B1b, and why | B11a (cause 1) and B11b (cause 2) |
 | §4 `render-check/` | the whole-book render after B1c and the three retirements changed exactly what two blind predictions named | B1c, B8 and B11b as built |
+| §5 `b11a-vefur/` | the vefur cap on the 70 drawings inside paragraphs and table cells, in print, and a white ground for them | B11a as built; B11a-td, B7 × B11a and the ground, still open |
 
 Nothing here was bought and nothing called a model: 0 ISK. The instruments are read-only. The scripts are kept
 **as they were run**, so they carry the absolute path of the vefur checkout whose Playwright they loaded (the
@@ -177,9 +178,8 @@ predicted change must happen. Anything else is a failure.
 
 Both routes also predicted, correctly, what does **not** change:
 - Question3a on chapter 2's exercises page, an untranslated JPEG that carries B7's `scaled-down-30`, keeps its
-  325 × 24. The renderer puts
-  it in the same `<span class="scaled-down">` as a `scaled-down` drawing, so a rule keyed on the page's wrapper
-  would have resized it.
+  325 × 24. The renderer puts it in the same `<span class="scaled-down">` as a `scaled-down` drawing, so a rule
+  keyed on the page's wrapper would have resized it.
 - The 8 JPEGs with 200 dpi EXIF fields are sized by their pixels, as browsers size them.
 
 The render commit records the shell checks that go with it:
@@ -194,3 +194,91 @@ The render commit records the shell checks that go with it:
 - It reads HTML pages only.
 - The published `_IS.svg` copies of the three retired drawings stay under `05-publication/` until the post-release
   prune.
+
+## 5. `b11a-vefur/`: the B11a cap, measured in the reader
+
+B11a was built in vefur on `fix/reader-inline-scaled-down-cap`, stacked on `fix/reader-print-and-layout` (#471), as
+three commits:
+- 1e2f465, the cap as ruled: `span.scaled-down img` joins the rule that caps `.media-inline.scaled-down img` at 60%;
+- 08f94a3, separable: in a table cell the drawing keeps its own size up to the cell's width (B11a-td);
+- a2e12ed, separable: a white ground for drawings inside a paragraph or a table cell.
+
+The pages measured are this branch's render (0088379f7), synced into a vefur worktree, built and served with
+`vite preview`.
+
+**The widths.** `measure.mjs` measures each of the 70 `span.scaled-down` drawings on the 9 pages that hold them, at
+1280, 414, 390, 375, 360 and 320 px. It writes `measure.json` with three variants: as built before the cap (V0), the
+cap (V1, also in the dark theme) and the cap with the cell exemption (V2), the last two injected as a `<style>`.
+- The same run on the built commits: as built, 1e2f465 equals the injected V1 (`measure-commit1.json`) and a2e12ed
+  equals V2 (`measure-final-a2e12ed.json`), in all 420 rows within 0.05 px.
+- `analyse.py` joins each drawing to its CNXML class and to OpenStax's drawn width at 1280 and 390 px, and writes
+  `analysis.json`. Its inputs are `measure.json`, `cnxml-inline-media.json` and `os-media.json` from
+  `../2026-12-10-release-actions/b1b-openstax-width/`, and §1's `os-68.json`; it reproduces byte for byte from those
+  committed copies.
+
+What the widths show:
+- **B7.** efni writes a paragraph's `scaled-down-30` drawings as `span.scaled-down` too, so the cap reaches all 22
+  of them, and vefur cannot tell them apart.
+  - At 1280 px none moves.
+  - At 414 and 390 px only Question3a moves: 294 → 176.4 px and 270 → 162 px.
+  - At 375, 360 and 320 px all 22 move. The other 21 go from 156 px to 153, 144 and 120 px.
+  - The cap only narrows them. They are wider than OpenStax's to begin with: 21 of the 22 draw at 1.6 times
+    OpenStax's width at 1280 px and 1.76 or 1.7 times at 390 px.
+- **Cause 1.** At 390 px ICETable5 goes 294 → 176.4 px (OpenStax 176.4) and notiso1 and notiso2 go 270 → 162
+  (OpenStax 183). At 1280 px: 602 → 432 (OpenStax 418.2) and 600 → 441.6 (424.8).
+- **The other 24 `scaled-down` paragraph drawings with an OpenStax width.**
+  - At 1280 px only ICETable4 moves, 600 → 432 px (OpenStax 418.2). The other 23 already draw at OpenStax's width.
+  - At 390 px all 24 move, from 1.11–1.67 times OpenStax's width to 0.91–1.0 times.
+  - The remaining gap is our phone column: 270 px wide in an exercise, where OpenStax's drawn width ÷ 0.6 gives
+    296.
+- **Table cells**, all 20 in appendices H and I:
+  - at 1280 px, without the cap 19 draw at OpenStax's width within 1 px, and hydrazoic acid at 1.26 times it;
+  - with the cap 14 do, and six draw at 0.60–0.81 of it: appendix I's four amines (91.2 px against 118–152),
+    oxalic acid (149.8 against 184.8) and hydrazoic acid (149.8 against 198.6);
+  - at 390 px the cap is the closer one, at 1.08–1.47 times OpenStax's width against 1.46–2.45.
+- **No loop, and the variants agree where they should.**
+  - The cap never narrows a box: 0 of 420 rows.
+  - Outside table cells V1 and V2 agree in all 300 rows; in cells V2 equals V0 in all 120.
+  - The dark theme's V1 equals the light theme's in all 420.
+
+**Print.** `print-measure.mjs` measures each drawing as built and with an injected rule that restores the 100% cap.
+- The `/print` chapter pages are laid out under screen media at A4's content width (627 px), as vefur's PDF
+  generator lays them out. There the cap applies, as it already did between paragraphs. In the five chapters
+  measured, 26 drawings narrow: chapter 2 one, chapter 3 none, chapter 12 four, chapter 14 two and chapter 20
+  nineteen (`print-measure.json`).
+- A reader page printed from the browser does not get the cap, under print media at 1280 px
+  (`print-measure.json`) or at 718 px (`print-measure-718.mjs`, `print-measure-718.json`).
+  - `print-probe.mjs` lists the matching rules: app.css's print block sets `img { max-width: 100% !important }`.
+  - That rule also lifts the cap on drawings between paragraphs, so it predates B11a. It was not changed.
+
+**The ground.** `ground/ground-measure.mjs` captures each of the 96 images a2e12ed matches, at 1280 px in both
+themes: the 70 above, 17 bare images in a paragraph and 9 in a table cell.
+- Each image is captured as built and with its ground forced transparent, which is the state before the commit.
+  Table-cell images are captured a second time with their row hovered, in the light theme.
+- `ground/ground-analyse.py` compares the pairs and writes `ground/ground.json`.
+- Dark theme:
+  - 62 drawings, all SVGs, are line art on a transparent background. Without the ground the dark page fills at
+    least 75% of each box; with it they sit on white, changing by 224–233 levels.
+  - Over them the page shows through 2,375,743 pixels before the commit and 5 after. That is a lower bound: the
+    three on even table rows sit on a translucent tint, which the count leaves out.
+  - Four more SVGs paint their own ground and change only at a few semi-transparent edge pixels: C4H6 (103 pixels,
+    by up to 62 levels), and Ex100602, ICETable5 and ICETable1 (at most 276 pixels, by at most 5).
+  - The other 30 do not change: 29 JPEGs, and ICETable13, which paints its own white ground.
+- Light theme:
+  - The page is `rgb(247, 244, 239)`, so the ground shows as a lighter box behind the same 62 drawings: 16 levels
+    off the page, 6 on an even table row (`rgb(249, 249, 249)`) and up to 20 on a hovered one.
+  - Ex100602's pair reads 241, because its two screenshots were taken a pixel apart vertically. Aligned, its
+    largest difference is 25 levels, at 4 pixels: as in the dark theme, only edge pixels change.
+  - One of the 62 paints white artwork of its own: chapter 10's Question4, the drawing B2 recorded as not reached.
+    Without the ground its molecules sit in white squares on the warm page.
+  - The count looked for pure white (≥ 253) in the light control screenshots. The page and its boxes are never
+    that bright, so only the drawing can paint it.
+- `ground/pairs/` holds four before/after pairs: notiso1, Question4 and appendix H's chemform1 in the dark theme,
+  and Question4 in the light theme.
+
+**Blind spots.**
+- Chromium only, at one device scale. The ground was measured at 1280 px only.
+- OpenStax's widths are those §1 and the round-2 evidence measured, at 1280 and 390 px. Where the cap moves B7's
+  drawings, at 375 px and below, there is nothing to compare with.
+- The white-artwork count would miss an off-white one.
+- On `/print` only five chapters were measured, and no appendix.
