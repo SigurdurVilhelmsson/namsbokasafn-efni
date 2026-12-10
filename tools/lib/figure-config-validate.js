@@ -1,11 +1,13 @@
 /**
  * The figure config's four policy tables, its two per-block tables, `heldBlockValues` and
- * `anchorExclusions`, its per-figure artwork-edit table, `artworkEdits`, and its per-figure
- * source-aligned-box switch, `sourceAlignedBoxes`, checked against the repo
+ * `anchorExclusions`, its per-figure artwork-edit table, `artworkEdits`, its per-figure
+ * source-aligned-box switch, `sourceAlignedBoxes`, and its per-figure soft-mask redraw,
+ * `maskSupersample`, checked against the repo
  * (§C140 ㊵, spec D11; `keptCopies`, §C140 ㊾, spec 2026-10-02 D1; `heldBlockValues`, §C140 ㊾, spec
  * 2026-10-02 D5(a); `anchorExclusions`, §C140 '6', ruling R-20, spec 2026-10-05 D-a; `artworkEdits`,
  * §C140 '6', rulings R-15a/R-15a2; `sourceAlignedBoxes`, §C140 '6', ruling R-5c2, record
- * docs/decisions/2026-10-07-hazdiamond-keeps-source-box-alignment.md).
+ * docs/decisions/2026-10-07-hazdiamond-keeps-source-box-alignment.md; `maskSupersample`, §C140 B3,
+ * which figures may carry an entry being [USER]'s ruling B3c in the campaign register).
  *
  * Run by `npm test` (tools/__tests__/figure-config-validate.test.js), and run LOCALLY before any
  * pin's buy: CI only sees a pin after the money is spent, because a pin lands in the commit that
@@ -66,12 +68,14 @@ const TABLES = ['supersededArtwork', 'retiredFigures', 'keptCopies', 'artworkPin
 // §C140 '6' R-20 — `anchorExclusions` likewise: keyed by basename, values are {blockKey: reason} objects.
 // §C140 '6' R-5c2 — `sourceAlignedBoxes` is keyed by basename; its value is a reason string, but it stays OUT
 // of TABLES for the same reason heldBlockValues does: the pin overlap list must never read it.
+// §C140 B3 — `maskSupersample` likewise: keyed by basename, its values are {factor, reason} objects.
 const KEYED = [
   ...TABLES,
   'heldBlockValues',
   'anchorExclusions',
   'artworkEdits',
   'sourceAlignedBoxes',
+  'maskSupersample',
 ];
 // §C140 '6' R-15a — `artworkEdits` is keyed by basename too (same fold / exactly-one-book loops);
 // its per-figure value is a LIST of ops, checked by artworkEditsProblems (a SECOND implementation of
@@ -179,6 +183,25 @@ const PIN_KINDS = new Set(['alias', 'override']);
 const MIN_REASON = 40;
 
 /**
+ * §C140 B3 — the factors a `maskSupersample` entry may carry, and its fields.
+ * INTEGERS, because poppler rasterises a soft mask over the whole-pixel extents of its clip: at an
+ * integer factor every edge of the old pixel grid is an edge of the new one, so each edge of the
+ * redrawn mask's placed box moves at most 1/factor pt outward and at most 1 - 1/factor pt inward
+ * from the old box's edge, the old box having been snapped outward to whole points
+ * (masksupersample.py's box gate; both bounds are reached exactly on both Electrolys copies at 2, 3
+ * and 4). AT LEAST 2, because 1 is the
+ * conversion as it stands. AT MOST 4, because the reader's densest display is a figure drawn
+ * across its 784 CSS px column at device scale 2: for Electrolys, 432 pt wide, that is about
+ * 3.63 device pixels per point, and 4 is the first integer at or above it; each mask image's
+ * pixel count grows as factor squared, so a higher factor adds bytes and no visible detail.
+ * 🔴 A SECOND IMPLEMENTATION of experiments/figure-text-translation/masksupersample.py's FACTORS
+ * and FIELDS: both tests pin this literal. Change both or neither. JSON cannot tell 4 from 4.0, so
+ * the Python twin accepts an integral float (and refuses a bool) to agree with this check.
+ */
+export const MS_FACTORS = [2, 3, 4];
+export const MS_FIELDS = ['factor', 'reason'];
+
+/**
  * The 24 sub/superscript characters a held value may use: ₀–₉ ₊ ₋ lowered, ⁰ ¹ ² ³ ⁴–⁹ ⁺ ⁻ raised.
  * compose.py decodes each to its base glyph drawn in the block's OWN source script style, never
  * as the glyph itself (the pinned faces lack ⁰ ⁻ ⁺); ₋ and ⁻ draw U+2013.
@@ -198,10 +221,12 @@ const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArr
  *          heldState?:Object<string,{rows:number, translatedCopies:string[], svgRows:number,
  *                                    sidecarKeys:(string[]|null)}>,
  *          anchorState?:Object<string,{sidecarKeys:(string[]|null)}>,
- *          editState?:Object<string,{rows:number, translatedCopies:string[], svgRows:number}>}} corpus
+ *          editState?:Object<string,{rows:number, translatedCopies:string[], svgRows:number}>,
+ *          boxState?:Object<string,{rows:number, translatedCopies:string[], svgRows:number}>,
+ *          maskState?:Object<string,{rows:number, translatedCopies:string[], svgRows:number}>}} corpus
  *   `heldState` is optional: a corpus without it (Part 1's fixtures) skips the held corpus rules.
- *   `anchorState` likewise skips the anchorExclusions sidecar rule, and `editState` the artworkEdits
- *   row and copy rules.
+ *   `anchorState` likewise skips the anchorExclusions sidecar rule, `editState` the artworkEdits
+ *   row and copy rules, `boxState` sourceAlignedBoxes' and `maskState` maskSupersample's.
  * @returns {string[]} problems; empty when the config is valid
  */
 export function validateFigureConfig(cfg, corpus) {
@@ -580,6 +605,47 @@ export function validateFigureConfig(cfg, corpus) {
       );
     }
   }
+
+  // §C140 B3 — maskSupersample: {basename: {factor, reason}}. sourceAlignedBoxes' rules (the reason, the
+  // never-composed tables, the `.svg` row and the translated copy: the redraw acts only when the figure
+  // is prepared and composed again), plus the value's shape: exactly MS_FIELDS, `factor` one of
+  // MS_FACTORS. Whether the figure HAS a soft mask pdftocairo generates, and whether the redraw is
+  // safe, is masksupersample.py's, at prepare time: an entry that grows no image refuses the figure there.
+  const maskState = corpus.maskState || {}; // fixtures that predate the table carry none
+  for (const [b, v] of Object.entries(tables.maskSupersample)) {
+    if (!isPlainObject(v)) {
+      problems.push(`maskSupersample.${b} must be an object {factor, reason}`);
+    } else {
+      const unknown = Object.keys(v).filter((f) => !MS_FIELDS.includes(f));
+      if (unknown.length) {
+        problems.push(`maskSupersample.${b} has unknown field(s): ${unknown.join(', ')}`);
+      }
+      if (!MS_FACTORS.includes(v.factor)) {
+        problems.push(
+          `maskSupersample.${b}.factor must be an integer, one of ${MS_FACTORS.join(', ')}`
+        );
+      }
+      if (typeof v.reason !== 'string' || v.reason.trim().length <= MIN_REASON) {
+        problems.push(`maskSupersample.${b} needs a reason of over ${MIN_REASON} characters`);
+      }
+    }
+    for (const [t, keys] of neverComposed) {
+      if (keys.has(normkey(b))) {
+        problems.push(
+          `maskSupersample.${b} is also in ${t} (${keys.get(normkey(b))}) — that figure is never composed, so the redraw never acts`
+        );
+      }
+    }
+    const s = maskState[b];
+    if (s && !s.svgRows) {
+      problems.push(
+        `maskSupersample.${b} has no image-mapping row naming an .svg — no run recomposes it`
+      );
+    }
+    if (s && s.translatedCopies.length === 0) {
+      problems.push(`maskSupersample.${b} has no translated copy at the top of its book's media/`);
+    }
+  }
   return problems;
 }
 
@@ -704,7 +770,8 @@ function sidecarKeysStrict(bookDir, basename) {
  *            translatedCopies:string[], svgRows:number, sidecarKeys:(string[]|null)}>,
  *            anchorState:Object<string,{sidecarKeys:(string[]|null)}>,
  *            editState:Object<string,{rows:number, translatedCopies:string[], svgRows:number}>,
- *            boxState:Object<string,{rows:number, translatedCopies:string[], svgRows:number}>}}
+ *            boxState:Object<string,{rows:number, translatedCopies:string[], svgRows:number}>,
+ *            maskState:Object<string,{rows:number, translatedCopies:string[], svgRows:number}>}}
  */
 export function buildValidatorCorpus(repoRoot, cfg) {
   const booksDir = path.join(repoRoot, 'books');
@@ -769,6 +836,9 @@ export function buildValidatorCorpus(repoRoot, cfg) {
   // §C140 '6' R-5c2 — a source-aligned figure is measured exactly as an edited one is; no sidecar is read.
   const boxState = copyState(cfg.sourceAlignedBoxes);
   for (const k of Object.keys(boxState)) boxState[k].svgRows = svgRowsOf(k);
+  // §C140 B3 — a mask-redraw figure is measured exactly as an edited one is; no sidecar is read.
+  const maskState = copyState(cfg.maskSupersample);
+  for (const k of Object.keys(maskState)) maskState[k].svgRows = svgRowsOf(k);
   // §C140 '6' R-20 — an excluded figure needs only its sidecar's block keys (read STRICTLY, as for
   // heldState). A key that is not exactly one book's image gets no state; the exactly-one-book rule
   // names it.
@@ -787,5 +857,6 @@ export function buildValidatorCorpus(repoRoot, cfg) {
     anchorState,
     editState,
     boxState,
+    maskState,
   };
 }

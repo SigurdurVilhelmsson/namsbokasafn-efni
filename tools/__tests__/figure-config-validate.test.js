@@ -7,6 +7,8 @@ import {
   buildValidatorCorpus,
   repeatedKeyProblems,
   HELD_SCRIPT_CHARS,
+  MS_FACTORS,
+  MS_FIELDS,
 } from '../lib/figure-config-validate.js';
 import { loadFigureTextConfig, FIGURE_TEXT_CONFIG } from '../lib/figure-text-config.js';
 import { readMappingOrRefuse, isTranslatedName } from '../lib/translated-figure-refs.js';
@@ -1779,6 +1781,262 @@ describe("validateFigureConfig — sourceAlignedBoxes (§C140 '6', R-5c2)", () =
   });
 });
 
+// §C140 B3 — maskSupersample: {basename: {factor, reason}}. Keyed like sourceAlignedBoxes (type, fold, exactly
+// one book), its corpus rules (never composed; an .svg row and a translated copy), and the value's shape:
+// exactly {factor, reason}, factor 2, 3 or 4, a reason over 40 characters. Whether the figure HAS a soft
+// mask pdftocairo generates is masksupersample.py's, at prepare time.
+const msCfg = () => ({ ...baseCfg(), maskSupersample: { CNX_Other: { factor: 4, reason: R } } });
+const msCorpus = () => ({
+  ...baseCorpus(),
+  maskState: { CNX_Other: { rows: 1, translatedCopies: [`CNX_Other${S}.svg`], svgRows: 1 } },
+});
+const MS_FACTOR_RE = /maskSupersample\.CNX_Other\.factor must be an integer, one of 2, 3, 4/;
+
+describe('validateFigureConfig — maskSupersample (§C140 B3)', () => {
+  it('a valid entry passes — the baseline every failing case below differs from by one change', () => {
+    expect(validateFigureConfig(msCfg(), msCorpus())).toEqual([]);
+  });
+
+  it.each([
+    [
+      'a table that is not an object',
+      (c) => {
+        c.maskSupersample = [];
+      },
+      null,
+      /maskSupersample must be an object/,
+    ],
+    [
+      'a null table',
+      (c) => {
+        c.maskSupersample = null;
+      },
+      null,
+      /maskSupersample must be an object/,
+    ],
+    [
+      'an entry that is a bare reason string',
+      (c) => {
+        c.maskSupersample.CNX_Other = R;
+      },
+      null,
+      /maskSupersample\.CNX_Other must be an object \{factor, reason\}/,
+    ],
+    [
+      'an entry that is an array',
+      (c) => {
+        c.maskSupersample.CNX_Other = [4, R];
+      },
+      null,
+      /maskSupersample\.CNX_Other must be an object \{factor, reason\}/,
+    ],
+    [
+      'an unknown field',
+      (c) => {
+        c.maskSupersample.CNX_Other.note = 'x';
+      },
+      null,
+      /maskSupersample\.CNX_Other has unknown field\(s\): note/,
+    ],
+    [
+      'no factor',
+      (c) => {
+        delete c.maskSupersample.CNX_Other.factor;
+      },
+      null,
+      MS_FACTOR_RE,
+    ],
+    [
+      'factor 1 (the conversion as it stands)',
+      (c) => {
+        c.maskSupersample.CNX_Other.factor = 1;
+      },
+      null,
+      MS_FACTOR_RE,
+    ],
+    [
+      'factor 5 (above the closed set)',
+      (c) => {
+        c.maskSupersample.CNX_Other.factor = 5;
+      },
+      null,
+      MS_FACTOR_RE,
+    ],
+    [
+      'a fractional factor',
+      (c) => {
+        c.maskSupersample.CNX_Other.factor = 2.5;
+      },
+      null,
+      MS_FACTOR_RE,
+    ],
+    [
+      'a factor written as a string',
+      (c) => {
+        c.maskSupersample.CNX_Other.factor = '4';
+      },
+      null,
+      MS_FACTOR_RE,
+    ],
+    [
+      'a factor that is a boolean',
+      (c) => {
+        c.maskSupersample.CNX_Other.factor = true;
+      },
+      null,
+      MS_FACTOR_RE,
+    ],
+    [
+      'no reason',
+      (c) => {
+        delete c.maskSupersample.CNX_Other.reason;
+      },
+      null,
+      /maskSupersample\.CNX_Other needs a reason of over 40 characters/,
+    ],
+    [
+      'a reason of 40 characters or fewer',
+      (c) => {
+        c.maskSupersample.CNX_Other.reason = 'x'.repeat(40);
+      },
+      null,
+      /maskSupersample\.CNX_Other needs a reason of over 40 characters/,
+    ],
+    [
+      'a reason that is not a string',
+      (c) => {
+        c.maskSupersample.CNX_Other.reason = 4;
+      },
+      null,
+      /maskSupersample\.CNX_Other needs a reason of over 40 characters/,
+    ],
+    [
+      "a basename that is no book's image",
+      (c) => {
+        c.maskSupersample = { CNX_Nowhere: { factor: 4, reason: R } };
+      },
+      null,
+      /maskSupersample\.CNX_Nowhere names an image in 0 books/,
+    ],
+    [
+      'two keys that fold together',
+      (c) => {
+        c.maskSupersample = {
+          CNX_Other: { factor: 4, reason: R },
+          cnx_other: { factor: 4, reason: R },
+        };
+      },
+      null,
+      /maskSupersample: CNX_Other and cnx_other fold to the same key/,
+    ],
+    [
+      'a basename that is also in retiredFigures',
+      (c) => {
+        c.maskSupersample = { CNX_Ret: { factor: 4, reason: R } };
+      },
+      null,
+      /maskSupersample\.CNX_Ret is also in retiredFigures/,
+    ],
+    [
+      'a basename that is also in keptCopies',
+      (c) => {
+        c.maskSupersample = { CNX_Kept: { factor: 4, reason: R } };
+      },
+      null,
+      /maskSupersample\.CNX_Kept is also in keptCopies/,
+    ],
+    [
+      'a basename that is also in supersededArtwork',
+      (c) => {
+        c.maskSupersample = { CNX_Sup: { factor: 4, reason: R } };
+      },
+      null,
+      /maskSupersample\.CNX_Sup is also in supersededArtwork/,
+    ],
+    [
+      'a figure with no image-mapping row naming an .svg',
+      () => {},
+      (k) => {
+        k.maskState.CNX_Other.svgRows = 0;
+      },
+      /maskSupersample\.CNX_Other has no image-mapping row naming an \.svg/,
+    ],
+    [
+      'a figure with no translated copy',
+      () => {},
+      (k) => {
+        k.maskState.CNX_Other.translatedCopies = [];
+      },
+      /maskSupersample\.CNX_Other has no translated copy at the top of its book's media\//,
+    ],
+  ])('refuses %s', (_label, mutateCfg, mutateCorpus, pattern) => {
+    const c = msCfg();
+    const k = msCorpus();
+    mutateCfg(c);
+    if (mutateCorpus) mutateCorpus(k);
+    expect(validateFigureConfig(c, k).join('\n')).toMatch(pattern);
+  });
+
+  it.each([
+    [
+      'an absent table (an absent table is an empty one)',
+      (c) => {
+        delete c.maskSupersample;
+      },
+    ],
+    [
+      'an empty table',
+      (c) => {
+        c.maskSupersample = {};
+      },
+    ],
+    [
+      'factor 2',
+      (c) => {
+        c.maskSupersample.CNX_Other.factor = 2;
+      },
+    ],
+    [
+      'factor 3',
+      (c) => {
+        c.maskSupersample.CNX_Other.factor = 3;
+      },
+    ],
+    [
+      // JSON cannot tell 4 from 4.0, so the Python twin accepts an integral float to agree with this.
+      'a factor written 4.0 in the JSON text',
+      (c) => {
+        c.maskSupersample.CNX_Other = JSON.parse(`{"factor": 4.0, "reason": ${JSON.stringify(R)}}`);
+      },
+    ],
+    [
+      'a reason of exactly 41 characters (over, not at)',
+      (c) => {
+        c.maskSupersample.CNX_Other.reason = 'x'.repeat(41);
+      },
+    ],
+  ])('CONTROL: %s passes', (_label, mutateCfg) => {
+    const c = msCfg();
+    mutateCfg(c);
+    expect(validateFigureConfig(c, msCorpus())).toEqual([]);
+  });
+
+  // Fixtures that predate the table carry no maskState: the corpus rules are skipped, the shape rules are not.
+  it('CONTROL: a corpus with no maskState passes a valid entry and still refuses a bad factor', () => {
+    expect(validateFigureConfig(msCfg(), baseCorpus())).toEqual([]);
+    const c = msCfg();
+    c.maskSupersample.CNX_Other.factor = 8;
+    expect(validateFigureConfig(c, baseCorpus()).join('\n')).toMatch(MS_FACTOR_RE);
+  });
+
+  // 🔴 THE SAME LITERAL AS experiments/figure-text-translation/test_masksupersample.py: the factors an
+  // entry may carry and its fields. Change both or neither.
+  it('MS-1: MS_FACTORS and MS_FIELDS are the literal masksupersample.py FACTORS and FIELDS are pinned to', () => {
+    expect(MS_FACTORS).toEqual([2, 3, 4]);
+    expect([...MS_FIELDS].sort()).toEqual(['factor', 'reason']);
+  });
+});
+
 // §C140 ㊾ D5(a), a skeptic's finding (2026-10-03). JSON.parse keeps only the LAST of two equal keys,
 // so `validateFigureConfig`, which reads the PARSED object, cannot see a figure's heldBlockValues entry
 // written twice, or a block key repeated inside one: the first value vanishes with no error and its
@@ -2162,6 +2420,28 @@ describe('buildValidatorCorpus on a throwaway books/ tree (§C140 ㊵, spec D11)
       'sourceAlignedBoxes.CNX_Bare has no image-mapping',
       'sourceAlignedBoxes.CNX_Bare has no translated',
       'sourceAlignedBoxes.CNX_Png has no image-mapping',
+    ]);
+  });
+
+  // §C140 B3 — maskState is boxState's measurement (copyState plus the .svg rows), read for this table's keys;
+  // no sidecar is read. The unparsable sidecar planted here would throw if it were.
+  it('maskState: reports each figure’s .svg rows and copies, reads no sidecar, and the validator names each gap', () => {
+    const root = heldTree();
+    writeSidecarRaw(root, 'CNX_Svg', '{not json');
+    const v = { factor: 4, reason: R };
+    const cfgM = { maskSupersample: { CNX_Svg: v, CNX_Png: v, CNX_Bare: v, CNX_Absent: v } };
+    const k = buildValidatorCorpus(root, cfgM);
+    expect(k.maskState).toEqual({
+      CNX_Svg: { rows: 1, translatedCopies: [`CNX_Svg${S}.svg`], svgRows: 1 },
+      CNX_Png: { rows: 1, translatedCopies: [`CNX_Png${S}.png`], svgRows: 0 },
+      CNX_Bare: { rows: 0, translatedCopies: [], svgRows: 0 },
+    });
+    const named = validateFigureConfig(cfgM, k).map((p) => p.split(' ').slice(0, 4).join(' '));
+    expect(named.sort()).toEqual([
+      'maskSupersample.CNX_Absent names an image',
+      'maskSupersample.CNX_Bare has no image-mapping',
+      'maskSupersample.CNX_Bare has no translated',
+      'maskSupersample.CNX_Png has no image-mapping',
     ]);
   });
 });
