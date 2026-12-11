@@ -17,7 +17,7 @@ earlier rounds' evidence is in `../2026-12-10-release-actions/` and its siblings
 | §2 `b8-bar-census/` | AmmonDeriv's bar, a census of all 709 translated copies for such bars, and two copies it surfaced that lose content | B8: retire AmmonDeriv's copy; a new item for the two |
 | §3 `b11-content-scale/` | how far each translated drawing's content sits from OpenStax's under B1b, and why | B11a (cause 1) and B11b (cause 2) |
 | §4 `render-check/` | the whole-book render after B1c and the three retirements changed exactly what two blind predictions named | B1c, B8 and B11b as built |
-| §5 `b11a-vefur/` | the vefur cap on the 70 drawings inside paragraphs and table cells, in print, and a white ground for those and 26 bare images | B11a as built; B11a-td, B7 × B11a and the ground, still open |
+| §5 `b11a-vefur/` | the vefur cap on the 70 drawings inside paragraphs and table cells, in print and on tap-to-zoom, and a white ground for those and 26 bare images | B11a as built; B11a-td, B7 × B11a, B11a-zoom and the ground, still open |
 
 Nothing here was bought and nothing called a model: 0 ISK. The instruments are read-only. The scripts are kept
 **as they were run**, so they carry the absolute path of the vefur checkout whose Playwright they loaded (the
@@ -252,6 +252,17 @@ What the widths show:
   - Outside table cells V1 and V2 agree in all 300 rows; in cells V2 equals V0 in all 120.
   - The dark theme's V1 equals the light theme's in all 420.
 
+**Tap-to-zoom (B11a-zoom), computed, not rendered.** vefur's lightbox opens only for an image rendered over 100 px
+both ways (`figureViewer.ts`). `zoom.py` takes the widths above and each image's height/width attributes in the
+release's HTML (vefur keeps the aspect ratio: Tailwind's preflight, which app.css imports, sets
+`img { height: auto }`), and writes `zoom.txt`. Every one of the 420 rows finds its image there, with the same width
+attribute.
+- At 390 px and below the cap takes five of the nine span drawings that pass the test below it: C4H6 on page 8.1
+  and Exercise 6a, 6b, 7a and 7b on chapter 12's exercises page.
+- At 414 px three of ten lose it (Exercise 6a and 6b, and ICETable5); at 1280 px none of fifteen.
+- Without the exemption: eight of nine at 390 px and below, six of ten at 414 px and two of fifteen at 1280 px.
+- A review after the measurements found this, so it is computed from them; no browser tapped the drawings.
+
 **Print.** `print-measure.mjs` measures each drawing as built and with an injected rule that restores the 100% cap.
 Both print files were measured on the cap as ruled, the stylesheet then committed as 1e2f465.
 - The `/print` chapter pages are laid out under screen media at A4's content width (627 px), as vefur's PDF
@@ -272,6 +283,10 @@ Both print files were measured on the cap as ruled, the stylesheet then committe
   257.7 → 154.6 px, oxalic acid 185 → 154.6, and appendix I's four amines 118–152 → 91.2.
   - The script does not record the build it measured (its `at` field is never set). The original file's time,
     18:37 UTC, comes before the rewrite's first commit at 19:01 UTC, and a2e12ed and 7c22e32 have the same CSS rules.
+- No reader reaches either `/print` page with this release. No page links them; vefur builds its PDFs with a
+  separate command and its deploy leaves `downloads/` out (`scripts/deploy-excludes.js`); and on 2026-12-11 live's
+  `/downloads/efnafraedi-2e/manifest.json` returned the app's HTML page, not a manifest, so the reader shows no
+  PDF button. The print route a reader has is the browser's own (Ctrl+P), above.
 
 **The ground.** `ground/ground-measure.mjs` captures each of the 96 images a2e12ed matches, at 1280 px in both
 themes: the 70 above, 17 bare images in a paragraph and 9 in a table cell.
@@ -312,3 +327,4 @@ themes: the 70 above, 17 bare images in a paragraph and 9 in a table cell.
   drawings, at 375 px and below, there is nothing to compare with.
 - The white-artwork count would miss an off-white one.
 - On `/print` five chapters and the appendix page were measured.
+- Tap-to-zoom is computed from the widths and the attributes; nothing tapped a drawing.
