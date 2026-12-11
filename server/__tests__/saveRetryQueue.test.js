@@ -5,6 +5,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { createRequire } from 'module';
+import vm from 'vm';
 
 const require = createRequire(import.meta.url);
 const { createSaveRetry, DEFAULT_KEY_POLICIES } = require('../public/js/saveRetry');
@@ -14,12 +15,16 @@ const QUEUE_A = scopedNamespace('saveRetryQueue:', 'A');
 const PARKED_A = scopedNamespace('saveRetryParked:', 'A');
 
 // owner: who the page's helper reports (a function makes it change over time); signedIn: what a replay's
-// fresh lookup answers.
+// fresh lookup answers (a promise makes it answer later). As in the real helper (user-storage.js), userId() is
+// null until a ready() call has resolved, and is then the id that call resolved. `ready` lets a test decide what
+// ready() resolves to and when; by default it resolves `owner` at once. A test that reads storage through the
+// instance before anything has asked ready() resolves it first with h.ready().
 function makeHarness({
   clock,
   keyPolicies,
   owner = 'A',
   signedIn = () => 'A',
+  ready,
   storage: sharedStore,
 } = {}) {
   const store = sharedStore || new Map();
@@ -62,6 +67,18 @@ function makeHarness({
     return (next || ok())();
   };
   const toasts = [];
+  let knownId = null;
+  const ownerFake = {
+    ready: () =>
+      Promise.resolve(ready ? ready() : typeof owner === 'function' ? owner() : owner).then(
+        (id) => {
+          knownId = id;
+          return id;
+        }
+      ),
+    userId: () => knownId,
+    signedInNow: () => Promise.resolve(signedIn()),
+  };
   const sr = createSaveRetry({
     fetch: fetchFn,
     storage,
@@ -70,15 +87,12 @@ function makeHarness({
     now: () => (clock ? clock.t : 1_000_000),
     toast: (message, type) => toasts.push({ message, type }),
     keyPolicies,
-    owner: {
-      ready: () => Promise.resolve(typeof owner === 'function' ? owner() : owner),
-      userId: () => (typeof owner === 'function' ? owner() : owner),
-      signedInNow: () => Promise.resolve(signedIn()),
-    },
+    owner: ownerFake,
   });
   const queue = () => JSON.parse(store.get(QUEUE_A) || '[]');
   return {
     sr,
+    ready: ownerFake.ready,
     queue,
     timers,
     fireAllTimers,
@@ -570,6 +584,7 @@ describe('saveRetry key policies: replays marked, refused or exhausted replays p
       .catch((e) => e);
     expect(err.code).toBe('STALE_BASE');
     expect(seen).toEqual([]);
+    await h.ready(); // the instance reads storage only once it knows the owner
     expect(h.sr.takeParked('seg:')).toEqual([]);
   });
 
@@ -944,7 +959,8 @@ describe("saveRetry keeps each person's queue (§C218)", () => {
   it("a page loaded as B does not replay A's queued save", async () => {
     const store = new Map();
     plant(store, QUEUE_A, [item()]);
-    const h = makeHarness({ owner: 'B', storage: store });
+    // Owner and cookie agree, as on a real page loaded as B: only the per-person key keeps A's save from B.
+    const h = makeHarness({ owner: 'B', signedIn: () => 'B', storage: store });
     await h.sr.processQueue();
     await h.fireAllTimers();
     expect(h.fetchCalls).toHaveLength(0);
@@ -995,13 +1011,143 @@ describe("saveRetry keeps each person's queue (§C218)", () => {
     expect(h.timers.size).toBe(0);
   });
 
-  it('an unknown answer is not the owner', async () => {
-    const h = makeHarness({ signedIn: () => undefined });
+  // R5: an unknown answer (the lookup failed: undefined, or a rejection) is not a change of person. That replay
+  // sends nothing and counts as one failed attempt, as a network failure does, so the outage that queued the save
+  // (which takes /api/auth/me down with it) neither switches the queue off nor loses the text.
+  const netFail = () => () => Promise.reject(new TypeError('Failed to fetch'));
+  const EXHAUSTED =
+    'Vista mistókst eftir 3 tilraunir — textinn var geymdur og birtist aftur í bútnum.';
+  const PARKED_T = {
+    key: 'seg:k1',
+    url: '/api/x',
+    body: 'T',
+    status: null,
+    code: null,
+    message: null,
+    parkedAt: 1_000_000,
+  };
+  const parkSeg = (seen) => [{ prefix: 'seg:', parkRefused: true, onParked: (p) => seen.push(p) }];
+
+  it('an unknown answer sends nothing, retries with the backoff, and parks the text when the attempts run out (R5)', async () => {
+    const seen = [];
+    const h = makeHarness({ keyPolicies: parkSeg(seen), signedIn: () => undefined });
+    h.setFetchScript([netFail()]); // the outage: the save fails, and so does every lookup
+    await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'T' }).catch(() => {});
+    for (const [attempts, delay] of [
+      [2, 2000],
+      [3, 4000],
+    ]) {
+      await h.fireAllTimers();
+      await settle();
+      expect(h.fetchCalls).toHaveLength(1); // only the live attempt: nothing is sent while the answer is unknown
+      expect(h.queue().map((q) => q.attempts)).toEqual([attempts]);
+      expect([...h.timers.values()].map((t) => t.delay)).toEqual([delay]);
+    }
+    await h.fireAllTimers(); // the third unknown answer: no attempt left
+    await settle();
+    expect(h.fetchCalls).toHaveLength(1); // never sent
+    expect(h.queue()).toEqual([]);
+    expect(h.timers.size).toBe(0);
+    expect(h.toasts.at(-1).message).toBe(EXHAUSTED);
+    expect(seen).toEqual([PARKED_T]);
+    expect(h.sr.takeParked('seg:k1', { exact: true })).toEqual([PARKED_T]);
+  });
+
+  it('control: the same outage with the owner answering sends every replay and parks after exhaustion', async () => {
+    const seen = [];
+    const h = makeHarness({ keyPolicies: parkSeg(seen) });
+    h.setFetchScript([netFail(), netFail(), netFail(), netFail()]);
+    await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'T' }).catch(() => {});
+    for (let round = 0; round < 3; round++) {
+      await h.fireAllTimers();
+      await settle();
+    }
+    expect(h.fetchCalls.map((c) => c.options.body)).toEqual(['T', 'T', 'T', 'T']);
+    expect(h.queue()).toEqual([]);
+    expect(h.toasts.at(-1).message).toBe(EXHAUSTED);
+    expect(seen).toEqual([PARKED_T]);
+  });
+
+  it('an unknown answer, then the owner on the next fire: the replay is sent then (R5)', async () => {
+    const answers = [undefined, 'A'];
+    const h = makeHarness({ signedIn: () => answers.shift() });
+    h.setFetchScript([h.fail500(), h.ok()]);
+    await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'T' }).catch(() => {});
+    await h.fireAllTimers();
+    await settle();
+    expect(h.fetchCalls).toHaveLength(1);
+    expect(h.queue().map((q) => q.attempts)).toEqual([2]);
+    await h.fireAllTimers();
+    await settle();
+    expect(h.fetchCalls.map((c) => c.options.body)).toEqual(['T', 'T']);
+    expect(h.queue()).toEqual([]);
+    expect(h.toasts.at(-1)).toEqual({ message: 'Vista tókst eftir endurtilraun', type: 'success' });
+  });
+
+  it('a lookup that rejects is an unknown answer too: nothing is sent, the replay waits, the queue stays on (R5)', async () => {
+    const h = makeHarness({ signedIn: () => Promise.reject(new Error('auth/me down')) });
     h.setFetchScript([h.fail500()]);
     await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'T' }).catch(() => {});
     await h.fireAllTimers();
+    await settle();
     expect(h.fetchCalls).toHaveLength(1);
-    expect(h.queue()).toHaveLength(1);
+    expect(h.queue().map((q) => [q.key, q.attempts])).toEqual([['seg:k1', 2]]);
+    expect(h.timers.size).toBe(1);
+    // Not stopped: a later failed save is still queued.
+    h.setFetchScript([h.fail500()]);
+    await h.sr.attempt('seg:k2', '/api/x', { method: 'POST', body: 'T2' }).catch(() => {});
+    expect(h.queue().map((q) => q.key)).toEqual(['seg:k1', 'seg:k2']);
+  });
+
+  it('signed out (null) is a definitive answer: the instance stops and leaves the item for its owner (R5)', async () => {
+    const h = makeHarness({ signedIn: () => null });
+    h.setFetchScript([h.fail500()]);
+    await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'T' }).catch(() => {});
+    await h.fireAllTimers();
+    await settle();
+    expect(h.fetchCalls).toHaveLength(1);
+    expect(h.timers.size).toBe(0); // stopped, not rescheduled (an unknown answer leaves a timer)
+    expect(h.queue().map((q) => [q.key, q.attempts])).toEqual([['seg:k1', 1]]); // storage untouched
+    h.setFetchScript([h.fail500()]);
+    const err = await h.sr
+      .attempt('seg:k2', '/api/x', { method: 'POST', body: 'T2' })
+      .catch((e) => e);
+    expect(h.sr.isRetryable(err)).toBe(false);
+    expect(h.queue().map((q) => q.key)).toEqual(['seg:k1']);
+  });
+
+  // MUT-F7 / SQ-F5: with two keys and only the first timer fired, the second timer can only be gone if the stop
+  // cleared it. The harness's fireAllTimers empties its map before firing, so one key could not show this.
+  it('a stop clears every pending timer: the second key never fires, and processQueue does nothing after it', async () => {
+    let who = 'A';
+    const h = makeHarness({ signedIn: () => who });
+    h.setFetchScript([h.fail500(), h.fail500()]);
+    await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'T1' }).catch(() => {});
+    await h.sr.attempt('seg:k2', '/api/x', { method: 'POST', body: 'T2' }).catch(() => {});
+    expect(h.timers.size).toBe(2);
+    who = 'B';
+    await h.fireNext(); // k1's timer: the answer names B
+    expect(h.timers.size).toBe(0); // k2's timer was cleared by the stop
+    await h.fireAllTimers();
+    await settle();
+    expect(h.fetchCalls.map((c) => c.options.body)).toEqual(['T1', 'T2']); // the live attempts only
+    const toastsBefore = h.toasts.length;
+    await h.sr.processQueue();
+    expect(h.timers.size).toBe(0);
+    expect(h.toasts.length).toBe(toastsBefore); // no 'Reyni að vista …'
+    expect(h.queue().map((q) => q.key)).toEqual(['seg:k1', 'seg:k2']);
+  });
+
+  it("control: with the owner still answering, the second key's timer survives the first replay and fires", async () => {
+    const h = makeHarness();
+    h.setFetchScript([h.fail500(), h.fail500(), h.ok(), h.ok()]);
+    await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'T1' }).catch(() => {});
+    await h.sr.attempt('seg:k2', '/api/x', { method: 'POST', body: 'T2' }).catch(() => {});
+    await h.fireNext();
+    expect(h.timers.size).toBe(1);
+    await h.fireAllTimers();
+    await settle();
+    expect(h.fetchCalls.map((c) => c.options.body)).toEqual(['T1', 'T2', 'T1', 'T2']);
   });
 
   it('a parked save is taken only by its owner', async () => {
@@ -1024,6 +1170,7 @@ describe("saveRetry keeps each person's queue (§C218)", () => {
     expect(store.has(PARKED_A)).toBe(true);
 
     const b = makeHarness({ owner: 'B', storage: store });
+    await b.ready(); // B's page knows B: its empty take comes from the key, not from an unknown owner
     expect(b.sr.takeParked('seg:')).toEqual([]);
     expect(a.sr.takeParked('seg:').map((p) => p.key)).toEqual(['seg:b/1/m:s1']);
   });
@@ -1056,4 +1203,351 @@ describe("saveRetry keeps each person's queue (§C218)", () => {
     await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'T' }).catch(() => {});
     expect([...h.store.keys()]).toEqual(['saveRetryQueue:u=A:']);
   });
+
+  // MUT-F2: the real helper knows no id until ready() has resolved, so each step that needs the owner must wait
+  // for it. A deferred ready() shows the wait: nothing happens before it resolves, and the work happens after.
+  const deferred = () => {
+    let resolve;
+    const promise = new Promise((r) => (resolve = r));
+    return { promise, resolve };
+  };
+
+  it('processQueue replays only once ready() has resolved', async () => {
+    const store = new Map();
+    plant(store, QUEUE_A, [item()]);
+    const gate = deferred();
+    const h = makeHarness({ storage: store, ready: () => gate.promise });
+    const run = h.sr.processQueue();
+    await settle();
+    expect(h.timers.size).toBe(0);
+    expect(h.fetchCalls).toHaveLength(0);
+    gate.resolve('A');
+    await run;
+    expect(h.timers.size).toBe(1);
+    await h.fireAllTimers();
+    await settle();
+    expect(h.fetchCalls.map((c) => c.url)).toEqual(['/api/replay-me']);
+  });
+
+  it('a failed save is queued under the owner only once ready() has resolved', async () => {
+    const gate = deferred();
+    const h = makeHarness({ ready: () => gate.promise });
+    h.setFetchScript([h.fail500()]);
+    const result = h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'T' }).catch((e) => e);
+    await settle();
+    expect([...h.store.keys()]).toEqual([]);
+    expect(h.timers.size).toBe(0);
+    gate.resolve('A');
+    const err = await result;
+    expect(err.message).toMatch(/reyni aftur/);
+    expect([...h.store.keys()]).toEqual([QUEUE_A]);
+    expect(h.queue().map((q) => q.options.body)).toEqual(['T']);
+  });
+
+  // MUT-F3 / SQ-F4: the lookup is a network round-trip, so a newer save can land while it is in flight. The entry
+  // must be read again after the answer, or the replay sends the old body after the newer one.
+  it('a newer save made while the replay waits for its lookup wins: the old body is never sent', async () => {
+    const lookup = deferred();
+    const h = makeHarness({ signedIn: () => lookup.promise });
+    h.setFetchScript([h.fail500(), h.ok()]);
+    await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'OLD' }).catch(() => {});
+    const firing = h.fireNext(); // the lookup is pending: the timer's callback cannot finish yet
+    await settle();
+    await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'NEW' }); // succeeds; purges OLD's entry
+    lookup.resolve('A');
+    await firing;
+    await settle();
+    expect(h.fetchCalls.map((c) => c.options.body)).toEqual(['OLD', 'NEW']);
+    expect(h.queue()).toEqual([]);
+  });
+
+  // The unknown-answer arm (R5) sits behind the same re-check: a purged entry is not requeued.
+  it('a newer save made while the lookup is in flight wins when the answer is unknown too: nothing is requeued', async () => {
+    const lookup = deferred();
+    const h = makeHarness({ signedIn: () => lookup.promise });
+    h.setFetchScript([h.fail500(), h.ok()]);
+    await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'OLD' }).catch(() => {});
+    const firing = h.fireNext();
+    await settle();
+    await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'NEW' }); // succeeds; purges OLD's entry
+    lookup.resolve(undefined);
+    await firing;
+    await settle();
+    expect(h.fetchCalls.map((c) => c.options.body)).toEqual(['OLD', 'NEW']);
+    expect(h.queue()).toEqual([]);
+    expect(h.timers.size).toBe(0);
+  });
+
+  it('control: with nothing in between, the replay is sent once the lookup answers', async () => {
+    const lookup = deferred();
+    const h = makeHarness({ signedIn: () => lookup.promise });
+    h.setFetchScript([h.fail500(), h.ok()]);
+    await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'OLD' }).catch(() => {});
+    const firing = h.fireNext();
+    await settle();
+    expect(h.fetchCalls).toHaveLength(1); // still waiting for the answer
+    lookup.resolve('A');
+    await firing;
+    await settle();
+    expect(h.fetchCalls.map((c) => c.options.body)).toEqual(['OLD', 'OLD']);
+    expect(h.queue()).toEqual([]);
+  });
+
+  // R6 (LOSS-F1): the owner's page never silently drops the owner's queued text. An item out of attempts, or older
+  // than an hour, is never replayed (an old body must not overwrite newer work); under a keep-the-text policy it is
+  // parked with the exhausted wording. A key with no such policy is dropped, as before.
+  const HOUR = 60 * 60 * 1000;
+  const lateClock = () => ({ t: 1_000_000 + HOUR + 1 }); // item()'s createdAt is then an hour and 1 ms ago
+
+  it("the owner's page parks an item out of attempts and one older than an hour, and sends neither (R6)", async () => {
+    const clock = lateClock();
+    const store = new Map();
+    plant(store, QUEUE_A, [
+      item({ key: 'seg:b/1/m:s1', qid: 'q1', attempts: 3, createdAt: clock.t - 1000 }),
+      item({ key: 'seg:b/1/m:s2', qid: 'q2', attempts: 1 }),
+    ]);
+    const seen = [];
+    const h = makeHarness({
+      clock,
+      storage: store,
+      keyPolicies: [{ prefix: 'seg:', parkRefused: true, onParked: (p) => seen.push(p.key) }],
+    });
+    await h.sr.processQueue();
+    await h.fireAllTimers();
+    await settle();
+    expect(h.fetchCalls).toHaveLength(0);
+    expect(h.queue()).toEqual([]);
+    expect(seen).toEqual(['seg:b/1/m:s1', 'seg:b/1/m:s2']);
+    expect(
+      h.sr.takeParked('seg:').map((p) => [p.key, p.url, p.body, p.status, p.code, p.parkedAt])
+    ).toEqual([
+      ['seg:b/1/m:s1', '/api/replay-me', 'A-TEXT', null, null, clock.t],
+      ['seg:b/1/m:s2', '/api/replay-me', 'A-TEXT', null, null, clock.t],
+    ]);
+    expect(h.toasts.map((t) => t.message)).toHaveLength(2);
+    expect(h.toasts[0].message).toBe(EXHAUSTED); // the item out of attempts
+    expect(h.toasts[1].message).toMatch(/textinn var geymdur/); // the old one, with its own count
+  });
+
+  it('control: with no keep-the-text policy the same two items are dropped, as before (R6)', async () => {
+    const clock = lateClock();
+    const store = new Map();
+    plant(store, QUEUE_A, [
+      item({ key: 'loc:b/1/m:s1', qid: 'q1', attempts: 3, createdAt: clock.t - 1000 }),
+      item({ key: 'loc:b/1/m:s2', qid: 'q2', attempts: 1 }),
+    ]);
+    const h = makeHarness({
+      clock,
+      storage: store,
+      keyPolicies: [{ prefix: 'seg:', parkRefused: true }],
+    });
+    await h.sr.processQueue();
+    await h.fireAllTimers();
+    await settle();
+    expect(h.fetchCalls).toHaveLength(0);
+    expect(h.queue()).toEqual([]);
+    expect(h.sr.takeParked('loc:')).toEqual([]);
+    expect(store.has(PARKED_A)).toBe(false);
+    expect(h.toasts).toEqual([]);
+  });
+
+  it('control: a fresh item under the same policy is replayed, not parked (R6)', async () => {
+    const clock = lateClock();
+    const store = new Map();
+    plant(store, QUEUE_A, [item({ key: 'seg:b/1/m:s3', attempts: 1, createdAt: clock.t - 1000 })]);
+    const h = makeHarness({
+      clock,
+      storage: store,
+      keyPolicies: [{ prefix: 'seg:', parkRefused: true }],
+    });
+    await h.sr.processQueue();
+    await h.fireAllTimers();
+    await settle();
+    expect(h.fetchCalls.map((c) => c.url)).toEqual(['/api/replay-me']);
+    expect(h.queue()).toEqual([]);
+    expect(h.sr.takeParked('seg:')).toEqual([]);
+  });
+
+  // R7 (MUT-F5 / SQ-F3 / MUT-F8): a failed save that is NOT queued says so and is not retryable, on the network
+  // branch and the 5xx branch alike, so the editor's alert shows and the pane keeps the text.
+  const NOT_QUEUED = 'Vista mistókst. Vinsamlegast reyndu aftur.';
+  const failures = [
+    ['a network failure', () => netFail()],
+    ['a 5xx', (h) => h.fail500()],
+  ];
+  const causes = [
+    ['nobody is signed in', async () => makeHarness({ owner: null })],
+    [
+      'the instance has stopped',
+      async () => {
+        let who = 'A';
+        const h = makeHarness({ signedIn: () => who });
+        h.setFetchScript([h.fail500()]);
+        await h.sr.attempt('seg:k0', '/api/x', { method: 'POST', body: 'T0' }).catch(() => {});
+        who = 'B';
+        await h.fireAllTimers();
+        await settle();
+        return h;
+      },
+    ],
+  ];
+  for (const [cause, setup] of causes) {
+    for (const [branch, failure] of failures) {
+      it(`${cause}: ${branch} is refused, not retryable, with the R7 message, and nothing is queued`, async () => {
+        const h = await setup();
+        const before = [...h.store.entries()];
+        h.setFetchScript([failure(h)]);
+        const err = await h.sr
+          .attempt('seg:k1', '/api/x', { method: 'POST', body: 'T' })
+          .catch((e) => e);
+        expect(err.message).toBe(NOT_QUEUED);
+        expect(h.sr.isRetryable(err)).toBe(false);
+        expect([...h.store.entries()]).toEqual(before); // nothing queued or parked
+        expect(h.timers.size).toBe(0);
+      });
+    }
+  }
+  for (const [branch, failure] of failures) {
+    it(`control: with the owner known and not stopped, ${branch} is queued and says it will retry`, async () => {
+      const h = makeHarness();
+      h.setFetchScript([failure(h)]);
+      const err = await h.sr
+        .attempt('seg:k1', '/api/x', { method: 'POST', body: 'T' })
+        .catch((e) => e);
+      expect(h.queue().map((q) => q.key)).toEqual(['seg:k1']);
+      expect(h.timers.size).toBe(1);
+      expect(err.message).not.toBe(NOT_QUEUED);
+      if (branch === 'a network failure') expect(h.sr.isRetryable(err)).toBe(true);
+      else expect(err.message).toMatch(/reyni aftur/); // a queued 5xx rejects as before (it carries no .status)
+    });
+  }
+
+  // SQ-F2 / WRONG-F2 / MUT-F6: processQueue never rejects, whatever storage or ready() does.
+  for (const raw of ['null', '[null]', '"ab"']) {
+    it(`processQueue resolves when the stored queue is ${raw}, and when the parked list is`, async () => {
+      for (const key of [QUEUE_A, PARKED_A]) {
+        const store = new Map([[key, raw]]);
+        const h = makeHarness({ storage: store });
+        await expect(h.sr.processQueue()).resolves.toBeUndefined();
+        expect(h.fetchCalls).toHaveLength(0);
+        expect(h.sr.takeParked('seg:')).toEqual([]);
+      }
+    });
+  }
+
+  it('a corrupt element costs nothing beside it: the valid item is still replayed', async () => {
+    const store = new Map([[QUEUE_A, JSON.stringify([null, 'ab', { key: 7 }, item()])]]);
+    const h = makeHarness({ storage: store });
+    await h.sr.processQueue();
+    await h.fireAllTimers();
+    await settle();
+    expect(h.fetchCalls.map((c) => c.url)).toEqual(['/api/replay-me']);
+  });
+
+  it('processQueue resolves when ready() throws or rejects', async () => {
+    for (const ready of [
+      () => {
+        throw new Error('no helper');
+      },
+      () => Promise.reject(new Error('lookup failed')),
+    ]) {
+      const h = makeHarness({ ready });
+      await expect(h.sr.processQueue()).resolves.toBeUndefined();
+    }
+  });
+
+  // The guard must hold for a throw inside the run too, and the queue must not be rewritten past a park that
+  // failed: an item out of attempts with no options makes park() throw on stored.options.body.
+  it('processQueue resolves when parking throws, and the item stays queued', async () => {
+    const store = new Map([
+      [QUEUE_A, JSON.stringify([{ key: 'seg:k1', attempts: 3, createdAt: 1_000_000 }])],
+    ]);
+    const h = makeHarness({ storage: store, keyPolicies: [{ prefix: 'seg:', parkRefused: true }] });
+    await expect(h.sr.processQueue()).resolves.toBeUndefined();
+    expect(h.queue().map((q) => q.key)).toEqual(['seg:k1']);
+    expect(store.has(PARKED_A)).toBe(false); // control: the park really failed
+  });
+});
+
+// SQ-F7 / MUT-F9: the browser wiring, run as a page runs it (a vm context whose global is the window). With the
+// userStorage global it queues under that person's key; without it, loading does not throw and the owner fails
+// closed: a failed save is refused, not retryable, and nothing is queued.
+describe('saveRetry browser wiring (§C218, R1): uses window.userStorage, and fails closed without it', () => {
+  const fs = require('fs');
+  const srcOf = (mod) => fs.readFileSync(require.resolve(mod), 'utf-8');
+  const NOT_QUEUED = 'Vista mistókst. Vinsamlegast reyndu aftur.';
+
+  function loadPage({ withUserStorage }) {
+    const store = new Map();
+    const timers = [];
+    const element = () => ({
+      style: {},
+      classList: { remove() {} },
+      remove() {},
+      appendChild() {},
+    });
+    const win = {
+      document: {
+        readyState: 'complete',
+        getElementById: () => null,
+        createElement: element,
+        body: { appendChild() {} },
+        addEventListener() {},
+      },
+      localStorage: {
+        getItem: (k) => (store.has(k) ? store.get(k) : null),
+        setItem: (k, v) => store.set(k, String(v)),
+        removeItem: (k) => store.delete(k),
+      },
+      setTimeout: (fn, ms) => timers.push({ fn, ms }),
+      clearTimeout: () => {},
+    };
+    win.window = win;
+    const ctx = vm.createContext(win);
+    // A network failure must be the page's own TypeError, or saveRetry's instanceof test cannot see it.
+    const PageTypeError = vm.runInContext('TypeError', ctx);
+    const page = { saveAnswer: 500 };
+    win.fetch = (url) => {
+      if (url === '/api/auth/me')
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ authenticated: true, user: { id: 7 } }),
+        });
+      if (page.saveAnswer === 'network')
+        return Promise.reject(new PageTypeError('Failed to fetch'));
+      return Promise.resolve({ ok: false, status: 500, json: () => Promise.resolve({}) });
+    };
+    if (withUserStorage) vm.runInContext(srcOf('../public/js/user-storage'), ctx);
+    vm.runInContext(srcOf('../public/js/saveRetry'), ctx);
+    return { win, store, timers, page };
+  }
+  const queueKeys = (store) => [...store.keys()].filter((k) => k.startsWith('saveRetry'));
+
+  for (const answer of [500, 'network']) {
+    it(`with window.userStorage, a failed save (${answer}) is queued under that person's key`, async () => {
+      const { win, store, page } = loadPage({ withUserStorage: true });
+      page.saveAnswer = answer;
+      const err = await win.saveRetry
+        .attempt('seg:k1', '/api/x', { method: 'POST', body: 'T' })
+        .catch((e) => e);
+      expect(err.message).not.toBe(NOT_QUEUED);
+      if (answer === 'network') expect(win.saveRetry.isRetryable(err)).toBe(true);
+      expect(queueKeys(store)).toEqual(['saveRetryQueue:u=7:']);
+    });
+
+    it(`without window.userStorage, loading does not throw and a failed save (${answer}) is refused, nothing queued`, async () => {
+      const { win, store, timers, page } = loadPage({ withUserStorage: false });
+      expect(typeof win.saveRetry.attempt).toBe('function');
+      expect(timers).toHaveLength(1); // the load-time processQueue
+      await expect(timers[0].fn()).resolves.toBeUndefined();
+      page.saveAnswer = answer;
+      const err = await win.saveRetry
+        .attempt('seg:k1', '/api/x', { method: 'POST', body: 'T' })
+        .catch((e) => e);
+      expect(err.message).toBe(NOT_QUEUED);
+      expect(win.saveRetry.isRetryable(err)).toBe(false);
+      expect(queueKeys(store)).toEqual([]);
+      expect(timers).toHaveLength(1); // no retry was scheduled
+    });
+  }
 });
