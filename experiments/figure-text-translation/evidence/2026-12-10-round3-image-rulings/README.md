@@ -17,7 +17,7 @@ earlier rounds' evidence is in `../2026-12-10-release-actions/` and its siblings
 | §2 `b8-bar-census/` | AmmonDeriv's bar, a census of all 709 translated copies for such bars, and two copies it surfaced that lose content | B8: retire AmmonDeriv's copy; a new item for the two |
 | §3 `b11-content-scale/` | how far each translated drawing's content sits from OpenStax's under B1b, and why | B11a (cause 1) and B11b (cause 2) |
 | §4 `render-check/` | the whole-book render after B1c and the three retirements changed exactly what two blind predictions named | B1c, B8 and B11b as built |
-| §5 `b11a-vefur/` | the vefur cap on the 70 drawings inside paragraphs and table cells, in print, and a white ground for them | B11a as built; B11a-td, B7 × B11a and the ground, still open |
+| §5 `b11a-vefur/` | the vefur cap on the 70 drawings inside paragraphs and table cells, in print, and a white ground for those and 26 bare images | B11a as built; B11a-td, B7 × B11a and the ground, still open |
 
 Nothing here was bought and nothing called a model: 0 ISK. The instruments are read-only. The scripts are kept
 **as they were run**, so they carry the absolute path of the vefur checkout whose Playwright they loaded (the
@@ -83,14 +83,14 @@ own pixels. This was measured **before** the rule was written.
     - Live serves the June copies (34402e8a6). The files live serves match them by sha256 (`8f55e1577635…` and
       `484a11154c80…`), and they lose the same content. `superseded/triple-*.png` shows the original, live's copy
       and this branch's copy, left to right.
-    - This is a new decision item: DECISIONS B12, figure register ㉒.
+    - This is a new decision item for [USER]: B12 in the release's decision list (off-repo), and figure register ㉒.
   - **The other 7 are complete.**
     - CellPhone: the photo's phone body draws darker.
     - HeatTrans2, Question7h, AgBr and Exercise2b: line weight only.
     - OrbDiaSh2d and OrbDiaSh2e: cropped tighter than their originals, so at the same width their lines draw
       heavier.
-  - ✏️ DECISIONS.md B8 first said this census "finds only this one". That held only for a dark block the original
-    lacks, judged by eye; the rule itself flags 10. It is corrected there.
+  - ✏️ The release's decision list (off-repo) first said, under B8, that this census "finds only this one". That held
+    only for a dark block the original lacks, judged by eye; the rule itself flags 10. It is corrected there.
 - **AmmonDeriv's size.** `ammon-ink2.py`, run on `b8-ammonderiv.png` (AmmonDeriv's row of the B11 sheet, cut by
   `../b11-content-scale/crop.py`), gives the structures' extent with the bar left out.
   - The structures span 332 px on OpenStax, 164 px under B1b (0.49) and 210 px at print size (0.63).
@@ -158,7 +158,7 @@ it ran and never saw its output or the B1c code; each was given the rule only.
 - The page route (`page-route/`) read the pre-render pages through `git show 91dec3c0c:` only, matched each `<img>`
   to its CNXML media, and wrote one prediction per changed `<img>`.
 - Their transcripts were checked afterwards for a working-tree read of `05-publication`, and there was none: every
-  page read went through `git show` or `git ls-tree` at the pinned commit.
+  page read went through `git show` or `git ls-tree` at the pinned commit. That check left no file.
 
 **The check.** `compare_render_b1c.py` takes every changed page under `05-publication/mt-preview/`. It splits both
 the `HEAD` copy and the new one into `<img>` and `<figure>` open tags and the text between them. The tag scan
@@ -176,11 +176,13 @@ predicted change must happen. Anything else is a failure.
     - AmmonDeriv 337 × 114;
 - 0 failures, no other file changed and nothing added.
 
-Both routes also predicted, correctly, what does **not** change:
+What does **not** change, and how each route saw it:
 - Question3a on chapter 2's exercises page, an untranslated JPEG that carries B7's `scaled-down-30`, keeps its
-  325 × 24. The renderer puts it in the same `<span class="scaled-down">` as a `scaled-down` drawing, so a rule
-  keyed on the page's wrapper would have resized it.
-- The 8 JPEGs with 200 dpi EXIF fields are sized by their pixels, as browsers size them.
+  325 × 24. The page route named it; the CNXML route implies it, because its rule takes `scaled-down` only. The
+  renderer puts it in the same `<span class="scaled-down">` as a `scaled-down` drawing, so a rule keyed on the
+  page's wrapper would have resized it.
+- The 8 JPEGs with 200 dpi EXIF fields are sized by their pixels, as browsers size them, not by their density. Six
+  of them (oxydiflor2, NOsingle, NODouble, LiClstrctr, acetate, ammonia) are among the 71 that change.
 
 The render commit records the shell checks that go with it:
 - 0 references to the three retired `_IS` names remain in `03-translated/` or in any page;
@@ -197,18 +199,27 @@ The render commit records the shell checks that go with it:
 
 ## 5. `b11a-vefur/`: the B11a cap, measured in the reader
 
-B11a was built in vefur on `fix/reader-inline-scaled-down-cap`, stacked on `fix/reader-print-and-layout` (#471), as
-three commits:
-- 1e2f465, the cap as ruled: `span.scaled-down img` joins the rule that caps `.media-inline.scaled-down img` at 60%;
-- 08f94a3, separable: in a table cell the drawing keeps its own size up to the cell's width (B11a-td);
-- a2e12ed, separable: a white ground for drawings inside a paragraph or a table cell.
+B11a was built in vefur on the branch `fix/reader-inline-scaled-down-cap`, stacked on
+`fix/reader-print-and-layout` (#471), as three commits:
+- 0e02758, the cap as ruled: `span.scaled-down img` joins the rule that caps `.media-inline.scaled-down img` at 60%;
+- 04617a4, separable: in a table cell the drawing keeps its own size up to the cell's width (B11a-td);
+- 7c22e32, separable: a white ground for drawings inside a paragraph or a table cell.
+
+The measurements below were made on the first versions of these commits, 1e2f465, 08f94a3 and a2e12ed (the files
+keep those names). The branch was then rewritten before it was pushed, after a review: corrected comments and
+messages, a 1 px tolerance in the e2e tests' box checks, and the ground rule and its unit test moved away from the
+exemption's, so that each separable commit reverts cleanly. Their CSS rules are unchanged, and the rewritten tip's
+widths measure exactly as a2e12ed's did: all 2,100 width rows equal, in every field (`measure-final-7c22e32.json`).
+The ground was not measured again: its rule is unchanged apart from its place in the file, and it moved past only
+two rules, both of which set only `max-width`.
 
 The pages measured are this branch's render (0088379f7), synced into a vefur worktree, built and served with
 `vite preview`.
 
 **The widths.** `measure.mjs` measures each of the 70 `span.scaled-down` drawings on the 9 pages that hold them, at
 1280, 414, 390, 375, 360 and 320 px. It writes `measure.json` with three variants: as built before the cap (V0), the
-cap (V1, also in the dark theme) and the cap with the cell exemption (V2), the last two injected as a `<style>`.
+cap (V1) and the cap with the cell exemption (V2), the last two injected as a `<style>` and both measured in the dark
+theme too.
 - The same run on the built commits: as built, 1e2f465 equals the injected V1 (`measure-commit1.json`) and a2e12ed
   equals V2 (`measure-final-a2e12ed.json`), in all 420 rows within 0.05 px.
 - `analyse.py` joins each drawing to its CNXML class and to OpenStax's drawn width at 1280 and 390 px, and writes
@@ -242,43 +253,62 @@ What the widths show:
   - The dark theme's V1 equals the light theme's in all 420.
 
 **Print.** `print-measure.mjs` measures each drawing as built and with an injected rule that restores the 100% cap.
+Both print files were measured on the cap as ruled, the stylesheet then committed as 1e2f465.
 - The `/print` chapter pages are laid out under screen media at A4's content width (627 px), as vefur's PDF
   generator lays them out. There the cap applies, as it already did between paragraphs. In the five chapters
   measured, 26 drawings narrow: chapter 2 one, chapter 3 none, chapter 12 four, chapter 14 two and chapter 20
-  nineteen (`print-measure.json`).
-- A reader page printed from the browser does not get the cap, under print media at 1280 px
-  (`print-measure.json`) or at 718 px (`print-measure-718.mjs`, `print-measure-718.json`).
-  - `print-probe.mjs` lists the matching rules: app.css's print block sets `img { max-width: 100% !important }`.
+  nineteen (`print-measure.json`). Every drawing there wider than 60% of its box narrows.
+- A reader page printed from the browser does not get the cap. The run at 718 px under print media
+  (`print-measure-718.mjs`, `print-measure-718.json`) shows it: 8 drawings there are wider than 60% of their box
+  (6 in chapter 20's exercises, 2 in appendix H's cells), and none narrows. The run at 1280 px
+  (`print-measure.json`) cannot show it, because none of its drawings is wider than 60% of its box.
+  - The rule that lifts it is app.css's print block, `img { max-width: 100% !important }` (vefur bda3a44).
+    `print-probe.mjs` listed the matching rules; its output was not kept.
   - That rule also lifts the cap on drawings between paragraphs, so it predates B11a. It was not changed.
+- The appendix page the PDF prints, `/print/efnafraedi-2e/vidauki/`, at 627 px under screen media
+  (`print-vidauki.mjs`, `print-vidauki.json`, measured on a2e12ed's build with the exemption injected away and with
+  no cap at all): all 20 drawings sit in table cells (258 px wide in appendix H, 152 px in appendix I). With the
+  exemption all 20 draw as they did before B11a. Without it six shrink to 60% of their cell: hydrazoic acid
+  257.7 → 154.6 px, oxalic acid 185 → 154.6, and appendix I's four amines 118–152 → 91.2.
+  - The script does not record the build it measured (its `at` field is never set). The original file's time,
+    18:37 UTC, comes before the rewrite's first commit at 19:01 UTC, and a2e12ed and 7c22e32 have the same CSS rules.
 
 **The ground.** `ground/ground-measure.mjs` captures each of the 96 images a2e12ed matches, at 1280 px in both
 themes: the 70 above, 17 bare images in a paragraph and 9 in a table cell.
 - Each image is captured as built and with its ground forced transparent, which is the state before the commit.
-  Table-cell images are captured a second time with their row hovered, in the light theme.
+  Table-cell images are captured a second time with the pointer on them, which hovers their row too, in the light
+  theme.
 - `ground/ground-analyse.py` compares the pairs and writes `ground/ground.json`.
 - Dark theme:
   - 62 drawings, all SVGs, are line art on a transparent background. Without the ground the dark page fills at
-    least 75% of each box; with it they sit on white, changing by 224–233 levels.
-  - Over them the page shows through 2,375,743 pixels before the commit and 5 after. That is a lower bound: the
+    least 70% of each box the count reaches (Question4, whose white artwork covers part of its box; 84% or more
+    for the others); with it they sit on white, changing by 224–233 levels.
+  - Over them the page shows through 2,375,738 pixels before the commit and none after. That is a lower bound: the
     three on even table rows sit on a translucent tint, which the count leaves out.
   - Four more SVGs paint their own ground and change only at a few semi-transparent edge pixels: C4H6 (103 pixels,
-    by up to 62 levels), and Ex100602, ICETable5 and ICETable1 (at most 276 pixels, by at most 5).
+    by up to 62 levels), and Ex100602, ICETable5 and ICETable1 (at most 276 pixels, by at most 5). The page shows
+    through 5 pixels at their edges, the same before and after.
   - The other 30 do not change: 29 JPEGs, and ICETable13, which paints its own white ground.
 - Light theme:
   - The page is `rgb(247, 244, 239)`, so the ground shows as a lighter box behind the same 62 drawings: 16 levels
-    off the page, 6 on an even table row (`rgb(249, 249, 249)`) and up to 20 on a hovered one.
-  - Ex100602's pair reads 241, because its two screenshots were taken a pixel apart vertically. Aligned, its
-    largest difference is 25 levels, at 4 pixels: as in the dark theme, only edge pixels change.
+    off the page and 6 on an even table row (`rgb(249, 249, 249)`). A hovered odd row takes app.css's tint,
+    `rgb(253, 246, 232)`, 23 levels from white by the CSS; the capture measured 20 there, because its pointer sat on
+    the image, which hovering also fades to 0.9 opacity.
+  - Ex100602's pair reads 241, because its two screenshots were taken a pixel apart vertically. Aligned by one pixel,
+    its largest difference is 25 levels, at one pixel, and only 4 pixels differ by more than 20: as in the dark
+    theme, only edge pixels change (`ground/ground-extra.py`, `ground/ground-extra.txt`).
   - One of the 62 paints white artwork of its own: chapter 10's Question4, the drawing B2 recorded as not reached.
     Without the ground its molecules sit in white squares on the warm page.
-  - The count looked for pure white (≥ 253) in the light control screenshots. The page and its boxes are never
-    that bright, so only the drawing can paint it.
-- `ground/pairs/` holds four before/after pairs: notiso1, Question4 and appendix H's chemform1 in the dark theme,
-  and Question4 in the light theme.
+  - The count looked for pure white (≥ 253) in the light control screenshots (`ground/ground-extra.py`): of the 62,
+    only Question4 paints any, 12,608 of its 228,160 pixels. The page and its boxes are never that bright, so only
+    the drawing can paint it.
+- `ground/pairs/` holds five before/after pairs: notiso1, Question4 and appendix H's chemform1 in the dark theme,
+  and Question4 and Ex100602 in the light theme. The screenshots themselves are kept off-repo; `ground-extra.py`
+  reads them.
 
 **Blind spots.**
 - Chromium only, at one device scale. The ground was measured at 1280 px only.
 - OpenStax's widths are those §1 and the round-2 evidence measured, at 1280 and 390 px. Where the cap moves B7's
   drawings, at 375 px and below, there is nothing to compare with.
 - The white-artwork count would miss an off-white one.
-- On `/print` only five chapters were measured, and no appendix.
+- On `/print` five chapters and the appendix page were measured.
