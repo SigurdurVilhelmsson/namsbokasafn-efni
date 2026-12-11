@@ -125,16 +125,52 @@
   const DRAFT_PREFIXES = ['loc-draft:', 'seg-draft:', 'fig-draft:'];
   const DRAFT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
+  // Queued and parked saves: one array per person (`<ns>:u=<id>:`) plus the bare
+  // legacy key an older browser may still hold. Item age lives in a field.
+  const RETRY_NAMESPACES = [
+    { ns: 'saveRetryQueue', ageField: 'createdAt' },
+    { ns: 'saveRetryParked', ageField: 'parkedAt' },
+  ];
+
+  function retryAgeField(k) {
+    for (let r = 0; r < RETRY_NAMESPACES.length; r++) {
+      const ns = RETRY_NAMESPACES[r].ns;
+      if (k === ns || k.startsWith(ns + ':')) return RETRY_NAMESPACES[r].ageField;
+    }
+    return null;
+  }
+
   /**
-   * Remove all draft keys older than 7 days across all editors.
+   * Remove all draft keys older than 7 days across all editors, and trim every
+   * person's queued/parked saves to the items within the same window.
    * Called once on page load to prevent localStorage bloat.
    */
   function cleanupStaleDrafts() {
     const now = Date.now();
     const toRemove = [];
+    const toTrim = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (!k) continue;
+      const ageField = retryAgeField(k);
+      if (ageField) {
+        try {
+          const arr = JSON.parse(localStorage.getItem(k));
+          if (!Array.isArray(arr)) {
+            toRemove.push(k);
+            continue;
+          }
+          const kept = arr.filter(function (item) {
+            const t = item && item[ageField];
+            return typeof t === 'number' && now - t <= DRAFT_MAX_AGE_MS;
+          });
+          if (kept.length === 0) toRemove.push(k);
+          else if (kept.length !== arr.length) toTrim.push([k, kept]);
+        } catch {
+          toRemove.push(k); // corrupt
+        }
+        continue;
+      }
       let isDraft = false;
       for (let p = 0; p < DRAFT_PREFIXES.length; p++) {
         if (k.startsWith(DRAFT_PREFIXES[p])) {
@@ -155,6 +191,9 @@
     }
     for (let j = 0; j < toRemove.length; j++) {
       localStorage.removeItem(toRemove[j]);
+    }
+    for (let t = 0; t < toTrim.length; t++) {
+      localStorage.setItem(toTrim[t][0], JSON.stringify(toTrim[t][1]));
     }
   }
 
