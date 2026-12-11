@@ -116,6 +116,7 @@
   - §C218's three-choice Back dialog, which needs a protocol ruling first;
   - s13, which writes chemistry files while applies are held;
   - IA-6's error codes: 97 `error: err.message` bodies under `server/routes/`, too large for the window.
+- **§C305's part of the window is complete:** both slices [USER] chose are deployed (8 December), and this ruling answers the order question they left open. The 19 December date now rides on §C218's change.
 - **Found while sizing §C218 (code read, not run): the retry queue is the worse half.**
   - `saveRetry.processQueue` runs on every load of either editor page and replays each queued save with the browser's current cookie. A queued item records no user, and an open tab's retry timer does the same.
   - So a save that failed for one editor is replayed with the next editor's cookie. **What the server then does is not measured.** It may store it as the second editor's edit, in the editing record and in B1's measurement. Or it may refuse it, for instance where chapter assignment is enforced; by code read, the page then parks the text and offers it to the second editor at their next unit open. Either way the second editor gets the first one's text. The plan measures it on `main` first (Task 4).
@@ -134,7 +135,11 @@
   - IA-11: make the four pages honour "Skoða sem", or label what it covers;
   - whether the four low-contrast status colours change; they are shared CSS the editor loads.
 - **Next:** build on `feat/c218-drafts-by-user` once [USER] has reviewed the plan, and merge by 19 December. B1's order then follows the 2026-12-08 entries: the deploy, the calibration on `main`, [USER]'s stopwatch re-run, then the freeze PR. IA-8 and IA-10's other pages follow on branches of their own.
-- **Dashboard:** not rolled when this was written. The other session holds the board until its next roll; s30 and the skerfur card follow once it hands over.
+- **Dashboard:** rolled on the other session's hand-over (its roll ax, tasks v282).
+  - s30 closes, because §C305's part of the window is done.
+  - New s31 is §C218: due 19 December, and it blocks the freeze PR.
+  - New s32 holds the other three items.
+  - s09, the skerfur card, the "other" card's pointer to s30 and the 19 December date follow.
 - **Where this lives:** this entry, the spec and the plan are on `feat/c218-drafts-by-user`, cut from `main` at `7aa5eb219` in a worktree of its own, local, not pushed. #980 adds entries above the same line, so whichever of the two merges second resolves a one-hunk conflict here.
 
 ### ⏭ 2026-12-08 ([USER] deployed `e266188a6`: #975, #976 and #974 merged, none of them code production runs, and production is level with `main` again) — RECORDS THREE MERGES AND A DEPLOY; SUPERSEDES THE "OPEN AS A PR" STATE OF THE RACE-FIX ENTRY, THE ENTRY FOR `042a0eff4`'S DEPLOY AND #974'S ENTRIES
