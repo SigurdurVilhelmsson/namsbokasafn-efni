@@ -1,7 +1,7 @@
 """Raster statistics of an artwork/composed SVG, split by origin class using the base arm's element sizes.
 usage: python3 -I -B rastat.py <svg> [<svg> ...]"""
 import sys, statistics
-sys.path.insert(0, '/tmp/claude-1000/s/315129267584/scratchpad/iq')
+sys.path.insert(0, '/tmp/claude-1000/s/000000000001/scratchpad/iq')
 from svg_raster import analyse
 for p in sys.argv[1:]:
     d = analyse(p)
