@@ -95,8 +95,15 @@
   - production is at `e266188a6`;
   - the editor items still open for the window were the open parts of IA-6, IA-8, IA-10 and IA-11 (the 2026-11-14 pointer), and §C218's drafts keyed by user.
 
-  Each was re-derived on `main` by code read, and each still holds, except one part of IA-6: `server/index.js` already answers an unknown API path with a JSON 404.
-- **Ruled, [USER], 2026-12-11, the window's scope: all four items put to them, in this order:**
+  **Re-derived on `main` by code read:**
+  - the draft, queue and parked-save keys carry no user;
+  - four selects in the segment editor, `#book-select` on Úthlutanir and Framvinda, and Orðasafn's two queue filters have no accessible name;
+  - `.segment-content` has no `tabindex`;
+  - `server/routes/status.js` builds Framvinda's English attention lines;
+  - IA-6's JSON 404 for an unknown API path already exists in `server/index.js`.
+
+  **Carried from the earlier notes, not re-derived:** IA-11's behaviour (only that the select exists was seen), the badge's double count (the 2026-12-06 ✏️), the contrast figures (the 2026-12-07 ✏️), and IA-6's sign-in redirect.
+- **Ruled, [USER], 2026-12-11, the window's scope: all four items put to them.** §C218 goes first: it was the recommended option, and the only one that must merge by 19 December. **The order of the other three is Claude's proposal, not a ruling:**
   1. §C218's per-person storage, with IA-10's segment-editor part, in one PR. It changes instrumented code, so it merges by 19 December.
   2. IA-8 on Framvinda:
      - the English attention lines `server/routes/status.js` builds ("in discussion", "rejected", "awaiting review");
@@ -111,7 +118,7 @@
   - IA-6's error codes: 97 `error: err.message` bodies under `server/routes/`, too large for the window.
 - **Found while sizing §C218 (code read, not run): the retry queue is the worse half.**
   - `saveRetry.processQueue` runs on every load of either editor page and replays each queued save with the browser's current cookie. A queued item records no user, and an open tab's retry timer does the same.
-  - So a save that failed for one editor is sent under the next editor's sign-in, and one person's text becomes another's edit, in the editing record and in B1's measurement.
+  - So a save that failed for one editor is replayed with the next editor's cookie. **What the server then does is not measured.** It may store it as the second editor's edit, in the editing record and in B1's measurement. Or it may refuse it, for instance where chapter assignment is enforced; by code read, the page then parks the text and offers it to the second editor at their next unit open. Either way the second editor gets the first one's text. The plan measures it on `main` first (Task 4).
   - B1's tick entries are not affected: `writeSession` (`server/services/researchTicks.js`) skips a `prevSessions` entry that belongs to another editor's key.
 - **Ruled, [USER], 2026-12-11, §C218's approach:** "Keep each person's text, hidden from the others (option 1)". The alternative not taken, wipe on change of person, loses a person's unsaved work whenever someone else signs in first.
 - **Written, on [USER]'s word** ("Write the short design doc for §C218 + the editor a11y fixes, then the plan, and record my ruling in the register on your own branch"):
@@ -2458,7 +2465,7 @@
   2. then the inline scripts out of the segment editor and the book glossary page.
 
   The plan is [`docs/superpowers/plans/2026-12-08-c305-restructuring-slices.md`](../superpowers/plans/2026-12-08-c305-restructuring-slices.md). Measured while writing it: the segment editor has no inline `<script>` block but 27 inline click handlers, and the book glossary page has nothing inline, so slice 2 changes only the segment editor. At plan review, 2026-12-08, [USER] ruled the card's rule and words for the derivation and confirmed the glossary page needs only the guard; execution is subagent-driven, slice 1 first.
-- **The window is shared.** In it, this restructuring competes with the editor-facing items editors will meet in January: §C301, what is still open of the audit's IA-6, IA-8, IA-10 and IA-11 (the 2026-11-14 pointer), and §C218's drafts keyed by user. Their order is [USER]'s. ✏️ *2026-12-11: ordered by [USER]. §C218's per-person storage with IA-10's segment-editor part comes first, by 19 December; then IA-8 on Framvinda, IA-10 on the other pages and IA-11 (the ⏭ 2026-12-11 entry).*
+- **The window is shared.** In it, this restructuring competes with the editor-facing items editors will meet in January: §C301, what is still open of the audit's IA-6, IA-8, IA-10 and IA-11 (the 2026-11-14 pointer), and §C218's drafts keyed by user. Their order is [USER]'s. ✏️ *2026-12-11: [USER] chose all four. §C218's per-person storage, with IA-10's segment-editor part, comes first and merges by 19 December. The order of IA-8, IA-10's other pages and IA-11 is a proposal, not ruled (the ⏭ 2026-12-11 entry).*
 - **Behaviour is preserved.** Every change keeps the ids and classes E2E and the calibration spec select on, and keeps native `confirm`/`prompt`. The segment editor sends every one of them through `ActivityTicks.modal` (`viaModal`).
   - Replacing such a dialog changes what ticks record: a native dialog blocks the timers and is logged as one `modal` record, while an in-page one would be ticked.
   - Whether that needs a protocol ruling is [USER]'s; §C218's three-choice Back dialog is such a change (annotated there).

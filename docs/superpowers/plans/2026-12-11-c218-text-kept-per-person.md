@@ -68,21 +68,23 @@
 
 **Interfaces:**
 - Consumes: `scopedNamespace` (Task 1); in the browser, `root.userStorage`.
-- Produces: `createSaveRetry(deps)` gains `deps.owner: { ready(): Promise<string|null>, signedInNow(): Promise<string|null|undefined> }`. The public API (`attempt`, `processQueue`, `pending`, `isRetryable`, `showToast`, `setKeyPolicy`, `takeParked`) keeps its names and arguments.
-  - The queue key is `scopedNamespace('saveRetryQueue:', ownerId)` and the parked key `scopedNamespace('saveRetryParked:', ownerId)`. `ownerId` is set once `deps.owner.ready()` resolves.
-  - With no `ownerId`: load returns `[]`, saving writes nothing, and the failure path of `attempt` rejects as a non-retryable failure (no queue, no park).
+- Produces: `createSaveRetry(deps)` gains `deps.owner: { ready(): Promise<string|null>, userId(): string|null, signedInNow(): Promise<string|null|undefined> }` (the Task 1 helper fits it as it is). The public API (`attempt`, `processQueue`, `pending`, `isRetryable`, `showToast`, `setKeyPolicy`, `takeParked`) keeps its names and arguments.
+  - **The owner is read at use time, never latched at construction.** Each storage read or write builds its key from `owner.userId()` at that moment: `scopedNamespace('saveRetryQueue:', id)` and `scopedNamespace('saveRetryParked:', id)`. A first `ready()` that failed therefore does not switch queueing off for the page.
+  - With `owner.userId()` null at that moment: a load returns `[]` and a save writes nothing.
+  - The failure path of `attempt` awaits `owner.ready()` before it queues or parks. If the id is still `null`, it rejects as a non-retryable failure (no queue, no park). On an editor page that branch is unreachable, because a unit opens only after `ready()` returned an id (Tasks 4 and 5).
   - `processQueue()` returns a promise and runs only after `owner.ready()`.
-  - `executeRetry` calls `owner.signedInNow()` before its `fetchFn`. If the answer `!== ownerId`, it fires nothing, clears every `activeTimers` entry, and sets a module flag that makes later `executeRetry` and `processQueue` calls in this instance no-ops. Queue and parked storage are left as they are.
+  - `executeRetry` calls `owner.signedInNow()` before its `fetchFn`. If the answer `!== owner.userId()`, it fires nothing, clears every `activeTimers` entry, and sets a flag that makes later `executeRetry` and `processQueue` calls in this instance no-ops. Queue and parked storage are left as they are.
   - Browser wiring passes `owner: root.userStorage`. If `root.userStorage` is missing, it passes an owner whose `ready()` resolves `null` (fail closed).
 
-- [ ] **Step 1: Update the harness.** `makeHarness({ clock, keyPolicies, owner = 'A', signedIn = () => 'A' })` passes `owner: { ready: () => Promise.resolve(owner), signedInNow: () => Promise.resolve(signedIn()) }`. `queue()` reads `scopedNamespace('saveRetryQueue:', 'A')`. Await `processQueue()` where a test calls it. Existing tests must still pass unchanged otherwise.
+- [ ] **Step 1: Update the harness.** `makeHarness({ clock, keyPolicies, owner = 'A', signedIn = () => 'A' })` passes `owner: { ready: () => Promise.resolve(owner), userId: () => owner, signedInNow: () => Promise.resolve(signedIn()) }` (a test may make `owner` change over time). `queue()` reads `scopedNamespace('saveRetryQueue:', 'A')`. Await `processQueue()` where a test calls it. Existing tests must still pass unchanged otherwise.
 - [ ] **Step 2: Write the failing tests** (new `describe('saveRetry keeps each person\'s queue (§C218)')`):
   - `a page loaded as B does not replay A's queued save`: storage holds A's scoped queue with one item; harness `owner: 'B'`; `await processQueue(); await fireAllTimers()` → `fetchCalls.length === 0`, and A's queue still holds the item. **Control:** the same storage with `owner: 'A'` → exactly 1 fetch to the item's url;
   - `a running timer does not replay once someone else is signed in`: owner A; a 500 queues an item; `signedIn` now returns `'B'`; `fireAllTimers()` → no fetch after the first, and the queue still holds the item. **Control:** with `signedIn` still `'A'`, the replay fetch happens;
   - **Review Focus 5:** `an unknown answer is not the owner`: `signedInNow` resolves `undefined` → no replay fetch, the item stays;
   - `a parked save is taken only by its owner`: park an item as A (a 4xx refusal path the existing tests use); harness B's `takeParked(prefix)` → `[]`; A's → the item;
   - **Review Focus 4, first half:** `a pre-change bare saveRetryQueue is never replayed`: store `'saveRetryQueue'` with an item; owner A; process; no fetch; the bare key is untouched;
-  - `with no one signed in, nothing is queued`: `owner: null`; a 500 → the promise rejects and no key starting `saveRetryQueue` exists.
+  - `with no one signed in, nothing is queued`: `owner: null`; a 500 → the promise rejects and no key starting `saveRetryQueue` exists;
+  - `a failed first lookup does not switch queueing off`: the owner fake answers `null` until a test flips it to `'A'` (as an unmemoized failure then a success would); after the flip, a 500 queues under `saveRetryQueue:u=A:`.
 - [ ] **Step 3:** `npx vitest run server/__tests__/saveRetryQueue.test.js` → the new tests FAIL.
 - [ ] **Step 4:** Implement it in `saveRetry.js`. In the CommonJS branch, `require('./user-storage').scopedNamespace`; in the browser, `root.userStorage.scopedNamespace`.
 - [ ] **Step 5:** `npx vitest run server/__tests__/saveRetryQueue.test.js server/__tests__/activityTicks.test.js server/__tests__/clientMessageContracts.test.js server/__tests__/editorSessionIdBodies.test.js` → PASS. Lint and format clean.
@@ -115,7 +117,7 @@
 
 **Files:**
 - Modify: `server/public/js/figure-drafts.js` (`figDraftPrefix`, `figDraftKey`, lines 36–45); `server/public/js/segment-editor.js` (`draftKey` 146, `draftPrefix` 159, `loadModule` 825, figure call sites ~1132 and ~1187)
-- Modify tests: `server/__tests__/figureDrafts.test.js`; `server/e2e/editor-lifecycle.spec.js` (planted key at ~413; the `'saveRetryQueue'` removal at ~530); `server/e2e/opening-unrecorded.spec.js` (~82–105, ~327)
+- Modify tests: `server/__tests__/figureDrafts.test.js`; `server/e2e/editor-lifecycle.spec.js` (planted key at ~413; the `'saveRetryQueue'` removal at ~530); `server/e2e/opening-unrecorded.spec.js` (~82–105, ~327); `server/e2e/served-base-client.spec.js` (the bare `'saveRetryParked'` it plants and reads at ~819, ~1078, ~1111, ~1142, ~1175, ~1184). Census `grep -rnaE "seg-draft|saveRetryQueue|saveRetryParked|fig-draft|loc-draft" server/e2e`, uncut, on `7aa5eb219`: those three files plus `unsaved-text.spec.js`, whose two `startsWith('seg-draft:')` matches need no change
 - Create: `server/e2e/drafts-per-person.spec.js`
 
 **Interfaces:**
@@ -139,14 +141,17 @@
     would replay the save as A.
     - A makes the save route answer 500 with `page.route` and saves a sentinel, so a key starting
       `saveRetryQueue:u=` holds it;
+    - **just before switching, assert A's queue key still holds the sentinel.** Under the 500, A's own tab keeps
+      retrying and moves the item to the parked list at `MAX_ATTEMPTS`, after which the test would pass vacuously;
     - **still 500**, B signs in and reloads; the reload ends A's timers;
     - only once B's page has loaded is the route unblocked, so a wrong replay would succeed and be seen. Waiting 8 s
-      (past the 1 s + 2 s + 4 s backoff), no request body to the save route contains the sentinel;
+      (past the 1 s + 2 s + 4 s backoff), no request body to the save route contains the sentinel, and A's queue key
+      still holds it;
     - **control:** A signs in and reloads. A save request holding the sentinel arrives, and it answers ok.
-- [ ] **Step 4:** `cd server && npx playwright test --config=e2e/playwright.config.js e2e/drafts-per-person.spec.js` → FAIL (drafts are not yet scoped).
+- [ ] **Step 4: Run it on unmodified code first, and record the measurement:** `cd server && npx playwright test --config=e2e/playwright.config.js e2e/drafts-per-person.spec.js` → FAIL. For the queue case, record which status the save route answered B's replay, and where the sentinel ended up: stored as B's edit, or parked and offered to B. That replaces the register's "not measured" when the build is recorded.
 - [ ] **Step 5:** Implement the `segment-editor.js` changes.
 - [ ] **Step 6: Update the existing E2E specs** that plant or read today's key shapes. Build each key in the page from `userStorage.scope('seg-draft:')` / `userStorage.scope('saveRetryParked:')`. The cleanup at `editor-lifecycle.spec.js:530` removes every key starting `'saveRetryQueue'`. A `startsWith('seg-draft:')` match needs no change.
-- [ ] **Step 7:** `cd server && npx playwright test --config=e2e/playwright.config.js e2e/drafts-per-person.spec.js e2e/editor-lifecycle.spec.js e2e/opening-unrecorded.spec.js e2e/figure-review.spec.js` → PASS. `npx vitest run server/__tests__/figureDrafts.test.js server/__tests__/segmentSaveState.test.js` → PASS.
+- [ ] **Step 7:** `cd server && npx playwright test --config=e2e/playwright.config.js e2e/drafts-per-person.spec.js e2e/editor-lifecycle.spec.js e2e/opening-unrecorded.spec.js e2e/served-base-client.spec.js e2e/unsaved-text.spec.js e2e/figure-review.spec.js` → PASS. `npx vitest run server/__tests__/figureDrafts.test.js server/__tests__/segmentSaveState.test.js` → PASS.
 - [ ] **Step 8: Commit** `feat(editor): the segment editor offers drafts only to the person who typed them (§C218)`.
 
 ### Task 5: The localization editor's drafts use per-person keys

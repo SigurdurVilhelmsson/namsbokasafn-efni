@@ -20,8 +20,11 @@
 ## Why
 
 Editors will work on shared school computers. Today the segment editor offers whatever unsaved text the browser
-holds to whoever signs in next. Worse, a save that failed on the school's network is sent again under the next
-person's sign-in, so one editor's text becomes another editor's edit, in the editing record and in B1's measurement.
+holds to whoever signs in next. Worse, a save that failed on the school's network is sent again with the next
+person's sign-in. What the server then does is not measured. It may store it as the second editor's edit, in the
+editing record and in B1's measurement. Or it may refuse it; by code read, the page then parks the text and offers it to
+the second editor. Either way the second editor gets the first one's text. Task 4 of the plan measures it on `main`
+first.
 
 ## What exists (code read on `main` at `7aa5eb219`)
 
