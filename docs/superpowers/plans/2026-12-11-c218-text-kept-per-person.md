@@ -148,7 +148,7 @@
       (past the 1 s + 2 s + 4 s backoff), no request body to the save route contains the sentinel, and A's queue key
       still holds it;
     - **control:** A signs in and reloads. A save request holding the sentinel arrives, and it answers ok.
-- [ ] **Step 4: Run it on unmodified code first, and record the measurement:** `cd server && npx playwright test --config=e2e/playwright.config.js e2e/drafts-per-person.spec.js` → FAIL. For the queue case, record which status the save route answered B's replay, and where the sentinel ended up: stored as B's edit, or parked and offered to B. That replaces the register's "not measured" when the build is recorded.
+- [ ] **Step 4: Run it before Step 5:** `cd server && npx playwright test --config=e2e/playwright.config.js e2e/drafts-per-person.spec.js` → the drafts case FAILS (B is offered A's draft). The queue case already passes here, because Task 2 scoped the queue. Its red on unmodified code is the measurement taken on 2026-12-11, before Task 1 (`test-results/c218-main-replay-probe-2026-12-11/`): B's replay was answered 200 and stored as B's pending edit. ✏️ *Rewritten 2026-12-11: the step had asked for that measurement here, but by Task 4 no unmodified code is left, and the spec as written cannot run on `main` (`userStorage` does not exist there).*
 - [ ] **Step 5:** Implement the `segment-editor.js` changes.
 - [ ] **Step 6: Update the existing E2E specs** that plant or read today's key shapes. Build each key in the page from `userStorage.scope('seg-draft:')` / `userStorage.scope('saveRetryParked:')`. The cleanup at `editor-lifecycle.spec.js:530` removes every key starting `'saveRetryQueue'`. A `startsWith('seg-draft:')` match needs no change.
 - [ ] **Step 7:** `cd server && npx playwright test --config=e2e/playwright.config.js e2e/drafts-per-person.spec.js e2e/editor-lifecycle.spec.js e2e/opening-unrecorded.spec.js e2e/served-base-client.spec.js e2e/unsaved-text.spec.js e2e/figure-review.spec.js` → PASS. `npx vitest run server/__tests__/figureDrafts.test.js server/__tests__/segmentSaveState.test.js` → PASS.
@@ -199,7 +199,7 @@
 
 - [ ] **Step 1:** From the repo root: `npm test`, `npm run lint`, `npm run format:check` → all pass. Read the summary line, not a piped tail (memory: pipe exit code).
 - [ ] **Step 2:** `cd server && npm run test:e2e` → passes; then `npm run test:e2e:calibration` → passes (freeze step 1 runs again on `main` after merge; this only shows the branch does not break it).
-- [ ] **Step 3:** `git status --porcelain` is empty, and `git diff origin/main --stat` touches only the files this plan names, the spec, the plan and the register.
+- [ ] **Step 3:** `git status --porcelain` is empty, and `git diff origin/main --stat` touches only the files this plan names, the spec, the plan, the register and `test-results/c218-main-replay-probe-2026-12-11/`.
 - [ ] **Step 4: The PR body** says it must merge by 19 December. It names [USER]'s pending approval of "Útgáfa til forskoðunar", and states the two known limits:
   - hidden, not secret (developer tools);
   - entries written before the change are never offered and go at the 7-day sweep.

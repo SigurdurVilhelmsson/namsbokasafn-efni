@@ -21,10 +21,12 @@
 
 Editors will work on shared school computers. Today the segment editor offers whatever unsaved text the browser
 holds to whoever signs in next. Worse, a save that failed on the school's network is sent again with the next
-person's sign-in. What the server then does is not measured. It may store it as the second editor's edit, in the
-editing record and in B1's measurement. Or it may refuse it; by code read, the page then parks the text and offers it to
-the second editor. Either way the second editor gets the first one's text. Task 4 of the plan measures it on `main`
-first.
+person's sign-in. Measured on `main`'s code before the build (2026-12-11,
+`test-results/c218-main-replay-probe-2026-12-11/`): the server answers the replay 200 and stores the first editor's
+text as the second editor's pending edit. The second editor is also offered the first one's draft, and cancelling
+that prompt deletes it. Where the replay is refused instead (an editor not assigned to the chapter; not measured),
+by code read the page parks the text and offers it to the second editor. Either way the second editor gets the first
+one's text.
 
 ## What exists (code read on `main` at `7aa5eb219`)
 

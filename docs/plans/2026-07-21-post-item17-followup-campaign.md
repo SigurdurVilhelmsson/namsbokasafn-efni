@@ -119,7 +119,12 @@
 - **§C305's part of the window is complete:** both slices [USER] chose are deployed (8 December), and this ruling answers the order question they left open. The 19 December date now rides on §C218's change.
 - **Found while sizing §C218 (code read, not run): the retry queue is the worse half.**
   - `saveRetry.processQueue` runs on every load of either editor page and replays each queued save with the browser's current cookie. A queued item records no user, and an open tab's retry timer does the same.
-  - So a save that failed for one editor is replayed with the next editor's cookie. **What the server then does is not measured.** It may store it as the second editor's edit, in the editing record and in B1's measurement. Or it may refuse it, for instance where chapter assignment is enforced; by code read, the page then parks the text and offers it to the second editor at their next unit open. Either way the second editor gets the first one's text. The plan measures it on `main` first (Task 4).
+  - So a save that failed for one editor is replayed with the next editor's cookie. ✏️ **Measured 2026-12-11, before the build, on `main`'s code** ([`test-results/c218-main-replay-probe-2026-12-11/`](../../test-results/c218-main-replay-probe-2026-12-11/README.md); two admins, the E2E fixture book):
+    - the server answered the replay 200 and **stored the first editor's text as the second editor's pending edit**, under the second editor's id;
+    - the second editor was also offered the first one's draft, and cancelling the prompt deleted it;
+    - the control, the same person reloading, stored the text as their own.
+
+    **Not measured:** an editor refused for chapter assignment, where by code read the page parks the refused replay and offers it to that editor at their next unit open; and B1's capture, which the probe did not examine.
   - B1's tick entries are not affected: `writeSession` (`server/services/researchTicks.js`) skips a `prevSessions` entry that belongs to another editor's key.
 - **Ruled, [USER], 2026-12-11, §C218's approach:** "Keep each person's text, hidden from the others (option 1)". The alternative not taken, wipe on change of person, loses a person's unsaved work whenever someone else signs in first.
 - **Written, on [USER]'s word** ("Write the short design doc for §C218 + the editor a11y fixes, then the plan, and record my ruling in the register on your own branch"):
