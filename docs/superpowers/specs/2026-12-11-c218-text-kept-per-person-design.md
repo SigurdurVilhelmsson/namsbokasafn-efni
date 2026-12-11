@@ -96,13 +96,14 @@ Five things are stored per browser, and none of their keys names a user:
    tab), and builds keys from it.
 2. **Key shape: the namespace stays first, so the sweep's prefixes still match.**
    - `seg-draft:u=<id>:<book>/<chapter>/<module>:<tab>`, and the same for `fig-draft:` and `loc-draft:`;
-   - `saveRetryQueue:u=<id>` and `saveRetryParked:u=<id>`;
+   - `saveRetryQueue:u=<id>:` and `saveRetryParked:u=<id>:`;
    - `<id>` is `encodeURIComponent(user.id)`.
 
    A key written before this change (`seg-draft:<book>/…`, a bare `saveRetryQueue`) never matches a scoped prefix,
    so it is offered to nobody and replayed for nobody.
 3. **Nothing touches a scoped key before the id is known.** The queue's page-load replay waits for it. If the id
-   cannot be learned (no sign-in), nothing is offered and nothing is replayed.
+   cannot be learned (no sign-in), nothing is offered and nothing is replayed, and an editor page goes to sign-in as
+   `checkAuth` already does.
 4. **Before each replay, the queue asks who is signed in now** (uncached `/api/auth/me`). If it is not the person
    whose queue this is, the replay does not fire, the item stays in its owner's queue, and this tab stops replaying.
    This costs one extra request per replay, and replays are rare. A window of milliseconds between that answer and
