@@ -8,9 +8,21 @@ import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
 const { createSaveRetry, DEFAULT_KEY_POLICIES } = require('../public/js/saveRetry');
+const { scopedNamespace } = require('../public/js/user-storage');
 
-function makeHarness({ clock, keyPolicies } = {}) {
-  const store = new Map();
+const QUEUE_A = scopedNamespace('saveRetryQueue:', 'A');
+const PARKED_A = scopedNamespace('saveRetryParked:', 'A');
+
+// owner: who the page's helper reports (a function makes it change over time); signedIn: what a replay's
+// fresh lookup answers.
+function makeHarness({
+  clock,
+  keyPolicies,
+  owner = 'A',
+  signedIn = () => 'A',
+  storage: sharedStore,
+} = {}) {
+  const store = sharedStore || new Map();
   const storage = {
     getItem: (k) => (store.has(k) ? store.get(k) : null),
     setItem: (k, v) => store.set(k, String(v)),
@@ -58,8 +70,13 @@ function makeHarness({ clock, keyPolicies } = {}) {
     now: () => (clock ? clock.t : 1_000_000),
     toast: (message, type) => toasts.push({ message, type }),
     keyPolicies,
+    owner: {
+      ready: () => Promise.resolve(typeof owner === 'function' ? owner() : owner),
+      userId: () => (typeof owner === 'function' ? owner() : owner),
+      signedInNow: () => Promise.resolve(signedIn()),
+    },
   });
-  const queue = () => JSON.parse(store.get('saveRetryQueue') || '[]');
+  const queue = () => JSON.parse(store.get(QUEUE_A) || '[]');
   return {
     sr,
     queue,
@@ -125,7 +142,7 @@ describe('saveRetry stale-replay cancellation (finding 8)', () => {
     await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'OLD' }).catch(() => {});
     expect(h.timers.size).toBe(1);
 
-    h.store.delete('saveRetryQueue'); // another tab's success cleared storage
+    h.store.delete(QUEUE_A); // another tab's success cleared storage
     const callsBefore = h.fetchCalls.length;
     await h.fireAllTimers();
     expect(h.fetchCalls.length).toBe(callsBefore); // no replay fetch
@@ -155,7 +172,7 @@ describe('saveRetry stale-replay cancellation (finding 8)', () => {
     // (degenerate but pins the read-from-storage contract).
     const q = h.queue();
     q[0].options.body = 'V1-updated';
-    h.store.set('saveRetryQueue', JSON.stringify(q));
+    h.store.set(QUEUE_A, JSON.stringify(q));
     await h.fireAllTimers();
     expect(h.fetchCalls[h.fetchCalls.length - 1].options.body).toBe('V1-updated');
   });
@@ -590,7 +607,7 @@ describe('saveRetry key policies: replays marked, refused or exhausted replays p
     await h.fireAllTimers();
     await settle();
     clock.t += 2 * DAY; // old is 8 days, new is 2
-    h.sr.processQueue();
+    await h.sr.processQueue();
     expect(h.sr.takeParked('seg:').map((p) => p.key)).toEqual(['seg:b/1/m:new']);
   });
 });
@@ -660,7 +677,7 @@ describe('saveRetry DEFAULT_KEY_POLICIES alone (the Pass 2 page): a refused or e
     expect(h.toasts.some((t) => /geymdur/.test(t.message))).toBe(false); // no park toast at any point
     expect(h.queue()).toEqual([]);
     expect(h.sr.takeParked('seg:')).toEqual([]);
-    expect(h.store.has('saveRetryParked')).toBe(false);
+    expect(h.store.has(PARKED_A)).toBe(false);
   };
   // Control: every replay was a replay, so the default policy is the one deciding.
   const expectReplaysMarked = (h, n) => {
@@ -908,5 +925,135 @@ describe('saveRetry onReplayed: a successful replay hands its answer to the key 
     await settle();
     expect(h.toasts.at(-1)).toEqual(SUCCESS); // control: the replay succeeded
     expect(seen).toEqual([]);
+  });
+});
+
+describe("saveRetry keeps each person's queue (§C218)", () => {
+  const item = (over = {}) => ({
+    key: 'seg:k1',
+    url: '/api/replay-me',
+    options: { method: 'POST', body: 'A-TEXT' },
+    attempts: 1,
+    nextRetry: 0,
+    createdAt: 1_000_000,
+    qid: 'q1',
+    ...over,
+  });
+  const plant = (store, key, items) => store.set(key, JSON.stringify(items));
+
+  it("a page loaded as B does not replay A's queued save", async () => {
+    const store = new Map();
+    plant(store, QUEUE_A, [item()]);
+    const h = makeHarness({ owner: 'B', storage: store });
+    await h.sr.processQueue();
+    await h.fireAllTimers();
+    expect(h.fetchCalls).toHaveLength(0);
+    expect(JSON.parse(store.get(QUEUE_A))).toHaveLength(1);
+  });
+
+  it('control: the same storage loaded as A replays the save once', async () => {
+    const store = new Map();
+    plant(store, QUEUE_A, [item()]);
+    const h = makeHarness({ owner: 'A', storage: store });
+    await h.sr.processQueue();
+    await h.fireAllTimers();
+    expect(h.fetchCalls.map((c) => c.url)).toEqual(['/api/replay-me']);
+  });
+
+  it('a running timer does not replay once someone else is signed in', async () => {
+    let who = 'A';
+    const h = makeHarness({ signedIn: () => who });
+    h.setFetchScript([h.fail500()]);
+    await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'T' }).catch(() => {});
+    who = 'B';
+    await h.fireAllTimers();
+    expect(h.fetchCalls).toHaveLength(1); // only the first attempt
+    expect(h.queue()).toHaveLength(1);
+    expect(h.timers.size).toBe(0);
+  });
+
+  it('control: with the owner still signed in the replay fetch happens', async () => {
+    const h = makeHarness();
+    h.setFetchScript([h.fail500()]);
+    await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'T' }).catch(() => {});
+    await h.fireAllTimers();
+    expect(h.fetchCalls).toHaveLength(2);
+  });
+
+  it('once stopped, a later failed save queues nothing and later replays do nothing', async () => {
+    let who = 'A';
+    const h = makeHarness({ signedIn: () => who });
+    h.setFetchScript([h.fail500()]);
+    await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'T' }).catch(() => {});
+    who = 'B';
+    await h.fireAllTimers(); // stops the instance
+    h.setFetchScript([h.fail500()]);
+    await expect(
+      h.sr.attempt('seg:k2', '/api/x', { method: 'POST', body: 'T2' })
+    ).rejects.toThrow();
+    expect(h.queue().map((q) => q.key)).toEqual(['seg:k1']); // k2 was not queued
+    expect(h.timers.size).toBe(0);
+  });
+
+  it('an unknown answer is not the owner', async () => {
+    const h = makeHarness({ signedIn: () => undefined });
+    h.setFetchScript([h.fail500()]);
+    await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'T' }).catch(() => {});
+    await h.fireAllTimers();
+    expect(h.fetchCalls).toHaveLength(1);
+    expect(h.queue()).toHaveLength(1);
+  });
+
+  it('a parked save is taken only by its owner', async () => {
+    const store = new Map();
+    const a = makeHarness({ owner: 'A', storage: store });
+    a.sr.setKeyPolicy('seg:', { parkRefused: true });
+    a.setFetchScript([a.fail500(), a.fail500()]);
+    await a.sr.attempt('seg:b/1/m:s1', '/api/x', { method: 'POST', body: 'T' }).catch(() => {});
+    // a 4xx answer to the replay parks it
+    a.setFetchScript([
+      () =>
+        Promise.resolve({
+          ok: false,
+          status: 409,
+          json: () => Promise.resolve({ error: 'conflict' }),
+        }),
+    ]);
+    await a.fireAllTimers();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(store.has(PARKED_A)).toBe(true);
+
+    const b = makeHarness({ owner: 'B', storage: store });
+    expect(b.sr.takeParked('seg:')).toEqual([]);
+    expect(a.sr.takeParked('seg:').map((p) => p.key)).toEqual(['seg:b/1/m:s1']);
+  });
+
+  it('a pre-change bare saveRetryQueue is never replayed', async () => {
+    const store = new Map();
+    plant(store, 'saveRetryQueue', [item()]);
+    const h = makeHarness({ owner: 'A', storage: store });
+    await h.sr.processQueue();
+    await h.fireAllTimers();
+    expect(h.fetchCalls).toHaveLength(0);
+    expect(JSON.parse(store.get('saveRetryQueue'))).toHaveLength(1);
+  });
+
+  it('with no one signed in, nothing is queued', async () => {
+    const h = makeHarness({ owner: null });
+    h.setFetchScript([h.fail500()]);
+    await expect(h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'T' })).rejects.toThrow();
+    expect([...h.store.keys()].filter((k) => k.startsWith('saveRetry'))).toEqual([]);
+    expect(h.timers.size).toBe(0);
+  });
+
+  it('a failed first lookup does not switch queueing off', async () => {
+    let who = null;
+    const h = makeHarness({ owner: () => who });
+    h.setFetchScript([h.fail500(), h.fail500()]);
+    await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'T' }).catch(() => {});
+    expect(h.store.size).toBe(0);
+    who = 'A';
+    await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'T' }).catch(() => {});
+    expect([...h.store.keys()]).toEqual(['saveRetryQueue:u=A:']);
   });
 });
