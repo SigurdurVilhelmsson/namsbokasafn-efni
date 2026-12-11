@@ -144,20 +144,23 @@
   // ================================================================
 
   function draftKey() {
+    return draftPrefix() + tabGuard.tabId;
+  }
+
+  /**
+   * The signed-in person's drafts of the open unit, every tab's (§C218: a draft is offered only to the person who
+   * typed it). userStorage.scope throws until the id is known; loadModule waits for it before a unit opens.
+   */
+  function draftPrefix() {
     return (
-      'seg-draft:' +
+      userStorage.scope('seg-draft:') +
       currentBook +
       '/' +
       currentChapter +
       '/' +
       currentModuleId +
-      ':' +
-      tabGuard.tabId
+      ':'
     );
-  }
-
-  function draftPrefix() {
-    return 'seg-draft:' + currentBook + '/' + currentChapter + '/' + currentModuleId + ':';
   }
 
   /** Writes a draft value (this tab's, of the open unit, unless `key` names another); false when storage refused it. */
@@ -847,6 +850,14 @@
     }
 
     try {
+      // §C218: every draft key is the signed-in person's, so nothing opens until the page knows who that is. A page
+      // that cannot learn it goes to sign-in, as checkAuth does, and opens nothing.
+      if ((await userStorage.ready()) === null) {
+        window.location.href =
+          '/api/auth/login?redirect=' +
+          encodeURIComponent(window.location.pathname + window.location.search);
+        return;
+      }
       moduleData = await fetchJson(`${API_BASE}/${currentBook}/${currentChapter}/${moduleId}`, {
         credentials: 'include',
       });
@@ -1130,6 +1141,7 @@
     // Guarded by figuresModuleId, not currentModuleId: see its docstring.
     if (!currentModuleId || figuresModuleId !== currentModuleId) return;
     const key = figureDrafts.figDraftKey(
+      userStorage.userId(),
       currentBook,
       currentChapter,
       currentModuleId,
@@ -1184,7 +1196,12 @@
    * editor has already dismissed.
    */
   function figRestoreDraft(figures) {
-    const prefix = figureDrafts.figDraftPrefix(currentBook, currentChapter, currentModuleId);
+    const prefix = figureDrafts.figDraftPrefix(
+      userStorage.userId(),
+      currentBook,
+      currentChapter,
+      currentModuleId
+    );
     const found = tabGuard.findNewestDraft(prefix);
     if (!found) return;
     try {
