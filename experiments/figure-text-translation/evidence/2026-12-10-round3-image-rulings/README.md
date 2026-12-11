@@ -261,6 +261,9 @@ attribute.
   and Exercise 6a, 6b, 7a and 7b on chapter 12's exercises page.
 - At 414 px three of ten lose it (Exercise 6a and 6b, and ICETable5); at 1280 px none of fifteen.
 - Without the exemption: eight of nine at 390 px and below, six of ten at 414 px and two of fifteen at 1280 px.
+- At 320 px, two of those five, Exercise 6a and 6b, are 100.5 px tall before the cap: over the test here, but a
+  browser compares whole pixels and may read 100, and then they never opened at 320 px and it is three of seven there.
+  `zoom.txt`'s last section lists every row within a pixel above the test; these two are the only ones.
 - A review after the measurements found this, so it is computed from them; no browser tapped the drawings.
 
 **Print.** `print-measure.mjs` measures each drawing as built and with an injected rule that restores the 100% cap.

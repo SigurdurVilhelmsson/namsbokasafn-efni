@@ -85,3 +85,22 @@ for vp in sorted(lost, reverse=True):
     print(f'lost at {vp} px:')
     for line in lost[vp]:
         print('  ' + line)
+
+# The browser reads img.width and img.height as whole pixels (it snaps the drawn box), while the counts above compare
+# unrounded sizes. A size strictly between 100 and 101 px is over the test here and may read 100, so not over it, in a
+# browser: such a row could go either way. (A size of 100 or less never reads over 100.) The heights also come from
+# the attributes' ratio, and the image's own ratio can differ from it by a fraction of a pixel.
+near = defaultdict(list)
+for r in rows:
+    vp, page, name = r['vp'], r['page'], r['src']
+    aw, ah = size[(page, name)]
+    for arm in ('V0', 'V1', 'V2'):
+        w, h = r[arm], r[arm] * ah / aw
+        if 100 < w < 101 or 100 < h < 101:
+            near[vp].append(f'{arm}: {name} on {page}: {w} x {h:.2f} px')
+print('within a pixel above the test (over it here; a browser comparing whole pixels may read 100):')
+for vp in sorted(near, reverse=True):
+    for line in near[vp]:
+        print(f'  {vp} px, {line}')
+if not near:
+    print('  none')

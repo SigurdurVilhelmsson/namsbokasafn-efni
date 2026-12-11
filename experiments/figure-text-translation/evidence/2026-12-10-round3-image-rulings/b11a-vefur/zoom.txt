@@ -35,3 +35,6 @@ lost at 320 px:
   CNX_Chem_12_07_Exercise6b_img_IS.svg on 12/12-exercises: 200 -> 120 px wide, 60.3 px high
   CNX_Chem_12_07_Exercise7a_img_IS.svg on 12/12-exercises: 200 -> 120 px wide, 70.8 px high
   CNX_Chem_12_07_Exercise7b_img_IS.svg on 12/12-exercises: 200 -> 120 px wide, 70.8 px high
+within a pixel above the test (over it here; a browser comparing whole pixels may read 100):
+  320 px, V0: CNX_Chem_12_07_Exercise6a_img_IS.svg on 12/12-exercises: 200 x 100.51 px
+  320 px, V0: CNX_Chem_12_07_Exercise6b_img_IS.svg on 12/12-exercises: 200 x 100.51 px
