@@ -916,6 +916,14 @@ open:**
     - A census of all 709 translated copies for a dark block running nearly the full height or width that the original lacks (Chromium, 600 px) finds only this one. AmmonDeriv is its positive control, and each original drawn against itself gives 0 for all 709. Evidence, off-repo and not durable: `~/.cache/namsbokasafn-audit/2026-12-10-b1b3/review-round3/` (`bars.mjs`, `bars.json`).
     - It carries three Icelandic labels: ammoníak, klóramín and hýdrasín.
     - The options: (a) accept; (b) retire the copy, so the three names go back to English, while OpenStax's original has no bar (its left columns are white) and draws at exactly OpenStax's size if B1c is ruled; (c) recompose it after the composer's framing fix, ⑳ (f).
+  - ✏️ *Corrected 2026-12-10: the census line above says it "finds only this one". That holds only for a dark block the original lacks, judged by eye. The census's own rule (bar-line counts 4 or more apart, in either direction) flags 10 copies: AmmonDeriv; CuCN2⁻ and Oxistatra, which lose content (㉒); and 7 complete ones that differ in line weight or crop. The census is now in the repo: `experiments/figure-text-translation/evidence/2026-12-10-round3-image-rulings/` §2 (`b8-bar-census/`).*
+  - ⚖️ **Ruled 2026-12-10 (B8): retire.** [USER]'s note: "Log a recompose as a todo." Built on draft PR #979:
+    - The sidecar was deleted first; then the `retiredFigures` entry and `tools/retire-translated-figure.js`, which removed the mapping row and the `media/` copy (`14a0ad3ce`); chapter 18 re-injected (`91dec3c0c`); the whole-book render (`0088379f7`).
+    - The page shows OpenStax's `CNX_Chem_18_05_AmmonDeriv_img.jpg` at 337 × 114, OpenStax's size under B1c. The three names read in English again.
+    - Its translation record stays in git: last written at `2bed4cf92` (the '6' recompose); its MT was bought with chapter 18 at `b8a878df5`.
+    - The recompose is ⑳ (g).
+    - Before #979 merges, [USER]'s COUNT-only check of prod's figure rows covers it (six names now; DECISIONS D6).
+    - Its published `_IS.svg` stays under `05-publication/` until the post-release prune.
 - **⑯ (2026-12-10) three translated copies draw text the source hides: `CNX_Chem_01_05_Measure_IS.svg` (1.5), `CNX_Chem_10_03_VapPress1_IS.svg` (10.3) and `CNX_Chem_12_04_HPerDcmp_IS.svg` (12.4).** In each, the source draws some text and then hides it with a clip, and the composer draws all of a figure's text over the drawing without the source's clips.
   - **Measure:** seven zoom-box numbers sit inside a clip the size of their box and fall outside it; each box's 20 is drawn without the clip, inside it. Ours shows six: 25 above the middle box and 15, 10 and 5 below it; 25 cut by the top edge and 15 below the right box. The seventh falls outside the picture.
   - **VapPress1:** the source draws pieces of Liquid, Equilibrium and Molecules a second time, each clipped to a small box. The figure MT translated the pieces as labels of their own (the sidecar holds `quid` → `ökvi`, `libriu` → `afnvæ`, `ium` → `vægi`, `cules` → `meindir` and `les` → `dir`, each kept from the joined call), and ours draws them whole over Vökvi (all three flasks), Sameindir and Jafnvægi: 9 overlapping label pairs in ours, 0 in live's copy.
@@ -963,6 +971,7 @@ open:**
   - (d) **The ring census** learns a mask whose `<use>` carries a transform. Today it skips such a mask, so a figure with a `maskSupersample` entry is invisible to it (⑱).
   - (e) **figure-run copies prepare's `maskSupersample` report** into the record and the run report (#978's stated limit).
   - (f) **Framing:** copies with extra margin round the picture, copies cropped tighter than their originals, and re-layouts whose frame differs from the original's (㉑, and AmmonDeriv, ⑮).
+  - (g) **AmmonDeriv's recompose** (⑮; [USER]'s B8 note, 2026-12-10: "Log a recompose as a todo"). After (f): restore its record from git (`2bed4cf92`), recompose it by name with `--stale --force --figure` (0 ISK, as ⑱'s two were), and compare it with OpenStax's original at the reader's width: no bar, and the structures at OpenStax's size. It reaches readers only through a new ruling that un-retires it.
   - (a) restamps every record, and (b), (c) and (f) change pixels in recomposed figures. Each is measured on the corpus before it lands, as B10's census was. Status in the campaign register.
 - **㉑ (2026-12-10) under B1b's sizing, 16 translated drawings besides AmmonDeriv (⑮) sit more than 25% from OpenStax's content size, for three causes.**
   - **The measure:** the width of a drawing's ink on our page against on OpenStax's, at 1280 px. Copy and original are drawn at one width; the control, the original drawn twice, gives exactly 1.000.
@@ -974,6 +983,18 @@ open:**
   - Three re-layouts whose frame's shape differs, invisible to an ink width: ethene (chapter 4's exercises), moleratio1 and moleratio2 (4.3).
   - On [USER]'s review page as B11; the fix for cause 3 is ⑳ (f).
   - Evidence, off-repo and not durable until a ruling promotes it: `~/.cache/namsbokasafn-audit/2026-12-10-b1b3/b1b-span/framing/` and `…/b11/`. In the repo: `experiments/figure-text-translation/evidence/2026-12-10-release-actions/` §1 (`span-gap.json`).
+  - ⚖️ **Ruled 2026-12-10:** cause 1 (B11a): the vefur cap; cause 2 (B11b): retire both; cause 3: nothing at this sync, as recommended (⑳ (f)).
+    - **Cause 2, built** on draft PR #979 with ⑮ (`14a0ad3ce`, `91dec3c0c`, `0088379f7`): CHCl3 draws at 195 × 83 and hydronium at 585 × 206, OpenStax's sizes under B1c. Neither had a sidecar, and their text was element symbols only.
+    - **Cause 1, built** in vefur as draft #472, stacked on #471 (`fix/reader-inline-scaled-down-cap`): the cap as ruled (`0e02758`), and two separable commits that wait for [USER], a table-cell exemption (`04617a4`, B11a-td) and a white ground for drawings inside a paragraph or a table cell (`7c22e32`). After the review: the cap costs some drawings their tap-to-zoom on a phone (computed; B11a-zoom, [USER]'s). Measured, it brings cause 1's three to 1.03–1.04 of OpenStax's width at 1280 px; on a phone it also narrows B7's in-paragraph drawings, because efni gives them the same wrapper (B7 × B11a).
+    - ✏️ *The evidence above is promoted: `experiments/figure-text-translation/evidence/2026-12-10-round3-image-rulings/` §3 (the content scale, the sheets, the wrappers) and §5 (the cap measured in the reader).*
+- **㉒ (2026-12-10) two translated copies lose content their originals show: `CNX_Chem_15_02_CuCN2-_img_IS.svg` (15.2) and `CNX_Chem_19_01_Oxistatra_IS.svg` (19.1).** Found by ⑮'s bar census, whose rule flags them because their losses include lines running the copy's full width.
+  - CuCN2⁻'s copy has lost the square brackets and the 1− charge of [Cu(CN)₂]⁻. Oxistatra's has lost the table's row rules and iron's 6+.
+  - Both are drawn from first-edition vectors (`text-coverage-efnafraedi-2e.json` gives `edition: first-edition`, and neither figure is in the updates tree); OpenStax updated the published 2e pictures after them.
+  - Live serves the June copies (`34402e8a6`, matched by sha256), which lose the same content. The release ships the October recomposes (`25c40e6f1`, `240b09d03`), which lose it too.
+  - Neither copy carries Icelandic (C, Cu and N; element symbols, atomic numbers and charges), and neither has a sidecar.
+  - On [USER]'s decision list as B12. Claude's pick: retire both, with `supersededArtwork` entries so that no recompose redraws them from the old vectors (`BlastFurn` has both).
+  - ⚠️ The census sees only dark lines that run nearly the full height or width. 558 of the 706 mapped copies come from first-edition vectors, so a loss of another shape is invisible to it; drawing each copy beside its published original is the instrument that has found every known case of this class.
+  - Evidence, in the repo: `experiments/figure-text-translation/evidence/2026-12-10-round3-image-rulings/` §2 (`b8-bar-census/superseded/`).
 
 ## Provenance
 
