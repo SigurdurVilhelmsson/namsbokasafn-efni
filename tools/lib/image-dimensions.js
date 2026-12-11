@@ -41,9 +41,12 @@
  *    ambiguous), keeps its print size: no guess.
  * Whether an image is a raster is read from its bytes (the same sniff that sizes it), never from
  * its name: a file whose name says raster and whose bytes are SVG has a print size, not pixels.
- * cnxml-render installs the original lookup for every book it renders, so B1c reaches any book
- * the CLI renders, with or without an image-mapping.json. Only a caller that never installs a
- * lookup (unit tests) leaves every image at its print size.
+ * cnxml-render's CLI (its main()) installs the media dirs and the original lookup for every book
+ * it renders, so B1c reaches every page the CLI writes, with or without an image-mapping.json, and
+ * every writer of 05-publication runs the CLI. A caller with media dirs but no lookup (some unit
+ * tests) keeps every image at its print size. A caller that installs neither writes no size
+ * attributes at all, as before B1c: the editor's live preview (server/services/renderService.js)
+ * and tools/render-oracle-check.js call renderCnxmlToHtml that way.
  */
 
 import fs from 'node:fs';
