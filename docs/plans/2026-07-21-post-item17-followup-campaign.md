@@ -118,7 +118,7 @@
 - **The recompose [USER] asked to log:** figure register ⑳ (g).
 - **Reviewed twice before the push**, both times adversarially:
   - The first review's findings, all minor, led to `5809674e0` and the evidence README's corrections in `49f4333a3`.
-  - The second reviewed the final state: three reviewers, then a verifier for each of their 24 findings. 22 stood, all minor or about wording; 2 were refuted. 21 are fixed, in `49f4333a3`, `e8af97851`, both PR bodies and the decision list. The 22nd, the evidence README's citation of figure register ㉒, resolves when this branch is pushed. Its completeness pass did not finish, because a system update ended the session, so its four leads were checked by hand on 2026-12-11:
+  - The second reviewed the final state: three reviewers, then a verifier for each of their 24 findings. 22 stood, all minor or about wording; 2 were refuted. 21 are fixed, in `49f4333a3`, `e8af97851`, both PR bodies and the decision list. The 22nd, the evidence README's citation of figure register ㉒, resolves on `main` when this branch merges, which should be before #979 or with it. Its completeness pass did not finish, because a system update ended the session, so its four leads were checked by hand on 2026-12-11:
     - tap-to-zoom: the cap costs some drawings their tap-to-zoom on a phone (computed in `e6f8320d9`; new item B11a-zoom);
     - no reader reaches vefur's `/print` pages, so no PDF is offered and Ctrl+P is the readers' only print route (`e6f8320d9`; C5's reason and B11a-td's PDF bullet corrected in the decision list);
     - live's chemistry pages hold 72 drawings inside a paragraph, list item or table cell with no width or height, so vefur #472 ships with the sync's train or a later one, never before;
