@@ -18,7 +18,8 @@ const PARKED_A = scopedNamespace('saveRetryParked:', 'A');
 // fresh lookup answers (a promise makes it answer later). As in the real helper (user-storage.js), userId() is
 // null until a ready() call has resolved, and is then the id that call resolved. `ready` lets a test decide what
 // ready() resolves to and when; by default it resolves `owner` at once. A test that reads storage through the
-// instance before anything has asked ready() resolves it first with h.ready().
+// instance before anything has asked ready() resolves it first with h.ready(). toastThrows: a predicate on the
+// message; a toast it matches is recorded and then throws, as a broken DOM toast would.
 function makeHarness({
   clock,
   keyPolicies,
@@ -26,6 +27,7 @@ function makeHarness({
   signedIn = () => 'A',
   ready,
   storage: sharedStore,
+  toastThrows,
 } = {}) {
   const store = sharedStore || new Map();
   const storage = {
@@ -85,7 +87,10 @@ function makeHarness({
     setTimeout: setTimeoutFn,
     clearTimeout: clearTimeoutFn,
     now: () => (clock ? clock.t : 1_000_000),
-    toast: (message, type) => toasts.push({ message, type }),
+    toast: (message, type) => {
+      toasts.push({ message, type });
+      if (toastThrows && toastThrows(message)) throw new Error('toast failed');
+    },
     keyPolicies,
     owner: ownerFake,
   });
@@ -1368,6 +1373,140 @@ describe("saveRetry keeps each person's queue (§C218)", () => {
     expect(h.sr.takeParked('seg:')).toEqual([]);
   });
 
+  // R8 (NF-2): the drafts' 7-day window bounds the queue too. An item created more than 7 days ago is dropped at
+  // load: not parked, no toast, no onParked. A younger expired item is parked as R6 says.
+  const loadAged = async (age) => {
+    const clock = { t: 1_000_000 + age }; // item()'s createdAt is 1_000_000, so the item is `age` old
+    const store = new Map();
+    plant(store, QUEUE_A, [item({ key: 'seg:b/1/m:s1' })]); // attempts 1: expired by its age alone
+    const seen = [];
+    const h = makeHarness({
+      clock,
+      storage: store,
+      keyPolicies: [{ prefix: 'seg:', parkRefused: true, onParked: (p) => seen.push(p.key) }],
+    });
+    await h.sr.processQueue();
+    await h.fireAllTimers();
+    await settle();
+    return { h, seen };
+  };
+
+  it('an item created 8 days ago is dropped at load: not parked, no toast, no onParked (R8)', async () => {
+    const { h, seen } = await loadAged(8 * DAY);
+    expect(h.fetchCalls).toHaveLength(0);
+    expect(h.queue()).toEqual([]);
+    expect(h.sr.takeParked('seg:')).toEqual([]);
+    expect(h.toasts).toEqual([]);
+    expect(seen).toEqual([]);
+  });
+
+  it('control: an item created 2 hours ago is parked, as R6 says (R8)', async () => {
+    const { h, seen } = await loadAged(2 * HOUR);
+    expect(h.fetchCalls).toHaveLength(0);
+    expect(h.queue()).toEqual([]);
+    expect(h.sr.takeParked('seg:').map((p) => [p.key, p.body])).toEqual([
+      ['seg:b/1/m:s1', 'A-TEXT'],
+    ]);
+    expect(h.toasts.map((t) => t.message)).toEqual([expect.stringMatching(/textinn var geymdur/)]);
+    expect(seen).toEqual(['seg:b/1/m:s1']);
+  });
+
+  // R9 (CAP-F1): a park whose write did not reach storage keeps the item queued, and the page does not say the text
+  // was kept: only the storage-full toast shows, and the owner's hook is not called. This storage refuses writes to
+  // the parked list only, as a full localStorage refuses the larger value while the smaller queue still fits.
+  class ParkedListFull extends Map {
+    full = true;
+    set(k, v) {
+      if (this.full && k === PARKED_A) {
+        throw Object.assign(new Error('quota'), { name: 'QuotaExceededError' });
+      }
+      return super.set(k, v);
+    }
+  }
+  const STORAGE_FULL = 'Geymsla í vafra er full — endurtilraunir gætu glatast.';
+  const KEPT = /textinn var geymdur/;
+
+  const loadExhausted = async (store) => {
+    if (!store.has(QUEUE_A)) plant(store, QUEUE_A, [item({ key: 'seg:b/1/m:s1', attempts: 3 })]);
+    const seen = [];
+    const h = makeHarness({
+      storage: store,
+      keyPolicies: [{ prefix: 'seg:', parkRefused: true, onParked: (p) => seen.push(p.key) }],
+    });
+    await h.sr.processQueue();
+    await h.fireAllTimers();
+    await settle();
+    return { h, seen };
+  };
+
+  it("processQueue: a park that cannot be written keeps the owner's exhausted item queued and unsent, with no 'kept' toast and no hook (R9)", async () => {
+    const store = new ParkedListFull();
+    const { h, seen } = await loadExhausted(store);
+    expect(h.fetchCalls).toHaveLength(0); // not replayed on this load
+    expect(h.queue().map((q) => [q.key, q.attempts, q.options.body])).toEqual([
+      ['seg:b/1/m:s1', 3, 'A-TEXT'],
+    ]);
+    expect(store.has(PARKED_A)).toBe(false);
+    expect(h.toasts.map((t) => t.message)).toEqual([STORAGE_FULL]);
+    expect(seen).toEqual([]);
+    // The next load, with room, parks it: keeping it queued is what lets it be kept at all.
+    store.full = false;
+    const next = await loadExhausted(store);
+    expect(next.h.queue()).toEqual([]);
+    expect(next.h.sr.takeParked('seg:').map((p) => [p.key, p.body])).toEqual([
+      ['seg:b/1/m:s1', 'A-TEXT'],
+    ]);
+    expect(next.seen).toEqual(['seg:b/1/m:s1']);
+  });
+
+  it('control: with storage that takes the write, the same item is parked, the queue empties, the toast shows and the hook runs (R9)', async () => {
+    const { h, seen } = await loadExhausted(new Map());
+    expect(h.fetchCalls).toHaveLength(0);
+    expect(h.queue()).toEqual([]);
+    expect(h.sr.takeParked('seg:').map((p) => p.key)).toEqual(['seg:b/1/m:s1']);
+    expect(h.toasts.map((t) => t.message)).toEqual([EXHAUSTED]);
+    expect(seen).toEqual(['seg:b/1/m:s1']);
+  });
+
+  // The same pair for retryOrKeep's park branch: an unknown answer (R5) on every fire exhausts the attempts.
+  const exhaustUnknown = async (store) => {
+    const seen = [];
+    const h = makeHarness({
+      storage: store,
+      keyPolicies: parkSeg(seen),
+      signedIn: () => undefined,
+    });
+    h.setFetchScript([netFail()]);
+    await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'T' }).catch(() => {});
+    for (let round = 0; round < 3; round++) {
+      await h.fireAllTimers();
+      await settle();
+    }
+    return { h, seen };
+  };
+
+  it("retryOrKeep: when the attempts run out and the park cannot be written, the item stays queued, with no 'kept' toast and no hook (R9, R5)", async () => {
+    const store = new ParkedListFull();
+    const { h, seen } = await exhaustUnknown(store);
+    expect(h.fetchCalls).toHaveLength(1); // only the live attempt
+    expect(h.queue().map((q) => [q.key, q.attempts, q.options.body])).toEqual([['seg:k1', 3, 'T']]);
+    expect(h.timers.size).toBe(0);
+    expect(store.has(PARKED_A)).toBe(false);
+    expect(h.toasts.filter((t) => KEPT.test(t.message))).toEqual([]);
+    expect(h.toasts.at(-1).message).toBe(STORAGE_FULL);
+    expect(seen).toEqual([]);
+  });
+
+  it('control: the same with storage that takes the write: parked, the queue empty, the kept toast, the hook (R9, R5)', async () => {
+    const { h, seen } = await exhaustUnknown(new Map());
+    expect(h.fetchCalls).toHaveLength(1);
+    expect(h.queue()).toEqual([]);
+    expect(h.timers.size).toBe(0);
+    expect(h.sr.takeParked('seg:k1', { exact: true })).toEqual([PARKED_T]);
+    expect(h.toasts.at(-1).message).toBe(EXHAUSTED);
+    expect(seen).toEqual([PARKED_T]);
+  });
+
   // R7 (MUT-F5 / SQ-F3 / MUT-F8): a failed save that is NOT queued says so and is not retryable, on the network
   // branch and the 5xx branch alike, so the editor's alert shows and the pane keeps the text.
   const NOT_QUEUED = 'Vista mistókst. Vinsamlegast reyndu aftur.';
@@ -1456,16 +1595,184 @@ describe("saveRetry keeps each person's queue (§C218)", () => {
     }
   });
 
-  // The guard must hold for a throw inside the run too, and the queue must not be rewritten past a park that
-  // failed: an item out of attempts with no options makes park() throw on stored.options.body.
-  it('processQueue resolves when parking throws, and the item stays queued', async () => {
+  // The guard must hold for a throw inside the run too (mutant v: the old two-argument .then). Each park has its own
+  // guard now (R10), so the throw that reaches the run's guard comes after the parks: with a toast that throws on
+  // every call, the park's toast throws inside its own guard (the item is kept queued), and then the replay notice
+  // throws out of the run itself.
+  it('processQueue never rejects when parking throws and the run throws after it, and the items stay queued', async () => {
     const store = new Map([
-      [QUEUE_A, JSON.stringify([{ key: 'seg:k1', attempts: 3, createdAt: 1_000_000 }])],
+      [
+        QUEUE_A,
+        JSON.stringify([item({ key: 'seg:k1', attempts: 3 }), item({ key: 'seg:k2', qid: 'q2' })]),
+      ],
     ]);
+    const h = makeHarness({
+      storage: store,
+      keyPolicies: [{ prefix: 'seg:', parkRefused: true }],
+      toastThrows: () => true,
+    });
+    await expect(h.sr.processQueue()).resolves.toBeUndefined();
+    expect(h.queue().map((q) => q.key)).toEqual(['seg:k1', 'seg:k2']);
+    // Control: the run got past the parks to the replay notice, so that throw came from the run itself.
+    expect(h.toasts.map((t) => t.message)).toEqual([
+      EXHAUSTED,
+      expect.stringMatching(/^Reyni að vista 1 /),
+    ]);
+  });
+
+  // R10 (NF-1 / CAP-F2): one bad element costs nothing beside it. An element with no options is not a queue item
+  // (park and the replay both read its options), so loadQueue skips it and the next rewrite drops it.
+  const GOOD = item({ key: 'seg:good', options: { method: 'POST', body: 'GOOD' } });
+  const loadQueueOf = async (elements) => {
+    const store = new Map([[QUEUE_A, JSON.stringify(elements)]]);
     const h = makeHarness({ storage: store, keyPolicies: [{ prefix: 'seg:', parkRefused: true }] });
     await expect(h.sr.processQueue()).resolves.toBeUndefined();
-    expect(h.queue().map((q) => q.key)).toEqual(['seg:k1']);
-    expect(store.has(PARKED_A)).toBe(false); // control: the park really failed
+    const rewritten = h.queue().map((q) => q.key);
+    await h.fireAllTimers();
+    await settle();
+    return { h, rewritten };
+  };
+
+  it('an element with no options beside a fresh item: processQueue resolves, the element is dropped, the fresh item replays (R10)', async () => {
+    const { h, rewritten } = await loadQueueOf([
+      { key: 'seg:bad', attempts: 3, createdAt: 1_000_000 },
+      GOOD,
+    ]);
+    expect(rewritten).toEqual(['seg:good']); // the rewrite left out the element, not the item
+    expect(h.fetchCalls.map((c) => c.options.body)).toEqual(['GOOD']);
+  });
+
+  it('control: the fresh item alone replays with the same one fetch (R10)', async () => {
+    const { h, rewritten } = await loadQueueOf([GOOD]);
+    expect(rewritten).toEqual(['seg:good']);
+    expect(h.fetchCalls.map((c) => c.options.body)).toEqual(['GOOD']);
+  });
+
+  // A park that throws is guarded on its own: that item stays queued and is not replayed, and the run goes on (the
+  // next park, the queue rewrite, the parked-list sweep, the replays). The trigger is the item's 'kept' toast,
+  // which names its attempt count: 'seg:throws' is expired at 1 attempt, 'seg:parks' is out of attempts at 3.
+  const loadWithThrowingPark = async (throwing) => {
+    const clock = { t: 1_000_000 + 2 * HOUR };
+    const store = new Map([
+      [
+        QUEUE_A,
+        JSON.stringify([
+          item({ key: 'seg:throws', qid: 'q1' }), // created 2 hours ago: expired
+          item({ key: 'seg:parks', qid: 'q2', attempts: 3, createdAt: clock.t - 1000 }),
+          item({
+            key: 'seg:fresh',
+            qid: 'q3',
+            createdAt: clock.t - 1000,
+            options: { method: 'POST', body: 'FRESH' },
+          }),
+        ]),
+      ],
+      [
+        PARKED_A,
+        JSON.stringify([
+          { key: 'seg:old', url: '/api/x', body: 'OLD', parkedAt: clock.t - 8 * DAY },
+        ]),
+      ],
+    ]);
+    const seen = [];
+    const h = makeHarness({
+      clock,
+      storage: store,
+      keyPolicies: [{ prefix: 'seg:', parkRefused: true, onParked: (p) => seen.push(p.key) }],
+      toastThrows: throwing ? (m) => m.includes('eftir 1 tilraunir') : undefined,
+    });
+    await expect(h.sr.processQueue()).resolves.toBeUndefined();
+    await h.fireAllTimers();
+    await settle();
+    return { h, seen };
+  };
+
+  it('a park that throws for one item: the fresh item still replays, the next item is parked, the sweep runs, and the throwing one stays queued (R10)', async () => {
+    const { h, seen } = await loadWithThrowingPark(true);
+    expect(h.fetchCalls.map((c) => c.options.body)).toEqual(['FRESH']);
+    expect(h.queue().map((q) => [q.key, q.attempts])).toEqual([['seg:throws', 1]]);
+    expect(seen).toEqual(['seg:parks']); // its toast threw before its hook
+    // The 8-day-old parked item was swept. The throwing item's parked copy was written before its toast threw, so
+    // it is parked too; it is also kept queued, as R10 rules for a park that throws.
+    expect(h.sr.takeParked('seg:').map((p) => p.key)).toEqual(['seg:throws', 'seg:parks']);
+  });
+
+  it('control: with no toast throwing, the same two items are parked and the fresh item replays (R10)', async () => {
+    const { h, seen } = await loadWithThrowingPark(false);
+    expect(h.fetchCalls.map((c) => c.options.body)).toEqual(['FRESH']);
+    expect(h.queue()).toEqual([]);
+    expect(seen).toEqual(['seg:throws', 'seg:parks']);
+    expect(h.sr.takeParked('seg:').map((p) => p.key)).toEqual(['seg:throws', 'seg:parks']);
+  });
+
+  // LOSS-F4(a): the whole handover on ONE storage. A's page queues a save; then B signs in, so A's page stops and
+  // leaves the item as it is. The next page decides by who loads it.
+  const stopAsA = async (store, replaysBeforeStop = 0) => {
+    let who = 'A';
+    const a = makeHarness({
+      storage: store,
+      signedIn: () => who,
+      keyPolicies: [{ prefix: 'seg:', parkRefused: true }],
+    });
+    a.setFetchScript([a.fail500(), a.fail500(), a.fail500()]);
+    await a.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'A-BODY' }).catch(() => {});
+    for (let i = 0; i < replaysBeforeStop; i++) {
+      await a.fireAllTimers(); // the owner answers; the replay gets a 500 and is rescheduled
+      await settle();
+    }
+    who = 'B';
+    await a.fireAllTimers(); // the answer names B: A's page stops
+    await settle();
+    expect(a.timers.size).toBe(0);
+    return a;
+  };
+
+  it("flow: A's page stops when B signs in, and A's next page on the same storage replays the kept save (LOSS-F4)", async () => {
+    const store = new Map();
+    const a = await stopAsA(store);
+    expect(a.fetchCalls).toHaveLength(1); // the live attempt only
+    expect(a.queue().map((q) => [q.key, q.attempts])).toEqual([['seg:k1', 1]]);
+    const next = makeHarness({ owner: 'A', signedIn: () => 'A', storage: store });
+    await next.sr.processQueue();
+    await next.fireAllTimers();
+    await settle();
+    expect(next.fetchCalls.map((c) => [c.url, c.options.body])).toEqual([['/api/x', 'A-BODY']]);
+    expect(next.queue()).toEqual([]);
+  });
+
+  it("flow control: B's next page on that storage sends nothing, and the save stays in A's queue (LOSS-F4)", async () => {
+    const store = new Map();
+    await stopAsA(store);
+    const b = makeHarness({ owner: 'B', signedIn: () => 'B', storage: store });
+    await b.sr.processQueue();
+    await b.fireAllTimers();
+    await settle();
+    expect(b.fetchCalls).toHaveLength(0);
+    expect(JSON.parse(store.get(QUEUE_A)).map((q) => [q.key, q.attempts, q.options.body])).toEqual([
+      ['seg:k1', 1, 'A-BODY'],
+    ]);
+  });
+
+  it("flow: stopped with its last replay pending (attempts 3), A's next page parks the save and sends nothing (LOSS-F4)", async () => {
+    const store = new Map();
+    const a = await stopAsA(store, 2);
+    expect(a.fetchCalls).toHaveLength(3); // the live attempt and two replays
+    expect(a.queue().map((q) => [q.key, q.attempts])).toEqual([['seg:k1', 3]]);
+    const seen = [];
+    const next = makeHarness({
+      owner: 'A',
+      signedIn: () => 'A',
+      storage: store,
+      keyPolicies: parkSeg(seen),
+    });
+    await next.sr.processQueue();
+    await next.fireAllTimers();
+    await settle();
+    expect(next.fetchCalls).toHaveLength(0);
+    expect(next.queue()).toEqual([]);
+    expect(next.toasts.map((t) => t.message)).toEqual([EXHAUSTED]);
+    expect(seen.map((p) => [p.key, p.body])).toEqual([['seg:k1', 'A-BODY']]);
+    expect(next.sr.takeParked('seg:k1', { exact: true }).map((p) => p.body)).toEqual(['A-BODY']);
   });
 });
 

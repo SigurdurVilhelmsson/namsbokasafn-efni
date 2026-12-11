@@ -139,7 +139,7 @@
 
     // A stored list as this module writes it: an array of objects with a string key. Anything else in storage
     // reads as [], and an element of any other shape is skipped, so the valid items beside it are kept (a later
-    // save of the list then drops only the corrupt element).
+    // save of the list then drops only the corrupt element). loadQueue asks for an options object too (R10).
     function storedList(raw) {
       const list = raw ? JSON.parse(raw) : [];
       if (!Array.isArray(list)) return [];
@@ -159,19 +159,25 @@
       }
     }
 
+    // true when the list reached storage (written, or removed when empty); false when it did not (no key, or the
+    // write failed, typically a full storage).
     function saveParked(list) {
       try {
         const k = keyFor(PARKED_NS);
-        if (k === null) return;
+        if (k === null) return false;
         if (list.length === 0) storage.removeItem(k);
         else storage.setItem(k, JSON.stringify(list));
+        return true;
       } catch {
         toast('Geymsla í vafra er full — endurtilraunir gætu glatast.', 'error');
+        return false;
       }
     }
 
     // exhaustedAttempts: the attempt count when a 5xx or a network failure left no attempt (decision 28), else null.
     // status: the HTTP status answered, or null when no answer reached the page (network failures).
+    // Returns whether the parked copy reached storage. Only then does the page say the text was kept and hand it
+    // to the owner's hook (R9): a caller that still holds the item keeps it when this is false.
     function park(stored, status, data, exhaustedAttempts) {
       const item = {
         key: stored.key,
@@ -186,7 +192,7 @@
         return p.key !== item.key;
       });
       list.push(item);
-      saveParked(list);
+      if (!saveParked(list)) return false;
       toast(
         exhaustedAttempts
           ? // Wording added 2026-11-04 and approved as written by [USER] the same day (index § Answers, "Later
@@ -207,6 +213,7 @@
           // the owner's hook failing must not lose the text: it stays parked
         }
       }
+      return true;
     }
 
     function takeParked(prefix, options) {
@@ -241,7 +248,11 @@
       try {
         const k = keyFor(STORAGE_NS);
         if (k === null) return [];
-        return storedList(storage.getItem(k));
+        // R10: a queue item also needs its options, an object (the park and the replay both read them). An element
+        // without them is skipped like any other bad element, so it costs nothing beside it.
+        return storedList(storage.getItem(k)).filter(function (x) {
+          return x.options !== null && typeof x.options === 'object';
+        });
       } catch {
         // parse error
         return [];
@@ -385,8 +396,9 @@
         // [USER] 2026-11-04 (decision 28): network failures that exhaust MAX_ATTEMPTS keep the text too, as an
         // exhausted 5xx does. No answer reached the page, so the parked item has status null: that is how it says
         // "network". A key with no policy falls through to today's toast-and-drop below.
-        removeFromQueue(stored.key);
-        park(stored, null, null, stored.attempts);
+        // R9: parked first, and removed from the queue only once the parked copy reached storage, so a park that
+        // could not be written leaves the item queued for the owner's next page.
+        if (park(stored, null, null, stored.attempts)) removeFromQueue(stored.key);
       } else {
         removeFromQueue(stored.key);
         toast(
@@ -595,6 +607,9 @@
 
       for (let i = 0; i < queue.length; i++) {
         const item = queue[i];
+        // R8: the drafts' 7-day window bounds the queue too. An item created longer ago than that is dropped: not
+        // parked, no toast, no onParked.
+        if (nowMs - item.createdAt > PARKED_MAX_AGE_MS) continue;
         // R6: an item older than EXPIRY_MS or out of attempts is never replayed (a body that old must not
         // overwrite newer work), and the owner's page never drops it silently: under a key whose policy keeps
         // text it is parked, as an exhausted replay is (decision 28). A key with no such policy is dropped.
@@ -605,13 +620,25 @@
         active.push(item);
       }
 
-      // Parked before the queue is rewritten without them: a failure on the way leaves them queued.
+      // Parked before the queue is rewritten. An item whose park did not reach storage (R9) or threw (R10, each
+      // park guarded on its own) stays in the rewritten queue, unreplayed, for the next load; the run goes on.
+      const unparked = [];
       for (let p = 0; p < toPark.length; p++) {
-        park(toPark[p], null, null, toPark[p].attempts);
+        let parked = false;
+        try {
+          parked = park(toPark[p], null, null, toPark[p].attempts);
+        } catch {
+          parked = false;
+        }
+        if (!parked) unparked.push(toPark[p]);
       }
 
-      // Update queue to only active items
-      saveQueue(active);
+      // Update queue: the active items and those that could not be parked, in their stored order
+      saveQueue(
+        queue.filter(function (item) {
+          return active.indexOf(item) !== -1 || unparked.indexOf(item) !== -1;
+        })
+      );
 
       const parked = loadParked();
       const fresh = parked.filter(function (p) {
