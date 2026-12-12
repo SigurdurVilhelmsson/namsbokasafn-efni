@@ -173,12 +173,22 @@ describe('figure-text-config (§C140 ㊵)', () => {
     // maskSupersample (§C140 B3) re-pinned here as an EMPTY table added — a legal re-pin (response 2),
     // as sourceAlignedBoxes was under '5'. Which figures may carry an entry, and by which route, is
     // [USER]'s ruling B3c (the campaign register's 2026-12-10 ⏭ entry for B1 to B3).
+    // 🔴 THEN RE-PINNED UNDER '6' OUTSIDE BOTH RESPONSES ABOVE, BY [USER]'S WRITTEN EXCEPTION — B3c,
+    // 2026-12-10, "two files by written exception": maskSupersample entries for
+    // CNX_Chem_01_01_Electrolys and CNX_Chem_18_05_Electrolys (factor 4). The two figures, and only
+    // they, are recomposed by name, one chapter at a time (`node tools/figure-run.js --book efnafraedi-2e
+    // --chapter 1 --figure CNX_Chem_01_01_Electrolys --stale --force`, then the same for chapter 18 and
+    // CNX_Chem_18_05_Electrolys; --stale refuses to buy, and --force must always name --figure),
+    // and COMPOSER_VERSION stays '6'. This is not a precedent for response 2: the documented route
+    // (a '7' bump that recomposes every figure) is [USER]'s to schedule after the sync. To undo it:
+    // remove the two entries, pin '44136fa355b3678a' again, recompose the two by name and re-render
+    // chapters 1 and 18.
     6: {
       heldBlockValues: '17769c441323814e',
       artworkEdits: '135dc01f4251b654',
       anchorExclusions: 'f1a929f8f6199a57',
       sourceAlignedBoxes: '2ca51092578564eb',
-      maskSupersample: '44136fa355b3678a',
+      maskSupersample: '0a692c3f118ad2e5',
     },
   };
 
