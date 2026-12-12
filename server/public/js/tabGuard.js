@@ -82,7 +82,8 @@
 
   /**
    * Find the most recent draft matching a key prefix across all tab-specific keys.
-   * @param {string} prefix - e.g. 'loc-draft:chemistry/3/m68667:'
+   * @param {string} prefix - the signed-in person's scoped prefix (§C218), e.g.
+   *   'loc-draft:u=<id>:chemistry/3/m68667:', from userStorage.scope('loc-draft:') + the unit
    * @returns {{ key: string, data: object }|null}
    */
   function findNewestDraft(prefix) {
@@ -104,7 +105,8 @@
 
   /**
    * Remove all drafts matching a key prefix (cleanup after restore or discard).
-   * @param {string} prefix - e.g. 'loc-draft:chemistry/3/m68667:'
+   * @param {string} prefix - the signed-in person's scoped prefix (§C218), e.g.
+   *   'loc-draft:u=<id>:chemistry/3/m68667:', so only that person's drafts are removed
    */
   function clearDraftsByPrefix(prefix) {
     const toRemove = [];
