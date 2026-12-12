@@ -197,8 +197,13 @@
     }
   }
 
-  // Run cleanup on page load
-  cleanupStaleDrafts();
+  // Run cleanup on page load. Guarded (W4): it runs before window.tabGuard is assigned below, and both editors read
+  // tabGuard.tabId for every draft key, so a storage that throws here costs this sweep, never the page's tabGuard.
+  try {
+    cleanupStaleDrafts();
+  } catch {
+    // the next page load sweeps again
+  }
 
   window.tabGuard = {
     tabId: TAB_ID,

@@ -90,4 +90,25 @@ describe('tabGuard sweep over per-person keys', () => {
     sweep();
     expect(store.has('saveRetryQueue:u=C:')).toBe(false);
   });
+
+  // W4 (Task 3 F2): the sweep runs as the script loads, before window.tabGuard is assigned, and both editors read
+  // tabGuard.tabId for every draft key. A storage that throws there (here the trim write, refused as a full storage
+  // refuses it) must cost the sweep, never the page's tabGuard. `refused` shows the throw really happened.
+  it('a storage that throws during the load-time sweep still leaves window.tabGuard defined (W4)', () => {
+    const key = 'saveRetryQueue:u=B:';
+    const old = { id: 'old', createdAt: Date.now() - 8 * DAY };
+    const fresh = { id: 'new', createdAt: Date.now() - 1000 };
+    store.set(key, JSON.stringify([old, fresh])); // one item to trim: the sweep writes the shorter list
+    let refused = 0;
+    globalThis.localStorage.setItem = () => {
+      refused++;
+      throw Object.assign(new Error('quota'), { name: 'QuotaExceededError' });
+    };
+    try {
+      sweep();
+    } catch {
+      // the old code throws out of the script's load; what the page has afterwards is what is asserted
+    }
+    expect([refused, typeof globalThis.window.tabGuard?.tabId]).toEqual([1, 'string']);
+  });
 });
