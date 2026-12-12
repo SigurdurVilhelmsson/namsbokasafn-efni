@@ -144,20 +144,23 @@
   // ================================================================
 
   function draftKey() {
+    return draftPrefix() + tabGuard.tabId;
+  }
+
+  /**
+   * The signed-in person's drafts of the open unit, every tab's (§C218: a draft is offered only to the person who
+   * typed it). userStorage.scope throws until the id is known; loadModule waits for it before a unit opens.
+   */
+  function draftPrefix() {
     return (
-      'seg-draft:' +
+      userStorage.scope('seg-draft:') +
       currentBook +
       '/' +
       currentChapter +
       '/' +
       currentModuleId +
-      ':' +
-      tabGuard.tabId
+      ':'
     );
-  }
-
-  function draftPrefix() {
-    return 'seg-draft:' + currentBook + '/' + currentChapter + '/' + currentModuleId + ':';
   }
 
   /** Writes a draft value (this tab's, of the open unit, unless `key` names another); false when storage refused it. */
@@ -822,6 +825,15 @@
   // ================================================================
   // LOAD MODULE
   // ================================================================
+  /**
+   * §C218: whether `now`, a fresh answer to "who is signed in" (userStorage.signedInNow()), says this page is no
+   * longer its person's: someone else is signed in, or nobody is. `undefined` (the page could not ask) is not a change.
+   * @param {string|null|undefined} now
+   */
+  function signedInChanged(now) {
+    return now === null || (typeof now === 'string' && now !== userStorage.userId());
+  }
+
   async function loadModule(moduleId, { force = false } = {}) {
     if (!force && _loadingModuleId === moduleId) return; // already loading this module
     // Another unit while one is open: after a failed reload the module list is on screen above the open unit.
@@ -847,6 +859,33 @@
     }
 
     try {
+      // §C218: every draft key is the signed-in person's, so nothing opens until the page knows who that is. A page
+      // that cannot learn it goes to sign-in, as checkAuth does, and opens nothing.
+      if ((await userStorage.ready()) === null) {
+        window.location.href =
+          '/api/auth/login?redirect=' +
+          encodeURIComponent(window.location.pathname + window.location.search);
+        return;
+      }
+      // §C218: that id is the one this page learned, and someone else may have signed in since (another tab of the
+      // same browser). So ask who is signed in now. Someone else, or nobody: reload, which learns it again (nobody
+      // then goes to sign-in), and open and restore nothing here; reload() does not stop this script, so return at
+      // once. The reload fires the page's beforeunload, whose saveDraft stores the open pane's unsaved text, as any
+      // reload does. Could not ask (ruling R12c): open nothing. The error takes this function's own failure path, the
+      // catch below, as any failed open does: the module list again, one alert, and on a reload from an open pane the
+      // pane stays. Either way this open itself fetches, claims, renders and restores nothing and starts no timer.
+      // Opened over another open unit, it has already left that unit by the block above (confirmLeaveUnit, clearDraft,
+      // leaveModule), with the editor's consent, as on main for any open that then fails. Opening it with the restores
+      // skipped lost drafts: measured on Back, leaving the unit deleted the segment drafts it had not offered, and a
+      // reload of an open pane dropped its typed figure text; leaving it for another unit takes the same clearDraft
+      // (read from the code, not measured). Read from the code, the draft timer would also have removed this tab's own
+      // draft, which the skipped restore would have written back.
+      const now = await userStorage.signedInNow();
+      if (signedInChanged(now)) {
+        window.location.reload();
+        return;
+      }
+      if (now === undefined) throw new Error(UI.pipeline.connectionLost);
       moduleData = await fetchJson(`${API_BASE}/${currentBook}/${currentChapter}/${moduleId}`, {
         credentials: 'include',
       });
@@ -1130,6 +1169,7 @@
     // Guarded by figuresModuleId, not currentModuleId: see its docstring.
     if (!currentModuleId || figuresModuleId !== currentModuleId) return;
     const key = figureDrafts.figDraftKey(
+      userStorage.userId(),
       currentBook,
       currentChapter,
       currentModuleId,
@@ -1184,7 +1224,12 @@
    * editor has already dismissed.
    */
   function figRestoreDraft(figures) {
-    const prefix = figureDrafts.figDraftPrefix(currentBook, currentChapter, currentModuleId);
+    const prefix = figureDrafts.figDraftPrefix(
+      userStorage.userId(),
+      currentBook,
+      currentChapter,
+      currentModuleId
+    );
     const found = tabGuard.findNewestDraft(prefix);
     if (!found) return;
     try {
@@ -2886,10 +2931,10 @@
             ${conflictHtml}
           </td>
           <td class="col-en">
-            <div class="segment-content">${enHtml || '<em class="text-muted">' + UI.segmentEditor.noEnglish + '</em>'}</div>
+            <div class="segment-content" tabindex="0">${enHtml || '<em class="text-muted">' + UI.segmentEditor.noEnglish + '</em>'}</div>
           </td>
           <td class="col-is">
-            <div class="segment-content" id="is-${cssId(seg.segmentId)}">${isHtml || '<em class="text-muted">Engin þýðing</em>'}</div>${seg.suggestions ? `<div class="sugg-rulings" id="sugg-${cssId(seg.segmentId)}">${suggestionView.rulingsHtml}</div>` : ''}
+            <div class="segment-content" id="is-${cssId(seg.segmentId)}" tabindex="0">${isHtml || '<em class="text-muted">Engin þýðing</em>'}</div>${seg.suggestions ? `<div class="sugg-rulings" id="sugg-${cssId(seg.segmentId)}">${suggestionView.rulingsHtml}</div>` : ''}
             ${originalHint}
             ${mtFindingHtml}
             ${fableFlagHtml}
@@ -5712,6 +5757,21 @@
     storeUnwritten();
     if (dirtyEdits.size > 0 || heldDrafts.size > 0) saveDraft();
   });
+
+  /**
+   * §C218: a page restored from the back-forward cache keeps the person it learned and the unit it had open, while
+   * someone else may have signed in meanwhile in this same tab. So it asks again who is signed in: someone else, or
+   * nobody, and it reloads, which learns it again. Could not ask: it stays as it is. A page that never learned
+   * anyone has nothing of anyone's to protect. Returns the ask, for a test to wait on.
+   * @param {PageTransitionEvent} event
+   */
+  function askAgainOnRestore(event) {
+    if (!event.persisted || typeof userStorage.userId() !== 'string') return undefined;
+    return userStorage.signedInNow().then((now) => {
+      if (signedInChanged(now)) window.location.reload();
+    });
+  }
+  window.addEventListener('pageshow', askAgainOnRestore);
 
   // ================================================================
   // INIT

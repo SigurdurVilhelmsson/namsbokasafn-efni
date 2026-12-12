@@ -2091,7 +2091,11 @@
               </svg>
               Forskoðun
             </button>
-            <select id="preview-track" style="font-size: var(--text-xs); padding: 2px 4px">
+            <select
+              id="preview-track"
+              aria-label="Útgáfa til forskoðunar"
+              style="font-size: var(--text-xs); padding: 2px 4px"
+            >
               <option value="mt-preview">MT</option>
               <option value="faithful">Bein þýðing</option>
             </select>
@@ -2163,7 +2167,7 @@
           </div>
 
           <div class="filter-bar">
-            <label>Sýna:</label>
+            <label for="filter-type">Sýna:</label>
             <select id="filter-type">
               <option value="all">Allir hlutar</option>
               <option value="edited">Með breytingum</option>
@@ -2172,7 +2176,7 @@
               <option value="title">Titlar</option>
               <option value="para">Málsgreinar</option>
             </select>
-            <label>Staða:</label>
+            <label for="filter-status">Staða:</label>
             <select id="filter-status">
               <option value="all">Allir</option>
               <option value="unedited">Óbreyttir</option>
@@ -2183,7 +2187,7 @@
               <option value="rejected">Hafnað</option>
               <option value="discuss">Í umræðu</option>
             </select>
-            <label>Flokkur:</label>
+            <label for="filter-category">Flokkur:</label>
             <select id="filter-category">
               <option value="all">Allir flokkar</option>
               <option value="terminology">Hugtök</option>
@@ -2286,6 +2290,7 @@
     <script src="/js/bookSelector.js"></script>
     <script src="/js/theme.js"></script>
     <script src="/js/htmlUtils.js"></script>
+    <script src="/js/user-storage.js"></script>
     <script src="/js/saveRetry.js"></script>
     <script src="/js/tabGuard.js"></script>
     <script src="/js/ui-strings.js"></script>

@@ -92,6 +92,106 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-12 (§C218's per-person storage and IA-10's segment-editor part are built, reviewed and opened as [PR #986](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/986); [USER] answers six of the build's questions, then checks the Back button, accepts the live-pane limit and orders the merge; §C288's fix is built on a local branch, not pushed) — RECORDS A BUILD, A PUSH, [USER]'S ANSWERS AND THE ORDER TO MERGE; ANNOTATES THE 2026-12-11 ENTRY, §C218 AND §C288
+
+- **Built** on `feat/c218-drafts-by-user` over the night of 11 to 12 December, subagent-driven, as the plan's seven tasks, test-first except Task 2 (the queue), whose tests were shown failing on the old code after the new code was written. A whole-branch review (four lenses, each finding adversarially verified) found nothing critical; one fix wave and a scoped re-review followed. The rulings the build made where the spec and plan were silent or wrong (R1–R14), [USER]'s approved strings and their answers are recorded in [`docs/superpowers/specs/2026-12-11-c218-text-kept-per-person-build-rulings.md`](../superpowers/specs/2026-12-11-c218-text-kept-per-person-build-rulings.md).
+- **What changes for editors:**
+  - every browser key that holds unsaved text names its person (drafts, figure drafts, localization drafts, queued and parked saves);
+  - a queued save replays only for the person signed in now, and a failed save is not queued under someone the sign-in check says is not signed in;
+  - opening a unit, and a page restored by Back, ask who is signed in first;
+  - the 7-day sweep reaches every person's keys and the bare keys written before the change;
+  - on the segment editor, a queued segment save that expired or ran out of attempts is offered back instead of dropped;
+  - IA-10 on the segment editor: names for the three filter selects and the preview-track select, and both text boxes of a row are reachable by Tab;
+  - the Pass 2 page's conflict reload no longer lets its draft timer delete the draft it promised to keep (that defect is also on `main`).
+- **[USER]'s approved strings:** on 2026-12-11, `aria-label="Útgáfa til forskoðunar"`, `Vista mistókst. Vinsamlegast reyndu aftur.` and `eftir 1 tilraun`; on 2026-12-12, `Reyni að vista 1 óvistaða breytingu...`.
+- **Answered, [USER], 2026-12-12, in chat:**
+  - R12c stays as built: a unit that cannot learn who is signed in does not open, and shows the existing alert `Villa við að hlaða einingu: Tenging rofnaði`. **B1 accepts new causes for existing dialogs** (that alert, and the save-failed alert now also shown for a save that is not queued).
+  - IA-10's two Tab stops per row stay, although keyboard-only traversal now counts more key acts in B1's ticks.
+  - When the sign-in check cannot answer, a failed save is queued as before. An automated security review flagged that arm; it is a known limit in the PR.
+  - The window in which the Pass 2 page can replay an older text of a segment after a newer save of it succeeded is fixed after the merge, by a per-segment "save in flight" guard on that page. The alternative, a change to `saveRetry.js` before the merge, was not chosen.
+  - Push, and open the PR against `main`, rebasing the register commits onto whichever of #980 and #984 has merged. Neither had (`main` was at `7aa5eb219`), so nothing was rebased.
+- **Verified locally at `94fc7a169`** (later commits on the branch are docs only): root `npm test`, lint, format, the full server E2E suite and B1's calibration spec. The PR's checks are the record.
+- **The Back button, checked in a real browser (R12b), 2026-12-12:** [USER] ran it in Chrome, on a throwaway server on the branch at `8488df421`, and it passed. One person opened a unit and logged out; a second signed in and pressed Back; Chrome brought the first person's page back from memory, and the page asked who was signed in and reloaded for the second person.
+  - The same steps in full Chromium also showed that the first person's unsaved text was not offered to the second, and was offered to the first again. With the page's Back handler removed, the first person's page stayed, so the check can fail.
+  - **Corrected:** this entry said that "this Playwright Chromium does not restore pages". Two things stop the E2E suite, and removing either alone is not enough: Playwright starts Chromium with `--disable-back-forward-cache`, and the headless shell the suite runs on does not support restoring pages. Full Chromium without that switch does restore them, so an automated test is possible.
+- **The live-pane limit, accepted by [USER], 2026-12-12, in chat, as the PR describes it:** a tab left open by one person after another signs in elsewhere still saves the open unit's text with the second person's cookie, until that tab is reloaded. Nothing else was open before the merge.
+- **The merge, ordered by [USER] in the same message:** #986 merges once its checks are green. This entry is on that branch, so if you read it on `main`, #986 has merged.
+- **▶ Next, [USER]'s: the deploy.** Editors save first, then reload or close every editor tab: a tab left open keeps running the old code, and text not saved by then is out of reach.
+- **Ruled, to build after the merge:** the Pass 2 guard above.
+- **After the merge, open, [USER]'s:**
+  - whether the Pass 2 page's 60-second autosave should also ask who is signed in (pre-existing);
+  - the Pass 2 conflict confirm's wording, `Einingin hefur verið breytt…`, where the shared string says `Einingu hefur…` (pre-existing).
+  - the Pass 2 page's stats bar says `N óvistaðar breytingar` for one change too (pre-existing; found by the review of the singular toast). The existing `UI.save.unsaved(count)` already gives `1 óvistuð breyting`.
+- **After the B1 study:** one shared copy of the change-of-person check, which the two editors now each carry. It changes no behaviour, but the code is frozen until then (the build's ruling, the rulings file's § 3).
+- **Not started, each waiting on a [USER] ruling:** IA-8 (Icelandic for Framvinda's three English attention lines, and what its badge counts), IA-10 on the other pages (names for four selects) and IA-11 ("Skoða sem").
+- **§C288, built test-first on a local branch:** `fix/c288-download-residuals` (`e31cc59bd`, cut from `7aa5eb219`), not pushed.
+  - The download now walks the directories before it sends any header, so a file removed during the walk ends in an honest error the browser shows rather than a `.zip` holding JSON, and it builds nothing for a client already gone. Measured before the fix, with the handler called after the client had gone: a real 10-file chapter (microbiology, chapter 1) finished normally, and a made-up chapter of 40 incompressible 300 KB files left the handler still waiting after 10 seconds with a file held open.
+  - **Waiting on [USER]:** whether it lands (after this PR); whether the error body should stop showing a server path; whether to log two older residuals the review found (a file removed after the walk is left out of the archive silently, and a chapter folder removed during a whole-book walk is skipped).
+- **Merge order:** #980 and #984 add register entries at the same line as this PR. Whichever merges second resolves that one hunk.
+- **Dashboard:** tasks s31 and s32 and the skerfur card follow this entry (rolls bi and bj, and one more after the merge).
+
+### ⏭ 2026-12-11 ([USER] orders the editor items for the 19 December window, §C218's per-person storage with IA-10's segment-editor part first, and rules §C218's approach: each person's text kept for them alone, hidden from the others; spec and plan written on `feat/c218-drafts-by-user`, local, not pushed) — RECORDS TWO RULINGS; NEW SPEC AND PLAN; ANNOTATES §C218 AND §C305
+
+- **Asked, [USER], 2026-12-11:** "continue the Skerfur plan here, coordinating with the other session to avoid conflicts". The other session is chemistry's release; it holds the main checkout, #978 to #983 and the dashboard until its next roll.
+- **Where the track stood.** Read on `main` at `7aa5eb219`, and on #980's branch, whose entries do not touch the editor:
+  - both §C305 slices and §C301 are deployed;
+  - production is at `e266188a6`;
+  - the editor items still open for the window were the open parts of IA-6, IA-8, IA-10 and IA-11 (the 2026-11-14 pointer), and §C218's drafts keyed by user.
+
+  **Re-derived on `main` by code read:**
+  - the draft, queue and parked-save keys carry no user;
+  - four selects in the segment editor, `#book-select` on Úthlutanir and Framvinda, and Orðasafn's two queue filters have no accessible name;
+  - `.segment-content` has no `tabindex`;
+  - `server/routes/status.js` builds Framvinda's English attention lines;
+  - IA-6's JSON 404 for an unknown API path already exists in `server/index.js`.
+
+  **Carried from the earlier notes, not re-derived:** IA-11's behaviour (only that the select exists was seen), the badge's double count (the 2026-12-06 ✏️), the contrast figures (the 2026-12-07 ✏️), and IA-6's sign-in redirect.
+- **Ruled, [USER], 2026-12-11, the window's scope: all four items put to them.** §C218 goes first: it was the recommended option, and the only one that must merge by 19 December. **The order of the other three is Claude's proposal, not a ruling:**
+  1. §C218's per-person storage, with IA-10's segment-editor part, in one PR. It changes instrumented code, so it merges by 19 December.
+  2. IA-8 on Framvinda:
+     - the English attention lines `server/routes/status.js` builds ("in discussion", "rejected", "awaiting review");
+     - the badge that counts one edit twice (PR-01, the 2026-12-06 ✏️ on the 2026-11-14 pointer).
+  3. IA-10 on the other pages: `#book-select` on Úthlutanir and Framvinda, and Orðasafn's two queue filters.
+  4. IA-11, "Skoða sem".
+
+  Items 2 to 4 sit outside B1's two instrumented pages, so they can land after 19 December without moving the freeze code. The exception is a change to a file the segment editor loads, such as IA-11's `layout.js` or the shared status colours: that does move it.
+- **Left out on purpose, as put to [USER]:**
+  - §C218's three-choice Back dialog, which needs a protocol ruling first;
+  - s13, which writes chemistry files while applies are held;
+  - IA-6's error codes: 97 `error: err.message` bodies under `server/routes/`, too large for the window.
+- **§C305's part of the window is complete:** both slices [USER] chose are deployed (8 December), and this ruling answers the order question they left open. The 19 December date now rides on §C218's change.
+- **Found while sizing §C218 (code read, not run): the retry queue is the worse half.**
+  - `saveRetry.processQueue` runs on every load of either editor page and replays each queued save with the browser's current cookie. A queued item records no user, and an open tab's retry timer does the same.
+  - So a save that failed for one editor is replayed with the next editor's cookie. ✏️ **Measured 2026-12-11, before the build, on `main`'s code** ([`test-results/c218-main-replay-probe-2026-12-11/`](../../test-results/c218-main-replay-probe-2026-12-11/README.md); two admins, the E2E fixture book):
+    - the server answered the replay 200 and **stored the first editor's text as the second editor's pending edit**, under the second editor's id;
+    - the second editor was also offered the first one's draft, and cancelling the prompt deleted it;
+    - the control, the same person reloading, stored the text as their own.
+
+    **Not measured:** an editor refused for chapter assignment, where by code read the page parks the refused replay and offers it to that editor at their next unit open; and B1's capture, which the probe did not examine.
+  - B1's tick entries are not affected: `writeSession` (`server/services/researchTicks.js`) skips a `prevSessions` entry that belongs to another editor's key.
+- **Ruled, [USER], 2026-12-11, §C218's approach:** "Keep each person's text, hidden from the others (option 1)". The alternative not taken, wipe on change of person, loses a person's unsaved work whenever someone else signs in first.
+- **Written, on [USER]'s word** ("Write the short design doc for §C218 + the editor a11y fixes, then the plan, and record my ruling in the register on your own branch"):
+  - **the spec,** [`docs/superpowers/specs/2026-12-11-c218-text-kept-per-person-design.md`](../superpowers/specs/2026-12-11-c218-text-kept-per-person-design.md):
+    - every storage key names the signed-in person (`<namespace>u=<id>:…`), learned from an uncached `/api/auth/me`;
+    - who is signed in is checked before each replay;
+    - the 7-day sweep covers every person's queue;
+    - entries written before the change are offered to nobody;
+  - **the plan,** [`docs/superpowers/plans/2026-12-11-c218-text-kept-per-person.md`](../superpowers/plans/2026-12-11-c218-text-kept-per-person.md): seven tasks, test-first. Each two-person E2E case has the owner's return as its control.
+- **Still open, [USER]'s:**
+  - review the plan, and choose how it is executed (subagent-driven or native);
+  - approve the one new string, `aria-label="Útgáfa til forskoðunar"` on Ritill's preview-track select;
+  - IA-11: make the four pages honour "Skoða sem", or label what it covers;
+  - whether the four low-contrast status colours change; they are shared CSS the editor loads.
+
+  ✏️ *2026-12-12: the plan was executed subagent-driven, and the string is approved (the ⏭ 2026-12-12 entry). IA-11 and the status colours are still open.*
+- **Next:** build on `feat/c218-drafts-by-user` once [USER] has reviewed the plan, and merge by 19 December. B1's order then follows the 2026-12-08 entries: the deploy, the calibration on `main`, [USER]'s stopwatch re-run, then the freeze PR. IA-8 and IA-10's other pages follow on branches of their own.
+- **Dashboard:** rolled on the other session's hand-over (its roll ax, tasks v282).
+  - s30 closes, because §C305's part of the window is done.
+  - New s31 is §C218: due 19 December, and it blocks the freeze PR.
+  - New s32 holds the other three items.
+  - s09, the skerfur card, the "other" card's pointer to s30 and the 19 December date follow.
+- **Where this lives:** this entry, the spec and the plan are on `feat/c218-drafts-by-user`, cut from `main` at `7aa5eb219` in a worktree of its own, local, not pushed. #980 adds entries above the same line, so whichever of the two merges second resolves a one-hunk conflict here. ✏️ *2026-12-12: pushed, and open as [#986](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/986).*
+
 ### ⏭ 2026-12-12 (overnight, unattended: B12's check evidence committed into #979, then at `93770c6c6`; later the same day, on [USER]'s word, one paid Fable request for chapter 7's *lattice energy* entry and the study freeze's re-cut for it, which put #979 at `cceaadcf4`; the AI provider's output terms checked; four of the QC leg's five counted checks run on the release's pages; the term-consistency leg measured on the Fable layer, as draft #985; nothing merged, deployed or synced; the next step is still D6) — RECORDS MEASUREMENTS AND DRAFT HEADS; NO MERGE, NO DEPLOY, NOTHING SYNCED
 
 - **Asked, [USER], on the night of 2026-12-11 to 12, before leaving for the night:** "Continue the worklist for publishing the Fable 5.2 reviewed text and updated images on your own while I'm away for the night. Pick up from where we left off […] Finish that first, then carry on down the worklist." Asked what Claude might do unattended, [USER] chose: commit and push feature and docs branches, open docs-only or draft PRs, edit PR descriptions and roll the dashboard; never merge, push to `main`, deploy, run anything on production (D6 included), sync vefur or start a paid run.
@@ -2931,7 +3031,7 @@
   2. then the inline scripts out of the segment editor and the book glossary page.
 
   The plan is [`docs/superpowers/plans/2026-12-08-c305-restructuring-slices.md`](../superpowers/plans/2026-12-08-c305-restructuring-slices.md). Measured while writing it: the segment editor has no inline `<script>` block but 27 inline click handlers, and the book glossary page has nothing inline, so slice 2 changes only the segment editor. At plan review, 2026-12-08, [USER] ruled the card's rule and words for the derivation and confirmed the glossary page needs only the guard; execution is subagent-driven, slice 1 first.
-- **The window is shared.** In it, this restructuring competes with the editor-facing items editors will meet in January: §C301, what is still open of the audit's IA-6, IA-8, IA-10 and IA-11 (the 2026-11-14 pointer), and §C218's drafts keyed by user. Their order is [USER]'s.
+- **The window is shared.** In it, this restructuring competes with the editor-facing items editors will meet in January: §C301, what is still open of the audit's IA-6, IA-8, IA-10 and IA-11 (the 2026-11-14 pointer), and §C218's drafts keyed by user. Their order is [USER]'s. ✏️ *2026-12-11: [USER] chose all four. §C218's per-person storage, with IA-10's segment-editor part, comes first and merges by 19 December. The order of IA-8, IA-10's other pages and IA-11 is a proposal, not ruled (the ⏭ 2026-12-11 entry).*
 - **Behaviour is preserved.** Every change keeps the ids and classes E2E and the calibration spec select on, and keeps native `confirm`/`prompt`. The segment editor sends every one of them through `ActivityTicks.modal` (`viaModal`).
   - Replacing such a dialog changes what ticks record: a native dialog blocks the timers and is logged as one `modal` record, while an in-page one would be ticked.
   - Whether that needs a protocol ruling is [USER]'s; §C218's three-choice Back dialog is such a change (annotated there).
@@ -2951,7 +3051,7 @@
 - **1. A file removed between the walk's `readdirSync` and its `statSync`. Re-checked 2026-12-04 (code read, not run): unchanged.** In `server/routes/books.js`, `GET /:bookId/download` sets `Content-Type: application/zip` and `Content-Disposition: attachment; filename="….zip"`, pipes the archive into the response, and only then walks the directories with `addFilesFromDir`, whose `fs.statSync` is not guarded. A throw there reaches the handler's `catch`, which answers `res.status(500).json(…)`, because no byte has been written yet. C20 measured the result: "no crash, no hang, handler settles, `500 {"error":"Download failed"}`", and the browser saves a `.zip` whose contents are that JSON. C20's trigger is a "Vista + Birta" re-render running during a download. C20's rating: "Fails safe; low severity; not folded in."
 - **2. A client that disconnects before the handler runs. Re-checked 2026-12-04 (code read): unchanged.** The handler attaches its `res.on('close', …)` listener inside itself and checks nothing at entry, so a response that has already emitted `close` is never treated as a disconnect. C20: "Same shape as the `res.closed` entry-guard defect §C23's review caught." C20 did not measure what such a request then costs.
 - **Reach:** the route needs a signed-in user (`requireAuth`; its missing book scoping is §C5's). The books page's whole-book EN markdown button calls it (`downloadBookMarkdown` in `server/views/books.html`); the published-HTML button never appears (§C22).
-- **Not built.**
+- **Not built.** ✏️ *2026-12-12: a fix for both is built test-first on the local branch `fix/c288-download-residuals`, not pushed; whether it lands is [USER]’s (the ⏭ 2026-12-12 entry).*
 
 #### §C289 (NEW, 2026-12-04) — the free render check (T3) can compare only three chapters with OpenStax's pages, chemistry ch01 and ch03 and organic ch03, and no committed tool extends its id manifest; lifted from C173, not built
 - **Lifted from C173's "T3 CANNOT BE RUN ON 31 OF 32 ORGANIC UNITS, AND NO COMMITTED TOOL CAN EXTEND IT"**, so it survives C173's move to the closed-items archive. C173 framed it as organic's; chemistry has the same limit.
@@ -5501,6 +5601,8 @@ Lines are as of the end of the final review's fix wave (the register commit that
 - **Shipped in #679:** a re-render never closes a row holding unsaved text; a save conflict keeps the typed text; Back, Escape, Hætta við, Endurstilla and "Nota þessa þýðingu" ask before they discard; a stale tab's save is refused (`UNSEEN_EDIT`, spec `✏️ AMENDED 2026-11-14`); text typed during a save stays (findings ED-01 to ED-05, part of ED-18).
 - **Left for later, each found by #679's reviews:** a note or a category alone does not count as unsaved; a save already queued for retry still lands after the pane is discarded; the editor's own pending edit, hidden under a newer edit that is not in flight, can still be overwritten unseen; a kept text can appear in a second tab of the same unit; drafts and queued saves are keyed by browser, not by user; figure cards are rebuilt by every reload; a row left in place is not told that a newer edit of it arrived until its Vista is refused; a replay that named its own row still inserts a second row once that row is approved; concurrent reloads have no sequence guard; the `UNSEEN_EDIT` research event carries two hashes and no edit id.
 - **Wanted later (answer 3):** Back asks with three choices (Vista, Henda, Hætta við), which needs an in-page dialog. Drafts keyed by user should come first, so a shared school computer does not offer one person's drafts to the next.
+  ✏️ *2026-12-11: ruled and planned. Every stored text is kept for the person who typed it and hidden from the others, the retry queue included (the ⏭ 2026-12-11 entry). The three-choice Back dialog stays open.*
+  ✏️ *2026-12-12: built as [#986](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/986), which [USER] ordered merged once its checks are green, not deployed (the ⏭ 2026-12-12 entry). Drafts and queued saves are then keyed by person, not by browser.*
   ✏️ *2026-12-08: that in-page dialog would replace a native `confirm()`. B1's ticks see native dialogs through
   `ActivityTicks.modal`, and a native dialog blocks their timers, so the change alters what ticks record. Whether it
   needs a protocol ruling is [USER]'s. §C305 keeps native dialogs in any restructuring until then.*
