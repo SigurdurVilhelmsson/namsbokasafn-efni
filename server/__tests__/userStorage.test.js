@@ -191,6 +191,31 @@ describe('signedInNow()', () => {
   });
 });
 
+// W5 (M1-a): an answer that says someone is signed in but names no usable id is a failed answer, never a person. As a
+// string it would be the scope 'undefined', 'null' or '', which everyone it reached would share. So signedInNow()
+// gives undefined (could not ask), and ready() counts it as a failed try: three tries, null, nothing memoized.
+describe('an authenticated answer with no usable user id fails closed (W5)', () => {
+  for (const [shape, user] of [
+    ['user: {}', {}],
+    ['id: null', { id: null }],
+    ["id: ''", { id: '' }],
+  ]) {
+    it(`${shape}: signedInNow() resolves undefined`, async () => {
+      const { us } = make({ authenticated: true, user });
+      expect(await us.signedInNow()).toBeUndefined();
+    });
+    it(`${shape}: ready() counts it as a failed try: three tries, null, and no id memoized`, async () => {
+      const { us, state } = make({ authenticated: true, user });
+      const found = await us.ready();
+      expect([found, state.calls.length, us.userId()]).toEqual([null, 3, null]);
+    });
+  }
+  it("control: id: 7 is the person '7', for both", async () => {
+    const { us, state } = make({ authenticated: true, user: { id: 7 } });
+    expect([await us.signedInNow(), await us.ready(), state.calls.length]).toEqual(['7', '7', 2]);
+  });
+});
+
 describe('browser wiring (R1)', () => {
   const src = readFileSync(join(serverDir, 'public', 'js', 'user-storage.js'), 'utf-8');
   const win = { fetch: () => Promise.reject(new Error('x')), setTimeout: immediate };

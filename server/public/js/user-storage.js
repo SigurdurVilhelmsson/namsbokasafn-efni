@@ -49,12 +49,21 @@
     let inFlight = null;
 
     // One request. Resolves the id or null for a definitive answer; rejects
-    // for a non-ok status, a network error or a body that is not JSON.
+    // for a non-ok status, a network error or a body that is not JSON, and
+    // for an answer that says someone is signed in but carries no usable id
+    // (W5): a non-empty string or a finite number. As a string, a missing id
+    // would be the scope 'undefined' (or 'null', or ''), shared by everyone.
     async function lookup() {
       const res = await fetchFn('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' });
       if (!res || !res.ok) throw new Error('auth/me not ok');
       const body = await res.json();
-      return body && body.authenticated && body.user ? String(body.user.id) : null;
+      if (!body || !body.authenticated) return null;
+      const userIdOf = body.user ? body.user.id : undefined;
+      const usable =
+        (typeof userIdOf === 'string' && userIdOf !== '') ||
+        (typeof userIdOf === 'number' && Number.isFinite(userIdOf));
+      if (!usable) throw new Error('auth/me named no user id');
+      return String(userIdOf);
     }
 
     function wait() {
