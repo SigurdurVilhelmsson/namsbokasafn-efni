@@ -119,6 +119,10 @@ ones below.
 - **EN changed under a stable id.** This is not detected, only mitigated by same-commit pairing.
 - **Prose counts differ between vintages** because the new extraction emits more segments (alts,
   table summaries). Shares are compared, never raw counts.
+- **Which rulings.** `load_rulings` reads `server/lib/houseStyleTerms.js` at the NEW ref, and
+  nothing else. The book glossary layer (`books/<book>/glossary/book-glossary.json`) is not
+  read, so `RULING-BROKEN-*` and `RULED-APPLIED` cover the house-style rulings only. A term
+  ruled anywhere else is classed by its text, like any unruled term.
 - **Thresholds** (`MIN_N` 3, `DROP` 0.2, `ESTABLISHED` 0.6, `RULED` 0.8) are judgement, not
   measurement. They are stored in the result file. Read the `misses` examples before acting on
   any single row.
@@ -204,8 +208,9 @@ Classes across the book (common ids; the all-segments counts are in `classify-al
 
 ```bash
 python3 -u experiments/terminology-consistency/measure.py --book efnafraedi-2e \
-    --old-ref 9a69414d5 --new-ref <ref> [--common-ids] --out /path/book.json   # ~1 min, needs git + node
+    --old-ref 9a69414d5 --new-ref <ref> [--common-ids] [--new-layer 02-mt-fable] --out /path/book.json   # ~1 min, needs git + node
 python3 experiments/terminology-consistency/classify.py /path/book.json /path/classified.json
+python3 experiments/terminology-consistency/decompose.py /path/classified.json   # lost / gained by class
 python3 experiments/terminology-consistency/live_check.py /path/classified.json /path/scratch
 python3 experiments/terminology-consistency/live_check.py /path/classified.json /path/scratch --control
 python3 experiments/terminology-consistency/audit_inflection.py old|new   # residual matcher blindness
@@ -394,3 +399,75 @@ once, with `--exclude` as amended on 2026-10-14. Its output is
   the two vintages agree on terms, neither reads better than the other.
 - Worth carrying into editing, though it decides nothing here: **13 of 150 pairs were judged
   "both wrong"** (7 of the 102 unflagged). [USER]'s 31 notes name the faults.
+
+## The Fable layer, 2026-12-12
+
+The chemistry release publishes the Fable layer (`02-mt-fable`), not the September MT, so 1.8's
+term-consistency leg was measured again on that layer. `measure.py --new-layer 02-mt-fable` reads
+the new side's Icelandic from it; the old side is still the July MT at `9a69414d5`, which is what
+the live site shows. Nothing else in the method changed.
+
+- **The ref.** The new side is `75f49acba`, the release branch's head (#979) on 2026-12-12. Its
+  Fable layer, its English (`02-for-mt`) and `server/lib/houseStyleTerms.js` are the same as on
+  `main` at `7aa5eb219` (`git diff --stat 7aa5eb219 75f49acba` on those paths prints nothing), so
+  the result holds for `main` too.
+- **The control.** The same code on its default layer, at the 2026-10-10 refs, reproduces
+  `results/2026-10-10/classified-all.json` value for value, and `decompose.py` on
+  `results/2026-10-10/classified-common.json` prints that run's 104 lost and 68 gained.
+- **The rulings** are the 61 entries of `houseStyleTerms.js` at `75f49acba` (the 2026-10-10 run read
+  53). See *Which rulings* under the blind spots: the book glossary layer is not read.
+- **The glossary arm** in each chapter's `arms` is read from `02-mt-output`, so it describes the MT
+  Fable started from, not Fable.
+
+Files in `results/2026-12-12/`: `classified-common.json` (the headline population), `classified-all.json`, `classify-*.txt`,
+`decomposition-common.txt` and `live-check.txt`. Each classified file carries
+`"newLayer": "02-mt-fable"`.
+
+| population | consistent taught terms, July MT → Fable layer |
+|---|---|
+| common ids (headline) | **401 → 541 of 607** |
+| all segments | 404 → 545 of 610 |
+
+The September MT scored 365 of 607 on common ids in the 2026-10-10 run.
+
+- **All 21 chapters are better**; none is worse or unchanged.
+- **The net gain of 140 is 145 terms gained and 5 lost** (common ids, `decomposition-common.txt`):
+
+| | terms | by class |
+|---|---|---|
+| gained | 145 | 70 KEYTERM-FIXED, 47 TEXT-GAIN, 17 RULED-APPLIED, 11 TEXT-RENAMED |
+| lost | 5 | 2 TEXT-DRIFT, 1 RULING-BROKEN-BOTH, 1 KEYTERM-SPLIT, 1 KEYTERM-OTHER |
+
+The five lost terms. "Agreement" is the share of the term's prose occurrences that carry that
+vintage's own key-terms entry:
+
+| chapter | term | class | agreement, July → Fable | key-terms entry, July → Fable |
+|---|---|---|---|---|
+| ch01 | atom | TEXT-DRIFT | 22 → 16 of 25 | *frumeind* → *atóm* |
+| ch04 | stoichiometry | TEXT-DRIFT | 18 → 11 of 18 | *hlutfallaefnafræði*, unchanged |
+| ch07 | resonance | RULING-BROKEN-BOTH | 18 → 7 of 20 | *vokmynd* → *vok* |
+| ch07 | lattice energy | KEYTERM-SPLIT | 28 → 0 of 28 | *grindarorka* → *kristalsgrindarorka* |
+| ch11 | suspension | KEYTERM-OTHER | 3 → 2 of 3 | *lausn* → *sviflausn* |
+
+- *atóm* and *vok* are words of 3 or 4 letters, which the matcher counts only when they stand
+  alone (see *Short words in compounds*), so those two rows may be partly the matcher. That was
+  not measured.
+- `atom` has no entry among the 61 rulings, so ch01's *atom* is classed by its text.
+- Across the book (common ids), the classes are: 397 STABLE, 155 LOW-N, 78 KEYTERM-FIXED,
+  55 TEXT-GAIN, 26 TEXT-RENAMED, 22 RULED-APPLIED, 16 KEYTERM-OTHER, 7 KEYTERM-SPLIT, 4 TEXT-DRIFT,
+  3 RULING-BROKEN-BOTH and 0 RULING-BROKEN-NEW. The three RULING-BROKEN-BOTH are the same terms as
+  in 2026-10-10's list (*resonance*, *hole*, *ether*), which the short-word blind spot already
+  names.
+
+**The live check** (`live-check.txt`) fetched the 21 live key-terms pages on 2026-12-12. They hold
+171 hits for the July entry only, 0 for the Fable entry only and 25 for both: the live site still
+carries the July MT's key terms. Its control, the release's own rendered pages at `75f49acba`,
+holds 3, 173 and 17, with Fable-only hits on 20 of the 21 pages, so the check sees the Fable entry
+where it is present.
+- `--control` reads `05-publication/mt-preview/` under the current directory, so it was run from a
+  checkout of `75f49acba`; run from `main`'s tree it would measure `main`'s render instead.
+- The check was run on the classification before the `newLayer` key was added to it. The two files
+  are otherwise equal value for value, and `live_check.py` reads only `chapters`.
+
+These are measurements, not a verdict: whether they settle 1.8's term-consistency leg is
+[USER]'s ruling.
