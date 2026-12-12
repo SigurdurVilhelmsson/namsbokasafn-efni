@@ -825,6 +825,15 @@
   // ================================================================
   // LOAD MODULE
   // ================================================================
+  /**
+   * §C218: whether `now`, a fresh answer to "who is signed in" (userStorage.signedInNow()), says this page is no
+   * longer its person's: someone else is signed in, or nobody is. `undefined` (the page could not ask) is not a change.
+   * @param {string|null|undefined} now
+   */
+  function signedInChanged(now) {
+    return now === null || (typeof now === 'string' && now !== userStorage.userId());
+  }
+
   async function loadModule(moduleId, { force = false } = {}) {
     if (!force && _loadingModuleId === moduleId) return; // already loading this module
     // Another unit while one is open: after a failed reload the module list is on screen above the open unit.
@@ -858,6 +867,18 @@
           encodeURIComponent(window.location.pathname + window.location.search);
         return;
       }
+      // §C218: that id is the one this page learned, and someone else may have signed in since (another tab of the
+      // same browser). So ask who is signed in now. Someone else, or nobody: reload, which learns it again (nobody
+      // then goes to sign-in), and open, restore and write nothing here; reload() does not stop this script, so
+      // return at once. Could not ask: open the unit, but restore no draft this time, segment or figure (it is
+      // loadFigures that restores a figure draft, so it is told). A restore deletes what it restores; skipping it
+      // skips that delete too.
+      const now = await userStorage.signedInNow();
+      if (signedInChanged(now)) {
+        window.location.reload();
+        return;
+      }
+      const restoreDrafts = now !== undefined;
       moduleData = await fetchJson(`${API_BASE}/${currentBook}/${currentChapter}/${moduleId}`, {
         credentials: 'include',
       });
@@ -873,7 +894,7 @@
       showPreviewPanel();
       showApplyPanel();
       showReviewSummary();
-      restoreDraft();
+      if (restoreDrafts) restoreDraft();
       startDraftTimer();
       // Safe to start before any card exists: figSaveDraft no-ops until
       // figuresModuleId matches, which only loadFigures sets.
@@ -891,7 +912,7 @@
       // Figure-text review cards. Also non-blocking, and it clears the
       // container first, so switching modules cannot leave a stale card
       // offering to approve a figure the open module does not have.
-      loadFigures(moduleId);
+      loadFigures(moduleId, { restoreFigureDraft: restoreDrafts });
     } catch (err) {
       // Restore module list on error so users can retry
       document.getElementById('module-selector').style.display = 'block';
@@ -1099,6 +1120,9 @@
    *        module-load path there is nothing of THIS module's to preserve, and
    *        capturing would file the previous module's text under this one's id.
    * @param {{basename: string, blockKey: string}|null} [opts.justSaved]
+   * @param {boolean} [opts.restoreFigureDraft] restore this person's stored
+   *        figure draft. Set by `loadModule` for the open it makes: false when it
+   *        could not ask who is signed in (§C218). Off unless asked for.
    *
    * A localStorage draft is restored on the NOT-preserve path, i.e. exactly the
    * module-load one. It cannot live in `loadModule`: the inputs a draft writes
@@ -1106,7 +1130,10 @@
    * there. `preserve` therefore selects between the two reasons a rebuild
    * happens — a fresh module (restore) and a refresh after a save (carry over).
    */
-  async function loadFigures(moduleId, { preserve = false, justSaved = null } = {}) {
+  async function loadFigures(
+    moduleId,
+    { preserve = false, justSaved = null, restoreFigureDraft = false } = {}
+  ) {
     const requestedModule = currentModuleId; // capture at call time
     // Read the inputs BEFORE the clear below destroys them.
     const live = preserve && figuresModuleId === moduleId ? captureLiveFigureEdits() : {};
@@ -1125,7 +1152,7 @@
       renderFigureCards(figures);
       figuresModuleId = moduleId;
       applyFigureEdits(figureDrafts.unsavedFigureEdits(figures, live, justSaved));
-      if (!preserve) figRestoreDraft(figures);
+      if (!preserve && restoreFigureDraft) figRestoreDraft(figures);
       figSaveDraft();
     } catch {
       // Advisory surface: a figure-review outage must never block segment work.
@@ -5729,6 +5756,21 @@
     storeUnwritten();
     if (dirtyEdits.size > 0 || heldDrafts.size > 0) saveDraft();
   });
+
+  /**
+   * §C218: a page restored from the back-forward cache keeps the person it learned and the unit it had open, while
+   * someone else may have signed in meanwhile in this same tab. So it asks again who is signed in: someone else, or
+   * nobody, and it reloads, which learns it again. Could not ask: it stays as it is. A page that never learned
+   * anyone has nothing of anyone's to protect. Returns the ask, for a test to wait on.
+   * @param {PageTransitionEvent} event
+   */
+  function askAgainOnRestore(event) {
+    if (!event.persisted || typeof userStorage.userId() !== 'string') return undefined;
+    return userStorage.signedInNow().then((now) => {
+      if (signedInChanged(now)) window.location.reload();
+    });
+  }
+  window.addEventListener('pageshow', askAgainOnRestore);
 
   // ================================================================
   // INIT

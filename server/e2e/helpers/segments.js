@@ -29,7 +29,7 @@
  *      |-----------------------------|------------------------------|-----------------|
  *      | concurrent-editing.spec.js  | `pickPastReservedBlock(…, 'concurrent-editing')` | first row past MTA-R3's block |
  *      | editor-lifecycle.spec.js    | `pickPastReservedBlock(…, 'editor-lifecycle')`, every test | second row past MTA-R3's block |
- *      | drafts-per-person.spec.js   | `pickPastReservedBlock(…, 'drafts-per-person')`, both tests | third row past MTA-R3's block |
+ *      | drafts-per-person.spec.js   | `pickPastReservedBlock(…, 'drafts-per-person')`, every test | third row past MTA-R3's block |
  *      | acceptance.spec.js          | `.btn-accept` `.last()`      | last segment    |
  *      | acceptance.spec.js (:50)    | Ctrl+Shift+Enter: the first virgin row | the first unhandled row, never past `MTA_R3_ROWS.before` |
  *      | segment-editor.spec.js      | literal id                   | `…:abstract:auto-2` |
@@ -57,8 +57,9 @@
  *    `pickPastReservedBlock`), so no two share one: every admin login is `test-admin`, concurrent-editing's two
  *    users included, and editor-lifecycle's last test reads and deletes the test-admin edits on its row.
  *
- *    ✏️ 2026-12-11 (§C218): drafts-per-person.spec.js takes the third claim. Its control saves a real edit there as
- *    its own person A (ids 30000-31999, `e2e-drafts-a-…`); its draft test writes nothing to the server.
+ *    ✏️ 2026-12-11 (§C218): drafts-per-person.spec.js takes the third claim. Its queue test's control saves a real
+ *    edit there as its own person A (ids 30000-31999, `e2e-drafts-a-…`), and an afterEach deletes it (asserted);
+ *    its other tests write nothing to the server.
  *
  *    unsaved-text.spec.js also owns user ids 88710 and 88711. It writes real rows in two tests
  *    only and deletes them in an afterEach; everything else it does is a stub.
