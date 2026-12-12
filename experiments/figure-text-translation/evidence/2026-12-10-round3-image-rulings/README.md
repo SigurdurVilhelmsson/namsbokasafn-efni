@@ -84,6 +84,8 @@ own pixels. This was measured **before** the rule was written.
       `484a11154c80…`), and they lose the same content. `superseded/triple-*.png` shows the original, live's copy
       and this branch's copy, left to right.
     - This is a new decision item for [USER]: B12 in the release's decision list (off-repo), and figure register ㉒.
+      ✏️ *2026-12-11: [USER] ruled B12, retire both, and it is built on this branch; its checks are in
+      `../2026-12-11-b12-retirements/`.*
   - **The other 7 are complete.**
     - CellPhone: the photo's phone body draws darker.
     - HeatTrans2, Question7h, AgBr and Exercise2b: line weight only.
@@ -102,6 +104,7 @@ own pixels. This was measured **before** the rule was written.
     invisible to it.
   - It found CuCN2⁻ and Oxistatra only because their losses include such lines.
   - 558 of the 706 copies mapped after this branch's retirements are drawn from first-edition vectors.
+    ✏️ *2026-12-11: 556 of 704 since B12's two retirements, both first-edition; the 558 and 706 are from before B12.*
   - Rendering each copy beside its published original is the instrument that has found every known case of this
     class.
 
