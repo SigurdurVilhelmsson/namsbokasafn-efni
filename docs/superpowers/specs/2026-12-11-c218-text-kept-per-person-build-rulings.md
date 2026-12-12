@@ -4,7 +4,7 @@
 > [`2026-12-11-c218-text-kept-per-person-design.md`](2026-12-11-c218-text-kept-per-person-design.md) and the plan
 > [`../plans/2026-12-11-c218-text-kept-per-person.md`](../plans/2026-12-11-c218-text-kept-per-person.md).
 > Code comments and tests cite these as `§C218 R<n>`. They were made by the build's controller where the spec and
-> plan were silent or wrong, except the three approvals in § 1, which are [USER]'s. Status lives in the register,
+> plan were silent or wrong, except the approvals in § 1 and the answers in § 5, which are [USER]'s. Status lives in the register,
 > not here.
 
 ## 1. [USER]'s approvals (2026-12-11, in session)
@@ -59,3 +59,21 @@ workspace and are not kept.
   - **INT-2:** the stale-tab route that R14 closes.
 - **In test names and comments**, the other labels (`SQ-F*`, `MUT-F*`, `LOSS-F*`, `WRONG-F*`, `NF-*`, `TV-*`,
   `T3-*`, `M1-*`, `W6`, `N1`, `F4`) are provenance only. Each test's name and assertions state the behaviour it pins.
+
+## 5. [USER]'s answers (2026-12-12, in session)
+
+Given in chat on the morning after the build, on the questions the build left for [USER]:
+
+- **A fourth approved string:** `Reyni að vista 1 óvistaða breytingu...` (the accusative singular) when the
+  load-time retry toast reports exactly one queued save; every other count keeps `Reyni að vista N óvistaðar
+  breytingar...`. Like the "tilraun" ruling, it covers N = 1 only, not 21, 31, ….
+- **R12c stays as built,** with the existing alert `Villa við að hlaða einingu: Tenging rofnaði`. **B1 accepts new
+  causes for existing dialogs:** R12c's alert, and the existing save-failed alert now also shown for a save that is
+  not queued (R7, R14), are not new dialogs.
+- **IA-10's two Tab stops per row stay,** although keyboard-only traversal now counts more key acts in B1's ticks.
+- **R14's could-not-ask arm stays as ruled:** when the sign-in check cannot answer, the failed save is queued as
+  before. An automated security review flagged that arm; it is a known limit of the PR.
+- **R14's ordering window on the Pass 2 page is fixed after the merge,** by a per-segment "save in flight" guard on
+  that page's save; `saveRetry.js` does not change again before the freeze.
+- **The branch is pushed and opened as a PR against `main`.** #980 and #984 add register entries at the same line;
+  whichever of them merges after this PR resolves that one hunk, or this PR does if it merges second.
