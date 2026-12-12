@@ -59,8 +59,17 @@
     // Set when signedInNow() definitively names someone other than the page's owner (another id, or null for
     // signed out): this instance replays nothing afterwards. An unknown answer never sets it (R5).
     let stopped = false;
-    // R7: the rejection of a failed save that was NOT queued. Not retryable, so the editor's alert shows.
+    // R7: the rejection of a failed save that was NOT queued. Not retryable, so the editor's alert shows. Wording
+    // approved by [USER] on 2026-12-11.
     const NOT_QUEUED_MESSAGE = 'Vista mistókst. Vinsamlegast reyndu aftur.';
+
+    // The attempt count as every 'eftir N tilraunir' toast says it: '1 tilraun' for one attempt, else 'N tilraunir'
+    // ([USER] 2026-12-11, twice). N is at most MAX_ATTEMPTS (3) for every item this module writes, so 21 (which
+    // Icelandic would also put in the singular) cannot arise from them; only a stored item whose count something else
+    // wrote could carry it into the load-time park, which passes the stored count on unchecked. The ruling is N === 1.
+    function attemptsPhrase(n) {
+      return n === 1 ? '1 tilraun' : n + ' tilraunir';
+    }
 
     // The storage key for this person, from the owner at this moment; null when nobody is known.
     function keyFor(namespace) {
@@ -196,10 +205,11 @@
       toast(
         exhaustedAttempts
           ? // Wording added 2026-11-04 and approved as written by [USER] the same day (index § Answers, "Later
-            // answers"). It shows for a replay that 5xx answers exhausted and one that network failures exhausted.
+            // answers"); one attempt is '1 tilraun' ([USER] 2026-12-11). It shows for a replay that 5xx answers
+            // exhausted, one that network failures exhausted, and an item the owner's page will not replay (R6).
             'Vista mistókst eftir ' +
-              exhaustedAttempts +
-              ' tilraunir — textinn var geymdur og birtist aftur í bútnum.'
+              attemptsPhrase(exhaustedAttempts) +
+              ' — textinn var geymdur og birtist aftur í bútnum.'
           : // Wording approved by [USER] 2026-11-04 (index decision 13).
             'Vistun var hafnað — textinn var geymdur og birtist aftur í bútnum.',
         'error',
@@ -402,7 +412,9 @@
       } else {
         removeFromQueue(stored.key);
         toast(
-          'Vista mistókst eftir ' + stored.attempts + ' tilraunir. Vinsamlegast reyndu aftur.',
+          'Vista mistókst eftir ' +
+            attemptsPhrase(stored.attempts) +
+            '. Vinsamlegast reyndu aftur.',
           'error',
           true
         );
@@ -457,8 +469,8 @@
             removeFromQueue(stored.key);
             toast(
               'Vista mist\u00F3kst eftir ' +
-                stored.attempts +
-                ' tilraunir. Vinsamlegast reyndu aftur.',
+                attemptsPhrase(stored.attempts) +
+                '. Vinsamlegast reyndu aftur.',
               'error',
               true
             );
@@ -473,8 +485,8 @@
             removeFromQueue(stored.key);
             toast(
               'Vista mist\u00F3kst eftir ' +
-                stored.attempts +
-                ' tilraunir. Vinsamlegast reyndu aftur.',
+                attemptsPhrase(stored.attempts) +
+                '. Vinsamlegast reyndu aftur.',
               'error',
               true
             );

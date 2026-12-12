@@ -689,9 +689,10 @@ describe('saveRetry DEFAULT_KEY_POLICIES alone (the Pass 2 page): a refused or e
       await settle();
     }
   };
-  const expectDropped = (h, attempts) => {
+  // `tried`: the count as the toast says it, '1 tilraun' for one attempt ([USER] 2026-12-11), else 'N tilraunir'.
+  const expectDropped = (h, tried) => {
     expect(h.toasts.at(-1)).toEqual({
-      message: `Vista mistókst eftir ${attempts} tilraunir. Vinsamlegast reyndu aftur.`,
+      message: `Vista mistókst eftir ${tried}. Vinsamlegast reyndu aftur.`,
       type: 'error',
     });
     expect(h.toasts.some((t) => /geymdur/.test(t.message))).toBe(false); // no park toast at any point
@@ -712,7 +713,7 @@ describe('saveRetry DEFAULT_KEY_POLICIES alone (the Pass 2 page): a refused or e
     await h.sr.attempt(KEY, '/api/x', { method: 'POST', body: BODY }).catch(() => {});
     await rounds(h, 1);
     expectReplaysMarked(h, 1);
-    expectDropped(h, 1);
+    expectDropped(h, '1 tilraun');
   });
 
   it('a replay that 5xx answers exhaust is dropped, not parked', async () => {
@@ -721,7 +722,7 @@ describe('saveRetry DEFAULT_KEY_POLICIES alone (the Pass 2 page): a refused or e
     await h.sr.attempt(KEY, '/api/x', { method: 'POST', body: BODY }).catch(() => {});
     await rounds(h, 3);
     expectReplaysMarked(h, 3);
-    expectDropped(h, 3);
+    expectDropped(h, '3 tilraunir');
   });
 
   it('a replay that network failures exhaust is dropped, not parked', async () => {
@@ -730,7 +731,81 @@ describe('saveRetry DEFAULT_KEY_POLICIES alone (the Pass 2 page): a refused or e
     await h.sr.attempt(KEY, '/api/x', { method: 'POST', body: BODY }).catch(() => {});
     await rounds(h, 3);
     expectReplaysMarked(h, 3);
-    expectDropped(h, 3);
+    expectDropped(h, '3 tilraunir');
+  });
+});
+
+// [USER] 2026-12-11 (twice): every 'eftir N tilraunir' toast says 'tilraun' when there was one attempt. Each toast that
+// can show one attempt is driven here with 1 and with 3, compared whole ('tilraun' is a prefix of 'tilraunir', so a
+// substring test cannot tell them apart). The drop toast of a refused replay is the DEFAULT_KEY_POLICIES block's
+// expectDropped above; the drop after network failures (retryOrKeep) runs only at 3 attempts, and its 3 is pinned by
+// 'control: a key with no policy still drops a replay whose network failures exhaust the retries'.
+describe("saveRetry toasts name one attempt in the singular: '1 tilraun' ([USER] 2026-12-11)", () => {
+  const HOUR = 60 * 60 * 1000;
+  const KEPT = (tried) =>
+    `Vista mistókst eftir ${tried} — textinn var geymdur og birtist aftur í bútnum.`;
+  const DROPPED = (tried) => `Vista mistókst eftir ${tried}. Vinsamlegast reyndu aftur.`;
+
+  // The owner's page parks a stored item it will not replay (R6), with the item's own attempt count.
+  const parkAtLoad = async (attempts) => {
+    const clock = { t: 1_000_000 + 2 * HOUR };
+    const store = new Map([
+      [
+        QUEUE_A,
+        JSON.stringify([
+          {
+            key: 'seg:b/1/m:s1',
+            url: '/api/x',
+            options: { method: 'POST', body: 'T' },
+            attempts,
+            nextRetry: 0,
+            createdAt: 1_000_000, // two hours ago: expired whatever its count
+            qid: 'q1',
+          },
+        ]),
+      ],
+    ]);
+    const h = makeHarness({
+      clock,
+      storage: store,
+      keyPolicies: [{ prefix: 'seg:', parkRefused: true }],
+    });
+    await h.sr.processQueue();
+    return h.toasts.map((t) => t.message);
+  };
+
+  it("the park toast of an item with one attempt says '1 tilraun'", async () => {
+    expect(await parkAtLoad(1)).toEqual([KEPT('1 tilraun')]);
+  });
+
+  it("control: the same park toast of an item with three attempts says '3 tilraunir'", async () => {
+    expect(await parkAtLoad(3)).toEqual([KEPT('3 tilraunir')]);
+  });
+
+  // A replay that fails with an error that is neither a network failure nor an answer (not a TypeError, no status) is
+  // dropped by the replay's catch, with the attempt count it reached. A key with no policy.
+  const failWithOtherError = async (fiveHundredsFirst) => {
+    const h = makeHarness();
+    h.setFetchScript([
+      h.fail500(),
+      ...Array.from({ length: fiveHundredsFirst }, () => h.fail500()),
+      () => Promise.reject(new Error('x')),
+    ]);
+    await h.sr.attempt('loc:b/1/m:s1', '/api/x', { method: 'POST', body: 'T' }).catch(() => {});
+    for (let round = 0; round <= fiveHundredsFirst; round++) {
+      await h.fireAllTimers();
+      await settle();
+    }
+    expect(h.queue()).toEqual([]);
+    return h.toasts.at(-1).message;
+  };
+
+  it("the catch's drop toast after the first replay says '1 tilraun'", async () => {
+    expect(await failWithOtherError(0)).toBe(DROPPED('1 tilraun'));
+  });
+
+  it("control: the same drop toast after the third replay says '3 tilraunir'", async () => {
+    expect(await failWithOtherError(2)).toBe(DROPPED('3 tilraunir'));
   });
 });
 
@@ -1679,7 +1754,8 @@ describe("saveRetry keeps each person's queue (§C218)", () => {
       clock,
       storage: store,
       keyPolicies: [{ prefix: 'seg:', parkRefused: true, onParked: (p) => seen.push(p.key) }],
-      toastThrows: throwing ? (m) => m.includes('eftir 1 tilraunir') : undefined,
+      // The count, not its word: the word for one attempt changed ([USER] 2026-12-11), the trigger must not.
+      toastThrows: throwing ? (m) => /eftir 1 /.test(m) : undefined,
     });
     await expect(h.sr.processQueue()).resolves.toBeUndefined();
     await h.fireAllTimers();
