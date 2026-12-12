@@ -12,11 +12,18 @@ const { loginAs } = require('./helpers/auth');
  * - a page that learned A when it loaded asks again who is signed in when it opens a unit: B now, and it reloads
  *   before it opens or restores anything; unknown, and it opens nothing (ruling R12c): one alert, no request for the
  *   unit, every draft as it was, and on a reload of an open unit the pane keeps its unsaved text and the draft timer
- *   keeps storing it; nobody known at all, and it goes to sign-in.
+ *   keeps storing it; nobody known at all, and it goes to sign-in;
+ * - a reload of the open unit keeps its unsaved text as the draft and the restore offers it: after a conflict, though
+ *   the draft timer ticks while the reload fetches (PRE-LOC-1), and text typed while the reload waited for the answer
+ *   who is signed in (LOSS-F2).
  *
  * The unit's endpoints are STUBBED with page.route, as localization-category.spec.js does (the fixture book's faithful
  * files exist only as a side effect of other specs). Nothing is written to the server: the stubbed saves are
- * captured, and each test asserts that none was sent (the 60 s autosave would otherwise clear the draft it watches).
+ * captured, and each test asserts that none was sent (the 60 s autosave would otherwise clear the draft it watches),
+ * except the conflict test, whose one save its own stub answers 409.
+ *
+ * Where a test needs the 5 s draft timer to tick at a chosen moment, installDraftTicker captures that one timer, and
+ * the test ticks it (tickDrafts); every other timer of the page runs as usual.
  *
  * The person ids (32000-33999) and usernames are this spec's own. The id ranges were checked against every other
  * spec's on 2026-12-12.
@@ -197,13 +204,14 @@ const onPage = (page, text) =>
 /**
  * A opens the unit, types into its segment and leaves the text unsaved; the draft timer stores it. Returns the key.
  * The wait accepts a draft key of anyone's, so that on code writing an unscoped key the run still reaches the arm
- * that tests it.
+ * that tests it. `tick`: the page's draft timer is the test's (installDraftTicker), so one tick stores the text.
  * @param {import('@playwright/test').Page} page
  */
-async function leaveDraft(page, sentinel) {
+async function leaveDraft(page, sentinel, { tick = false } = {}) {
   await openList(page, PERSON_A);
   await openUnit(page);
   await segmentBox(page).fill(typedText(sentinel));
+  if (tick) expect(await tickDrafts(page)).toBe(1); // the open unit's one draft timer
   await expect.poll(() => draftKeysHolding(page, sentinel), { timeout: 15000 }).toHaveLength(1);
   const [key] = await draftKeysHolding(page, sentinel);
   return key;
@@ -227,6 +235,74 @@ async function failAuthMe(page) {
   });
   return served;
 }
+
+/**
+ * A deterministic draft timer. On this page the localization editor's draft timer (setInterval(edSaveDraft, 5000)) is
+ * captured instead of scheduled: it ticks only when the test calls tickDrafts, which runs every draft timer still
+ * live (not cleared) and returns how many ran. Every other timer of the page runs as usual. Install before the page
+ * loads.
+ * @param {import('@playwright/test').Page} page
+ */
+async function installDraftTicker(page) {
+  await page.addInitScript(() => {
+    const realSetInterval = window.setInterval;
+    const realClearInterval = window.clearInterval;
+    /** @type {Map<number, Function>} */
+    const live = new Map();
+    let nextId = 1e9; // far above the browser's own timer ids
+    // @ts-ignore - the page's own timers, wrapped for this one callback
+    window.setInterval = function (fn, ms, ...rest) {
+      if (typeof fn === 'function' && fn.name === 'edSaveDraft') {
+        const id = nextId++;
+        live.set(id, fn);
+        return id;
+      }
+      return realSetInterval.call(window, fn, ms, ...rest);
+    };
+    window.clearInterval = function (id) {
+      if (typeof id === 'number' && live.delete(id)) return;
+      realClearInterval.call(window, id);
+    };
+    // @ts-ignore - the test's handle
+    window.__draftTicker = {
+      tick() {
+        const ticks = [...live.values()];
+        ticks.forEach((fn) => fn());
+        return ticks.length;
+      },
+    };
+  });
+}
+
+/** One tick of every live draft timer on the page (installDraftTicker); resolves how many ticked. */
+// @ts-ignore - set by installDraftTicker
+const tickDrafts = (page) => page.evaluate(() => window.__draftTicker.tick());
+
+/**
+ * From now on every request matching `pattern` waits until release() is called, then goes on to the handler
+ * registered before this one (a stub) or to the server. `arrived` resolves when the first one comes in.
+ * @param {import('@playwright/test').Page} page @param {string} pattern
+ */
+async function holdRequests(page, pattern) {
+  /** @type {() => void} */
+  let release = () => {};
+  const released = new Promise((resolve) => (release = () => resolve(undefined)));
+  /** @type {() => void} */
+  let arrive = () => {};
+  const arrived = new Promise((resolve) => (arrive = () => resolve(undefined)));
+  await page.route(pattern, async (route) => {
+    arrive();
+    await released;
+    await route.fallback();
+  });
+  return { arrived, release };
+}
+
+/** The unit's /history answer: the last request of an open before it renders the unit and looks for drafts. */
+const historyAnswered = (page) =>
+  page.waitForResponse((r) => new URL(r.url()).pathname === `${MODULE_PATH}/history`, {
+    timeout: 20000,
+  });
 
 /** Every GET to exactly `pathname` (the unit's own endpoint, not its /history or /pending-edits). */
 function countGets(page, pathname) {
@@ -305,6 +381,7 @@ test.describe('§C218: unsaved localization text stays with the person who typed
 
     // B signs in on the same computer. A's page is not reloaded: it opens the unit.
     await signIn(page, PERSON_B);
+    const unitGets = countGets(page, MODULE_PATH);
     const beforeOpen = asked.length;
     await page.evaluate(() => {
       window.__pageOfA = true;
@@ -320,10 +397,12 @@ test.describe('§C218: unsaved localization text stays with the person who typed
     await page.waitForLoadState('load');
     expect(await page.evaluate(() => window.__pageOfA)).toBeUndefined(); // a new page
     expect(await scopeOf(page, 'loc-draft:')).toBe(`loc-draft:u=${PERSON_B.id}:`); // which knows B
+    expect(unitGets, 'requests to the unit endpoint before the reload').toEqual([]); // A's page never asked for it
 
     // B opens the unit on the reloaded page.
     await chooseChapter(page);
     await openUnit(page);
+    expect(unitGets).toHaveLength(1); // the counter sees an open that does ask for the unit
     // Nothing of A's was asked, restored or shown, before the reload or after it...
     expect(askedSince(asked, beforeOpen)).toEqual([]);
     expect(await onPage(page, sentinel)).toBe(false);
@@ -432,30 +511,26 @@ test.describe('§C218: unsaved localization text stays with the person who typed
       return route.fulfill({ json: { lastModified: 2, snapshotVersion: 3 } });
     });
     const sentinel = `[locdrafts-${RUN_ID}-version]`;
+    await installDraftTicker(page);
 
     // A has the unit open, with text typed into its segment, unsaved and stored.
     await signIn(page, PERSON_A);
-    await leaveDraft(page, sentinel);
+    await leaveDraft(page, sentinel, { tick: true });
 
-    // From now on the answer to "who is signed in" takes 6 s, longer than the draft timer's 5 s interval, so the timer
-    // ticks while the reload after the restore waits for it.
-    const me = { count: 0 };
-    await page.route('**/api/auth/me', async (route) => {
-      me.count++;
-      await new Promise((resolve) => setTimeout(resolve, 6000));
-      await route.continue();
-    });
+    // From now on the answer to "who is signed in" waits for the test, and the draft timer ticks while the reload
+    // after the restore waits for it.
+    const me = await holdRequests(page, '**/api/auth/me');
     const beforeRestore = asked.length;
-    const reloaded = page.waitForResponse(
-      (r) => new URL(r.url()).pathname === `${MODULE_PATH}/history`,
-      { timeout: 20000 }
-    );
+    const reloaded = historyAnswered(page);
     await page.locator('#ed-btn-history').click();
     await page.locator('.vh-restore[data-version="1"]').click();
+    await me.arrived; // the reload asks, and waits
+    const ticked = await tickDrafts(page);
+    me.release();
     await reloaded; // the reload's last request before it renders and looks for drafts
 
     expect(restores).toEqual([`${MODULE_PATH}/restore/1`]);
-    expect(me.count).toBeGreaterThan(0); // the reload asked, and waited
+    expect(ticked).toBe(1); // the witness for the nulls below: the draft timer did tick while the reload waited
     // The pane shows the unit as the server holds it, and the text typed before the restore was not offered again.
     await expect(segmentBox(page)).toHaveValue(FAITHFUL);
     expect(asked.slice(beforeRestore)).not.toContain(`confirm:${UI.confirm.draftRecovery(1)}`);
@@ -468,7 +543,7 @@ test.describe('§C218: unsaved localization text stays with the person who typed
   }) => {
     test.setTimeout(60000);
     answerDialogs(page);
-    await stubModule(page);
+    const captured = await stubModule(page);
     await signIn(page, PERSON_A);
     // A first load as A: layout.js keeps its answer for 60 s (sessionStorage), and the page lists books only once
     // layout.js has a person. The page's own question is then answered "nobody" (200, authenticated false), and the
@@ -501,5 +576,92 @@ test.describe('§C218: unsaved localization text stays with the person who typed
     await page.waitForURL(/\/api\/auth\/login\?redirect=/, { timeout: 10000 });
     expect(new URL(page.url()).searchParams.get('redirect')).toBe('/localization'); // and the way back
     expect(unitGets).toEqual([]); // the unit was never asked for
+    expect([captured.save, captured.saveAll]).toEqual([[], []]);
+  });
+
+  test('a conflict reload keeps the draft its question promised, though the draft timer ticks during the reload (PRE-LOC-1)', async ({
+    page,
+  }) => {
+    test.setTimeout(90000);
+    await installDraftTicker(page);
+    const asked = answerDialogs(page);
+    const captured = await stubModule(page);
+    const sentinel = `[locdrafts-${RUN_ID}-conflict]`;
+
+    // A has the unit open, with text typed into its segment, unsaved and stored.
+    await signIn(page, PERSON_A);
+    await leaveDraft(page, sentinel, { tick: true });
+
+    // Saving answers 409: someone else changed the unit. The page asks to reload, promising to keep the unsaved text as
+    // a draft, and reloads; the reload's request for the unit waits for the test, and the draft timer ticks meanwhile.
+    /** @type {unknown[]} */
+    const conflicts = [];
+    await page.route(`**${MODULE_PATH}/save-all`, (route) => {
+      conflicts.push(route.request().postDataJSON());
+      return route.fulfill({ status: 409, json: { error: 'conflict', message: 'stub' } });
+    });
+    const unitFetch = await holdRequests(page, `**${MODULE_PATH}`);
+    const reloaded = historyAnswered(page);
+    const beforeSave = asked.length;
+    await page.locator('#btn-save-all').click();
+    await unitFetch.arrived; // the reload has emptied the pending changes and asks for the unit
+    const tickedDuringReload = await tickDrafts(page);
+    unitFetch.release();
+    await reloaded;
+
+    // The restore offers the draft the question promised, and the text comes back.
+    await expect
+      .poll(() => askedSince(asked, beforeSave), { timeout: 10000 })
+      .toContain(`confirm:${UI.confirm.draftRecovery(1)}`);
+    await expect(segmentBox(page)).toHaveValue(typedText(sentinel));
+    // It was the conflict's reload: one save, answered 409, and the question that promised the draft.
+    expect(conflicts).toHaveLength(1);
+    expect(
+      askedSince(asked, beforeSave).filter((m) =>
+        m.endsWith('(Óvistaðar breytingar þínar verða geymdar sem drög.)')
+      )
+    ).toHaveLength(1);
+    // The reload stopped the draft timer before it emptied the pending changes, so the tick found none live; the
+    // control: once the unit is open again, its new timer ticks and stores the restored text.
+    expect(tickedDuringReload).toBe(0);
+    expect(await tickDrafts(page)).toBe(1);
+    expect(await draftKeysHolding(page, sentinel)).toHaveLength(1);
+    expect([captured.save, captured.saveAll]).toEqual([[], []]);
+  });
+
+  test('a reload of the open unit keeps text typed while it waited for the answer who is signed in (LOSS-F2)', async ({
+    page,
+  }) => {
+    test.setTimeout(90000);
+    await installDraftTicker(page);
+    const asked = answerDialogs(page);
+    const captured = await stubModule(page);
+    const sentinel = `[locdrafts-${RUN_ID}-typed]`;
+    const later = `${sentinel}-later`;
+
+    // A has the unit open, with text typed into its segment, unsaved and stored.
+    await signIn(page, PERSON_A);
+    await leaveDraft(page, sentinel, { tick: true });
+
+    // The unit is reloaded (as after a conflict or a review action) while the answer who is signed in waits, and A
+    // types more meanwhile. The draft timer does not tick: the later text is in the page's memory only.
+    const me = await holdRequests(page, '**/api/auth/me');
+    const reloaded = historyAnswered(page);
+    const beforeReload = asked.length;
+    await page.evaluate((m) => {
+      // @ts-ignore - the page's own global; not awaited, so the reload goes on while the test types
+      window.edLoadModule(m);
+    }, MODULE);
+    await me.arrived;
+    await segmentBox(page).fill(typedText(later));
+    me.release();
+    await reloaded;
+
+    // The restore offers the text as it was when the reload went ahead, the later text included.
+    await expect
+      .poll(() => askedSince(asked, beforeReload), { timeout: 10000 })
+      .toContain(`confirm:${UI.confirm.draftRecovery(1)}`);
+    await expect(segmentBox(page)).toHaveValue(typedText(later));
+    expect([captured.save, captured.saveAll]).toEqual([[], []]);
   });
 });

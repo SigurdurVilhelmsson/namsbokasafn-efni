@@ -203,10 +203,16 @@ describe("edLoadModule's questions before the unit is fetched, run on their own 
   /**
    * edLoadModule's lines from the sign-in check up to (not including) the unit's fetch, run with a stand-in
    * userStorage (the page learned `learned`; asked now, it answers `now`), a stand-in window whose reload and sign-in
-   * redirect are recorded, and an open pane's state (unit m1, one pending change). The open asks for unit m2. 'fetch'
-   * means it would go on to fetch the unit.
+   * redirect are recorded, and an open pane's state (unit m1, `pending` changes, its draft timer running). The open
+   * asks for unit `moduleId` (m2 unless a test reloads m1). 'fetch' means it would go on to fetch the unit. The draft
+   * timer's stop and every draft written (edSaveDraft: the unit and the pending changes it would store) are recorded.
    */
-  async function openAsks({ learned = '1', now }) {
+  async function openAsks({
+    learned = '1',
+    now,
+    moduleId = 'm2',
+    pending = { seg: { content: 'typed', category: '' } },
+  }) {
     const calls = { asked: 0, reloads: 0, href: null };
     const win = {
       location: {
@@ -224,11 +230,20 @@ describe("edLoadModule's questions before the unit is fetched, run on their own 
       'userStorage',
       'window',
       'UI',
+      'moduleId',
+      'pendingAtOpen',
       `${signedInChangedSrc()}
-       var moduleId = 'm2';
        var edCurrentModuleId = 'm1';
-       var edPendingChanges = { seg: { content: 'typed', category: '' } };
+       var edPendingChanges = pendingAtOpen;
        var edSelectedCategories = { seg: 'formatting' };
+       var edDraftTimer = 'draft-timer';
+       var drafts = [];
+       function clearInterval(timer) {
+         if (timer === edDraftTimer) edDraftTimer = 'stopped';
+       }
+       function edSaveDraft() {
+         drafts.push({ module: edCurrentModuleId, changes: JSON.parse(JSON.stringify(edPendingChanges)) });
+       }
        async function open() {
          ${between('if ((await userStorage.ready()) === null) {', 'edModuleData = await fetchJson(')}
          return 'fetch';
@@ -236,7 +251,13 @@ describe("edLoadModule's questions before the unit is fetched, run on their own 
        return {
          open: open,
          state: function () {
-           return { module: edCurrentModuleId, pending: Object.keys(edPendingChanges), categories: Object.keys(edSelectedCategories) };
+           return {
+             module: edCurrentModuleId,
+             pending: Object.keys(edPendingChanges),
+             categories: Object.keys(edSelectedCategories),
+             timer: edDraftTimer === null ? 'stopped' : edDraftTimer,
+             drafts: drafts,
+           };
          },
        };`
     )(
@@ -249,7 +270,9 @@ describe("edLoadModule's questions before the unit is fetched, run on their own 
         },
       },
       win,
-      UI
+      UI,
+      moduleId,
+      pending
     );
     let outcome;
     try {
@@ -260,7 +283,14 @@ describe("edLoadModule's questions before the unit is fetched, run on their own 
     return { outcome, calls, state: page.state() };
   }
 
-  const untouched = { module: 'm1', pending: ['seg'], categories: ['seg'] };
+  // The open pane as it was: its unit, its pending change, its draft timer running, and no draft written by the open.
+  const untouched = {
+    module: 'm1',
+    pending: ['seg'],
+    categories: ['seg'],
+    timer: 'draft-timer',
+    drafts: [],
+  };
 
   it('nobody known at all: it goes to sign-in, with the way back, and asks nothing more', async () => {
     expect(await openAsks({ learned: null, now: '1' })).toEqual({
@@ -299,7 +329,31 @@ describe("edLoadModule's questions before the unit is fetched, run on their own 
     expect(await openAsks({ now: '1' })).toEqual({
       outcome: 'fetch',
       calls: { asked: 1, reloads: 0, href: null },
-      state: { module: 'm2', pending: [], categories: [] },
+      state: { module: 'm2', pending: [], categories: [], timer: 'stopped', drafts: [] },
+    });
+  });
+
+  // PRE-LOC-1 + LOSS-F2: an open that goes ahead stops the draft timer before it empties the pending changes, so no
+  // tick during the fetches can remove this tab's draft; and a reload of the unit that is open first stores its
+  // pending text (typed while the questions waited, too) as this tab's draft, which the restore then offers.
+  it('a reload of the open unit stores its pending text as the draft, stops the timer, then empties the changes', async () => {
+    expect(await openAsks({ now: '1', moduleId: 'm1' })).toEqual({
+      outcome: 'fetch',
+      calls: { asked: 1, reloads: 0, href: null },
+      state: {
+        module: 'm1',
+        pending: [],
+        categories: [],
+        timer: 'stopped',
+        drafts: [{ module: 'm1', changes: { seg: { content: 'typed', category: '' } } }],
+      },
+    });
+  });
+  it('control: a reload of the open unit with nothing pending writes no draft (an empty save would remove it)', async () => {
+    expect(await openAsks({ now: '1', moduleId: 'm1', pending: {} })).toEqual({
+      outcome: 'fetch',
+      calls: { asked: 1, reloads: 0, href: null },
+      state: { module: 'm1', pending: [], categories: [], timer: 'stopped', drafts: [] },
     });
   });
 });

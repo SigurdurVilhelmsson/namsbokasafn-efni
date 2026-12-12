@@ -530,6 +530,16 @@
         return;
       }
       if (now === undefined) throw new Error(UI.pipeline.connectionLost);
+      // PRE-LOC-1 + LOSS-F2: the open goes ahead and empties the pending changes below. Stop the draft timer first: a
+      // tick during the fetches would find nothing pending and remove this tab's draft, the one a conflict reload has
+      // just promised to keep. And a reload of the unit that is open stores its pending text as this tab's draft first
+      // (text typed while the questions above waited lives only in memory), so the restore below offers it.
+      // edStartDraftTimer starts the timer again once the unit is on screen.
+      if (edDraftTimer) {
+        clearInterval(edDraftTimer);
+        edDraftTimer = null;
+      }
+      if (edCurrentModuleId === moduleId && Object.keys(edPendingChanges).length > 0) edSaveDraft();
       edCurrentModuleId = moduleId;
       edPendingChanges = {};
       edSelectedCategories = {};
