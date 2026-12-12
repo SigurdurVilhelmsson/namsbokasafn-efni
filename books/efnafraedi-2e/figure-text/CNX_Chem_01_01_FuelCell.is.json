@@ -1,18 +1,18 @@
 {
  "version": 1,
  "basename": "CNX_Chem_01_01_FuelCell",
- "renderHash": "a1b4657c1710ced7",
+ "renderHash": "9763bea3ae9249f6",
  "composedHash": "a1b4657c1710ced7",
  "composedVersion": "6",
- "composerVersion": "4",
+ "composerVersion": "6",
  "blocks": {
   "Hydrogen": "Vetni",
   "Unused|hydrogen": "Ónotað vetni",
   "Oxygen": "Súrefni",
   "Water": "Vatn",
-  "Cathode": "Bakskaut",
-  "Proton|exchange|membrane": "Rófskiptihimna",
-  "Anode": "Forskaut",
+  "Cathode": "Katóða",
+  "Proton|exchange|membrane": "Róteindaskiptihimna",
+  "Anode": "Anóða",
   "Electric power": "Rafmagn"
  },
  "mtAlternatives": {
