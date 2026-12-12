@@ -608,11 +608,15 @@ test.describe('IA-10 accessible names and keyboard reach', () => {
     const panes = page.locator('#segments-body .edit-panel.active');
     await expect(panes).toHaveCount(0);
     await page.locator(`[id="is-${seg}"]`).click({ position: { x: 3, y: 3 } });
+    // This null catches an opener that runs synchronously in the click: toHaveCount(0) passes at its first poll, so
+    // an edit box opened later (after a fetch, a timer) would slip past it.
     await expect(panes).toHaveCount(0);
     expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('TEXTAREA');
 
-    // Control: on the same page, the same row's Breyta opens its edit box with the focus in its textarea.
+    // Control: on the same page, the same row's Breyta opens its edit box with the focus in its textarea, and the
+    // locator the null above used counts it.
     await page.locator(`[id="row-${seg}"] .col-actions .btn-edit`).click();
+    await expect(panes).toHaveCount(1);
     await expect(page.locator(`[id="edit-${seg}"]`)).toHaveClass(/\bactive\b/);
     await expect(page.locator(`[id="textarea-${seg}"]`)).toBeFocused();
   });

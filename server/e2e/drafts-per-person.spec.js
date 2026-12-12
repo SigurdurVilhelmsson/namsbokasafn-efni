@@ -297,11 +297,17 @@ test.describe('§C218: unsaved text stays with the person who typed it', () => {
     const { segmentId, sentinel } = leftOnServer;
     leftOnServer = null;
     // Asserted: a run against a server left running would otherwise find this run's pending edit on the row, and
-    // a row holding another editor's pending edit shows no edit button. Only its author may delete a pending edit.
-    await signIn(page, PERSON_A);
-    for (const e of await editsHolding(page, segmentId, sentinel)) {
-      const res = await page.request.delete(`/api/segment-editor/edit/${e.id}`);
-      expect(res.status(), `cleanup: DELETE edit ${e.id}`).toBe(200);
+    // a row holding another editor's pending edit shows no edit button. Only its author may delete a pending edit,
+    // so each person deletes their own: B's too (N1), which only a regression writes (A's text replayed as B's).
+    for (const person of [PERSON_A, PERSON_B]) {
+      await signIn(page, person);
+      const own = (await editsHolding(page, segmentId, sentinel)).filter(
+        (e) => e.editor_username === person.username
+      );
+      for (const e of own) {
+        const res = await page.request.delete(`/api/segment-editor/edit/${e.id}`);
+        expect(res.status(), `cleanup: DELETE edit ${e.id} as ${person.username}`).toBe(200);
+      }
     }
     expect(await editsHolding(page, segmentId, sentinel)).toEqual([]);
   });
@@ -490,6 +496,9 @@ test.describe('§C218: unsaved text stays with the person who typed it', () => {
     await openList(page, PERSON_A);
     const segValue = await stored(page, segKey);
     const figValue = await stored(page, figKey);
+    // TV-3: the baselines compared after the open are A's drafts, not two nulls that would compare equal.
+    expect(segValue).toContain(sentinel);
+    expect(figValue).toContain(sentinel);
 
     // B signs in on the same computer. A's page is not reloaded: it opens the unit.
     await signIn(page, PERSON_B);
@@ -539,6 +548,9 @@ test.describe('§C218: unsaved text stays with the person who typed it', () => {
     await openList(page, PERSON_A); // the page has learned A
     const segValue = await stored(page, segKey);
     const figValue = await stored(page, figKey);
+    // TV-3: the baselines compared after the open are A's drafts, not two nulls that would compare equal.
+    expect(segValue).toContain(sentinel);
+    expect(figValue).toContain(sentinel);
 
     // From now on the question cannot be answered, and the unit is opened from its card.
     const unitGets = countGets(page, MODULE_URL);
@@ -589,6 +601,9 @@ test.describe('§C218: unsaved text stays with the person who typed it', () => {
     await openList(page, PERSON_A); // the page has learned A
     const segValue = await stored(page, segKey);
     const figValue = await stored(page, figKey);
+    // TV-3: the baselines compared after the open are A's drafts, not two nulls that would compare equal.
+    expect(segValue).toContain(sentinel);
+    expect(figValue).toContain(sentinel);
 
     await failAuthMe(page);
     const beforeOpen = asked.length;
