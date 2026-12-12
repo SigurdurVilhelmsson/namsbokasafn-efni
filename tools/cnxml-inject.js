@@ -976,6 +976,22 @@ function stripTermMarkersToText(text, equations, { trim = false } = {}) {
 }
 
 /**
+ * Does the text straight after a term marker already give this English term?
+ *
+ * The AI-reviewed layer writes some glosses itself: `[[term:tvíhegða|t1]] (e. amphiprotic)`. Adding ours
+ * as well printed the English twice (chemistry 14.1 and 19.2). Only a gloss that directly follows the
+ * marker and opens with the SAME term counts: `(e. acid rain)` does not gloss "acid".
+ *
+ * @param {string} rest    the segment text from the end of the marker
+ * @param {string} enTerm  the plain-text English term
+ * @returns {boolean}
+ */
+function isGlossedByText(rest, enTerm) {
+  const own = /^\s*\(e\.\s*([^),;]*)/.exec(stripInlineMarkers(rest));
+  return own !== null && own[1].trim().toLowerCase() === enTerm.trim().toLowerCase();
+}
+
+/**
  * Annotate inline __term__ markers in IS segments with the English original.
  *
  * For each segment present in both maps, extracts __term__ texts from the EN
@@ -983,7 +999,7 @@ function stripTermMarkersToText(text, equations, { trim = false } = {}) {
  * markers: `__IS_term (e. en_term)__`.
  *
  * Skips annotation when IS and EN terms are identical (case-insensitive),
- * e.g. "pH", "ATP".
+ * e.g. "pH", "ATP", and when the text already glosses the term itself (isGlossedByText).
  *
  * @param {Map<string, string>} isSegments - Translated (IS) segments (mutated in place)
  * @param {Map<string, string>} enSegments - Original English segments
@@ -1069,7 +1085,7 @@ function annotateInlineTerms(isSegments, enSegments, equations = {}) {
     let termIndex = 0;
     const annotated = isText.replace(
       isTermPattern,
-      (match, _full, newInner, legacyInner, bracketInner, bracketId) => {
+      (match, _full, newInner, legacyInner, bracketInner, bracketId, offset) => {
         const inner =
           newInner !== undefined
             ? newInner
@@ -1096,6 +1112,7 @@ function annotateInlineTerms(isSegments, enSegments, equations = {}) {
 
         // Skip if IS and EN terms are the same (case-insensitive)
         if (inner.toLowerCase() === enTerm.toLowerCase()) return match;
+        if (isGlossedByText(isText.slice(offset + match.length), enTerm)) return match;
 
         annotatedCount++;
         if (bracketInner !== undefined) {

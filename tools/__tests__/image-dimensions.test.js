@@ -247,6 +247,16 @@ describe('B1b — inlineMediaSizeAttrs: a translated copy outside a figure takes
     setTranslatedImageOriginals((base) => (base === 'w_IS.svg' ? 'b' : undefined));
     expect(inlineMediaSizeAttrs('/m/w_IS.svg', 'scaled-down')).toBe(' width="390" height="195"');
   });
+
+  // 20.1's LineStruct8 ([USER] 2026-12-12, "Page count that changes while reading"). 117 x 46 pt is
+  // 156 x 61.33 px, so at 195 px the drawing is 76.67 px tall. Taken from the rounded 156 x 61 the
+  // height came out as 76, a box shorter than the drawing: the text moved when the picture loaded.
+  it('takes the height from the copy’s unrounded size, rounding once (195 x 77, not 76)', () => {
+    writeFileSync(join(dir, 'src', 'r.png'), png(325, 128));
+    writeFileSync(join(dir, 'book', 'r_IS.svg'), svg('width="117pt" height="46pt"'));
+    setTranslatedImageOriginals((base) => (base === 'r_IS.svg' ? 'r' : undefined));
+    expect(inlineMediaSizeAttrs('/m/r_IS.svg', 'scaled-down')).toBe(' width="195" height="77"');
+  });
 });
 
 describe('B1c — inlineMediaSizeAttrs: an untranslated raster outside a figure takes OpenStax’s width too', () => {
