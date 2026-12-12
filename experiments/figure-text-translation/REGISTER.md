@@ -922,7 +922,7 @@ open:**
     - The page shows OpenStax's `CNX_Chem_18_05_AmmonDeriv_img.jpg` at 337 × 114, OpenStax's size under B1c. The three names read in English again.
     - Its translation record stays in git: last written at `2bed4cf92` (the '6' recompose); its MT was bought with chapter 18 at `b8a878df5`.
     - The recompose is ⑳ (g).
-    - Before #979 merges, [USER]'s COUNT-only check of prod's figure rows covers it (six names now; DECISIONS D6). ✏️ *2026-12-11: eight since B12 (㉒).*
+    - Before #979 merges, [USER]'s COUNT-only check of prod's figure rows covers it (six names now; DECISIONS D6). ✏️ *2026-12-11: eight since B12 (㉒).* ✏️ *2026-12-12: the check passed (0 rows), and #979 merged as `d6bb7ae3a`.*
     - Its published `_IS.svg` stays under `05-publication/` until the post-release prune.
 - **⑯ (2026-12-10) three translated copies draw text the source hides: `CNX_Chem_01_05_Measure_IS.svg` (1.5), `CNX_Chem_10_03_VapPress1_IS.svg` (10.3) and `CNX_Chem_12_04_HPerDcmp_IS.svg` (12.4).** In each, the source draws some text and then hides it with a clip, and the composer draws all of a figure's text over the drawing without the source's clips.
   - **Measure:** seven zoom-box numbers sit inside a clip the size of their box and fall outside it; each box's 20 is drawn without the clip, inside it. Ours shows six: 25 above the middle box and 15, 10 and 5 below it; 25 cut by the top edge and 15 below the right box. The seventh falls outside the picture.
@@ -936,7 +936,7 @@ open:**
     - **VapPress1** keeps live's June copy as a kept copy, re-fonted with `refont.py` as the eleven June copies of #538 were (`3b6c52521`). Its sidecar goes in the same commit; its paid MT record stays in git at `0c8ee0d0a`.
     - **HPerDcmp and Measure** are retired to OpenStax's images (`80782663b`). Their sidecars were deleted first; their MT records stay in git at `1dc785e76` and `df4ec4b99`. Chapters 1 and 12 are re-injected (`919023548`).
     - The re-font, checked in Chromium only: 125 of 125 characters at the same position and advance, and 0 pixels changed outside the text ink. The positive controls fire. WebKit and Firefox were not checked.
-    - Before #979 merges, a COUNT-only check of prod's figure review rows for the three is [USER]'s.
+    - Before #979 merges, a COUNT-only check of prod's figure review rows for the three is [USER]'s. ✏️ *2026-12-12: the check passed (0 rows), and #979 merged as `d6bb7ae3a`.*
     - The composer fix is ⑳ (b). After it, a later ruling may bring the September labels back.
     - Evidence, now in the repo: `experiments/figure-text-translation/evidence/2026-12-10-b3-b9-measurements/` (`clip-census/`, `clip-check/`, `dup-text/`, `overlaps/`) and `experiments/figure-text-translation/evidence/2026-12-10-release-actions/` §5 (the re-font check).
 - **⑰ (2026-12-10) `CNX_Chem_01_05_SigDigits5_img_IS.svg`'s labels are not the body text's terms.** The paragraph directly above the figure, in the Fable layer, names the zeros "fremst", "aftast" and "innilokuð". The figure's labels, from its 2026-09 figure MT, read "Leiðtogi", "Eftirbátur" and "Fangi". Live's June copy differs again ("Fremri", "Aftari", "Innilukt", under body text with "leiðandi", "aftanstæð" and "innilokuð"). Recorded, not judged: which words belong in the figure is a wording decision, and chemistry's wording rulings are [USER]'s and provisional (CLAUDE.md § Chemistry's wording rulings are provisional).
@@ -945,8 +945,8 @@ open:**
     - **B3b, accept, for the eight.** Measure, one of them, is retired by B9 (⑯).
     - **B3c, two files by written exception.** [USER]'s note: "Log the composer_version bump for later."
   - **Built for B3c:**
-    - Draft PR #978 adds `maskSupersample`, a COMPOSER pixel table that redraws a figure's generated soft masks, with an empty table (`179cdf4c9`).
-    - Draft PR #979, which contains #978, adds factor-4 entries for both Electrolys copies, with `COMPOSER_TABLES_PIN['6']` re-pinned citing the ruling (`a7b5237f1`). COMPOSER_VERSION stays '6'.
+    - Draft PR #978 adds `maskSupersample`, a COMPOSER pixel table that redraws a figure's generated soft masks, with an empty table (`179cdf4c9`). ✏️ *2026-12-12: merged as `75a359ecd`.*
+    - Draft PR #979, which contains #978, adds factor-4 entries for both Electrolys copies, with `COMPOSER_TABLES_PIN['6']` re-pinned citing the ruling (`a7b5237f1`). COMPOSER_VERSION stays '6'. ✏️ *2026-12-12: merged as `d6bb7ae3a`.*
     - #979 recomposes the two by name, one chapter at a time, with `--stale --force --figure` (`4008a22f4`). Nothing was bought, and only the two files changed.
     - Each copy's 511 masks are at 4 px/pt instead of 1, with every other byte identical, file size +5.0%, and at most 37 levels off at reader width.
   - ⚠️ **The ring census cannot see a figure with an entry**: it skips a mask whose `<use>` carries a transform. A direct scan was the check here, and it finds no ring.
@@ -958,7 +958,7 @@ open:**
     ✏️ *Corrected 2026-12-10: this line first said the other 23 are "pixel-identical" and read 4,362 on kevpoly. That first run's script was not kept. A reproducible re-run gives the numbers above, the same finding with other rounding; both runs are in the evidence folder.*
   - **Its labels** are 65, all N, O and H, which read the same in Icelandic.
   - On [USER]'s review page as B10, with four options: keep what live shows (Claude's pick: live's June copy, kept and re-fonted); OpenStax's original; fix the composer's mask units, measured to change only kevpoly among today's 24; accept. A mask fix wants a test that draws one horizontal line in a masked group, so the defect cannot come back unseen. Evidence, off-repo and not durable: `~/.cache/namsbokasafn-audit/2026-12-10-b1b3/kevpoly/` and `…/mask-units/`.
-  - ⚖️ **Ruled 2026-12-10 (B10): keep what live shows.** [USER]'s note: "Log this in the composer list as the others." Built on draft PR #979:
+  - ⚖️ **Ruled 2026-12-10 (B10): keep what live shows.** [USER]'s note: "Log this in the composer list as the others." Built on draft PR #979: ✏️ *2026-12-12: merged as `d6bb7ae3a`.*
     - kevpoly keeps live's June copy as a kept copy, re-fonted (`cc9558d3f`). It never had a sidecar. The June copy holds no mask, so this defect cannot reach it.
     - The re-font, checked in Chromium only: 65 of 65 characters at the same position and advance, and 0 pixels changed outside the text ink.
     - Chapter 20's page draws it at June's own frame, 1300×897.
@@ -984,7 +984,7 @@ open:**
   - On [USER]'s review page as B11; the fix for cause 3 is ⑳ (f).
   - Evidence, off-repo and not durable until a ruling promotes it: `~/.cache/namsbokasafn-audit/2026-12-10-b1b3/b1b-span/framing/` and `…/b11/`. In the repo: `experiments/figure-text-translation/evidence/2026-12-10-release-actions/` §1 (`span-gap.json`).
   - ⚖️ **Ruled 2026-12-10:** cause 1 (B11a): the vefur cap; cause 2 (B11b): retire both; cause 3: nothing at this sync, as recommended (⑳ (f)).
-    - **Cause 2, built** on draft PR #979 with ⑮ (`14a0ad3ce`, `91dec3c0c`, `0088379f7`): CHCl3 draws at 195 × 83 and hydronium at 585 × 206, OpenStax's sizes under B1c. Neither had a sidecar, and their text was element symbols only.
+    - **Cause 2, built** on draft PR #979 with ⑮ (`14a0ad3ce`, `91dec3c0c`, `0088379f7`): CHCl3 draws at 195 × 83 and hydronium at 585 × 206, OpenStax's sizes under B1c. Neither had a sidecar, and their text was element symbols only. ✏️ *2026-12-12: merged as `d6bb7ae3a`.*
     - **Cause 1, built** in vefur as draft #472, stacked on #471 (`fix/reader-inline-scaled-down-cap`): the cap as ruled (`0e02758`), and two separable commits that wait for [USER], a table-cell exemption (`04617a4`, B11a-td) and a white ground for drawings inside a paragraph or a table cell (`7c22e32`). After the review: the cap costs some drawings their tap-to-zoom on a phone (computed; B11a-zoom, [USER]'s). Measured, it brings cause 1's three to 1.03–1.04 of OpenStax's width at 1280 px; on a phone it also narrows B7's in-paragraph drawings, because efni gives them the same wrapper (B7 × B11a).
     - ✏️ *The evidence above is promoted: `experiments/figure-text-translation/evidence/2026-12-10-round3-image-rulings/` §3 (the content scale, the sheets, the wrappers) and §5 (the cap measured in the reader).*
 - **㉒ (2026-12-10) two translated copies lose content their originals show: `CNX_Chem_15_02_CuCN2-_img_IS.svg` (15.2) and `CNX_Chem_19_01_Oxistatra_IS.svg` (19.1).** Found by ⑮'s bar census, whose rule flags them because their losses include lines running the copy's full width.
@@ -998,7 +998,7 @@ open:**
   - ⚖️ **Ruled 2026-12-11 (B12): retire both.** Built on draft PR #979:
     - The `retiredFigures` entries and `tools/retire-translated-figure.js`, which removed the two mapping rows and `media/` copies, with `supersededArtwork` entries so that no recompose redraws them from the first-edition vectors (`2782b623e`); chapters 15 and 19 re-injected (`75ef677cd`) and re-rendered (`75f49acba`).
     - The pages show OpenStax's `CNX_Chem_15_02_CuCN2-_img.jpg` at 325 × 43 and `CNX_Chem_19_01_Oxistatra.jpg` at 975 × 206, their own sizes. Neither copy had a sidecar.
-    - Before #979 merges, [USER]'s COUNT-only check of prod's figure rows covers both (eight names from 2026-12-11; DECISIONS D6).
+    - Before #979 merges, [USER]'s COUNT-only check of prod's figure rows covers both (eight names from 2026-12-11; DECISIONS D6). ✏️ *2026-12-12: the check passed (0 rows), and #979 merged as `d6bb7ae3a`.*
     - The two published `_IS.svg` copies stay under `05-publication/` until the post-release prune.
 
 ## Provenance
