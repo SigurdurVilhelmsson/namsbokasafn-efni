@@ -210,13 +210,24 @@ describe('figure-text-config (§C140 ㊵)', () => {
     // remove the two entries, pin '44136fa355b3678a' again, recompose the two by name and re-render
     // chapters 1 and 18.
     // labelPlacements (㉓) re-pinned here as an EMPTY table added — response 2.
+    // 🔴 THEN RE-PINNED AGAIN OUTSIDE BOTH RESPONSES, ON [USER]'S DISPLAY-CASE RULINGS OF 2026-12-12 (the
+    // campaign register's entry of that date): labelPlacements is filled, and artworkEdits gains
+    // CNX_Chem_21_06_IonRadSpec (drop-form) and CNX_Chem_10_05_Carbon (outline-text). For all but five of
+    // these figures the ruling page said that the fix is, or may need, work on the drawing tool and a new
+    // drawing of that picture, and [USER] ruled "fix". The five (01_04_Volume, 12_07_CatReCoDig,
+    // 18_11_Exercise4d_img, 21_03_CarbonDate, 21_06_Exposure1) were ruled for their words only: the entry
+    // is what makes the ruled word fit, and the PR names them for [USER]. Only figures of those rulings are
+    // recomposed, by name, and COMPOSER_VERSION stays '6': no other figure's picture changes. This is not a
+    // precedent for response 2 either. To undo it: remove the labelPlacements entries and the two
+    // artworkEdits entries, pin '44136fa355b3678a' and '135dc01f4251b654' again, and recompose those
+    // figures by name.
     6: {
       heldBlockValues: '17769c441323814e',
-      artworkEdits: '135dc01f4251b654',
+      artworkEdits: 'ff90c8f7d0ef336c',
       anchorExclusions: 'f1a929f8f6199a57',
       sourceAlignedBoxes: '2ca51092578564eb',
       maskSupersample: '0a692c3f118ad2e5',
-      labelPlacements: '44136fa355b3678a',
+      labelPlacements: '6e93b606e2e3575c',
     },
   };
 
