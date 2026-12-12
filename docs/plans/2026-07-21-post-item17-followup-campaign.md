@@ -105,8 +105,9 @@
   - The stopwatch runbook's step 1 ([`docs/research/b1-stopwatch-check.md`](../research/b1-stopwatch-check.md)) starts from the deployed commit, which is `be93bf893` until the next deploy.
   - The calibration has passed on `main` at that commit (above). That stands for the freeze only while the code it ran stays as it is, and it runs the real server as well as the two pages. The `e266188a6` entry's check is the safe one: nothing changed under `server/public`, `server/routes`, `server/views`, `server/services`, `server/lib` or `tools/`.
   - #979, not merged, changes `tools/`. Whether it lands before the re-run or after the freeze PR is [USER]'s.
+    ✏️ *2026-12-12, later, ruled by [USER]: "Yes, #979 merges before my stopwatch re-run." #979 changes `tools/cnxml-render.js`, which the server loads. So the re-run is not done at `be93bf893`. The order is: #979 merges; the calibration passes on `main` with it in; [USER] deploys that code; then the stopwatch re-run at that deployed commit, and the freeze PR.*
 - **Next:**
-  - **[USER]'s, with Claude:** the stopwatch re-run at `be93bf893`, then the freeze PR.
+  - **[USER]'s, with Claude:** the stopwatch re-run, then the freeze PR. Not at `be93bf893`: the ✏️ under B1 above gives the order.
   - **Claude's, ruled:** the Pass 2 page's "save in flight" guard. It belongs in that page's own script: `saveRetry.js` is also loaded by the segment editor, so a change there would move the code B1 freezes.
   - **[USER]'s to rule: which later changes count against the freeze.** The 2026-12-11 entry says its items 2 to 4 can land without moving the freeze code, apart from a file the segment editor loads. The `e266188a6` entry's check is wider, and by it those items and the guard all count. Whether a change to another page moves what B1 freezes has not been established. Claude's proposal, the cautious reading: all of them merge after the freeze PR.
   - **[USER]'s, still open:** the questions the entry for #986's build lists, §C288's fix among them.
@@ -2307,6 +2308,8 @@
   `main` and [USER]'s stopwatch re-run on that code; then the freeze PR.*
   ✏️ *2026-12-12: the restructuring and the last editor change (#986) are deployed, and the calibration passed on `main`
   at `be93bf893` (the ⏭ 2026-12-12 deploy entry). B1's NEXT is [USER]'s stopwatch re-run, then the freeze PR.*
+  ✏️ *2026-12-12, later, ruled by [USER]: #979 merges before the re-run. So B1's NEXT is #979's merge, the calibration on
+  `main` with it in, a deploy of that code, the stopwatch re-run at that deployed commit, then the freeze PR.*
 
 ### ⏭ 2026-12-02 (freeze step 2: [USER]'s stopwatch check passes at T = 120 s; freeze steps 1 and 4 recorded; three deploys recorded, #866–#875 now live; the runbook's fixes from the run, in [PR #876](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/876), which carries this entry) — ADVANCES THE B1 FREEZE: STEPS 1 TO 4 ARE DONE, THE FREEZE PR IS NEXT; CORRECTS "NOT DEPLOYED" FOR #867–#875; IT DOES NOT CHANGE THE OTHER ENTRIES' NEXT
 
