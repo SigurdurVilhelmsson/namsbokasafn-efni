@@ -30,7 +30,7 @@ Usage:
 --new-layer 02-mt-fable (added 2026-12-12) reads the new side's Icelandic from the Fable layer
 instead of the pure MT; the old side always reads 02-mt-output. The per-module glossary arm
 (provenance_arm) is still read from 02-mt-output, so with the Fable layer it describes the MT
-that Fable started from, not Fable.
+that Fable started from, not Fable. The chapter list comes from the layer measured.
 """
 import argparse, json, re, subprocess, sys
 from collections import Counter
@@ -359,15 +359,19 @@ def main():
     ap.add_argument('--common-ids', action='store_true',
                     help='score prose only on segment ids present in both vintages')
     ap.add_argument('--out', required=True)
-    ap.add_argument('--new-layer', default='02-mt-output', help='MT layer read at --new-ref: 02-mt-output (default, pure MT) or 02-mt-fable (the Fable layer); --old-ref always reads 02-mt-output')
+    ap.add_argument('--new-layer', default='02-mt-output', choices=['02-mt-output', '02-mt-fable'], help='MT layer read at --new-ref: 02-mt-output (default, pure MT) or 02-mt-fable (the Fable layer); --old-ref always reads 02-mt-output')
     a = ap.parse_args()
     chs = [c for c in a.chapters.split(',') if c] or sorted(
-        c for c in git_ls(a.new_ref, f'books/{a.book}/02-mt-output') if re.fullmatch(r'ch\d\d', c) and c != 'ch00')
+        c for c in git_ls(a.new_ref, f'books/{a.book}/{a.new_layer}') if re.fullmatch(r'ch\d\d', c) and c != 'ch00')
+    if not chs:
+        sys.exit(f'no chapters under books/{a.book}/{a.new_layer} at {a.new_ref}')
     resolve = lambda r: subprocess.run(['git', 'rev-parse', r], capture_output=True, text=True).stdout.strip()
     rulings = load_rulings(a.new_ref)
     if not rulings:
         sys.exit('could not load server/lib/houseStyleTerms.js at the new ref')
-    result = {'book': a.book, 'oldRef': resolve(a.old_ref), 'newRef': resolve(a.new_ref), 'rulingCount': len(rulings), 'commonIds': a.common_ids, 'newLayer': a.new_layer, 'chapters': []}
+    result = {'book': a.book, 'oldRef': resolve(a.old_ref), 'newRef': resolve(a.new_ref), 'rulingCount': len(rulings), 'commonIds': a.common_ids, 'chapters': []}
+    if a.new_layer != '02-mt-output':  # recorded only when not the default, so a default run's output is unchanged
+        result['newLayer'] = a.new_layer
     for ch in chs:
         print(f'… {ch}', file=sys.stderr)
         result['chapters'].append(measure_chapter(a.book, ch, a.old_ref, a.new_ref, a.max_examples, rulings, a.common_ids, a.new_layer))

@@ -120,9 +120,11 @@ ones below.
 - **Prose counts differ between vintages** because the new extraction emits more segments (alts,
   table summaries). Shares are compared, never raw counts.
 - **Which rulings.** `load_rulings` reads `server/lib/houseStyleTerms.js` at the NEW ref, and
-  nothing else. The book glossary layer (`books/<book>/glossary/book-glossary.json`) is not
-  read, so `RULING-BROKEN-*` and `RULED-APPLIED` cover the house-style rulings only. A term
-  ruled anywhere else is classed by its text, like any unruled term.
+  nothing else. Not read: the book glossary layer (`books/<book>/glossary/book-glossary.json`),
+  the 2026-10-10 verdicts, and the 2026-11-02 ruling set
+  (`results/2026-11-02/ruling-set-2026-11-02.json`, 399 rulings) that every Fable-layer sidecar
+  records it was made under. So `RULING-BROKEN-*` and `RULED-APPLIED` cover the house-style rulings
+  only, and a term ruled anywhere else is classed by its text, like any unruled term.
 - **Thresholds** (`MIN_N` 3, `DROP` 0.2, `ESTABLISHED` 0.6, `RULED` 0.8) are judgement, not
   measurement. They are stored in the result file. Read the `misses` examples before acting on
   any single row.
@@ -404,10 +406,11 @@ once, with `--exclude` as amended on 2026-10-14. Its output is
 
 The chemistry release publishes the Fable layer (`02-mt-fable`), not the September MT, so 1.8's
 term-consistency leg was measured again on that layer. `measure.py --new-layer 02-mt-fable` reads
-the new side's Icelandic from it; the old side is still the July MT at `9a69414d5`, which is what
-the live site shows. Nothing else in the method changed.
+the new side's Icelandic from it; the old side is still the July MT at `9a69414d5`, which the live
+key-terms pages carry (the live check, below). Nothing else in the method changed.
 
-- **The ref.** The new side is `75f49acba`, the release branch's head (#979) on 2026-12-12. Its
+- **The ref.** The new side is `75f49acba`, the release branch's (#979) head when this was measured
+  (00:58Z on 2026-12-12; two later commits there touch none of the measured paths). Its
   Fable layer, its English (`02-for-mt`) and `server/lib/houseStyleTerms.js` are the same as on
   `main` at `7aa5eb219` (`git diff --stat 7aa5eb219 75f49acba` on those paths prints nothing), so
   the result holds for `main` too.
@@ -415,7 +418,9 @@ the live site shows. Nothing else in the method changed.
   `results/2026-10-10/classified-all.json` value for value, and `decompose.py` on
   `results/2026-10-10/classified-common.json` prints that run's 104 lost and 68 gained.
 - **The rulings** are the 61 entries of `houseStyleTerms.js` at `75f49acba` (the 2026-10-10 run read
-  53). See *Which rulings* under the blind spots: the book glossary layer is not read.
+  53). See *Which rulings* under the blind spots: the 2026-11-02 ruling set the Fable layer was made
+  under is not read, so the classes below say nothing about it; the table of lost terms adds its rulings
+  by hand.
 - **The glossary arm** in each chapter's `arms` is read from `02-mt-output`, so it describes the MT
   Fable started from, not Fable.
 
@@ -441,23 +446,27 @@ The September MT scored 365 of 607 on common ids in the 2026-10-10 run.
 The five lost terms. "Agreement" is the share of the term's prose occurrences that carry that
 vintage's own key-terms entry:
 
-| chapter | term | class | agreement, July → Fable | key-terms entry, July → Fable |
-|---|---|---|---|---|
-| ch01 | atom | TEXT-DRIFT | 22 → 16 of 25 | *frumeind* → *atóm* |
-| ch04 | stoichiometry | TEXT-DRIFT | 18 → 11 of 18 | *hlutfallaefnafræði*, unchanged |
-| ch07 | resonance | RULING-BROKEN-BOTH | 18 → 7 of 20 | *vokmynd* → *vok* |
-| ch07 | lattice energy | KEYTERM-SPLIT | 28 → 0 of 28 | *grindarorka* → *kristalsgrindarorka* |
-| ch11 | suspension | KEYTERM-OTHER | 3 → 2 of 3 | *lausn* → *sviflausn* |
+| chapter | term | class | agreement, July → Fable | key-terms entry, July → Fable | the 2026-11-02 ruling set |
+|---|---|---|---|---|---|
+| ch01 | atom | TEXT-DRIFT | 22 → 16 of 25 | *frumeind* → *atóm* | *atóm*: Fable's entry follows it |
+| ch04 | stoichiometry | TEXT-DRIFT | 18 → 11 of 18 | *hlutfallaefnafræði*, unchanged | *hlutfallaefnafræði*, scoped to the subject's name; the stored misses are uses about amount ratios |
+| ch07 | resonance | RULING-BROKEN-BOTH | 18 → 7 of 20 | *vokmynd* → *vok* | *vok*: Fable's entry follows it |
+| ch07 | lattice energy | KEYTERM-SPLIT | 28 → 0 of 28 | *grindarorka* → *kristalsgrindarorka* | *grindarorka*, with *kristalsgrindarorka* its listed competitor: all 28 uses in Fable's text follow the ruling, and its key-terms entry does not |
+| ch11 | suspension | KEYTERM-OTHER | 3 → 2 of 3 | *lausn* → *sviflausn* | *sviflausn*: Fable's entry follows it |
 
 - *atóm* and *vok* are words of 3 or 4 letters, which the matcher counts only when they stand
   alone (see *Short words in compounds*), so those two rows may be partly the matcher. That was
   not measured.
-- `atom` has no entry among the 61 rulings, so ch01's *atom* is classed by its text.
+- `atom` has no entry among the 61 house-style rulings, so ch01's *atom* is classed by its text.
+- So *lattice energy* is a ruling the Fable layer breaks in one segment, ch07's key-terms entry
+  (`m68741`), which the release's `7-key-terms.html` shows. The classes file it as KEYTERM-SPLIT and
+  the RULING-BROKEN counts cannot see it, because the instrument reads no ruling for it.
 - Across the book (common ids), the classes are: 397 STABLE, 155 LOW-N, 78 KEYTERM-FIXED,
   55 TEXT-GAIN, 26 TEXT-RENAMED, 22 RULED-APPLIED, 16 KEYTERM-OTHER, 7 KEYTERM-SPLIT, 4 TEXT-DRIFT,
-  3 RULING-BROKEN-BOTH and 0 RULING-BROKEN-NEW. The three RULING-BROKEN-BOTH are the same terms as
-  in 2026-10-10's list (*resonance*, *hole*, *ether*), which the short-word blind spot already
-  names.
+  3 RULING-BROKEN-BOTH and 0 RULING-BROKEN-NEW. The three RULING-BROKEN-BOTH are three of the 2026-10-10
+  run's seven (*resonance*, *hole*, *ether*, the three the short-word blind spot names); of the other
+  four, *hydrocarbon*, *bond length* and *bond angle* are now RULED-APPLIED and *trigonal planar* is
+  STABLE.
 
 **The live check** (`live-check.txt`) fetched the 21 live key-terms pages on 2026-12-12. They hold
 171 hits for the July entry only, 0 for the Fable entry only and 25 for both: the live site still
