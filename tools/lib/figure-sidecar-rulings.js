@@ -46,6 +46,8 @@ export const RULING_COMMITS = Object.freeze({
   // [USER] 2026-12-12, the display-case rulings: every recommended wording accepted, and the line breaks
   // the placement rulings need.
   '2f6df4595f1bec16b196817af715bb5f2423ebca': 'recommendation-accepted',
+  // The same rulings: a line break in the fuel cell's membrane label (its word is unchanged).
+  bf542d78c29d39ce79d2b87f46eecfbecfc0ed5a: 'recommendation-accepted',
 });
 
 /**

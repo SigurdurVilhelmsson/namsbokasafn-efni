@@ -207,10 +207,10 @@
         "bought": "Bakskaut"
       },
       "Proton|exchange|membrane": {
-        "value": "Róteindaskiptihimna",
+        "value": "Róteinda‐\nskiptihimna",
         "reviewStatus": "provisional",
         "origin": "recommendation-accepted",
-        "commit": "2f6df4595f1bec16b196817af715bb5f2423ebca",
+        "commit": "bf542d78c29d39ce79d2b87f46eecfbecfc0ed5a",
         "bought": "Rófskiptihimna"
       },
       "Anode": {
