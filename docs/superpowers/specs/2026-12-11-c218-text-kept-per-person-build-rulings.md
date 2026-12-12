@@ -84,4 +84,5 @@ wait for.
   and #984 has merged. Neither had when this was written (`main` was at `7aa5eb219`), so nothing was rebased.
 
 **Later the same day:** [USER] checked the Back button in Chrome (R12b) and it passed: the first person's page came
-back from memory, asked who was signed in, and reloaded for the second person.
+back from memory, asked who was signed in, and reloaded for the second person. [USER] then accepted the live-pane
+limit as the PR describes it, and ordered the merge once the PR's checks are green.
