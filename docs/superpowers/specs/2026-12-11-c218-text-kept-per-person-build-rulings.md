@@ -50,23 +50,28 @@
 
 The build's reviews named their findings with short labels. The review files themselves lived in a git-ignored
 workspace and are not kept.
-- **In source comments**, five labels appear:
+- **In source comments**, six labels appear:
   - **PRE-LOC-1:** on a conflict reload, the localization editor's draft timer deleted the draft the confirm had
     promised to keep. This was older than the branch.
   - **LOSS-F2:** text typed in the localization editor while a reload waited for the sign-in answer was wiped.
   - **W4:** a storage that throws during tabGuard's load-time sweep left the page without `window.tabGuard`.
   - **W5:** a sign-in answer with no usable user id became the shared scope `'undefined'`.
   - **INT-2:** the stale-tab route that R14 closes.
+  - **D11:** the question behind the fourth approved string (§ 5).
 - **In test names and comments**, the other labels (`SQ-F*`, `MUT-F*`, `LOSS-F*`, `WRONG-F*`, `NF-*`, `TV-*`,
   `T3-*`, `M1-*`, `W6`, `N1`, `F4`) are provenance only. Each test's name and assertions state the behaviour it pins.
 
 ## 5. [USER]'s answers (2026-12-12, in session)
 
-Given in chat on the morning after the build, on the questions the build left for [USER]:
+Given in chat on the morning after the build, on six of the questions the build left for [USER]. Not answered
+then: the live-pane limit, the check of the Back button in a real browser, the Pass 2 autosave, the Pass 2
+conflict confirm's wording, where §C288's fix lands, and the rulings that IA-8, IA-10 on the other pages and IA-11
+wait for.
 
 - **A fourth approved string:** `Reyni að vista 1 óvistaða breytingu...` (the accusative singular) when the
   load-time retry toast reports exactly one queued save; every other count keeps `Reyni að vista N óvistaðar
-  breytingar...`. Like the "tilraun" ruling, it covers N = 1 only, not 21, 31, ….
+  breytingar...`. Like the "tilraun" ruling, it covers N = 1 only, not 21, 31, …. Code and tests cite it as `D11`,
+  the label of the question put to [USER]; it has nothing to do with the glossary test that is also called D11.
 - **R12c stays as built,** with the existing alert `Villa við að hlaða einingu: Tenging rofnaði`. **B1 accepts new
   causes for existing dialogs:** R12c's alert, and the existing save-failed alert now also shown for a save that is
   not queued (R7, R14), are not new dialogs.
@@ -74,6 +79,6 @@ Given in chat on the morning after the build, on the questions the build left fo
 - **R14's could-not-ask arm stays as ruled:** when the sign-in check cannot answer, the failed save is queued as
   before. An automated security review flagged that arm; it is a known limit of the PR.
 - **R14's ordering window on the Pass 2 page is fixed after the merge,** by a per-segment "save in flight" guard on
-  that page's save; `saveRetry.js` does not change again before the freeze.
-- **The branch is pushed and opened as a PR against `main`.** #980 and #984 add register entries at the same line;
-  whichever of them merges after this PR resolves that one hunk, or this PR does if it merges second.
+  that page's save. The alternative, a per-key sequence in `saveRetry.js` before the merge, was not chosen.
+- **Landing:** push the branch and open a PR against `main`, rebasing the register commits onto whichever of #980
+  and #984 has merged. Neither had when this was written (`main` was at `7aa5eb219`), so nothing was rebased.
