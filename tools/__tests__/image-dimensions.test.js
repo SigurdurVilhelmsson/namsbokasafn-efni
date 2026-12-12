@@ -257,6 +257,15 @@ describe('B1b — inlineMediaSizeAttrs: a translated copy outside a figure takes
     setTranslatedImageOriginals((base) => (base === 'r_IS.svg' ? 'r' : undefined));
     expect(inlineMediaSizeAttrs('/m/r_IS.svg', 'scaled-down')).toBe(' width="195" height="77"');
   });
+
+  // 20.4's amide1: 234 x 127.5 pt at 390 px is exactly 212.5 px. Dividing first gives 212.49999999999997,
+  // which rounds down to a box half a pixel shorter than the drawing.
+  it('rounds an exact half up, whatever the division leaves (390 x 213, not 212)', () => {
+    writeFileSync(join(dir, 'src', 't.png'), png(650, 354));
+    writeFileSync(join(dir, 'book', 't_IS.svg'), svg('width="234pt" height="127.5pt"'));
+    setTranslatedImageOriginals((base) => (base === 't_IS.svg' ? 't' : undefined));
+    expect(inlineMediaSizeAttrs('/m/t_IS.svg', 'scaled-down')).toBe(' width="390" height="213"');
+  });
 });
 
 describe('B1c — inlineMediaSizeAttrs: an untranslated raster outside a figure takes OpenStax’s width too', () => {

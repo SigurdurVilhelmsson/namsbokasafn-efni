@@ -182,12 +182,12 @@ function jpegDimensions(buf) {
 }
 
 /**
- * The displayed size of an image file, its height/width ratio, and the format its bytes say it is.
- * The ratio comes from the UNROUNDED size, so a height worked out from it is rounded once. From the
+ * The displayed size of an image file, the same size unrounded, and the format its bytes say it is.
+ * A height for another width is worked out from the UNROUNDED size, so it is rounded once. From the
  * rounded one, 20.1's LineStruct8 got a box a pixel shorter than its drawing, and the text below it
  * moved when the picture loaded.
  * @param {string} filePath
- * @returns {{width:number,height:number,ratio:number,kind:'png'|'jpeg'|'gif'|'svg'}|null}
+ * @returns {{width:number,height:number,exact:{width:number,height:number},kind:'png'|'jpeg'|'gif'|'svg'}|null}
  */
 function sniffImage(filePath) {
   let buf;
@@ -215,8 +215,7 @@ function sniffImage(filePath) {
     kind = 'svg';
   }
   if (!dims || !(dims.width > 0) || !(dims.height > 0)) return null;
-  const { width, height } = exact ?? dims;
-  return { width: dims.width, height: dims.height, ratio: height / width, kind };
+  return { width: dims.width, height: dims.height, exact: exact ?? dims, kind };
 }
 
 /**
@@ -358,6 +357,7 @@ export function inlineMediaSizeAttrs(src, mediaClass) {
   else if (factor !== 1 && copy.kind !== 'svg') raster = copy;
   if (!raster) return printSize;
   const width = Math.round(raster.width * factor);
-  const height = Math.round(width * copy.ratio);
+  // Multiplied before it is divided: an exact half then stays one and rounds up.
+  const height = Math.round((width * copy.exact.height) / copy.exact.width);
   return width > 0 && height > 0 ? ` width="${width}" height="${height}"` : printSize;
 }
