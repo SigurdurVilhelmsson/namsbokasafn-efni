@@ -58,7 +58,7 @@ workspace and are not kept.
   - **W5:** a sign-in answer with no usable user id became the shared scope `'undefined'`.
   - **INT-2:** the stale-tab route that R14 closes.
   - **D11:** the question behind the fourth approved string (§ 5).
-- **In test names and comments**, the other labels (`SQ-F*`, `MUT-F*`, `LOSS-F*`, `WRONG-F*`, `NF-*`, `TV-*`,
+- **In test names and comments**, the other labels (`SQ-F*`, `CAP-F*`, `MUT-F*`, `LOSS-F*`, `WRONG-F*`, `NF-*`, `TV-*`,
   `T3-*`, `M1-*`, `W6`, `N1`, `F4`) are provenance only. Each test's name and assertions state the behaviour it pins.
 
 ## 5. [USER]'s answers (2026-12-12, in session)
