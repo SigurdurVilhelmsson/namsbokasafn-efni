@@ -869,14 +869,17 @@
       }
       // §C218: that id is the one this page learned, and someone else may have signed in since (another tab of the
       // same browser). So ask who is signed in now. Someone else, or nobody: reload, which learns it again (nobody
-      // then goes to sign-in), and open, restore and write nothing here; reload() does not stop this script, so
-      // return at once. Could not ask (ruling R12c): open nothing. The error takes this function's own failure path,
-      // the catch below, as any failed open does: the module list again, one alert, and on a reload from an open pane
-      // the pane stays. The unit is not fetched, claimed or rendered, so no restore runs, no timer starts, and this
-      // open writes and deletes no draft. Opening it with the restores skipped lost drafts (measured): leaving it
-      // (Back, another unit) deleted the drafts it had not offered, and a reload of an open pane dropped its typed
-      // figure text. Read from the code, the draft timer would also have removed this tab's own draft, which the
-      // skipped restore would have written back.
+      // then goes to sign-in), and open and restore nothing here; reload() does not stop this script, so return at
+      // once. The reload fires the page's beforeunload, whose saveDraft stores the open pane's unsaved text, as any
+      // reload does. Could not ask (ruling R12c): open nothing. The error takes this function's own failure path, the
+      // catch below, as any failed open does: the module list again, one alert, and on a reload from an open pane the
+      // pane stays. Either way this open itself fetches, claims, renders and restores nothing and starts no timer.
+      // Opened over another open unit, it has already left that unit by the block above (confirmLeaveUnit, clearDraft,
+      // leaveModule), with the editor's consent, as on main for any open that then fails. Opening it with the restores
+      // skipped lost drafts: measured on Back, leaving the unit deleted the segment drafts it had not offered, and a
+      // reload of an open pane dropped its typed figure text; leaving it for another unit takes the same clearDraft
+      // (read from the code, not measured). Read from the code, the draft timer would also have removed this tab's own
+      // draft, which the skipped restore would have written back.
       const now = await userStorage.signedInNow();
       if (signedInChanged(now)) {
         window.location.reload();

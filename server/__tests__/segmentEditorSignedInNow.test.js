@@ -3,13 +3,15 @@
  * userStorage memoised at load can be stale (someone else signed in since, in this tab or another):
  *
  * - when it opens a unit (loadModule): someone else or nobody → reload before anything opens; could not ask → open
- *   nothing (ruling R12c): it throws into loadModule's own catch before the unit is fetched, so nothing is claimed,
- *   rendered or restored, no timer starts and no draft is written or deleted;
+ *   nothing (ruling R12c): it throws into loadModule's own catch before the unit is fetched. Either way this open
+ *   itself fetches, claims, renders and restores nothing and starts no timer. A draft can still be written or deleted
+ *   on its way, as on main: opened over an open unit, loadModule first leaves that unit (confirmLeaveUnit, clearDraft,
+ *   leaveModule), and a reload fires the page's beforeunload, whose saveDraft stores the open pane's text;
  * - when a page is restored from the back-forward cache (a `pageshow` listener): someone else or nobody → reload.
  *
  * The listener runs here on its own source, sliced out of segment-editor.js. No E2E can reach it: in this repo's
- * Playwright (1.65.1) Chromium never restores a page from the back-forward cache. Measured 2026-12-12 on the editor
- * page: `persisted` stayed false with Playwright's own launch flags (Chromium names BackForwardCacheDisabledByCommandLine)
+ * Playwright, Chromium never restores a page from the back-forward cache. Measured 2026-12-12 on the editor page:
+ * `persisted` stayed false with Playwright's own launch flags (Chromium names BackForwardCacheDisabledByCommandLine)
  * and also with --disable-back-forward-cache removed (BackForwardCacheDisabledForDelegate).
  *
  * loadModule's behaviour is server/e2e/drafts-per-person.spec.js's, which `npm test` does not run. The pins below hold
@@ -108,6 +110,9 @@ describe('a page restored from the back-forward cache asks again who is signed i
 
 describe('opening a unit asks who is signed in now, before anything opens (order pins)', () => {
   const load = code(between('async function loadModule(', 'async function loadTermData('));
+  // Bounded at the catch, as the localization twin's tryPart is (TV-1): the catch and the finally come after the throw
+  // too, so a call moved there would satisfy "after the throw" on the whole function.
+  const tryPart = load.slice(0, load.indexOf('} catch (err) {'));
 
   it('it asks after learning the id and before fetching the unit, and on a change reloads and returns', () => {
     const ready = load.indexOf('await userStorage.ready()');
@@ -132,17 +137,21 @@ describe('opening a unit asks who is signed in now, before anything opens (order
       load.lastIndexOf('} catch (err) {') === catchAt,
     ]).toEqual([true, true, true, true, true, true]);
   });
-  it('could not ask: the claim, both restores and both draft timers all come after the throw', () => {
+  it('could not ask: the claim, both restores and both draft timers all come after the throw, in the try', () => {
     // Loss (c) of round 1: a draft timer started by an open that could not ask removed this tab's own draft. No E2E
-    // sees it (a new page has a new tabId), so the order is held here: every first occurrence follows the throw.
-    const unknown = load.search(/if \(now === undefined\) throw new Error\(/);
+    // checks it. Only drafts-per-person.spec.js makes the segment editor's ask fail, and its tests do so on a fresh
+    // page, whose new tabId names no stored key, or with rows typed into, which the timer writes rather than removes. A
+    // same-page E2E could see it (an open pane left by a 503 OPENING_UNRECORDED reload, then an open that cannot ask,
+    // then a wait past one tick), and none has been built. So the order is held here: each call lies between the throw
+    // and the catch.
+    const unknown = tryPart.search(/if \(now === undefined\) throw new Error\(/);
     const after = [
       'tabGuard.claim(',
       'restoreDraft();',
       'startDraftTimer();',
       'figStartDraftTimer();',
       'loadFigures(moduleId)',
-    ].map((call) => [call, load.indexOf(call) > unknown]);
+    ].map((call) => [call, tryPart.indexOf(call) > unknown]);
     expect([unknown > -1, after]).toEqual([
       true,
       [
