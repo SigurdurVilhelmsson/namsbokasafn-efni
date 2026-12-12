@@ -1679,6 +1679,26 @@ describe("saveRetry keeps each person's queue (§C218)", () => {
     }
   });
 
+  // D11 ([USER] 2026-12-12): the load-time retry toast is singular for exactly one item (N === 1), plural otherwise.
+  const loadToastText = async (items) => {
+    const store = new Map([[QUEUE_A, JSON.stringify(items)]]);
+    const h = makeHarness({ storage: store });
+    await h.sr.processQueue();
+    await h.fireAllTimers();
+    await settle();
+    return h.toasts.filter((t) => t.type === 'info').map((t) => t.message);
+  };
+
+  it('the load-time retry toast for one queued item reads "1 óvistaða breytingu" (D11)', async () => {
+    expect(await loadToastText([item()])).toEqual(['Reyni að vista 1 óvistaða breytingu...']);
+  });
+
+  it('control: the load-time retry toast for two queued items stays plural (D11)', async () => {
+    expect(
+      await loadToastText([item({ key: 'seg:k1' }), item({ key: 'seg:k2', qid: 'q2' })])
+    ).toEqual(['Reyni að vista 2 óvistaðar breytingar...']);
+  });
+
   // The guard must hold for a throw inside the run too (mutant v: the old two-argument .then). Each park has its own
   // guard now (R10), so the throw that reaches the run's guard comes after the parks: with a toast that throws on
   // every call, the park's toast throws inside its own guard (the item is kept queued), and then the replay notice

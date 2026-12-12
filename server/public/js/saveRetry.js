@@ -71,6 +71,13 @@
       return n === 1 ? '1 tilraun' : n + ' tilraunir';
     }
 
+    // The load-time retry toast's count, as it says it: '1 óvistaða breytingu' for one item, else 'N óvistaðar
+    // breytingar' ([USER] 2026-12-12, D11). The ruling is N === 1, as attemptsPhrase's; Icelandic also puts 21, 31, ...
+    // (not 11) in the singular, and the ruling does not cover those, so they are not handled.
+    function unsavedPhrase(n) {
+      return n === 1 ? '1 óvistaða breytingu' : n + ' óvistaðar breytingar';
+    }
+
     // The storage key for this person, from the owner at this moment; null when nobody is known.
     function keyFor(namespace) {
       const id = owner.userId();
@@ -684,10 +691,7 @@
       if (fresh.length !== parked.length) saveParked(fresh);
 
       if (active.length > 0) {
-        toast(
-          'Reyni a\u00F0 vista ' + active.length + ' \u00F3vista\u00F0ar breytingar...',
-          'info'
-        );
+        toast('Reyni að vista ' + unsavedPhrase(active.length) + '...', 'info');
         for (let j = 0; j < active.length; j++) {
           active[j].attempts++;
           executeRetry(active[j]);
