@@ -7,6 +7,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
+const { createSaveRetry } = require('../public/js/saveRetry');
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -89,6 +90,71 @@ describe('tabGuard sweep over per-person keys', () => {
     store.set('saveRetryQueue:u=C:', 'not json');
     sweep();
     expect(store.has('saveRetryQueue:u=C:')).toBe(false);
+  });
+
+  // T3 F3/F4: the sweep reaches a queue or parked list by its exact name ('saveRetryQueue', or 'saveRetryQueue:' and
+  // more), never a neighbouring key that merely starts with it. The real stale queue beside it is the control.
+  it('a neighbouring key such as saveRetryQueueX survives byte for byte, while a stale real queue beside it is removed', () => {
+    const neighbour = JSON.stringify([{ id: 'x', createdAt: Date.now() - 8 * DAY }]);
+    store.set('saveRetryQueueX', neighbour);
+    store.set(
+      'saveRetryQueue:u=B:',
+      JSON.stringify([{ id: 'a', createdAt: Date.now() - 8 * DAY }])
+    );
+    sweep();
+    expect([store.get('saveRetryQueueX'), store.has('saveRetryQueue:u=B:')]).toEqual([
+      neighbour,
+      false,
+    ]);
+  });
+
+  // W6 (T3-F3): the sweep ages a queued item by `createdAt` and a parked one by `parkedAt`, field names it shares with
+  // saveRetry.js, which writes them. Here the items are written by the real createSaveRetry, so a rename on either side
+  // fails this test: a fresh queued item and a fresh parked one survive the real sweep, and the same two written eight
+  // days ago (through the instance's clock) are swept in the same run.
+  it('a queued and a parked item written by saveRetry survive the sweep, and the same two written 8 days ago do not', async () => {
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const clock = { t: 0 };
+    const writeOne = async ({ key, parked, at }) => {
+      clock.t = at;
+      const timers = [];
+      const answers = [
+        { ok: false, status: 500, json: async () => ({}) }, // the live save: queued
+        { ok: false, status: 409, json: async () => ({ error: 'conflict' }) }, // its replay: parked
+      ];
+      const sr = createSaveRetry({
+        owner: { ready: async () => 'B', userId: () => 'B', signedInNow: async () => 'B' },
+        fetch: async () => answers.shift(),
+        storage: globalThis.localStorage,
+        setTimeout: (fn) => timers.push(fn),
+        clearTimeout: () => {},
+        now: () => clock.t,
+        toast: () => {},
+        keyPolicies: [{ prefix: 'seg:', parkRefused: true }],
+      });
+      await sr.attempt(key, '/api/x', { method: 'POST', body: key }).catch(() => {});
+      if (parked) {
+        await timers.shift()();
+        await settle();
+      }
+    };
+    const fresh = Date.now() - 1000;
+    const stale = Date.now() - 8 * DAY;
+    await writeOne({ key: 'seg:queued-fresh', parked: false, at: fresh });
+    await writeOne({ key: 'seg:queued-stale', parked: false, at: stale });
+    await writeOne({ key: 'seg:parked-fresh', parked: true, at: fresh });
+    await writeOne({ key: 'seg:parked-stale', parked: true, at: stale });
+    const keysIn = (k) => JSON.parse(store.get(k) || '[]').map((item) => item.key);
+    // What saveRetry wrote, before the sweep: both of each.
+    expect([keysIn('saveRetryQueue:u=B:'), keysIn('saveRetryParked:u=B:')]).toEqual([
+      ['seg:queued-fresh', 'seg:queued-stale'],
+      ['seg:parked-fresh', 'seg:parked-stale'],
+    ]);
+    sweep();
+    expect([keysIn('saveRetryQueue:u=B:'), keysIn('saveRetryParked:u=B:')]).toEqual([
+      ['seg:queued-fresh'],
+      ['seg:parked-fresh'],
+    ]);
   });
 
   // W4 (Task 3 F2): the sweep runs as the script loads, before window.tabGuard is assigned, and both editors read
