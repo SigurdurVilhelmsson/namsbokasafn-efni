@@ -41,6 +41,8 @@ describe('figure-text-config (§C140 ㊵)', () => {
       'heldBlockValues',
       'anchorExclusions',
       'artworkEdits',
+      'sourceAlignedBoxes',
+      'maskSupersample',
     ]) {
       const t = cfg[key];
       expect(t !== null && typeof t === 'object' && !Array.isArray(t), key).toBe(true);
@@ -119,8 +121,26 @@ describe('figure-text-config (§C140 ㊵)', () => {
     expect(doc).not.toMatch(/--force/);
   });
 
-  // §C140 '6' G6 — THE PIXEL-TABLE PIN. heldBlockValues, artworkEdits, anchorExclusions and
-  // sourceAlignedBoxes (R-5c2) change a
+  // §C140 B3 — the doc string says what an entry does and where the decision about it lives: [USER]'s
+  // ruling B3c in the campaign register. It carries no status (status lives in the register only), the
+  // composer-version matter and its pin, and no --force recipe.
+  it('documents maskSupersample: the redraw, B3c in the register, no status, the pin, no --force', () => {
+    const doc = loadFigureTextConfig()._maskSupersample;
+    expect(typeof doc).toBe('string');
+    expect(doc).toMatch(/\{basename: \{"factor": <int>, "reason": "<ruling citation>"\}\}/);
+    expect(doc).toMatch(/soft-mask images pdftocairo GENERATES/);
+    expect(doc).toMatch(/every other element of its artwork\.svg byte-identical/);
+    expect(doc).toContain("[USER]'s ruling B3c");
+    expect(doc).toContain('docs/plans/2026-07-21-post-item17-followup-campaign.md');
+    expect(doc).toMatch(/OUTSIDE renderHash and composedVersion/);
+    expect(doc).toMatch(/COMPOSER_VERSION matter/);
+    expect(doc).toMatch(/COMPOSER_TABLES_PIN/);
+    expect(doc).not.toMatch(/\bopen|pending|\bruled\b/i);
+    expect(doc).not.toMatch(/--force/);
+  });
+
+  // §C140 '6' G6 — THE PIXEL-TABLE PIN. heldBlockValues, artworkEdits, anchorExclusions,
+  // sourceAlignedBoxes (R-5c2) and maskSupersample (§C140 B3) change a
   // figure's composed pixels while sitting OUTSIDE renderHash and composedVersion, so nothing marks a
   // figure stale when one of them changes. Their documented route for a figure WITH a sidecar is the
   // next COMPOSER_VERSION bump; this pin is what makes a change that skips that route go red. It
@@ -150,20 +170,25 @@ describe('figure-text-config (§C140 ㊵)', () => {
     // R-5c2 sourceAlignedBoxes. Nitrogen's entry was added to THIS bump's own table before '6'
     // merged or composed anything for real (PR-B step 7 not yet run) — response 1, not a re-pin of
     // a version already in use.
+    // maskSupersample (§C140 B3) re-pinned here as an EMPTY table added — a legal re-pin (response 2),
+    // as sourceAlignedBoxes was under '5'. Which figures may carry an entry, and by which route, is
+    // [USER]'s ruling B3c (the campaign register's 2026-12-10 ⏭ entry for B1 to B3).
     6: {
       heldBlockValues: '17769c441323814e',
       artworkEdits: '135dc01f4251b654',
       anchorExclusions: 'f1a929f8f6199a57',
       sourceAlignedBoxes: '2ca51092578564eb',
+      maskSupersample: '44136fa355b3678a',
     },
   };
 
-  it('COMPOSER_PIXEL_TABLES names the four pixel tables', () => {
+  it('COMPOSER_PIXEL_TABLES names the five pixel tables', () => {
     expect(COMPOSER_PIXEL_TABLES).toEqual([
       'heldBlockValues',
       'artworkEdits',
       'anchorExclusions',
       'sourceAlignedBoxes',
+      'maskSupersample',
     ]);
   });
 
@@ -232,6 +257,13 @@ describe('figure-text-config (§C140 ㊵)', () => {
         'sourceAlignedBoxes',
         (c) => {
           c.sourceAlignedBoxes = { [withSidecar]: 'QZX reason' };
+        },
+      ],
+      [
+        'maskSupersample: an entry for a sidecar figure',
+        'maskSupersample',
+        (c) => {
+          c.maskSupersample = { [withSidecar]: { factor: 4, reason: 'QZX reason' } };
         },
       ],
     ])('a change in %s moves the digest and names its table', (_label, table, mutate) => {
