@@ -1,7 +1,7 @@
 # Decision: the paid-AI ceiling CAP_USD rises from USD 100 to USD 150 for a one-segment Fable re-request (chapter 7's key-terms entry for lattice energy), on the run's branch only, and returns to USD 100 after the run
 
 - **Date:** 2026-12-12
-- **Status:** Accepted
+- **Status:** Superseded by `docs/decisions/2026-12-12-cap-usd-back-to-100-after-lattice-run.md` (`CAP_USD` back to USD 100 after the run)
 - **Context owners:** [USER] (ruled in chat on 2026-12-12: raise it to USD 150 on this branch for this run only, then
   back to 100, and make up to three tries; Claude had recommended this route); [CODE] measured the ledger and the
   arithmetic below
