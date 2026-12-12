@@ -892,6 +892,21 @@ describe('annotateInlineTerms', () => {
     expect(annotatedCount).toBe(1);
   });
 
+  // Both shapes are chemistry's own: "atomic mass unit (amu)" and "ion-product constant for water, K_w".
+  it.each([
+    ['atomic mass unit (amu)', ''],
+    ['ion-product constant for water, Kw', ', við 25 °C'],
+  ])(
+    'should recognise the text’s own gloss of a term that holds punctuation: %s',
+    (term, after) => {
+      const en = new Map([['seg1', `The [[term:${term}|t1]] is used.`]]);
+      const text = `Notað er [[term:heitið|t1]] (e. ${term}${after}).`;
+
+      const { segments } = annotateInlineTerms(new Map([['seg1', text]]), en);
+      expect(segments.get('seg1')).toBe(text);
+    }
+  );
+
   it('should still gloss a term when the gloss after it gives another English term', () => {
     const en = new Map([['seg1', 'An __acid__ in rain.']]);
     const is = new Map([['seg1', '__Sýra__ (e. acid rain) í regni.']]);

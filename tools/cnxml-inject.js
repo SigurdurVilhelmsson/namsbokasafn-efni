@@ -980,15 +980,21 @@ function stripTermMarkersToText(text, equations, { trim = false } = {}) {
  *
  * The AI-reviewed layer writes some glosses itself: `[[term:tvíhegða|t1]] (e. amphiprotic)`. Adding ours
  * as well printed the English twice (chemistry 14.1 and 19.2). Only a gloss that directly follows the
- * marker and opens with the SAME term counts: `(e. acid rain)` does not gloss "acid".
+ * marker and opens with the SAME term counts: `(e. acid rain)` does not gloss "acid". The term is looked
+ * for whole, because it may itself hold a comma or a parenthesis: "atomic mass unit (amu)".
  *
  * @param {string} rest    the segment text from the end of the marker
  * @param {string} enTerm  the plain-text English term
  * @returns {boolean}
  */
 function isGlossedByText(rest, enTerm) {
-  const own = /^\s*\(e\.\s*([^),;]*)/.exec(stripInlineMarkers(rest));
-  return own !== null && own[1].trim().toLowerCase() === enTerm.trim().toLowerCase();
+  const own = /^\s*\(e\.\s*([\s\S]*)/.exec(stripInlineMarkers(rest));
+  const term = enTerm.trim().toLowerCase();
+  return (
+    own !== null &&
+    own[1].toLowerCase().startsWith(term) &&
+    /^\s*[),;]/.test(own[1].slice(term.length))
+  );
 }
 
 /**

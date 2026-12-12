@@ -260,11 +260,20 @@ describe('B1b — inlineMediaSizeAttrs: a translated copy outside a figure takes
 
   // 20.4's amide1: 234 x 127.5 pt at 390 px is exactly 212.5 px. Dividing first gives 212.49999999999997,
   // which rounds down to a box half a pixel shorter than the drawing.
-  it('rounds an exact half up, whatever the division leaves (390 x 213, not 212)', () => {
+  it('rounds an exact half up when the division leaves it just under one (390 x 213, not 212)', () => {
     writeFileSync(join(dir, 'src', 't.png'), png(650, 354));
     writeFileSync(join(dir, 'book', 't_IS.svg'), svg('width="234pt" height="127.5pt"'));
     setTranslatedImageOriginals((base) => (base === 't_IS.svg' ? 't' : undefined));
     expect(inlineMediaSizeAttrs('/m/t_IS.svg', 'scaled-down')).toBe(' width="390" height="213"');
+  });
+
+  // 60 x 10 pt at 195 px is exactly 32.5 px. The error is there before any division: 10 pt is kept as
+  // 13.333333333333334 px, so the product over the width gives 32.49999999999999.
+  it('rounds an exact half up when the point size itself is not exact in px (195 x 33, not 32)', () => {
+    writeFileSync(join(dir, 'src', 'h.png'), png(325, 54));
+    writeFileSync(join(dir, 'book', 'h_IS.svg'), svg('width="60pt" height="10pt"'));
+    setTranslatedImageOriginals((base) => (base === 'h_IS.svg' ? 'h' : undefined));
+    expect(inlineMediaSizeAttrs('/m/h_IS.svg', 'scaled-down')).toBe(' width="195" height="33"');
   });
 });
 

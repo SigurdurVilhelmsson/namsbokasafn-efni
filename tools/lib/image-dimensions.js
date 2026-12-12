@@ -357,7 +357,8 @@ export function inlineMediaSizeAttrs(src, mediaClass) {
   else if (factor !== 1 && copy.kind !== 'svg') raster = copy;
   if (!raster) return printSize;
   const width = Math.round(raster.width * factor);
-  // Multiplied before it is divided: an exact half then stays one and rounds up.
-  const height = Math.round((width * copy.exact.height) / copy.exact.width);
+  // A size in pt is not exact in px (10 pt is 13.333333333333334), so an exact half can come out just
+  // under one. Cut to six decimals first, it is a half again and rounds up.
+  const height = Math.round(Number(((width * copy.exact.height) / copy.exact.width).toFixed(6)));
   return width > 0 && height > 0 ? ` width="${width}" height="${height}"` : printSize;
 }
