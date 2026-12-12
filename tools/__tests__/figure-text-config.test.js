@@ -148,7 +148,7 @@ describe('figure-text-config (§C140 ㊵)', () => {
     expect(doc).not.toMatch(/--force/);
   });
 
-  // §C140 ㉓ — the doc string says what an entry does, whose ruling put it there, what is refused, and the
+  // figure register ㉓ — the doc string says what an entry does, whose ruling put it there, what is refused, and the
   // route: the pin, the version matter, no status and no --force recipe.
   it('documents labelPlacements: line for line, the ruling, the refusals, the pin, no status, no --force', () => {
     const doc = loadFigureTextConfig()._labelPlacements;
@@ -166,7 +166,7 @@ describe('figure-text-config (§C140 ㊵)', () => {
   });
 
   // §C140 '6' G6 — THE PIXEL-TABLE PIN. heldBlockValues, artworkEdits, anchorExclusions,
-  // sourceAlignedBoxes (R-5c2), maskSupersample (§C140 B3) and labelPlacements (§C140 ㉓) change a
+  // sourceAlignedBoxes (R-5c2), maskSupersample (§C140 B3), labelPlacements (figure register ㉓) and artworkPins change a
   // figure's composed pixels while sitting OUTSIDE renderHash and composedVersion, so nothing marks a
   // figure stale when one of them changes. Their documented route for a figure WITH a sidecar is the
   // next COMPOSER_VERSION bump; this pin is what makes a change that skips that route go red. It
@@ -221,6 +221,10 @@ describe('figure-text-config (§C140 ㊵)', () => {
     // precedent for response 2 either. To undo it: remove the labelPlacements entries and the two
     // artworkEdits entries, pin '44136fa355b3678a' and '135dc01f4251b654' again, and recompose those
     // figures by name.
+    // artworkPins joined the list in the same branch, with four entries. The two ICETable pins came with
+    // their figures' first sidecars. CNX_Chem_02_03_MassSpec's and CNX_Chem_06_02_Hlevels' are part of the
+    // same rulings: both figures were recomposed by name from the file the pin names. To undo those:
+    // remove the two pins, pin the digest of the two that are left, and recompose the two by name.
     6: {
       heldBlockValues: '17769c441323814e',
       artworkEdits: 'ff90c8f7d0ef336c',
@@ -228,10 +232,11 @@ describe('figure-text-config (§C140 ㊵)', () => {
       sourceAlignedBoxes: '2ca51092578564eb',
       maskSupersample: '0a692c3f118ad2e5',
       labelPlacements: 'cfff0d7ac05b416b',
+      artworkPins: '2ca6c33969bdeb98',
     },
   };
 
-  it('COMPOSER_PIXEL_TABLES names the six pixel tables', () => {
+  it('COMPOSER_PIXEL_TABLES names the seven pixel tables', () => {
     expect(COMPOSER_PIXEL_TABLES).toEqual([
       'heldBlockValues',
       'artworkEdits',
@@ -239,6 +244,7 @@ describe('figure-text-config (§C140 ㊵)', () => {
       'sourceAlignedBoxes',
       'maskSupersample',
       'labelPlacements',
+      'artworkPins',
     ]);
   });
 
@@ -321,6 +327,13 @@ describe('figure-text-config (§C140 ㊵)', () => {
         'labelPlacements',
         (c) => {
           c.labelPlacements = { [withSidecar]: { 'a|b': { align: 'left', reason: 'QZX' } } };
+        },
+      ],
+      [
+        'artworkPins: a pin taken away from a sidecar figure',
+        'artworkPins',
+        (c) => {
+          delete c.artworkPins.CNX_Chem_02_03_MassSpec;
         },
       ],
     ])('a change in %s moves the digest and names its table', (_label, table, mutate) => {

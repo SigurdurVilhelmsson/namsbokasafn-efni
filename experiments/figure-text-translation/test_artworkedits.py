@@ -1152,7 +1152,7 @@ if AE is not None:
         check(f'AE-14w CONTROL a move-text with {label} validates', reason is None and len(got) == 1,
               f'{reason}: {got!r}'[:200])
 
-# ── 16. drop-form and outline-text (§C140 ㉓, [USER] 2026-12-12) ──────────────────────────
+# ── 16. drop-form and outline-text (figure register ㉓, [USER] 2026-12-12) ──────────────────────────
 # drop-form: one form /Fx drawn TWICE under two CTMs, so a selector must name the drawing, not the resource.
 FORM_PAGE = b'''q 0.5 0 0 0.5 10 20 cm /Fx Do Q
 q 1 0 0 1 100 0 cm /Fx Do Q
@@ -1255,6 +1255,8 @@ if AE is not None:
         ('AE-16i a word', GLYPH, line('Alpha', 50, 30), 'not-one-glyph', {}),
         ('AE-16i2 a line shown by two operators', b'0 g BT /G1 20 Tf 50 60 Td (A) Tj (A) Tj ET', line('AA', 50, 60),
          'not-one-glyph', {}),
+        ('AE-16i4 a TJ whose number moves the glyph off the line origin',
+         b'0 g BT /G1 20 Tf 50 60 Td [-3000 (A)] TJ ET', line('A', 50, 60), 'not-one-glyph', {}),
         ('AE-16i3 a line that is not there', GLYPH, line('A', 51, 60), 'select-none', {}),
         ('AE-16j a glyph with no outline', b'0 g BT /G1 20 Tf 50 60 Td (B) Tj ET', line('B', 50, 60), 'no-outline', {}),
         ('AE-16j2 a code the font does not name', b'0 g BT /G1 20 Tf 50 60 Td (C) Tj ET', line('C', 50, 60),
@@ -1265,6 +1267,8 @@ if AE is not None:
         ('AE-16k text raised by Ts', b'0 g BT /G1 20 Tf 3 Ts 50 60 Td (A) Tj ET', line('A', 50, 60), 'no-outline', {}),
         ('AE-16k2 text drawn as a stroke (Tr 1)', b'0 g BT /G1 20 Tf 1 Tr 50 60 Td (A) Tj ET', line('A', 50, 60),
          'no-outline', {}),
+        ('AE-16k4 a colour that only means something in the colour space then in force (sc)',
+         b'/DeviceRGB cs 1 0 0 sc BT /G1 20 Tf 50 60 Td (A) Tj 0 0 0 0.2 k ET', line('A', 50, 60), 'no-outline', {}),
         ('AE-16k3 text with no colour operator in force', b'BT /G1 20 Tf 50 60 Td (A) Tj ET', line('A', 50, 60),
          'no-outline', {}),
     ]:
@@ -1275,6 +1279,8 @@ if AE is not None:
     check('AE-16l the same glyph twice refuses `select-overlap`', reason == 'select-overlap', f'{reason}: {msg}'[:200])
     p, s16 = edited(outline(line('A', 50, 60)), glyph_pdf('glyph-z.pdf', GLYPH.replace(b' Tf 1 0', b' Tf 100 Tz 0 Ts 1 0', 1)))
     check('AE-16m CONTROL a text state that SAYS the defaults (100 Tz, 0 Ts) applies', isinstance(s16, list), f'{s16!r}')
+    p, s16 = edited(outline(line('A', 50, 60)), glyph_pdf('glyph-tj.pdf', GLYPH.replace(b'(A) Tj', b'[(A)] TJ', 1)))
+    check('AE-16m2 CONTROL a TJ that holds the one string and no number applies', isinstance(s16, list), f'{s16!r}')
     # The order inside one entry: both new ops run before the moves, and the moves still see every other line.
     p, s16 = edited([{'op': 'move-text', 'dx': 5, 'select': [line('Alpha', 50, 30)]}, *outline(line('A', 50, 60))], gp)
     check('AE-16n outline-text beside a move-text in one entry: the summary names both, the word moved 5',

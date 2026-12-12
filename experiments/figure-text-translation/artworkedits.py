@@ -45,7 +45,7 @@ the RGB an SVG renders them as: the operands are exact, the RGB is a conversion.
     {"op": "drop-form", "select": [<form>, ...]}
         stop drawing each selected form XObject: its `Do` is removed, and nothing else. For English that is
         OUTLINES inside a form (a label's drop shadow), which strip-text.py cannot remove because it is not
-        text ([USER] 2026-12-12, §C140 ㉓).
+        text ([USER] 2026-12-12, figure register ㉓).
     {"op": "outline-text", "select": [<line>, ...]}
         turn each selected ONE-GLYPH line into a filled path: the outline the PDF's own embedded font has for
         it, at the same place and in the same colour. For a symbol that belongs to the drawing and that no web
@@ -790,11 +790,15 @@ def outline_text(pikepdf, page, instructions, ops, where):
             stop = next(i for i in range((l['pos'] or 0) + 1, len(instructions))
                         if str(getattr(instructions[i], 'operator', '')) in {*POS_OPS, *QUOTE_OPS, 'ET'})
             here = [i for i in shows if l['pos'] is not None and l['pos'] < i < stop]
-            if l['quote'] or len(here) != 1 or len(l['text']) != 1:
+            # A TJ may also hold numbers, and one before the string moves the glyph off the line's origin.
+            shown = list(instructions[here[0]].operands)[-1] if len(here) == 1 else None
+            if l['quote'] or len(here) != 1 or len(l['text']) != 1 or (isinstance(shown, pikepdf.Array) and len(shown) != 1):
                 raise ArtworkEditError('not-one-glyph', f'{w} {s["text"]!r} is not one show operator with one character')
             at = here[0]
             st = shows[at]
-            if not all(st['plain'].values()) or st['fill'] is None or st['font'] is None:
+            # sc / scn name a colour only together with the colour space in force, which `fill` does not hold.
+            if (not all(st['plain'].values()) or st['fill'] is None or st['font'] is None
+                    or str(st['fill'].operator) in ('sc', 'scn')):
                 raise ArtworkEditError('no-outline', f'{w}: the text state in force is not plain')
             scale = st['size'] / 1000
             et = next(i for i in range(at, len(instructions)) if str(getattr(instructions[i], 'operator', '')) == 'ET')

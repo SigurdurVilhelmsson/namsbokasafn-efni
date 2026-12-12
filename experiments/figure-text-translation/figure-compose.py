@@ -149,7 +149,7 @@ import sys
 from pathlib import Path
 
 import anchorexclusions     # §C140 '6' R-20; stdlib only, no _deps (its docstring)
-import labelplacements      # §C140 ㉓; stdlib only, no _deps (its docstring)
+import labelplacements      # figure register ㉓; stdlib only, no _deps (its docstring)
 import sourceboxes          # §C140 '6' R-5c2; stdlib only, no _deps (its docstring)
 import figconfig            # §C140 '6' G7: the ONE parse of the policy config; stdlib only, no _deps
 import heldvalues           # §C140 ㊾ D5(a); stdlib only, no _deps (its docstring; test_heldvalues HV7)
@@ -190,7 +190,7 @@ REQUIRED_INPUTS = ('runs.json', 'meta.json', 'blocks.json', 'artwork.pdf', 'artw
 #                    verify checks it against blocks.json before it is copied, like `held` (§C140 '6', G8)
 #   sourceAligned    labels laid out in a box with the source's alignment by sourceAlignedBoxes (R-5c2) -
 #                    {key, block}; verify checks it against the entry and blocks.json before it is copied
-#   placed           labels drawn line for line where labelPlacements says (§C140 ㉓) - {key, block, lines, sizePt};
+#   placed           labels drawn line for line where labelPlacements says (figure register ㉓) - {key, block, lines, sizePt};
 #                    verify checks it against blocks.json before it is copied, like `anchorExcluded`
 # 🔴 NONE OF THEM IS A VERDICT, SO NONE IS CHECKED HERE. A figure with a note is drawn and every
 # label is in it; `verify` stays the only thing that refuses. `held` is no exception: verify checks
@@ -405,7 +405,7 @@ def load_source_boxes(config_path, basename, config):
 
 
 def load_label_placements(blocks, config_path, basename, config):
-    """§C140 ㉓: the labelPlacements pre-flight, load_anchor_exclusions' shape. -> {blockKey: entry}: this
+    """figure register ㉓: the labelPlacements pre-flight, load_anchor_exclusions' shape. -> {blockKey: entry}: this
     figure's entry, {} when it has none. Raises ComposeError, before anything is spawned or written, naming
     every key that matches no block or that only a send:false block carries."""
     try:
@@ -441,7 +441,7 @@ def run_compose(out_dir, translations, held_path, anchor_path=None, source_path=
     A4). The parameter is optional only so a unit caller (test_figure_compose F11) keeps its shape.
     `--source-boxes` (§C140 '6' R-5c2) is passed whenever `source_path` is given, and compose() always gives
     it - a null reason included, which draws byte for byte as with no flag (test_sourceboxes E2).
-    `--label-placements` (§C140 ㉓) likewise: `{}` draws byte for byte as with no flag (test_labelplacements E2).
+    `--label-placements` (figure register ㉓) likewise: `{}` draws byte for byte as with no flag (test_labelplacements E2).
 
     The child's stdout and stderr are passed through rather than swallowed: the block
     report and the ENGLISH KEPT warning are what a human reads, and a driver log that
@@ -621,7 +621,7 @@ def verify(report, blocks, translations, held=None, anchor=None, source_boxes=No
             f'compose-report.json names source-aligned label(s) blocks.json does not carry: {unknown}',
             keys=unknown)
 
-    # THE labelPlacements CONTRACT (§C140 ㉓), the anchorExclusions contract's shape plus a refusal list: a
+    # THE labelPlacements CONTRACT (figure register ㉓), the anchorExclusions contract's shape plus a refusal list: a
     # configured label that was not drawn where its entry says refuses the figure, never ships laid out otherwise.
     if placements or report.get('placed') or report.get('placementErrors'):
         for name in ('placed', 'placementErrors'):

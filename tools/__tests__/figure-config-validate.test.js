@@ -1482,7 +1482,7 @@ describe("validateFigureConfig — artworkEdits (§C140 '6', R-15a)", () => {
       null,
       /artworkEdits\.CNX_Other\[3\]\.select\[0\]\.origin must be \[x, y\]/,
     ],
-    // §C140 ㉓ — drop-form selects a form by name and box; outline-text a one-glyph line. Neither has a dx.
+    // figure register ㉓ — drop-form selects a form by name and box; outline-text a one-glyph line. Neither has a dx.
     [
       'a drop-form that carries a dx',
       (c) => {
@@ -1640,7 +1640,7 @@ describe("validateFigureConfig — artworkEdits (§C140 '6', R-15a)", () => {
       },
     ],
     [
-      'a drop-form and an outline-text (§C140 ㉓)',
+      'a drop-form and an outline-text (figure register ㉓)',
       (c) => {
         c.artworkEdits = {
           CNX_Pin: [
@@ -1846,7 +1846,7 @@ describe("validateFigureConfig — sourceAlignedBoxes (§C140 '6', R-5c2)", () =
   });
 });
 
-// §C140 ㉓ — labelPlacements: {basename: {blockKey: {align, reason, ...}}}. Keyed like maskSupersample (type,
+// figure register ㉓ — labelPlacements: {basename: {blockKey: {align, reason, ...}}}. Keyed like maskSupersample (type,
 // fold, exactly one book), its corpus rules, anchorExclusions' sidecar rule, and the entry's shape. The
 // counts against the value, the source size and the page edge are compose time's.
 const LP_KEY = 'Gold foil';
@@ -1875,7 +1875,7 @@ const LP_HALO =
   /labelPlacements\.CNX_Other\[Gold foil\]\.halo must be a width above 0 and at most 3 pt/;
 const LP_REASON = /labelPlacements\.CNX_Other\[Gold foil\] needs a reason of over 40 characters/;
 
-describe('validateFigureConfig — labelPlacements (§C140 ㉓)', () => {
+describe('validateFigureConfig — labelPlacements (figure register ㉓)', () => {
   it('a valid entry passes — the baseline every failing case below differs from by one change', () => {
     expect(validateFigureConfig(lpCfg(), lpCorpus())).toEqual([]);
   });
@@ -2687,7 +2687,7 @@ describe('buildValidatorCorpus on a throwaway books/ tree (§C140 ㊵, spec D11)
     ]);
   });
 
-  // §C140 ㉓ — placeState is maskState's measurement plus the sidecar's block keys, read for this table's keys.
+  // figure register ㉓ — placeState is maskState's measurement plus the sidecar's block keys, read for this table's keys.
   it('placeState: reports rows, copies and sidecar keys, and the validator names each gap', () => {
     const root = heldTree();
     writeSidecarRaw(root, 'CNX_Svg', JSON.stringify({ blocks: { 'Gold foil': 'Gullþynna' } }));

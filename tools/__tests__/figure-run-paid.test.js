@@ -570,7 +570,7 @@ describe("the composer's notes reach the verdict and the report", () => {
     anchorExcluded: [{ key: 'Small|contact', block: 4, changed: true }],
     // §C140 '6' R-5c2 — a label laid out in a box with the source's alignment.
     sourceAligned: [{ key: 'Oxidizer|Acid', block: 8 }],
-    // §C140 ㉓ — a label drawn line for line where labelPlacements says.
+    // figure register ㉓ — a label drawn line for line where labelPlacements says.
     placed: [{ key: 'Gold foil', block: 4, lines: 1, sizePt: 9 }],
   };
   const EMPTY = {
@@ -672,7 +672,7 @@ describe("the composer's notes reach the verdict and the report", () => {
       "  labels laid out in a box with the source's alignment (sourceAlignedBoxes), by figure (1):\n" +
         '    FIG_A: "Oxidizer|Acid" block 8\n'
     );
-    // §C140 ㉓ — one line per placed label.
+    // figure register ㉓ — one line per placed label.
     expect(text).toContain(
       "  labels drawn where labelPlacements says ([USER]'s ruling), by figure (1):\n" +
         '    FIG_A: "Gold foil" block 4 on 1 line(s) at 9.00 pt\n'

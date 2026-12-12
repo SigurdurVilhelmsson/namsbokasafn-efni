@@ -148,7 +148,7 @@ if '--source-boxes' in sys.argv and not CONTROL:
                          f"meta.json source names {_sb_stem!r} - another figure's switch is never used")
     SOURCE_BOXES = _sb['reason'] is not None
 
-# §C140 ㉓: the labels labelPlacements draws line for line, {blockKey: entry}, from the file figure-compose.py
+# figure register ㉓: the labels labelPlacements draws line for line, {blockKey: entry}, from the file figure-compose.py
 # writes, under the same rules as the three files above.
 PLACEMENTS = {}
 if '--label-placements' in sys.argv and not CONTROL:
@@ -378,7 +378,7 @@ def draw_layout(layout, run_for_line, rot, key, block, halo=None):
     the first run of VISUAL source line min(j, last) (§C140 ㉑); the held path (§C140 ㊾ D5(a)) passes the
     first run of the one visual line it lays out. `rot` is the block's rotation in degrees. `key` and `block`
     (the block key and index) only name a segment drawn in a STIX face in STIX['layout'] (§C140 '6' M6 half B).
-    `halo` (§C140 ㉓, labelPlacements only) is the outline width in pt drawn behind the fill, or None.
+    `halo` (figure register ㉓, labelPlacements only) is the outline width in pt drawn behind the fill, or None.
 
     EXTRACTED VERBATIM from the translated path's draw loop (§C140 ㊾ D5(a)), so a translated label and a
     held one are drawn by ONE implementation: every item keeps path='layout', which svgout draws with
@@ -387,7 +387,7 @@ def draw_layout(layout, run_for_line, rot, key, block, halo=None):
     size = layout['size']
     for j, lc in enumerate(layout['lines']):
         fr = run_for_line(j)
-        # A labelPlacements layout (§C140 ㉓) carries one baseline per line; every other one a top and a pitch.
+        # A labelPlacements layout (figure register ㉓) carries one baseline per line; every other one a top and a pitch.
         p_ = layout['baselines'][j] if 'baselines' in layout else layout['top'] - j * layout['lead']
         # One ITEMS entry - one <text> - per SEGMENT: a script at size * ratio, its baseline
         # shifted size * frac along the text normal, the pen advancing by each segment's LINEAR
@@ -559,7 +559,7 @@ explicit_breaks, explicit_errors = [], []
 relaid, below_source = [], []
 # §C140 '6' R-5c2: blocks laid out in a SOURCE BOX ({key, block}), once each, in draw order.
 source_aligned = []
-# §C140 ㉓, draw order WITH multiplicity: `{key, block, lines, sizePt}` for every label labelPlacements drew, and
+# figure register ㉓, draw order WITH multiplicity: `{key, block, lines, sizePt}` for every label labelPlacements drew, and
 # `{key, block, reason, detail}` for every configured label it could NOT draw - that label is then laid out as if
 # it had no entry, and figure-compose.py refuses the figure.
 placed, placement_errors = [], []
@@ -898,7 +898,7 @@ for BI, b in enumerate(blocks):
                 projs=[FT.proj(l[0]) for l in vls],
                 blank=[not ''.join(r['text'] for r in l).strip() for l in vls])
 
-    # §C140 ㉓: a label with a labelPlacements entry is drawn line for line where the entry says, and nothing below
+    # figure register ㉓: a label with a labelPlacements entry is drawn line for line where the entry says, and nothing below
     # runs for it.
     if key in PLACEMENTS and place_label(BI, b, key, raw_lf, fmt_lf, vls, cues):
         continue
@@ -968,7 +968,7 @@ for k in HELD:
     if k not in keys:
         held_errors.append(dict(key=k, block=None, reason='no-block'))
 
-# §C140 ㉓: a configured label that never reached the layout - kept in English, held, an arc, or no such block -
+# figure register ㉓: a configured label that never reached the layout - kept in English, held, an arc, or no such block -
 # would leave its entry inert, so it is an error, never a silence.
 for k in PLACEMENTS:
     if k not in {e['key'] for e in placed + placement_errors}:
@@ -1050,7 +1050,7 @@ if SVG:
     'anchorExcluded': anchor_excluded,
     # §C140 '6' R-5c2. Additive (see `source_aligned` above): [] with no --source-boxes file.
     'sourceAligned': source_aligned,
-    # §C140 ㉓. Additive (see `placed` above): both [] with no --label-placements file.
+    # figure register ㉓. Additive (see `placed` above): both [] with no --label-placements file.
     'placed': placed,
     'placementErrors': placement_errors,
     # §C140 '6' report keys (G8). Additive (see `relaid` / `below_source` above).
@@ -1087,7 +1087,7 @@ if source_aligned:
           f"alignment (sourceAlignedBoxes):")
     for e in source_aligned:
         print(f"     {e['key']!r} block {e['block']}")
-# §C140 ㉓. Leading '\n' is load-bearing - see the note above the compose-report.json write.
+# figure register ㉓. Leading '\n' is load-bearing - see the note above the compose-report.json write.
 if placed:
     print(f"\nNOTE (not a failure): {len(placed)} label(s) drawn where labelPlacements says ([USER]'s ruling):")
     for e in placed:

@@ -3043,7 +3043,7 @@ export function summarise(result) {
       noteEntries('sourceAligned', (e) => `${quoted(e.key)} block ${e.block}`)
     )
   );
-  // §C140 ㉓ — one line per label labelPlacements drew.
+  // figure register ㉓ — one line per label labelPlacements drew.
   lines.push(
     ...nameList(
       "labels drawn where labelPlacements says ([USER]'s ruling), by figure",

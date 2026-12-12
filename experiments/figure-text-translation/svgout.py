@@ -154,7 +154,7 @@ def write_svg(artwork_svg, out_path, items, page_h, raster_png=None):
                  f'font-weight="{700 if it["bold"] else 400}"',
                  *(['font-style="italic"'] if it.get('italic') else []),
                  f'font-size="{it["size"]:.3f}"', f'fill="{fill}"',
-                 # §C140 ㉓: a labelPlacements halo: the letters' outline in black, painted before the fill.
+                 # figure register ㉓: a labelPlacements halo: the letters' outline in black, painted before the fill.
                  *([f'stroke="{HALO}"', f'stroke-width="{it["halo"]:.3f}"', 'stroke-linejoin="round"',
                     'paint-order="stroke"'] if it.get('halo') else []),
                  'xml:space="preserve"']

@@ -8,7 +8,7 @@
  * §C140 '6', rulings R-15a/R-15a2; `sourceAlignedBoxes`, §C140 '6', ruling R-5c2, record
  * docs/decisions/2026-10-07-hazdiamond-keeps-source-box-alignment.md; `maskSupersample`, §C140 B3,
  * which figures may carry an entry being [USER]'s ruling B3c in the campaign register;
- * `labelPlacements`, §C140 ㉓, [USER]'s display-case rulings of 2026-12-12).
+ * `labelPlacements`, figure register ㉓, [USER]'s display-case rulings of 2026-12-12).
  *
  * Run by `npm test` (tools/__tests__/figure-config-validate.test.js), and run LOCALLY before any
  * pin's buy: CI only sees a pin after the money is spent, because a pin lands in the commit that
@@ -77,7 +77,7 @@ const TABLES = ['supersededArtwork', 'retiredFigures', 'keptCopies', 'artworkPin
 // §C140 '6' R-5c2 — `sourceAlignedBoxes` is keyed by basename; its value is a reason string, but it stays OUT
 // of TABLES for the same reason heldBlockValues does: the pin overlap list must never read it.
 // §C140 B3 — `maskSupersample` likewise: keyed by basename, its values are {factor, reason} objects.
-// §C140 ㉓ — `labelPlacements` likewise: keyed by basename, values are {blockKey: {align, reason, ...}} objects.
+// figure register ㉓ — `labelPlacements` likewise: keyed by basename, values are {blockKey: {align, reason, ...}} objects.
 const KEYED = [
   ...TABLES,
   'heldBlockValues',
@@ -102,7 +102,7 @@ export const AE_OPS = {
     ['note', 'dx', 'dy'],
   ],
   'move-line-end': [['op', 'edge', 'dx', 'select'], ['note']],
-  // §C140 ㉓: both take the selected object as it is, so neither has a distance.
+  // figure register ㉓: both take the selected object as it is, so neither has a distance.
   'drop-form': [['op', 'select'], ['note']],
   'outline-text': [['op', 'select'], ['note']],
 };
@@ -222,7 +222,7 @@ export const MS_FACTORS = [2, 3, 4];
 export const MS_FIELDS = ['factor', 'reason'];
 
 /**
- * §C140 ㉓ — a `labelPlacements` label entry's fields, its alignments and the widest halo, in points.
+ * figure register ㉓ — a `labelPlacements` label entry's fields, its alignments and the widest halo, in points.
  * 🔴 A SECOND IMPLEMENTATION of experiments/figure-text-translation/labelplacements.py's FIELDS, ALIGNS and
  * MAX_HALO and of its `_check_label`: both tests pin this literal. Change both or neither.
  */
@@ -704,7 +704,7 @@ export function validateFigureConfig(cfg, corpus) {
     }
   }
 
-  // §C140 ㉓ — labelPlacements: {basename: {blockKey: {align, reason, ...}}}. maskSupersample's corpus rules
+  // figure register ㉓ — labelPlacements: {basename: {blockKey: {align, reason, ...}}}. maskSupersample's corpus rules
   // (an entry acts only when the figure is composed again) plus anchorExclusions' sidecar rule: a placed
   // label is a BOUGHT one, so its key must be a block key of the figure's committed sidecar.
   const placeState = corpus.placeState || {}; // fixtures that predate the table carry none
@@ -942,7 +942,7 @@ export function buildValidatorCorpus(repoRoot, cfg) {
   // §C140 B3 — a mask-redraw figure is measured exactly as an edited one is; no sidecar is read.
   const maskState = copyState(cfg.maskSupersample);
   for (const k of Object.keys(maskState)) maskState[k].svgRows = svgRowsOf(k);
-  // §C140 ㉓ — a figure with placed labels is measured as an edited one is, plus its sidecar's block keys.
+  // figure register ㉓ — a figure with placed labels is measured as an edited one is, plus its sidecar's block keys.
   const placeState = copyState(cfg.labelPlacements);
   for (const k of Object.keys(placeState)) {
     const owner = Object.keys(basenamesByBook).find((b) => basenamesByBook[b].has(k));

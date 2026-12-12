@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""§C140 ㉓ - `labelPlacements`: named labels of named figures drawn LINE FOR LINE where an entry says, instead
+"""figure register ㉓ - `labelPlacements`: named labels of named figures drawn LINE FOR LINE where an entry says, instead
 of where figlayout would put them.
 
     FIGTEXT_PYLIBS=./pylibs python3 -B -u test_labelplacements.py
@@ -22,6 +22,7 @@ WHAT IS PINNED
 """
 import importlib.util
 import json
+import math
 import os
 import re
 import subprocess
@@ -161,8 +162,11 @@ check('S1 a position styled JOINT is left out, and only under its own marker',
       (text_of(LP.split_lines('a b', [None, JOINT, None], JOINT)),
        text_of(LP.split_lines('a b', [None, JOINT, None]))) == (['ab'], ['a b']))
 lines = LP.split_lines(s, [None] * len(s))
-check('S2 split_words by count: an LF reads as a space, one space between words',
-      text_of(LP.split_words(lines, [1, 2, 1])) == ['Hver', 'stór steinn', 'x'])
+check('S2 split_words by count: a line of the value may be split further, one space between words',
+      text_of(LP.split_words(lines, [1, 1, 2])) == ['Hver', 'stór', 'steinn x'])
+r, m = raises(lambda: LP.split_words(lines, [1, 2, 1]))
+check('S2 counts that add up but put words from two lines of the value on one are refused `word-count`',
+      r == 'word-count', m)
 for counts in ([1, 2], [1, 2, 2]):
     r, m = raises(lambda c=counts: LP.split_words(lines, c))
     check(f'S2 counts {counts} that do not add up are refused `word-count`', r == 'word-count', m)
@@ -349,8 +353,7 @@ for label, entry, want in [
     got = [(e['key'], e['reason']) for e in (rep or {}).get('placementErrors', [])]
     check(f'E4 {label}: placementErrors names it `{want}`, `placed` is []',
           got == [(key, want)] and rep['placed'] == [], repr(got))
-check('E4 ... and the label is then laid out as if it had no entry (the figure is refused by the wrapper)',
-      svg == plain)
+    check(f'E4 ... {label}: laid out as if it had no entry (the figure is refused by the wrapper)', svg == plain)
 r, rep, _ = compose(ENTRY, basename='CNX_Someone_Else')
 check('E5 a file written for another figure raises before anything is drawn', r.returncode != 0 and rep is None
       and 'CNX_Someone_Else' in r.stderr, r.stderr[-300:])
@@ -386,5 +389,50 @@ _, rep, _ = compose({GOLD: dict(OK, at=[[40, 90]])})
 check('E7 twins with `at`: refused `at-ambiguous`, never drawn twice in one place',
       rep and rep['placed'] == [] and {e['reason'] for e in rep['placementErrors']} == {'at-ambiguous'},
       repr(rep and rep['placementErrors']))
+
+# What a placed line carries over from its source line. The fixture has one regular font, so a bold and an
+# italic one are added to its meta.json by name (compose.py reads no more of them than that).
+meta = json.loads((out / 'meta.json').read_text())
+meta['fonts'].update({f'PAGE/F{k}': {**meta['fonts']['PAGE/F1'], 'base': f'/ABCDEF+Helvetica-{face}'}
+                      for k, face in ((2, 'Bold'), (3, 'Oblique'))})
+(out / 'meta.json').write_text(json.dumps(meta))
+
+
+def styled(text, x, y, adv, font='PAGE/F1', size=9.0, rot=0.0):
+    c, s_ = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+    return {**run_of(text, x, y, adv), 'font': font, 'size': size, 'rot': rot, 'tm': [c, s_, -s_, c, x, y]}
+
+
+def placed(runs, value, **entry):
+    """Plant ONE label, translate it as `value` and place it with `entry`. -> (its key, {text: attributes})."""
+    keys = plant(runs)
+    if len(keys) != 1:
+        return keys, {}
+    tr.write_text(json.dumps({keys[0]: value}, ensure_ascii=False))
+    _, rep_, svg_ = compose({keys[0]: dict(OK, **entry)})
+    return keys[0], texts(svg_) if svg_ and rep_ and rep_['placementErrors'] == [] else {}
+
+
+k, t = placed([styled('Open tube', 40, 150, 40), styled('closed tube', 40, 139, 50, 'PAGE/F2')], 'Opið rör\nlokað rör')
+check('E8 each line takes the weight of its OWN source line: regular, then bold',
+      [t.get(x, {}).get('font-weight') for x in ('Opið rör', 'lokað rör')] == ['400', '700'], repr((k, t)))
+OPENS = [styled('a ', 40, 150, 7), styled('closed tube', 47, 150, 50, 'PAGE/F2')]
+k, t = placed(OPENS, 'lokað rör')
+check('E8 PRECONDITION a line that opens with a regular run is drawn regular',
+      t.get('lokað rör', {}).get('font-weight') == '400', repr((k, t)))
+k, t = placed(OPENS, 'lokað rör', weight='bold')
+check('E8 ... and `weight: bold` draws it in the font of its bold run',
+      t.get('lokað rör', {}).get('font-weight') == '700', repr((k, t)))
+k, t = placed([styled('Mass of H', 40, 150, 40), styled('2', 80, 147, 4, size=6.0), styled('O in ', 84, 150, 20),
+               styled('V', 104, 150, 6, 'PAGE/F3')], 'Massi H2O í V')
+sub, it = t.get('2', {}), t.get('V', {})
+check('E8 a subscript stays small and low, and an italic letter stays italic',
+      bool(sub and it) and float(sub['font-size']) == 6 and float(sub['y']) == PAGE_H - 147
+      and it.get('font-style') == 'italic' and float(it['y']) == PAGE_H - 150, repr((k, t)))
+k, t = placed([styled('Glowing screen', 60, 60, 60, rot=45.0)], 'Ljómandi skjár')
+a = t.get('Ljómandi skjár', {})
+check('E8 a label at 45 degrees is drawn at 45 degrees, from its own origin',
+      a.get('transform', '').startswith('rotate(-45.0000 ') and abs(float(a['x']) - 60) < 0.01
+      and abs(float(a['y']) - (PAGE_H - 60)) < 0.01, repr((k, t)))
 
 finish()

@@ -1,4 +1,4 @@
-"""§C140 ㉓ - `labelPlacements`: labels [USER] ruled on that are drawn where an entry says, not where
+"""figure register ㉓ - `labelPlacements`: labels [USER] ruled on that are drawn where an entry says, not where
 figlayout would put them. Read, checked and laid out here.
 
 STDLIB ONLY, and it imports nothing from this experiment - in particular not `_deps` - so
@@ -31,10 +31,10 @@ out LINE FOR LINE instead:
   - With `at`, line j's `align` point is at[j], in points in the label's own frame: `along` the text
     direction and `normal` to it. For an upright label that is the page's x and y (y UP); for a label
     rotated by r it is x cos r + y sin r and -x sin r + y cos r. One pair per value line.
-  - `words` splits the value by COUNT instead of at its LFs (an LF then reads as a space). It is for a label
-    that needs more lines than its source has: a sidecar value may not carry that many LFs
-    (figtext.explicit_lines `line-count`), and the entry must not repeat the words, which a later ruling may
-    change. The counts must add up to the value's words.
+  - `words` splits the value by COUNT. It is for a label that needs more lines than its source has: a sidecar
+    value may not carry that many LFs (figtext.explicit_lines `line-count`), and the entry must not repeat
+    the words, which a later ruling may change. The counts must add up to the value's words, and no drawn line
+    may hold words from two lines of the value: a new wording that moves a word across an LF is refused.
   - `weight: bold` draws every line in the font of its source line's first BOLD run (a source line that
     opens with a regular symbol otherwise draws the whole line regular).
   - `halo` draws the letters' outline, that wide and in the artwork's black, BEHIND their fill: a light label
@@ -51,6 +51,7 @@ refuses the figure on any of them):
   compose.py    at-ambiguous (an `at` on a key that more than one block carries), no-bold-run,
                 not-laid-out (the block is kept, held or an arc)
 """
+import itertools
 import json
 import math
 import os
@@ -200,7 +201,8 @@ def split_lines(raw, fmt, joint=None):
 
 def split_words(lines, counts):
     """split_lines' lines -> the same characters on len(counts) lines of counts[i] words each, one space
-    between words. Raises `word-count` when the counts do not add up to the value's words."""
+    between words. Raises `word-count` when the counts do not add up to the value's words, or put words from
+    two lines of the value on one line."""
     flat = [cs for k, line in enumerate(lines) for cs in ([(' ', None)] if k else []) + line]
     words = [[]]
     for c, st in flat:
@@ -211,6 +213,10 @@ def split_words(lines, counts):
     words = [w for w in words if w]
     if sum(counts) != len(words):
         raise LabelPlacementError('word-count', f'`words` places {sum(counts)} word(s), and the value has {len(words)}')
+    drawn = set(itertools.accumulate(counts))
+    crossed = [n for n in itertools.accumulate(len(''.join(c for c, _ in ln).split()) for ln in lines) if n not in drawn]
+    if crossed:
+        raise LabelPlacementError('word-count', f'a line of the value ends after word {crossed[0]}, inside a drawn line of `words`')
     out, i = [], 0
     for n in counts:
         out.append([cs for k, w in enumerate(words[i:i + n]) for cs in ([(' ', None)] if k else []) + w])

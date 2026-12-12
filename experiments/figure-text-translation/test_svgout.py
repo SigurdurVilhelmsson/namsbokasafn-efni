@@ -509,7 +509,7 @@ _meta_b = figsym.metadata_element(((True, False),))
 check('Y3c (n51) a Bold-only FigSym figure\'s metadata names STIXGeneral-Bold alone',
       'is a subset of STIXGeneral-Bold from STIX Fonts 1.1.0' in _meta_b, _meta_b[:120])
 
-# --- §C140 ㉓: a labelPlacements `halo` is the letters' outline in the artwork's black, painted BEHIND the fill ----
+# --- figure register ㉓: a labelPlacements `halo` is the letters' outline in the artwork's black, painted BEHIND the fill ----
 svg_h = compose_svg([item('Ljos', 10.0, 10.0, block=1, line=0, seg=0, halo=1.4),
                      item('Ljos', 10.0, 30.0, block=2, line=0, seg=0)])
 parses(svg_h, 'H the halo SVG parses as XML')

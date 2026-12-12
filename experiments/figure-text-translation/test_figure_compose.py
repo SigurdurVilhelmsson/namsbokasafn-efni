@@ -92,7 +92,7 @@ K_VERBATIM = 'H2O (g)'
 # the labels drawn from heldBlockValues; `heldErrors` is NOT a note - verify refuses it (section 12).
 # `relaid`, `belowSource` and `anchorExcluded` are the §C140 '6' report keys (G8, T11): source row breaks /
 # rows, an R-16 shrink below the source size, and an R-20 exclusion. `sourceAligned` (R-5c2) is a label laid
-# out in a box with the source's alignment; `placed` (§C140 ㉓) one drawn line for line by labelPlacements.
+# out in a box with the source's alignment; `placed` (figure register ㉓) one drawn line for line by labelPlacements.
 COMPOSE_NOTES = ('unformatted', 'overflow', 'localized', 'containerErrors', 'held', 'relaid', 'belowSource',
                  'anchorExcluded', 'sourceAligned', 'placed')
 
@@ -1083,7 +1083,7 @@ NOTES_PLANTED = {
     # §C140 '6' R-5c2: `verify` refuses a non-empty list unless the figure is configured, so the planted
     # figure really CONFIGURES sourceAlignedBoxes - main_with_planted_report writes it into the --config.
     'sourceAligned': [{'key': K_HYP, 'block': 1}],
-    # §C140 ㉓: likewise; `placementErrors` travels beside it and is a verdict, never a note (REPORT_ONLY).
+    # figure register ㉓: likewise; `placementErrors` travels beside it and is a verdict, never a note (REPORT_ONLY).
     'placed': [{'key': K_TEST, 'block': 2, 'lines': 1, 'sizePt': 9.0}],
 }
 HELD_PLANTED = {K_VERBATIM: 'QZX'}
@@ -1138,7 +1138,7 @@ def main_with_planted_report(extra_report, held_values=None, anchor=None, source
 
         # The third parameter is DEFAULTED so the same child serves a wrapper that does not pass one; the
         # fourth (§C140 '6' R-20, the anchor-exclusions path), fifth (R-5c2, the source-boxes path) and sixth
-        # (§C140 ㉓, the label-placements path) likewise.
+        # (figure register ㉓, the label-placements path) likewise.
         def planted_child(out_dir, _translations, held_path=None, _anchor_path=None, source_path=None,
                           placements_path=None):
             handed['path'] = held_path
@@ -1192,7 +1192,7 @@ if _mod is not None:
                                    'reason': SOURCE_PLANTED},
           f"path={handed['srcPath']!r} doc={handed['srcDoc']!r}")
     check("11g main() hands the child <out>/label-placements.json, already written at spawn time with this figure's "
-          "basename, the --config path and its configured placements (§C140 ㉓)",
+          "basename, the --config path and its configured placements (figure register ㉓)",
           handed['placePath'] is not None
           and Path(handed['placePath']).resolve() == handed['out'] / 'label-placements.json'
           and handed['placeDoc'] == {'basename': 'CNX_Fixture_Notes', 'configPath': str(handed['config']),
