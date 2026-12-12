@@ -4,9 +4,9 @@
 19.1, so those two pages show OpenStax's own images. Round 3's census of 2026-12-10 is where the two copies
 surfaced (`../2026-12-10-round3-image-rulings/`, §2, `b8-bar-census/superseded/`). Figure register ㉒
 (`experiments/figure-text-translation/REGISTER.md`) records the finding and, in its 2026-12-11 sub-bullet, the
-ruling. That ㉒ is not on this branch or on `main` yet: it is on the register branch
-`docs/register-2026-12-11-chemistry-publication-remaining` (#984), which must merge before or with this one. B12
-was built on the branch `feat/chem-release-rulings-2026-12-10` in three commits:
+ruling. Neither is on this branch or on `main` yet: ㉒ comes with #980's register branch, and the sub-bullet only
+with #984's (`docs/register-2026-12-11-chemistry-publication-remaining`), which contains #980. The reference
+resolves in full once #984 is merged. B12 was built on the branch `feat/chem-release-rulings-2026-12-10` in three commits:
 
 - `2782b623e`: both copies retired, with `supersededArtwork` entries, and their mapping rows and `media/` copies
   removed;
