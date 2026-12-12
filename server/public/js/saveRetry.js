@@ -500,29 +500,54 @@
 
     /**
      * Queue a failed first attempt for replay, for the person who made it. Rejects, queueing nothing, when nobody
-     * is signed in or this instance has been stopped (§C218).
+     * is signed in or this instance has been stopped (§C218), and when the person signed in now is not the page's
+     * owner (R14).
      */
     function queueFailedSave(key, url, options) {
       return owner.ready().then(function (id) {
         if (stopped || typeof id !== 'string' || id === '') {
           return Promise.reject(new Error('no owner'));
         }
-        queueForRetry({
-          key: key,
-          url: url,
-          options: {
-            method: options.method,
-            headers: options.headers,
-            body: options.body,
-            credentials: options.credentials,
-          },
-          attempts: 1,
-          nextRetry: now() + BACKOFF_BASE,
-          createdAt: now(),
-          qid: now() + ':' + Math.random().toString(36).slice(2),
-        });
-        toast('Vista mist\u00F3kst \u2014 reyni aftur...', 'error');
+        // R14 (INT-2 path a): ask who is signed in NOW, as a replay does. In a stale tab the page's owner is A while B
+        // has signed in since, and a save B makes there would be queued under A and replayed by A's next page as A's
+        // edit. Someone else, or nobody: this instance stops, as a replay that hears the same stops it, and nothing
+        // is queued, so the save rejects with the R7 message and the pane keeps its text. An unknown answer (the
+        // lookup failed, often in the very outage that failed the save) queues, as before.
+        return Promise.resolve()
+          .then(function () {
+            return owner.signedInNow();
+          })
+          .catch(function () {
+            return undefined;
+          })
+          .then(function (who) {
+            if (stopped) return Promise.reject(new Error('stopped'));
+            if (who === null || (typeof who === 'string' && who !== owner.userId())) {
+              stopReplays();
+              return Promise.reject(new Error('not the owner'));
+            }
+            enqueueFailedSave(key, url, options);
+          });
       });
+    }
+
+    // The failed save as a queue item, its replay scheduled; queueFailedSave decides whether it may be queued.
+    function enqueueFailedSave(key, url, options) {
+      queueForRetry({
+        key: key,
+        url: url,
+        options: {
+          method: options.method,
+          headers: options.headers,
+          body: options.body,
+          credentials: options.credentials,
+        },
+        attempts: 1,
+        nextRetry: now() + BACKOFF_BASE,
+        createdAt: now(),
+        qid: now() + ':' + Math.random().toString(36).slice(2),
+      });
+      toast('Vista mist\u00F3kst \u2014 reyni aftur...', 'error');
     }
 
     /**

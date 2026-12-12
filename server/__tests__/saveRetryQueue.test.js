@@ -1149,7 +1149,8 @@ describe("saveRetry keeps each person's queue (§C218)", () => {
   });
 
   it('an unknown answer, then the owner on the next fire: the replay is sent then (R5)', async () => {
-    const answers = [undefined, 'A'];
+    // The first answer is the queue's own ask (R14): the owner, so the save is queued.
+    const answers = ['A', undefined, 'A'];
     const h = makeHarness({ signedIn: () => answers.shift() });
     h.setFetchScript([h.fail500(), h.ok()]);
     await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'T' }).catch(() => {});
@@ -1180,9 +1181,11 @@ describe("saveRetry keeps each person's queue (§C218)", () => {
   });
 
   it('signed out (null) is a definitive answer: the instance stops and leaves the item for its owner (R5)', async () => {
-    const h = makeHarness({ signedIn: () => null });
+    let who = 'A'; // the owner while the save is queued (R14), nobody when its replay asks
+    const h = makeHarness({ signedIn: () => who });
     h.setFetchScript([h.fail500()]);
     await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'T' }).catch(() => {});
+    who = null;
     await h.fireAllTimers();
     await settle();
     expect(h.fetchCalls).toHaveLength(1);
@@ -1328,7 +1331,9 @@ describe("saveRetry keeps each person's queue (§C218)", () => {
   // must be read again after the answer, or the replay sends the old body after the newer one.
   it('a newer save made while the replay waits for its lookup wins: the old body is never sent', async () => {
     const lookup = deferred();
-    const h = makeHarness({ signedIn: () => lookup.promise });
+    // The queue's own ask (R14) is answered at once, as the owner; the replay's ask waits for `lookup`.
+    let asks = 0;
+    const h = makeHarness({ signedIn: () => (asks++ === 0 ? 'A' : lookup.promise) });
     h.setFetchScript([h.fail500(), h.ok()]);
     await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'OLD' }).catch(() => {});
     const firing = h.fireNext(); // the lookup is pending: the timer's callback cannot finish yet
@@ -1344,7 +1349,9 @@ describe("saveRetry keeps each person's queue (§C218)", () => {
   // The unknown-answer arm (R5) sits behind the same re-check: a purged entry is not requeued.
   it('a newer save made while the lookup is in flight wins when the answer is unknown too: nothing is requeued', async () => {
     const lookup = deferred();
-    const h = makeHarness({ signedIn: () => lookup.promise });
+    // The queue's own ask (R14) is answered at once, as the owner; the replay's ask waits for `lookup`.
+    let asks = 0;
+    const h = makeHarness({ signedIn: () => (asks++ === 0 ? 'A' : lookup.promise) });
     h.setFetchScript([h.fail500(), h.ok()]);
     await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'OLD' }).catch(() => {});
     const firing = h.fireNext();
@@ -1360,7 +1367,9 @@ describe("saveRetry keeps each person's queue (§C218)", () => {
 
   it('control: with nothing in between, the replay is sent once the lookup answers', async () => {
     const lookup = deferred();
-    const h = makeHarness({ signedIn: () => lookup.promise });
+    // The queue's own ask (R14) is answered at once, as the owner; the replay's ask waits for `lookup`.
+    let asks = 0;
+    const h = makeHarness({ signedIn: () => (asks++ === 0 ? 'A' : lookup.promise) });
     h.setFetchScript([h.fail500(), h.ok()]);
     await h.sr.attempt('seg:k1', '/api/x', { method: 'POST', body: 'OLD' }).catch(() => {});
     const firing = h.fireNext();
@@ -1850,6 +1859,61 @@ describe("saveRetry keeps each person's queue (§C218)", () => {
     expect(seen.map((p) => [p.key, p.body])).toEqual([['seg:k1', 'A-BODY']]);
     expect(next.sr.takeParked('seg:k1', { exact: true }).map((p) => p.body)).toEqual(['A-BODY']);
   });
+});
+
+// R14 (INT-2 path a): a failed save is queued only for the person signed in NOW. In a stale tab (the page learned A,
+// and B has signed in since), B's failed save was queued under A and A's next page replayed it as A's edit. So the
+// queue asks signedInNow() first: someone else or nobody stops this instance's replays, queues nothing and rejects
+// with the R7 message (the pane keeps the text, the editor's alert shows); an unknown answer queues, as a replay's
+// unknown answer retries (R5). A first save, queued while A answers, has a live replay timer: the stop clears it.
+describe('saveRetry queues a failed save only for the person signed in now (R14)', () => {
+  const NOT_QUEUED = 'Vista mistókst. Vinsamlegast reyndu aftur.';
+
+  const secondSaveWhile = async (answer) => {
+    let who = 'A';
+    const h = makeHarness({ signedIn: () => who });
+    h.setFetchScript([h.fail500()]);
+    await h.sr.attempt('seg:k0', '/api/x', { method: 'POST', body: 'T0' }).catch(() => {});
+    const liveBefore = h.timers.size;
+    const stored = [...h.store.entries()];
+    who = answer;
+    h.setFetchScript([h.fail500()]);
+    const err = await h.sr
+      .attempt('seg:k1', '/api/x', { method: 'POST', body: 'T1' })
+      .catch((e) => e);
+    return { h, err, liveBefore, stored };
+  };
+
+  for (const [who, answer] of [
+    ['someone else is signed in', 'B'],
+    ['nobody is signed in', null],
+  ]) {
+    it(`${who}: nothing is queued, it rejects with the R7 message, and the replays stop`, async () => {
+      const { h, err, liveBefore, stored } = await secondSaveWhile(answer);
+      expect(err.message).toBe(NOT_QUEUED);
+      expect(h.sr.isRetryable(err)).toBe(false);
+      expect([...h.store.entries()]).toEqual(stored); // nothing written: k0 stays as queued, for its owner
+      expect([liveBefore, h.timers.size]).toEqual([1, 0]); // k0's live replay timer was cleared by the stop
+      await h.fireAllTimers();
+      await settle();
+      expect(h.fetchCalls.map((c) => c.options.body)).toEqual(['T0', 'T1']); // the two live attempts only
+    });
+  }
+
+  for (const [who, answer] of [
+    ['it could not ask (undefined)', undefined],
+    ['control: the owner is signed in', 'A'],
+  ]) {
+    it(`${who}: the save is queued as before and says it will retry`, async () => {
+      const { h, err, liveBefore } = await secondSaveWhile(answer);
+      expect(err.message).toMatch(/reyni aftur/);
+      expect(h.queue().map((q) => [q.key, q.options.body])).toEqual([
+        ['seg:k0', 'T0'],
+        ['seg:k1', 'T1'],
+      ]);
+      expect([liveBefore, h.timers.size]).toEqual([1, 2]);
+    });
+  }
 });
 
 // SQ-F7 / MUT-F9: the browser wiring, run as a page runs it (a vm context whose global is the window). With the
