@@ -870,15 +870,19 @@
       // §C218: that id is the one this page learned, and someone else may have signed in since (another tab of the
       // same browser). So ask who is signed in now. Someone else, or nobody: reload, which learns it again (nobody
       // then goes to sign-in), and open, restore and write nothing here; reload() does not stop this script, so
-      // return at once. Could not ask: open the unit, but restore no draft this time, segment or figure (it is
-      // loadFigures that restores a figure draft, so it is told). A restore deletes what it restores; skipping it
-      // skips that delete too.
+      // return at once. Could not ask (ruling R12c): open nothing. The error takes this function's own failure path,
+      // the catch below, as any failed open does: the module list again, one alert, and on a reload from an open pane
+      // the pane stays. The unit is not fetched, claimed or rendered, so no restore runs, no timer starts, and this
+      // open writes and deletes no draft. Opening it with the restores skipped lost drafts (measured): leaving it
+      // (Back, another unit) deleted the drafts it had not offered, and a reload of an open pane dropped its typed
+      // figure text. Read from the code, the draft timer would also have removed this tab's own draft, which the
+      // skipped restore would have written back.
       const now = await userStorage.signedInNow();
       if (signedInChanged(now)) {
         window.location.reload();
         return;
       }
-      const restoreDrafts = now !== undefined;
+      if (now === undefined) throw new Error(UI.pipeline.connectionLost);
       moduleData = await fetchJson(`${API_BASE}/${currentBook}/${currentChapter}/${moduleId}`, {
         credentials: 'include',
       });
@@ -894,7 +898,7 @@
       showPreviewPanel();
       showApplyPanel();
       showReviewSummary();
-      if (restoreDrafts) restoreDraft();
+      restoreDraft();
       startDraftTimer();
       // Safe to start before any card exists: figSaveDraft no-ops until
       // figuresModuleId matches, which only loadFigures sets.
@@ -912,7 +916,7 @@
       // Figure-text review cards. Also non-blocking, and it clears the
       // container first, so switching modules cannot leave a stale card
       // offering to approve a figure the open module does not have.
-      loadFigures(moduleId, { restoreFigureDraft: restoreDrafts });
+      loadFigures(moduleId);
     } catch (err) {
       // Restore module list on error so users can retry
       document.getElementById('module-selector').style.display = 'block';
@@ -1120,9 +1124,6 @@
    *        module-load path there is nothing of THIS module's to preserve, and
    *        capturing would file the previous module's text under this one's id.
    * @param {{basename: string, blockKey: string}|null} [opts.justSaved]
-   * @param {boolean} [opts.restoreFigureDraft] restore this person's stored
-   *        figure draft. Set by `loadModule` for the open it makes: false when it
-   *        could not ask who is signed in (§C218). Off unless asked for.
    *
    * A localStorage draft is restored on the NOT-preserve path, i.e. exactly the
    * module-load one. It cannot live in `loadModule`: the inputs a draft writes
@@ -1130,10 +1131,7 @@
    * there. `preserve` therefore selects between the two reasons a rebuild
    * happens — a fresh module (restore) and a refresh after a save (carry over).
    */
-  async function loadFigures(
-    moduleId,
-    { preserve = false, justSaved = null, restoreFigureDraft = false } = {}
-  ) {
+  async function loadFigures(moduleId, { preserve = false, justSaved = null } = {}) {
     const requestedModule = currentModuleId; // capture at call time
     // Read the inputs BEFORE the clear below destroys them.
     const live = preserve && figuresModuleId === moduleId ? captureLiveFigureEdits() : {};
@@ -1152,7 +1150,7 @@
       renderFigureCards(figures);
       figuresModuleId = moduleId;
       applyFigureEdits(figureDrafts.unsavedFigureEdits(figures, live, justSaved));
-      if (!preserve && restoreFigureDraft) figRestoreDraft(figures);
+      if (!preserve) figRestoreDraft(figures);
       figSaveDraft();
     } catch {
       // Advisory surface: a figure-review outage must never block segment work.

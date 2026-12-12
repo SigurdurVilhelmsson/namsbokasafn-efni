@@ -2,8 +2,9 @@
  * §C218: the segment editor asks who is signed in NOW (userStorage.signedInNow()) in two places, because the id
  * userStorage memoised at load can be stale (someone else signed in since, in this tab or another):
  *
- * - when it opens a unit (loadModule): someone else or nobody → reload before anything opens; could not ask → open,
- *   restore no draft (segment or figure);
+ * - when it opens a unit (loadModule): someone else or nobody → reload before anything opens; could not ask → open
+ *   nothing (ruling R12c): it throws into loadModule's own catch before the unit is fetched, so nothing is claimed,
+ *   rendered or restored, no timer starts and no draft is written or deleted;
  * - when a page is restored from the back-forward cache (a `pageshow` listener): someone else or nobody → reload.
  *
  * The listener runs here on its own source, sliced out of segment-editor.js. No E2E can reach it: in this repo's
@@ -11,8 +12,8 @@
  * page: `persisted` stayed false with Playwright's own launch flags (Chromium names BackForwardCacheDisabledByCommandLine)
  * and also with --disable-back-forward-cache removed (BackForwardCacheDisabledForDelegate).
  *
- * loadModule's behaviour is server/e2e/drafts-per-person.spec.js's. The pins below hold only its order, which E2E does
- * not run under `npm test`.
+ * loadModule's behaviour is server/e2e/drafts-per-person.spec.js's, which `npm test` does not run. The pins below hold
+ * its order, and its lines from the ask to the unit's fetch also run here on their own source.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
@@ -116,22 +117,57 @@ describe('opening a unit asks who is signed in now, before anything opens (order
     const fetchUnit = load.indexOf('moduleData = await fetchJson(');
     expect([ready > -1, ask > ready, fetchUnit > ask]).toEqual([true, true, true]);
   });
-  it('could not ask: the segment draft restore is skipped', () => {
-    expect(load.match(/(?:if \(restoreDrafts\) )?restoreDraft\(\);/g)).toEqual([
-      'if (restoreDrafts) restoreDraft();',
+  it('could not ask: it throws into the catch before the unit is fetched', () => {
+    const ask = load.indexOf('const now = await userStorage.signedInNow();');
+    const unknown = load.search(/if \(now === undefined\) throw new Error\(/);
+    const fetchUnit = load.indexOf('moduleData = await fetchJson(');
+    const tryAt = load.indexOf('try {');
+    const catchAt = load.indexOf('} catch (err) {');
+    expect([
+      tryAt > -1,
+      ask > tryAt,
+      unknown > ask,
+      fetchUnit > unknown,
+      catchAt > fetchUnit,
+      load.lastIndexOf('} catch (err) {') === catchAt,
+    ]).toEqual([true, true, true, true, true, true]);
+  });
+  it('could not ask: the claim, both restores and both draft timers all come after the throw', () => {
+    // Loss (c) of round 1: a draft timer started by an open that could not ask removed this tab's own draft. No E2E
+    // sees it (a new page has a new tabId), so the order is held here: every first occurrence follows the throw.
+    const unknown = load.search(/if \(now === undefined\) throw new Error\(/);
+    const after = [
+      'tabGuard.claim(',
+      'restoreDraft();',
+      'startDraftTimer();',
+      'figStartDraftTimer();',
+      'loadFigures(moduleId)',
+    ].map((call) => [call, load.indexOf(call) > unknown]);
+    expect([unknown > -1, after]).toEqual([
+      true,
+      [
+        ['tabGuard.claim(', true],
+        ['restoreDraft();', true],
+        ['startDraftTimer();', true],
+        ['figStartDraftTimer();', true],
+        ['loadFigures(moduleId)', true],
+      ],
     ]);
   });
-  it('could not ask: loadFigures is told not to restore a figure draft', () => {
-    expect(load.match(/loadFigures\([^)]*\)/g)).toEqual([
-      'loadFigures(moduleId, { restoreFigureDraft: restoreDrafts })',
-    ]);
+  it('the segment draft restore is unconditional, as before §C218', () => {
+    expect(load.match(/[^\n]*restoreDraft\(\);/g)).toEqual(['      restoreDraft();']);
   });
-  it('loadFigures restores a figure draft only when told to, and is not told by default', () => {
+  it('loadFigures has no restoreFigureDraft option, and restores on every non-preserve load', () => {
     const figures = code(between('async function loadFigures(', 'function figSaveDraft('));
     expect([
-      /restoreFigureDraft = false/.test(figures),
+      src.includes('restoreFigureDraft'),
+      load.match(/loadFigures\([^)]*\)/g),
       figures.match(/[^\n]*figRestoreDraft\(figures\);/g),
-    ]).toEqual([true, ['      if (!preserve && restoreFigureDraft) figRestoreDraft(figures);']]);
+    ]).toEqual([
+      false,
+      ['loadFigures(moduleId)'],
+      ['      if (!preserve) figRestoreDraft(figures);'],
+    ]);
   });
   it('signedInChanged: someone else or nobody is a change; the same person or no answer is not', () => {
     const changed = new Function(
@@ -144,5 +180,63 @@ describe('opening a unit asks who is signed in now, before anything opens (order
       false,
       false,
     ]);
+  });
+});
+
+describe("loadModule's ask before the unit is fetched, run on its own source", () => {
+  const UI = new Function(
+    `${readFileSync(join(serverDir, 'public', 'js', 'ui-strings.js'), 'utf-8')}; return UI;`
+  )();
+
+  /**
+   * loadModule's lines from the ask up to (not including) the unit's fetch, run with a stand-in userStorage (the page
+   * learned '1'; asked now, it answers `now`) and a counted reload. 'fetch' means it would go on to fetch the unit.
+   */
+  async function askBeforeFetch(now) {
+    const calls = { reloads: 0 };
+    const run = new Function(
+      'userStorage',
+      'window',
+      'UI',
+      `${between('function signedInChanged(', 'async function loadModule(')}
+       return async function () {
+         ${between('const now = await userStorage.signedInNow();', 'moduleData = await fetchJson(')}
+         return 'fetch';
+       };`
+    )(
+      { userId: () => '1', signedInNow: async () => now },
+      {
+        location: {
+          reload: () => {
+            calls.reloads++;
+          },
+        },
+      },
+      UI
+    );
+    let outcome;
+    try {
+      outcome = await run();
+    } catch (e) {
+      outcome = { threw: e.message };
+    }
+    return { outcome, calls };
+  }
+
+  it('could not ask: it throws, with an existing string as its cause, and never reaches the fetch', async () => {
+    expect(UI.pipeline.connectionLost).toMatch(/\S/);
+    expect(await askBeforeFetch(undefined)).toEqual({
+      outcome: { threw: UI.pipeline.connectionLost },
+      calls: { reloads: 0 },
+    });
+  });
+  it('the same person: it goes on to fetch the unit', async () => {
+    expect(await askBeforeFetch('1')).toEqual({ outcome: 'fetch', calls: { reloads: 0 } });
+  });
+  it('someone else: it reloads and returns before the fetch', async () => {
+    expect(await askBeforeFetch('2')).toEqual({ outcome: undefined, calls: { reloads: 1 } });
+  });
+  it('nobody: it reloads and returns before the fetch', async () => {
+    expect(await askBeforeFetch(null)).toEqual({ outcome: undefined, calls: { reloads: 1 } });
   });
 });

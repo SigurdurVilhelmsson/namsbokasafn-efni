@@ -14,8 +14,9 @@ const { pickPastReservedBlock } = require('./helpers/segments');
  *   (the control);
  * - a figure draft A typed is restored for A, never for B;
  * - a page that learned A when it loaded asks again who is signed in when it opens a unit: B now, and it reloads
- *   before it opens, restores or writes anything; unknown, and it opens the unit but restores no draft, segment or
- *   figure, until it can ask; nobody, and it goes to sign-in.
+ *   before it opens, restores or writes anything; nobody, and it goes to sign-in; unknown, and it opens nothing
+ *   (ruling R12c): the module list again with one alert, every draft as it was, and on a reload of an open unit the
+ *   pane keeps its unsaved text and the draft timers keep storing it.
  *
  * Writes one real edit, in the queue test's control, as its own person A, on its own row (helpers/segments.js's
  * 'drafts-per-person' claim, past MTA-R3's reserved block), and deletes it at the end of that test (asserted), so a
@@ -33,6 +34,19 @@ const BOOK = '__e2e-fixture__';
 const CHAPTER = '1';
 const MODULE = 'm68664';
 const MODULE_URL = `/api/segment-editor/${BOOK}/${CHAPTER}/${MODULE}`;
+/** Another unit of the chapter, only ever opened, never written to. */
+const OTHER_MODULE = 'm68663';
+const OTHER_MODULE_URL = `/api/segment-editor/${BOOK}/${CHAPTER}/${OTHER_MODULE}`;
+
+/**
+ * The one alert of an open that could not ask who is signed in (R12c): loadModule's own failure alert, with an
+ * existing string as its cause. A missing key would make both sides "…: undefined", so its presence is asserted.
+ */
+function unknownAlert() {
+  expect(typeof UI.pipeline.connectionLost).toBe('string');
+  expect(UI.pipeline.connectionLost.length).toBeGreaterThan(0);
+  return `alert:${UI.common.errorLoading}${UI.pipeline.connectionLost}`;
+}
 
 const RUN_ID = Date.now();
 const PERSON_A = { id: 30000 + (RUN_ID % 1000), username: `e2e-drafts-a-${RUN_ID}` };
@@ -68,11 +82,11 @@ const figureText = (sentinel) => `Fjöldi ${sentinel}`;
 const figuresLoaded = (page) =>
   page.waitForResponse((r) => r.url().endsWith(`${MODULE_URL}/figures`));
 
-/** Both background loads (loadTermData, loadRepetitions); each re-renders the table. */
-const backgroundLoads = (page) =>
+/** Both background loads (loadTermData, loadRepetitions) of a unit, by default this spec's; each re-renders the table. */
+const backgroundLoads = (page, moduleUrl = MODULE_URL) =>
   Promise.all([
-    page.waitForResponse((r) => r.url().endsWith(`${MODULE_URL}/terms`)),
-    page.waitForResponse((r) => r.url().endsWith(`${MODULE_URL}/repetitions`)),
+    page.waitForResponse((r) => r.url().endsWith(`${moduleUrl}/terms`)),
+    page.waitForResponse((r) => r.url().endsWith(`${moduleUrl}/repetitions`)),
   ]);
 
 /**
@@ -125,6 +139,61 @@ const figDraftKeysHolding = (page, text) =>
 
 /** The value stored under `key`, byte for byte, or null. */
 const stored = (page, key) => page.evaluate((k) => localStorage.getItem(k), key);
+
+/** The draft value stored under `key`, parsed (a segment draft's `drafts`, a figure draft's `figures`; both carry the
+ * `ts` of their last write), or null. */
+const storedDraft = (page, key) =>
+  page.evaluate((k) => {
+    try {
+      return JSON.parse(localStorage.getItem(k) || 'null');
+    } catch {
+      return null;
+    }
+  }, key);
+
+/**
+ * From now on the page's question "who is signed in" cannot be answered: /api/auth/me answers 500. Returns a counter
+ * of the answers served, so a test can show the page asked.
+ * @param {import('@playwright/test').Page} page
+ */
+async function failAuthMe(page) {
+  const served = { count: 0 };
+  await page.route('**/api/auth/me', (route) => {
+    served.count++;
+    return route.fulfill({
+      status: 500,
+      contentType: 'application/json',
+      body: JSON.stringify({ error: 'stub' }),
+    });
+  });
+  return served;
+}
+
+/**
+ * Waits until an open started after `from` dialogs has ended, whichever way it ends: the unit's pane is on screen, or
+ * the page asked something (a failed open alerts as its last act). Either is the end of loadModule.
+ * @param {import('@playwright/test').Page} page @param {string[]} asked @param {number} from
+ */
+async function openEnded(page, asked, from) {
+  await expect
+    .poll(
+      async () =>
+        asked.slice(from).some((m) => !m.startsWith('beforeunload:')) ||
+        (await page.locator('#editor-container').isVisible()),
+      { timeout: 15000 }
+    )
+    .toBe(true);
+}
+
+/** Every GET to exactly `pathname` (the unit's own endpoint, not its /figures, /terms or the chapter's list). */
+function countGets(page, pathname) {
+  /** @type {string[]} */
+  const gets = [];
+  page.on('request', (r) => {
+    if (r.method() === 'GET' && new URL(r.url()).pathname === pathname) gets.push(r.url());
+  });
+  return gets;
+}
 
 /** Whether any textarea's value, or the page's text, holds `text`: a restored draft lives in a textarea's value. */
 const onPage = (page, text) =>
@@ -457,7 +526,7 @@ test.describe('§C218: unsaved text stays with the person who typed it', () => {
     expect(await stored(page, figKey)).toBe(figValue);
   });
 
-  test('a page that cannot ask who is signed in opens the unit but restores no draft until it can', async ({
+  test('a page that cannot ask who is signed in opens nothing: the module list again, one alert, every draft as it was', async ({
     page,
   }) => {
     test.setTimeout(120000);
@@ -471,49 +540,122 @@ test.describe('§C218: unsaved text stays with the person who typed it', () => {
     const segValue = await stored(page, segKey);
     const figValue = await stored(page, figKey);
 
-    // From now on the question cannot be answered.
-    let meFailed = 0;
-    await page.route('**/api/auth/me', (route) => {
-      meFailed++;
-      return route.fulfill({
-        status: 500,
-        contentType: 'application/json',
-        body: JSON.stringify({ error: 'stub' }),
-      });
-    });
+    // From now on the question cannot be answered, and the unit is opened from its card.
+    const unitGets = countGets(page, MODULE_URL);
+    const me = await failAuthMe(page);
     const beforeOpen = asked.length;
-    const background = backgroundLoads(page);
-    const figures = figuresLoaded(page);
     await moduleCard(page).click();
-    // The unit opens: its rows and its figure cards are there...
-    await expect(page.locator('#segments-body tr').first()).toBeVisible({ timeout: 10000 });
-    await background;
-    await figures;
-    await expect(figureBlock(page)).toBeVisible({ timeout: 10000 });
-    // ...but no draft was offered or restored, segment or figure...
-    expect(asked.slice(beforeOpen).filter((m) => !m.startsWith('beforeunload:'))).toEqual([]);
-    expect(await onPage(page, sentinel)).toBe(false);
-    expect(await inFigureInputs(page, sentinel)).toBe(false);
-    expect(meFailed).toBeGreaterThan(0); // the page did ask, and got no answer
-    // ...and both are still stored as A's page left them.
+    await openEnded(page, asked, beforeOpen);
+    // The unit was never asked for, so nothing of it was claimed, rendered or restored...
+    expect(unitGets, 'requests to the unit endpoint').toEqual([]);
+    expect(me.count).toBeGreaterThan(0); // the page did ask, and got no answer
+    // ...the module list is on screen again, the editor pane is not...
+    await expect(moduleCard(page)).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('#editor-container')).toBeHidden();
+    // ...the page said so once, with loadModule's own failure alert, and offered no draft...
+    const askedOpen = asked.slice(beforeOpen).filter((m) => !m.startsWith('beforeunload:'));
+    expect(askedOpen).toEqual([unknownAlert()]);
+    expect(askedOpen).not.toContain(`confirm:${UI.confirm.draftRecovery(1)}`);
+    // ...and both of A's drafts are as A's page left them.
     expect(await stored(page, segKey)).toBe(segValue);
     expect(await stored(page, figKey)).toBe(figValue);
 
-    // Control, on the same page: the question is answered again, and opening the unit again offers both.
+    // Control, on the same page: the question is answered again, and the same card opens the unit and offers both.
     await page.unroute('**/api/auth/me');
     const beforeAgain = asked.length;
     const backgroundAgain = backgroundLoads(page);
     const figuresAgain = figuresLoaded(page);
-    await page.evaluate((m) => {
-      window.loadModule(m, { force: true });
-    }, MODULE);
+    await moduleCard(page).click();
     await backgroundAgain;
     await figuresAgain;
+    expect(unitGets).toHaveLength(1); // the counter sees an open that does ask for the unit
     expect(asked.slice(beforeAgain)).toContain(`confirm:${UI.confirm.draftRecovery(1)}`);
     await expect(rowOf(page, picked.segmentId).locator('textarea')).toHaveValue(
       picked.editedContent
     );
     await expect(figureBlock(page)).toHaveValue(figureText(sentinel), { timeout: 10000 });
+  });
+
+  test('a unit that could not ask who is signed in is left, by Back or for another unit, with every draft as it was', async ({
+    page,
+  }) => {
+    test.setTimeout(120000);
+    const asked = answerDialogs(page);
+    const sentinel = `[drafts-per-person-${RUN_ID}-left]`;
+
+    await signIn(page, PERSON_A);
+    const picked = await claimedRow(page, ` ${sentinel}`);
+    const { segKey, figKey } = await leaveDrafts(page, picked, sentinel);
+    await openList(page, PERSON_A); // the page has learned A
+    const segValue = await stored(page, segKey);
+    const figValue = await stored(page, figKey);
+
+    await failAuthMe(page);
+    const beforeOpen = asked.length;
+    await moduleCard(page).click();
+    await openEnded(page, asked, beforeOpen);
+
+    // Leave it as a person can. Back, if the page shows it: only an open unit shows it, and a unit opened without
+    // its drafts would delete them there (clearDraft sweeps the unit's drafts, unoffered ones too). Then another unit,
+    // from the module list, once the question is answered again.
+    const backShown = await page.locator('#btn-back').isVisible();
+    if (backShown) await page.locator('#btn-back').click();
+    await page.unroute('**/api/auth/me');
+    const otherLoads = backgroundLoads(page, OTHER_MODULE_URL);
+    await page.locator(`.module-card[title^="${OTHER_MODULE}"]`).click();
+    await otherLoads;
+    await expect(page.locator('#segments-body tr').first()).toBeVisible({ timeout: 10000 });
+
+    // A's drafts of the first unit are as A's page left them...
+    expect(await stored(page, segKey)).toBe(segValue);
+    expect(await stored(page, figKey)).toBe(figValue);
+    // ...because that unit never opened: there was no Back to press.
+    expect(backShown).toBe(false);
+  });
+
+  test('a reload of an open unit that cannot ask who is signed in keeps the unsaved text, in the pane and stored', async ({
+    page,
+  }) => {
+    test.setTimeout(120000);
+    const asked = answerDialogs(page);
+    const sentinel = `[drafts-per-person-${RUN_ID}-reload]`;
+
+    // A has the unit open, with text typed into a row and into a figure block, both unsaved and stored.
+    await signIn(page, PERSON_A);
+    const picked = await claimedRow(page, ` ${sentinel}`);
+    const { segKey, figKey } = await leaveDrafts(page, picked, sentinel);
+
+    // The question cannot be answered, and the unit is reloaded (as after a save or a review action).
+    const me = await failAuthMe(page);
+    const beforeReload = asked.length;
+    await page.evaluate((m) => window.loadModule(m, { force: true }), MODULE);
+    const reloadedAt = await page.evaluate(() => Date.now());
+    expect(me.count).toBeGreaterThan(0); // the page did ask, and got no answer
+
+    // The segment draft timer has run since: its draft carries a later ts.
+    await expect
+      .poll(async () => ((await storedDraft(page, segKey)) || {}).ts || 0, { timeout: 15000 })
+      .toBeGreaterThan(reloadedAt);
+    // The pane is still open and holds both texts...
+    await expect(page.locator('#editor-container')).toBeVisible();
+    await expect(rowOf(page, picked.segmentId).locator('textarea')).toHaveValue(
+      picked.editedContent
+    );
+    await expect(figureBlock(page)).toHaveValue(figureText(sentinel), { timeout: 10000 });
+    // ...and once the figure draft timer has run too, both of A's keys hold them, by value.
+    await expect
+      .poll(async () => ((await storedDraft(page, figKey)) || {}).ts || 0, { timeout: 15000 })
+      .toBeGreaterThan(reloadedAt);
+    expect(((await storedDraft(page, segKey)) || {}).drafts).toEqual({
+      [picked.segmentId]: picked.editedContent,
+    });
+    const figures = ((await storedDraft(page, figKey)) || {}).figures || {};
+    expect((figures[FIGURE] || {}).blocks).toEqual({ [FIGURE_BLOCK]: figureText(sentinel) });
+    // The reload failed as any failed reload does: one alert, and the module list on screen above the pane.
+    expect(asked.slice(beforeReload).filter((m) => !m.startsWith('beforeunload:'))).toEqual([
+      unknownAlert(),
+    ]);
+    await expect(moduleCard(page)).toBeVisible({ timeout: 10000 });
   });
 
   test('a page told that nobody is signed in goes to sign-in when it opens a unit, and opens nothing', async ({
