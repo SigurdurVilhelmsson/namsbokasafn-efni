@@ -43,6 +43,7 @@ describe('figure-text-config (§C140 ㊵)', () => {
       'artworkEdits',
       'sourceAlignedBoxes',
       'maskSupersample',
+      'labelPlacements',
     ]) {
       const t = cfg[key];
       expect(t !== null && typeof t === 'object' && !Array.isArray(t), key).toBe(true);
@@ -88,13 +89,21 @@ describe('figure-text-config (§C140 ㊵)', () => {
     expect(doc).toMatch(/COMPOSER_TABLES_PIN/);
   });
 
-  // §C140 '6' R-15a — the doc string is where an operator learns what an artwork edit is: the four ops,
+  // §C140 '6' R-15a — the doc string is where an operator learns what an artwork edit is: the six ops (four
+  // of '6' plus ㉓'s drop-form and outline-text),
   // where they are applied (figure-prepare.py, on the STAGED PDF), the coordinate frame, the same
   // COMPOSER_VERSION route as heldBlockValues, the pin that enforces it, and no --force recipe.
-  it('documents artworkEdits: the four ops, figure-prepare.py, PDF page space, the COMPOSER_VERSION route, no --force', () => {
+  it('documents artworkEdits: the six ops, figure-prepare.py, PDF page space, the COMPOSER_VERSION route, no --force', () => {
     const doc = loadFigureTextConfig()._artworkEdits;
     expect(typeof doc).toBe('string');
-    for (const op of ['move-paths', 'move-edge', 'move-text', 'move-line-end'])
+    for (const op of [
+      'move-paths',
+      'move-edge',
+      'move-text',
+      'move-line-end',
+      'drop-form',
+      'outline-text',
+    ])
       expect(doc, op).toContain(op);
     expect(doc).toContain('figure-prepare.py');
     expect(doc).toContain('PDF page space');
@@ -139,8 +148,25 @@ describe('figure-text-config (§C140 ㊵)', () => {
     expect(doc).not.toMatch(/--force/);
   });
 
+  // §C140 ㉓ — the doc string says what an entry does, whose ruling put it there, what is refused, and the
+  // route: the pin, the version matter, no status and no --force recipe.
+  it('documents labelPlacements: line for line, the ruling, the refusals, the pin, no status, no --force', () => {
+    const doc = loadFigureTextConfig()._labelPlacements;
+    expect(typeof doc).toBe('string');
+    expect(doc).toMatch(/\{basename: \{blockKey: \{align, reason/);
+    expect(doc).toMatch(/LINE FOR LINE/);
+    expect(doc).toContain('[USER] 2026-12-12');
+    expect(doc).toContain('docs/plans/2026-07-21-post-item17-followup-campaign.md');
+    expect(doc).toMatch(/refuses the figure/);
+    expect(doc).toMatch(/OUTSIDE renderHash and composedVersion/);
+    expect(doc).toMatch(/COMPOSER_VERSION matter/);
+    expect(doc).toMatch(/COMPOSER_TABLES_PIN/);
+    expect(doc).not.toMatch(/\bopen|pending/i);
+    expect(doc).not.toMatch(/--force/);
+  });
+
   // §C140 '6' G6 — THE PIXEL-TABLE PIN. heldBlockValues, artworkEdits, anchorExclusions,
-  // sourceAlignedBoxes (R-5c2) and maskSupersample (§C140 B3) change a
+  // sourceAlignedBoxes (R-5c2), maskSupersample (§C140 B3) and labelPlacements (§C140 ㉓) change a
   // figure's composed pixels while sitting OUTSIDE renderHash and composedVersion, so nothing marks a
   // figure stale when one of them changes. Their documented route for a figure WITH a sidecar is the
   // next COMPOSER_VERSION bump; this pin is what makes a change that skips that route go red. It
@@ -183,22 +209,25 @@ describe('figure-text-config (§C140 ㊵)', () => {
     // (a '7' bump that recomposes every figure) is [USER]'s to schedule after the sync. To undo it:
     // remove the two entries, pin '44136fa355b3678a' again, recompose the two by name and re-render
     // chapters 1 and 18.
+    // labelPlacements (㉓) re-pinned here as an EMPTY table added — response 2.
     6: {
       heldBlockValues: '17769c441323814e',
       artworkEdits: '135dc01f4251b654',
       anchorExclusions: 'f1a929f8f6199a57',
       sourceAlignedBoxes: '2ca51092578564eb',
       maskSupersample: '0a692c3f118ad2e5',
+      labelPlacements: '44136fa355b3678a',
     },
   };
 
-  it('COMPOSER_PIXEL_TABLES names the five pixel tables', () => {
+  it('COMPOSER_PIXEL_TABLES names the six pixel tables', () => {
     expect(COMPOSER_PIXEL_TABLES).toEqual([
       'heldBlockValues',
       'artworkEdits',
       'anchorExclusions',
       'sourceAlignedBoxes',
       'maskSupersample',
+      'labelPlacements',
     ]);
   });
 
@@ -274,6 +303,13 @@ describe('figure-text-config (§C140 ㊵)', () => {
         'maskSupersample',
         (c) => {
           c.maskSupersample = { [withSidecar]: { factor: 4, reason: 'QZX reason' } };
+        },
+      ],
+      [
+        'labelPlacements: an entry for a sidecar figure',
+        'labelPlacements',
+        (c) => {
+          c.labelPlacements = { [withSidecar]: { 'a|b': { align: 'left', reason: 'QZX' } } };
         },
       ],
     ])('a change in %s moves the digest and names its table', (_label, table, mutate) => {
