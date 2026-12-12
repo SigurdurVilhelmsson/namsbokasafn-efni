@@ -107,10 +107,11 @@
   - #979, not merged, changes `tools/`. Whether it lands before the re-run or after the freeze PR is [USER]'s.
 - **Next:**
   - **[USER]'s, with Claude:** the stopwatch re-run at `be93bf893`, then the freeze PR.
-  - **Claude's, ruled:** the Pass 2 page's "save in flight" guard. It belongs in that page's own script: `saveRetry.js` is also loaded by the segment editor, so a change there would move the code B1 freezes. Claude's proposal, not ruled: this guard and the 2026-12-11 entry's items 2 to 4 merge after the freeze PR, since each changes a path the check above covers.
+  - **Claude's, ruled:** the Pass 2 page's "save in flight" guard. It belongs in that page's own script: `saveRetry.js` is also loaded by the segment editor, so a change there would move the code B1 freezes.
+  - **[USER]'s to rule: which later changes count against the freeze.** The 2026-12-11 entry says its items 2 to 4 can land without moving the freeze code, apart from a file the segment editor loads. The `e266188a6` entry's check is wider, and by it those items and the guard all count. Whether a change to another page moves what B1 freezes has not been established. Claude's proposal, the cautious reading: all of them merge after the freeze PR.
   - **[USER]'s, still open:** the questions the entry for #986's build lists, §C288's fix among them.
 - **Dashboard:** s31 closes, because the deploy was all it still asked for. s09, the skerfur card, gate rows G1.5 and G1.6 and the 19 December date follow. The "other" card's sentence about production now records both and says production was level with `main` after this deploy. o28 and s32 drop what #986 fixed of IA-10 and say what each remaining item touches. Built on tasks v298, tracks v162, gate v55 and deadlines v6.
-- **This entry is on `docs/register-2026-12-12-be93bf893-deployed`**, cut from `be93bf893`, local, not pushed. #980 and #984 add entries at the same line, so whichever merges later resolves that hunk.
+- **This entry is on `docs/register-2026-12-12-be93bf893-deployed`**, cut from `be93bf893`, local, not pushed. It merges cleanly with #984 at `ddd798f4d`, which has `main` merged in and contains #980; #980 alone still meets it in one hunk.
 
 ### ⏭ 2026-12-12 (§C218's per-person storage and IA-10's segment-editor part are built, reviewed and opened as [PR #986](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/986); [USER] answers six of the build's questions, then checks the Back button, accepts the live-pane limit and orders the merge; §C288's fix is built on a local branch, not pushed) — RECORDS A BUILD, A PUSH, [USER]'S ANSWERS AND THE ORDER TO MERGE; ANNOTATES THE 2026-12-11 ENTRY, §C218 AND §C288
 
@@ -174,7 +175,7 @@
   3. IA-10 on the other pages: `#book-select` on Úthlutanir and Framvinda, and Orðasafn's two queue filters.
   4. IA-11, "Skoða sem".
 
-  Items 2 to 4 sit outside B1's two instrumented pages, so they can land after 19 December without moving the freeze code. The exception is a change to a file the segment editor loads, such as IA-11's `layout.js` or the shared status colours: that does move it.
+  Items 2 to 4 sit outside B1's two instrumented pages, so they can land after 19 December without moving the freeze code. The exception is a change to a file the segment editor loads, such as IA-11's `layout.js` or the shared status colours: that does move it. ✏️ *2026-12-12: the `e266188a6` entry's check is wider than this, and which of the two governs is [USER]'s to rule (the ⏭ 2026-12-12 deploy entry).*
 - **Left out on purpose, as put to [USER]:**
   - §C218's three-choice Back dialog, which needs a protocol ruling first;
   - s13, which writes chemistry files while applies are held;
