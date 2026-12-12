@@ -922,7 +922,7 @@ open:**
     - The page shows OpenStax's `CNX_Chem_18_05_AmmonDeriv_img.jpg` at 337 × 114, OpenStax's size under B1c. The three names read in English again.
     - Its translation record stays in git: last written at `2bed4cf92` (the '6' recompose); its MT was bought with chapter 18 at `b8a878df5`.
     - The recompose is ⑳ (g).
-    - Before #979 merges, [USER]'s COUNT-only check of prod's figure rows covers it (six names now; DECISIONS D6).
+    - Before #979 merges, [USER]'s COUNT-only check of prod's figure rows covers it (six names now; DECISIONS D6). ✏️ *2026-12-11: eight since B12 (㉒).*
     - Its published `_IS.svg` stays under `05-publication/` until the post-release prune.
 - **⑯ (2026-12-10) three translated copies draw text the source hides: `CNX_Chem_01_05_Measure_IS.svg` (1.5), `CNX_Chem_10_03_VapPress1_IS.svg` (10.3) and `CNX_Chem_12_04_HPerDcmp_IS.svg` (12.4).** In each, the source draws some text and then hides it with a clip, and the composer draws all of a figure's text over the drawing without the source's clips.
   - **Measure:** seven zoom-box numbers sit inside a clip the size of their box and fall outside it; each box's 20 is drawn without the clip, inside it. Ours shows six: 25 above the middle box and 15, 10 and 5 below it; 25 cut by the top edge and 15 below the right box. The seventh falls outside the picture.
@@ -993,8 +993,13 @@ open:**
   - Live serves the June copies (`34402e8a6`, matched by sha256), which lose the same content. The release ships the October recomposes (`25c40e6f1`, `240b09d03`), which lose it too.
   - Neither copy carries Icelandic (C, Cu and N; element symbols, atomic numbers and charges), and neither has a sidecar.
   - On [USER]'s decision list as B12. Claude's pick: retire both, with `supersededArtwork` entries so that no recompose redraws them from the old vectors (`BlastFurn` has both).
-  - ⚠️ The census sees only dark lines that run nearly the full height or width. 558 of the 706 copies mapped after draft #979's retirements come from first-edition vectors, so a loss of another shape is invisible to it; drawing each copy beside its published original is the instrument that has found every known case of this class.
+  - ⚠️ The census sees only dark lines that run nearly the full height or width. 558 of the 706 copies mapped after draft #979's retirements come from first-edition vectors, so a loss of another shape is invisible to it; drawing each copy beside its published original is the instrument that has found every known case of this class. ✏️ *2026-12-11: 556 of 704 since B12's two retirements (⚖️ below), both first-edition.*
   - Evidence, committed on draft PR #979 (`14a0ad3ce`): `experiments/figure-text-translation/evidence/2026-12-10-round3-image-rulings/` §2 (`b8-bar-census/superseded/`).
+  - ⚖️ **Ruled 2026-12-11 (B12): retire both.** Built on draft PR #979:
+    - The `retiredFigures` entries and `tools/retire-translated-figure.js`, which removed the two mapping rows and `media/` copies, with `supersededArtwork` entries so that no recompose redraws them from the first-edition vectors (`2782b623e`); chapters 15 and 19 re-injected (`75ef677cd`) and re-rendered (`75f49acba`).
+    - The pages show OpenStax's `CNX_Chem_15_02_CuCN2-_img.jpg` at 325 × 43 and `CNX_Chem_19_01_Oxistatra.jpg` at 975 × 206, their own sizes. Neither copy had a sidecar.
+    - Before #979 merges, [USER]'s COUNT-only check of prod's figure rows covers both (eight names from 2026-12-11; DECISIONS D6).
+    - The two published `_IS.svg` copies stay under `05-publication/` until the post-release prune.
 
 ## Provenance
 
