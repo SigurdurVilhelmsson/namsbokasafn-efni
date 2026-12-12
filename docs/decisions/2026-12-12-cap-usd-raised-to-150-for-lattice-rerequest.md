@@ -60,11 +60,13 @@ pushed head of the branch, and no state of `main`, has `CAP_USD` at 150.
 - The whole-book run of 2026-11-24 already carried this ruling. Fable answered *grindarorka* for the entry, and also
   changed the subscript from *grindar* to *grind*. The trial's marker check refuses any change inside a subscript,
   so the whole edit was refused and the machine translation stayed.
-- So the only text a re-request can land is `grindarorka (Δ[[i:H]][[sub:grindar]])`, and [USER] named that text when
-  ruling on the cap. The prompt may not change between a chapter's run and its re-request, so a try can be refused
-  again for the same reason. That is why the tries are limited.
+- So the subscript must stay *grindar*, and the ruling fixes the word. The layer takes only the text its entry
+  declares (`expect`, design §5.4), so the one text a re-request can land is
+  `grindarorka (Δ[[i:H]][[sub:grindar]])`, the marker form of the *grindarorka (ΔHgrindar)* [USER] named when ruling on
+  the cap. The prompt may not change between a chapter's run and its re-request, so a try can be refused again for the
+  same reason. That is why the tries are limited.
 
-### One ledger history, and a raise no one else sees
+### One ledger history, and a raise that no pushed head carries
 
 As on 2026-12-07, the raise keeps the trial's records and ledger as one history. While it stands it lifts the ceiling
 of every ledger in this checkout, the book's AI-review ledger included, so it stands only for the minutes the run
@@ -83,7 +85,8 @@ takes, and only in this checkout.
 
 1. **A new records directory, so a new, empty ledger.** No code change. Rejected for the reason given on 2026-12-07:
    it restarts a cap meant as a running total and splits the trial's history over two directories.
-2. **Accept the answer of 2026-11-24 for this one entry.** No paid run, and the text readers see today
-   (*grindarorka*, with the subscript *grind*). Not chosen now: it needs a one-entry exception to a check that
-   protects formulas. It stays available if the tries fail.
+2. **Accept the answer of 2026-11-24 for this one entry.** No paid run, and the same letters readers see today
+   (*grindarorka (ΔHgrind)*; the live page shows them as plain text, without the italic *H* or the subscript this
+   answer would have). Not chosen now: it needs a one-entry exception to a check that protects formulas. It stays
+   available if the tries fail.
 3. **Leave the entry for the editors.** Not chosen: [USER] ruled for a new run.

@@ -13,9 +13,12 @@ the same ruling, and Fable answered `grindarorka (Δ[[i:H]][[sub:grind]])`. The 
 a subscript (here *grindar* to *grind*), so the whole edit was refused and the machine translation stayed.
 
 **What this run answered.** `grindarorka (Δ[[i:H]][[sub:grindar]])`, tagged `terminology`: the ruled word, with the
-subscript as it was sent. That is the only text the check lets through, and it equals the text [USER] named, compared
-as a whole value. Up to three tries were allowed; this is the first, and the other two are not used. The
-subscript *grindar* still differs from the chapter's other lattice-energy symbols, which have *grind*.
+subscript as it was sent. The marker check passes it because every marker's fixed part is unchanged, the subscript's
+text included; that check does not judge the words. Compared as a whole value, the answer also equals the marker form
+of the text [USER] named, *grindarorka (ΔHgrindar)*. That is the only text the layer is to take: the unit's `segments`
+entry in `layer-sources.json` must declare it as `expect`, and `tools/promote-fable-layer.js` refuses any other (design
+§5.4). Up to three tries were allowed; this is the first, and the other two are not used. The subscript *grindar* still
+differs from the chapter's other lattice-energy symbols, which have *grind*.
 
 |                       |                                                                                                         |
 | --------------------- | ------------------------------------------------------------------------------------------------------- |
