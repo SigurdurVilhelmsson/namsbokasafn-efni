@@ -229,3 +229,32 @@ describe('load order in the views', () => {
     }
   }
 });
+
+describe("the localization editor's draft keys are the signed-in person's (§C218)", () => {
+  const locSrc = readFileSync(join(serverDir, 'public', 'js', 'localization-editor.js'), 'utf-8');
+  const SCOPED = "userStorage.scope('loc-draft:')";
+
+  /** Every string literal that starts with the draft namespace and is not the argument of a userStorage.scope( call. */
+  function bareDraftLiterals(text) {
+    const bare = [];
+    const literal = /(['"`])loc-draft:/g;
+    let m;
+    while ((m = literal.exec(text))) {
+      if (!text.slice(0, m.index).endsWith('userStorage.scope(')) {
+        bare.push(text.slice(m.index, m.index + 24));
+      }
+    }
+    return bare;
+  }
+
+  it('the check finds the one bare literal in a fixture that also holds a scoped one (control)', () => {
+    const fixture = `var k = ${SCOPED} + a; var old = 'loc-draft:' + b;`;
+    expect(bareDraftLiterals(fixture)).toEqual(["'loc-draft:' + b;"]);
+  });
+  it('localization-editor.js builds the namespace through userStorage.scope', () => {
+    expect(locSrc.includes(SCOPED)).toBe(true);
+  });
+  it('localization-editor.js holds no draft-namespace literal outside a userStorage.scope( call', () => {
+    expect(bareDraftLiterals(locSrc)).toEqual([]);
+  });
+});
