@@ -30,7 +30,7 @@
 | R10 | Loading the queue drops malformed elements; each park in the load loop is guarded on its own. | One bad element must not cost the rest. | — |
 | R11 | Besides the plan's static test, the localization editor gets a two-person behavioural E2E on a stubbed module. | A static check cannot see a draft offered to the wrong person. | One more spec. |
 | R12 | At unit open, after learning who the page is for, both editors ask again who is signed in now; someone else or nobody → reload and open nothing. | A tab left open must not offer one person's text to the next. | One extra request per unit open. |
-| R12b | On a back-forward-cache restore (`pageshow` with `persisted`), the page asks again; a change of person → reload. Unit-tested only: this Playwright Chromium cannot produce such a restore. | The most likely shared-computer route never reaches a unit open. | One request per restore. |
+| R12b | On a back-forward-cache restore (`pageshow` with `persisted`), the page asks again; a change of person → reload. Unit-tested, and checked by hand in Chrome on 2026-12-12 (§ 5). The E2E suite's browser cannot produce such a restore: Playwright starts it with `--disable-back-forward-cache`, and the headless shell does not support it. | The most likely shared-computer route never reaches a unit open. | One request per restore. |
 | R12c | If that question cannot be answered, the unit **does not open**: the existing load-failure path and alert (`Villa við að hlaða einingu: Tenging rofnaði`, existing strings). Replaces R12's first answer, which opened without a restore and was measured to lose drafts three ways. | Fail closed; nothing restored, written or deleted. | During a sign-in-check-only outage a unit cannot be opened until it answers. |
 | R13 | IA-10: clicking a row's text opens nothing, as before (pinned, with the Breyta button as control); the Tab order is pinned as measured. No click-to-edit. | The plan assumed a click that never existed. | None; it can be added later. |
 | R14 | A failed save is never queued under a person who is not signed in now: the queue asks first; someone else or nobody → the save is not queued, the pane keeps the text and the existing alert shows; an unknown answer queues as before. | Otherwise a stale tab's server error queued one person's text under another, and the owner's page later sent it as theirs. | One extra request per failed save. Its ask also opens a window in which an older failed save can be queued after a newer one for the same key succeeded; verified harmful only on the Pass 2 page (outside the freeze) and left for a follow-up. |
@@ -82,3 +82,6 @@ wait for.
   that page's save. The alternative, a per-key sequence in `saveRetry.js` before the merge, was not chosen.
 - **Landing:** push the branch and open a PR against `main`, rebasing the register commits onto whichever of #980
   and #984 has merged. Neither had when this was written (`main` was at `7aa5eb219`), so nothing was rebased.
+
+**Later the same day:** [USER] checked the Back button in Chrome (R12b) and it passed: the first person's page came
+back from memory, asked who was signed in, and reloaded for the second person.

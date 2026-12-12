@@ -106,8 +106,10 @@
   - The window in which the Pass 2 page can replay an older text of a segment after a newer save of it succeeded is fixed after the merge, by a per-segment "save in flight" guard on that page. The alternative, a change to `saveRetry.js` before the merge, was not chosen.
   - Push, and open the PR against `main`, rebasing the register commits onto whichever of #980 and #984 has merged. Neither had (`main` was at `7aa5eb219`), so nothing was rebased.
 - **Verified locally at `94fc7a169`** (later commits on the branch are docs only): root `npm test`, lint, format, the full server E2E suite and B1's calibration spec. The PR's checks are the record.
+- **The Back button, checked in a real browser (R12b), 2026-12-12:** [USER] ran it in Chrome, on a throwaway server on the branch at `8488df421`, and it passed. One person opened a unit and logged out; a second signed in and pressed Back; Chrome brought the first person's page back from memory, and the page asked who was signed in and reloaded for the second person.
+  - The same steps in full Chromium also showed that the first person's unsaved text was not offered to the second, and was offered to the first again. With the page's Back handler removed, the first person's page stayed, so the check can fail.
+  - **Corrected:** this entry said that "this Playwright Chromium does not restore pages". Two things stop the E2E suite, and removing either alone is not enough: Playwright starts Chromium with `--disable-back-forward-cache`, and the headless shell the suite runs on does not support restoring pages. Full Chromium without that switch does restore them, so an automated test is possible.
 - **Still open, [USER]'s, before the merge:**
-  - a two-minute check in a real browser that a page restored by Back asks who is signed in (R12b is unit-tested only: this Playwright Chromium does not restore pages from the back-forward cache);
   - whether the PR's "live pane" limit stands as written: a tab left open by one person after another signs in elsewhere still saves the open unit's text with the second person's cookie.
 - **Ruled, to build after the merge:** the Pass 2 guard above.
 - **After the merge, open, [USER]'s:**
