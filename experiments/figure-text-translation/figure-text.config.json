@@ -404,49 +404,61 @@
     "CNX_Chem_01_03_PeriodicPU": {
       "Solid": {
         "align": "left",
-        "size": 7.8,
-        "reason": "[USER] 2026-12-12, the display-case rulings: the legend words start at one left edge, as the source draws them. The longer word has to stay inside the picture, so both are set a little smaller."
+        "size": 7.4,
+        "reason": "[USER] 2026-12-12, the display-case rulings: the legend words start at one left edge, as the source draws them. The longer word has to stay clear of the frame, so both are set a little smaller."
       },
       "Liquid": {
         "align": "left",
-        "size": 7.8,
-        "reason": "[USER] 2026-12-12, the display-case rulings: the legend words start at one left edge, as the source draws them. The longer word has to stay inside the picture, so both are set a little smaller."
+        "size": 7.4,
+        "reason": "[USER] 2026-12-12, the display-case rulings: the legend words start at one left edge, as the source draws them. The longer word has to stay clear of the frame, so both are set a little smaller."
       }
     },
     "CNX_Chem_02_05_PerTable1": {
       "Solid": {
         "align": "left",
-        "size": 7.8,
-        "reason": "[USER] 2026-12-12, the display-case rulings: the legend words start at one left edge, as the source draws them. The longer word has to stay inside the picture, so both are set a little smaller."
+        "size": 7.4,
+        "reason": "[USER] 2026-12-12, the display-case rulings: the legend words start at one left edge, as the source draws them. The longer word has to stay clear of the frame, so both are set a little smaller."
       },
       "Liquid": {
         "align": "left",
-        "size": 7.8,
-        "reason": "[USER] 2026-12-12, the display-case rulings: the legend words start at one left edge, as the source draws them. The longer word has to stay inside the picture, so both are set a little smaller."
+        "size": 7.4,
+        "reason": "[USER] 2026-12-12, the display-case rulings: the legend words start at one left edge, as the source draws them. The longer word has to stay clear of the frame, so both are set a little smaller."
       }
     },
     "CNX_Chem_18_01_PeriodicPU3": {
       "Solid": {
         "align": "left",
-        "size": 7.8,
-        "reason": "[USER] 2026-12-12, the display-case rulings: the legend words start at one left edge, as the source draws them. The longer word has to stay inside the picture, so both are set a little smaller."
+        "size": 7.4,
+        "reason": "[USER] 2026-12-12, the display-case rulings: the legend words start at one left edge, as the source draws them. The longer word has to stay clear of the frame, so both are set a little smaller."
       },
       "Liquid": {
         "align": "left",
-        "size": 7.8,
-        "reason": "[USER] 2026-12-12, the display-case rulings: the legend words start at one left edge, as the source draws them. The longer word has to stay inside the picture, so both are set a little smaller."
+        "size": 7.4,
+        "reason": "[USER] 2026-12-12, the display-case rulings: the legend words start at one left edge, as the source draws them. The longer word has to stay clear of the frame, so both are set a little smaller."
       }
     },
     "CNX_Chem_19_01_PeriodicEConfig": {
       "Solid": {
         "align": "left",
-        "size": 7.8,
-        "reason": "[USER] 2026-12-12, the display-case rulings: the legend words start at one left edge, as the source draws them. The longer word has to stay inside the picture, so both are set a little smaller."
+        "size": 7.4,
+        "reason": "[USER] 2026-12-12, the display-case rulings: the legend words start at one left edge, as the source draws them. The longer word has to stay clear of the frame, so both are set a little smaller."
       },
       "Liquid": {
         "align": "left",
-        "size": 7.8,
-        "reason": "[USER] 2026-12-12, the display-case rulings: the legend words start at one left edge, as the source draws them. The longer word has to stay inside the picture, so both are set a little smaller."
+        "size": 7.4,
+        "reason": "[USER] 2026-12-12, the display-case rulings: the legend words start at one left edge, as the source draws them. The longer word has to stay clear of the frame, so both are set a little smaller."
+      }
+    },
+    "CNX_Chem_06_03_Electrnin": {
+      "Electron": {
+        "align": "left",
+        "size": 7.6,
+        "reason": "[USER] 2026-12-12, the display-case rulings: the two lines are one word, so they have one size and one left edge, clear of the arcs."
+      },
+      "source": {
+        "align": "left",
+        "size": 7.6,
+        "reason": "[USER] 2026-12-12, the display-case rulings: the two lines are one word, so they have one size and one left edge, clear of the arcs."
       }
     },
     "CNX_Chem_06_03_spin": {
@@ -562,7 +574,7 @@
       },
       "Visible light": {
         "align": "center",
-        "halo": 1.4,
+        "halo": 0.8,
         "reason": "[USER] 2026-12-12, the display-case rulings: the English shadow behind the label is gone, so the label carries its own dark edge."
       }
     },
@@ -614,6 +626,12 @@
       }
     },
     "CNX_Chem_21_06_Exposure1": {
+      "Film badge or dosimeter": {
+        "align": "left",
+        "at": [[251.5, 169.9], [251.5, 161.7]],
+        "words": [1, 2],
+        "reason": "[USER] 2026-12-12, the display-case rulings: the label is one sentence on four lines, so its first two lines keep the same spacing as the lines below."
+      },
       "exposure in rems or sieverts": {
         "align": "left",
         "reason": "[USER] 2026-12-12, the display-case rulings: the last line starts under the three lines above it."

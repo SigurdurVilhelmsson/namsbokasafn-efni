@@ -232,7 +232,7 @@ SOFTWARE.
 <text x="379.395" y="93.810" font-family="FigIS" font-weight="400" font-size="9.000" fill="#231f20" xml:space="preserve" style="font-kerning:none">Jónandi</text>
 <text x="2.056" y="115.797" font-family="FigIS" font-weight="400" font-size="9.000" fill="#231f20" xml:space="preserve" style="font-kerning:none">Útvarps- og þráðlausar bylgjur</text>
 <text x="329.809" y="115.797" font-family="FigIS" font-weight="400" font-size="7.500" fill="#231f20" xml:space="preserve" style="font-kerning:none">Útfjólublátt</text>
-<text x="272.173" y="115.793" font-family="FigIS" font-weight="700" font-size="9.000" fill="#ffffff" stroke="#231f20" stroke-width="1.400" stroke-linejoin="round" paint-order="stroke" xml:space="preserve" style="font-kerning:none">Sýnilegt ljós</text>
+<text x="272.173" y="115.793" font-family="FigIS" font-weight="700" font-size="9.000" fill="#ffffff" stroke="#231f20" stroke-width="0.800" stroke-linejoin="round" paint-order="stroke" xml:space="preserve" style="font-kerning:none">Sýnilegt ljós</text>
 <text x="433.638" y="115.793" font-family="FigIS" font-weight="400" font-size="9.000" fill="#231f20" xml:space="preserve">Gamma</text>
 <text x="231.655" y="115.793" font-family="FigIS" font-weight="400" font-size="9.000" fill="#231f20" xml:space="preserve" style="font-kerning:none">Innrautt</text>
 <text x="384.292" y="115.793" font-family="FigIS" font-weight="400" font-size="9.000" fill="#231f20" xml:space="preserve" style="font-kerning:none">Röntgen</text>

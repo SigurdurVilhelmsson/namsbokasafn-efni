@@ -114,10 +114,10 @@ DEALINGS IN THE FONT SOFTWARE.
 </metadata>
 <text x="234.596" y="349.166" font-family="FigIS" font-weight="400" font-size="9.000" fill="#231f20" xml:space="preserve">(b)</text>
 <text x="234.596" y="148.664" font-family="FigIS" font-weight="400" font-size="9.000" fill="#231f20" xml:space="preserve">(a)</text>
-<text x="51.779" y="61.841" font-family="FigIS" font-weight="400" font-size="7.500" fill="#231f20" xml:space="preserve" style="font-kerning:none">Rafeinda‐</text>
-<text x="54.655" y="70.301" font-family="FigIS" font-weight="400" font-size="9.000" fill="#231f20" xml:space="preserve" style="font-kerning:none">gjafi</text>
-<text x="3.530" y="234.164" font-family="FigIS" font-weight="400" font-size="9.000" fill="#231f20" xml:space="preserve" style="font-kerning:none">Rafeinda‐</text>
-<text x="3.530" y="242.624" font-family="FigIS" font-weight="400" font-size="9.000" fill="#231f20" xml:space="preserve" style="font-kerning:none">gjafi</text>
+<text x="51.779" y="61.841" font-family="FigIS" font-weight="400" font-size="7.600" fill="#231f20" xml:space="preserve" style="font-kerning:none">Rafeinda‐</text>
+<text x="51.779" y="70.301" font-family="FigIS" font-weight="400" font-size="7.600" fill="#231f20" xml:space="preserve" style="font-kerning:none">gjafi</text>
+<text x="3.530" y="234.164" font-family="FigIS" font-weight="400" font-size="7.600" fill="#231f20" xml:space="preserve" style="font-kerning:none">Rafeinda‐</text>
+<text x="3.530" y="242.624" font-family="FigIS" font-weight="400" font-size="7.600" fill="#231f20" xml:space="preserve" style="font-kerning:none">gjafi</text>
 <text x="335.780" y="333.494" font-family="FigIS" font-weight="700" font-size="9.000" fill="#231f20" xml:space="preserve" style="font-kerning:none">Tími</text>
 </g>
 </svg>

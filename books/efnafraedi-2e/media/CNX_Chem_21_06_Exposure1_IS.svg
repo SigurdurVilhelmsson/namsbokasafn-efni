@@ -5410,8 +5410,8 @@ DEALINGS IN THE FONT SOFTWARE.
 <text x="5.029" y="216.472" font-family="FigIS" font-weight="400" font-size="9.000" fill="#231f20" xml:space="preserve" style="font-kerning:none">Hraði geislavirkrar hrörnunar</text>
 <text x="5.029" y="224.722" font-family="FigIS" font-weight="400" font-size="9.000" fill="#231f20" xml:space="preserve" style="font-kerning:none">mældur í bekerelum eða curie</text>
 <text x="149.762" y="216.472" font-family="FigIS" font-weight="400" font-size="9.000" fill="#231f20" xml:space="preserve" style="font-kerning:none">Gleyptur skammtur mældur í gray eða rad</text>
-<text x="251.524" y="54.723" font-family="FigIS" font-weight="400" font-size="9.000" fill="#231f20" xml:space="preserve" style="font-kerning:none">Filmuskammtamælir</text>
-<text x="251.524" y="65.721" font-family="FigIS" font-weight="400" font-size="9.000" fill="#231f20" xml:space="preserve" style="font-kerning:none">eða skammtamælir</text>
+<text x="251.500" y="57.550" font-family="FigIS" font-weight="400" font-size="9.000" fill="#231f20" xml:space="preserve" style="font-kerning:none">Filmuskammtamælir</text>
+<text x="251.500" y="65.750" font-family="FigIS" font-weight="400" font-size="9.000" fill="#231f20" xml:space="preserve" style="font-kerning:none">eða skammtamælir</text>
 <text x="251.524" y="73.971" font-family="FigIS" font-weight="400" font-size="9.000" fill="#231f20" xml:space="preserve" style="font-kerning:none">mælir vefjaskemmdaálag</text>
 <text x="251.524" y="82.221" font-family="FigIS" font-weight="400" font-size="9.000" fill="#231f20" xml:space="preserve" style="font-kerning:none">í rem eða sívert</text>
 </g>
