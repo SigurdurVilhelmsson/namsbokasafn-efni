@@ -107,7 +107,7 @@
   - Two links in the guide, to the detailed instructions for each review pass, still open GitHub, in a new tab.
   - The guide's pictures are served to anyone who has their address, without a sign-in, as they already are on GitHub, and outside the request limit that editors' saves share. The security test that lists the served folders names this one.
   - One new package in `server/`: `marked` (MIT, no dependencies of its own), which turns the Markdown into HTML.
-  - **The new sentence,** Claude's wording, shown to [USER] with this commit: "Neðst, undir **Útlit**, er hnappurinn sem skiptir á milli ljóss og dökks útlits: _Skipta í dökkt útlit_ eða _Skipta í ljóst útlit_." The English guide has the same.
+  - **The new sentence,** Claude's wording, shown to [USER] with this commit: "Neðst, undir **Útlit**, er hnappurinn sem skiptir á milli ljóss og dökks útlits: _Skipta í dökkt útlit_ eða _Skipta í ljóst útlit_." The English guide has the same. ✅ *Approved by [USER] the same day, with the page's look, from three pictures; the word to push and merge came with it.*
 - **A change to the guide now reaches editors with a deploy,** not with the merge.
 - **Checked:**
   - The full browser suite and the B1 calibration are green at `8b7c99263`, the last commit that changes the server's code.
@@ -117,7 +117,7 @@
   - Claude looked at the page in the light and dark themes, at desktop and phone widths.
 - **⚠️ The calibration of 25 December stops counting when this is merged,** because it changes `server/public`, `routes`, `views` and `lib`. The calibration on `main`, a deploy and the stopwatch check are then due at the new commit, by 6 January. The stopwatch had not been run at the old one, so nothing is done twice but the calibration.
 - **Next:**
-  - [USER]: the page's look (a private page with three pictures was made for it) and the new sentence's wording, both before the merge, because a later change to the look would make the calibration due once more; the word to push and merge; a deploy; then the stopwatch check. Unchanged: the reply to the lawyer (an answer is needed by about 8 January), the dates to the editors, who takes chapter 1 and who 2.
+  - [USER]: a deploy, after the merge and the calibration on `main`; then the stopwatch check. Unchanged: the reply to the lawyer (an answer is needed by about 8 January), the dates to the editors, who takes chapter 1 and who 2.
   - Claude: after the merge, the calibration on `main`; after the stopwatch check, the freeze PR; then rulings 6a and 7 to 12.
 - **Dashboard:** rolled to this entry (roll jn).
 
