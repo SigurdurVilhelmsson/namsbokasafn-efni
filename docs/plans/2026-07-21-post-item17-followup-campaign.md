@@ -101,7 +101,7 @@
   - `/guide` sends a visitor who is not signed in to the sign-in page, with the guide as the page to return to.
   - The guide's nine pictures are served, byte for byte as on `main`; a made-up picture name gives 404.
   - **Not checked:** the guide page itself on the live site. It needs a sign-in, so that look is [USER]'s.
-- **The content backup is healthy:** `/api/health` is `ok`, every check passing. The last run, at 18:00 and so before the deploy, had nothing to commit. The server is level with `main`, so the next run can push a new edit.
+- **The content backup is healthy:** `/api/health` is `ok`, every check passing. The last run, at 18:00 and so before the deploy, had nothing to commit. The server is level with `main`, so the next run can push a new edit. ✏️ *Read again at 21:09 UTC: the first run after the deploy, at 20:00, had nothing to commit either, and every check still passes.*
 - **The calibrated commit is now the live one.** The calibration passed on `main` at `35cc6b156` (the 17:25 entry), so the stopwatch check is what is left of B1's step 5 before the freeze PR. By the wide rule, a change to `server/public`, `routes`, `views`, `services`, `lib` or `tools/` before that PR is merged makes the calibration, the deploy and the stopwatch check due once more.
 - **This entry is local,** on `docs/register-2026-12-27-guide-merged`. **Recommended:** push it with the stopwatch result or the freeze PR, since a merge alone would put production behind `main` again.
 - **Next:**
