@@ -426,6 +426,8 @@ Click a chapter to open its overview (_Kaflayfirlit_), with the status of each m
 
 Visit **Um mig** to see and update your account information: name, email (read-only), school, subject, a short description, your role, and when you last signed in. Below the form is a link to **Þátttaka í rannsókn** (research participation).
 
+At the bottom, under **Útlit** (Appearance), is the button that switches between light and dark mode: _Skipta í dökkt útlit_ (switch to dark) or _Skipta í ljóst útlit_ (switch to light).
+
 ![Profile page](screenshots/08-profile.png)
 
 ### Research Participation

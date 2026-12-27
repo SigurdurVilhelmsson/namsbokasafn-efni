@@ -364,6 +364,7 @@
 | GET | `/assignments` |
 | GET | `/profile` |
 | GET | `/research` |
+| GET | `/guide` |
 | GET | `/feedback` |
 | GET | `/my-work` |
 | GET | `/segment-editor` |

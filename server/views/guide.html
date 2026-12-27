@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="is">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leiðbeiningar - Námsbókasafn</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/common.css">
+  <style>
+    /* The table of contents beside the text, and above it where there is no room for both */
+    .guide {
+      display: grid;
+      grid-template-columns: 15rem minmax(0, 50rem);
+      gap: var(--spacing-2xl);
+      align-items: start;
+    }
+
+    .guide-contents {
+      position: sticky;
+      top: calc(var(--topbar-height) + var(--spacing-xl));
+      max-height: calc(100vh - var(--topbar-height) - 2 * var(--spacing-xl));
+      overflow-y: auto;
+      font-size: var(--text-base);
+      line-height: 1.4;
+    }
+
+    .guide-contents-title {
+      margin: 0 0 var(--spacing-sm);
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .guide-contents ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .guide-contents ul ul {
+      padding-left: var(--spacing-md);
+    }
+
+    .guide-contents a {
+      display: block;
+      padding: var(--spacing-xs) 0;
+      color: var(--text-secondary);
+    }
+
+    .guide-contents a:hover {
+      color: var(--accent);
+    }
+
+    .guide-contents > ul > li > a {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .guide-text {
+      font-size: var(--text-md);
+      line-height: 1.65;
+    }
+
+    /* A heading a link leads to stops below the title bar, which stays in place */
+    .guide-text :is(h2, h3, h4) {
+      scroll-margin-top: calc(var(--topbar-height) + var(--spacing-md));
+      margin: var(--spacing-xl) 0 var(--spacing-sm);
+    }
+
+    .guide-text h2 {
+      margin-top: 0;
+      font-size: var(--text-2xl);
+    }
+
+    .guide-text h3 {
+      font-size: var(--text-xl);
+    }
+
+    .guide-text h4 {
+      font-size: var(--text-lg);
+    }
+
+    .guide-text :is(p, ul, ol, blockquote, pre, div) {
+      margin: 0 0 var(--spacing-md);
+    }
+
+    .guide-text :is(ul, ol) {
+      padding-left: var(--spacing-lg);
+    }
+
+    .guide-text :is(li ul, li ol) {
+      margin-bottom: 0;
+    }
+
+    .guide-text li + li,
+    .guide-text li > :is(ul, ol) {
+      margin-top: var(--spacing-xs);
+    }
+
+    .guide-text blockquote {
+      padding: var(--spacing-sm) var(--spacing-md);
+      border-left: 3px solid var(--border-strong);
+      background: var(--bg-surface);
+    }
+
+    .guide-text blockquote p {
+      margin: 0;
+    }
+
+    .guide-text hr {
+      margin: var(--spacing-2xl) 0;
+      border: 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .guide-text img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .guide-table {
+      overflow-x: auto;
+    }
+
+    .guide-table table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--text-base);
+    }
+
+    .guide-table :is(th, td) {
+      padding: var(--spacing-sm);
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .guide-table td:first-child {
+      min-width: 6rem;
+    }
+
+    @media (max-width: 1023px) {
+      .guide {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--spacing-xl);
+      }
+
+      .guide-contents {
+        position: static;
+        max-height: none;
+      }
+
+      /* The chapters are enough to choose from here: with the sections the list would fill the screen */
+      .guide-contents ul ul {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-content" data-page="guide" data-title="Leiðbeiningar">
+    <div class="guide">
+      <nav class="guide-contents" aria-labelledby="guide-contents-title">
+        <p class="guide-contents-title" id="guide-contents-title">Efnisyfirlit</p>
+        <ul>
+<!-- guide:contents -->
+        </ul>
+      </nav>
+      <article class="guide-text">
+<!-- guide:text -->
+      </article>
+    </div>
+  </main>
+
+  <script src="/js/ui-strings.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/theme.js"></script>
+</body>
+</html>

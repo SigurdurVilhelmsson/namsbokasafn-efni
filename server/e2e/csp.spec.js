@@ -48,6 +48,7 @@ test.describe('CSP compliance', () => {
     { path: '/localization', name: 'localization' },
     { path: '/book-glossary', name: 'book glossary' },
     { path: '/admin', name: 'admin' },
+    { path: '/guide', name: 'guide' },
   ];
 
   for (const { path, name } of authenticatedPages) {

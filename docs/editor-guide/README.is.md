@@ -425,6 +425,8 @@ Smelltu á kafla til að opna kaflayfirlitið (_Kaflayfirlit_) með stöðu hver
 
 Farðu á **Um mig** til að sjá og uppfæra reikningsupplýsingarnar þínar: nafn, netfang (skrifvarið), skóla, kennslugrein, stutta lýsingu, hlutverk og hvenær þú skráðir þig síðast inn. Fyrir neðan eyðublaðið er tengill á **Þátttaka í rannsókn**.
 
+Neðst, undir **Útlit**, er hnappurinn sem skiptir á milli ljóss og dökks útlits: _Skipta í dökkt útlit_ eða _Skipta í ljóst útlit_.
+
 ![Prófíll síða](screenshots/08-profile.png)
 
 ### Þátttaka í rannsókn
