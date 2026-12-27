@@ -58,12 +58,31 @@ test('every picture is shown', async ({ page }) => {
   expect(await pictures.count()).toBeGreaterThan(0);
   for (const picture of await pictures.all()) {
     await picture.scrollIntoViewIfNeeded();
+    const said = [await picture.getAttribute('width'), await picture.getAttribute('height')];
     await expect
       .poll(() =>
-        picture.evaluate((/** @type {HTMLImageElement} */ i) => i.complete && i.naturalWidth)
+        picture.evaluate((/** @type {HTMLImageElement} */ i) => [i.naturalWidth, i.naturalHeight])
       )
-      .toBe(Number(await picture.getAttribute('width')));
+      .toEqual(said.map(Number));
   }
+});
+
+test('the pictures are served alone, not the folder above them', async ({ page }) => {
+  const status = async (/** @type {string} */ url) => (await page.request.get(url)).status();
+  expect(await status('/guide/screenshots/02-home.png')).toBe(200); // control
+  expect(await status('/guide/README.md')).toBe(404);
+  expect(await status('/guide/screenshots/..%2FREADME.md')).not.toBe(200);
+});
+
+test('the pictures do not spend the budget an editor’s saves use', async ({ page }) => {
+  // Everyone behind a school's address shares one budget, and a page view asks for every picture (middleware/rateLimits.js).
+  const counted = async (/** @type {string} */ url) => {
+    const res = await page.request.get(url);
+    expect(res.status(), url).toBe(200);
+    return 'ratelimit-remaining' in res.headers();
+  };
+  expect(await counted('/guide')).toBe(true); // control: a counted answer says so
+  expect(await counted('/guide/screenshots/02-home.png')).toBe(false);
 });
 
 test('the headings start one level below the menu’s site name, and none is skipped', async ({
@@ -103,6 +122,14 @@ for (const width of [1280, 1100, 1024, 768, 390]) {
     expect(text).toBeGreaterThan(300);
   });
 }
+
+test('the line that shows the workflow is read whole, without scrolling it', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/guide');
+  const box = page.locator('.guide-text pre');
+  await expect(box).toHaveCount(1);
+  expect(await box.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+});
 
 test('a phone gets the chapters above the text, without their sections', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });

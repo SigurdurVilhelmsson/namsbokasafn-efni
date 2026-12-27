@@ -100,6 +100,7 @@ const { createRequestTimer, DEFAULT_SLOW_REQUEST_MS } = require('./middleware/re
 const { refuseCompressedBodies } = require('./middleware/refuseCompressedBodies');
 const { errorHandler } = require('./middleware/errorHandler');
 const { noindex } = require('./middleware/noindex');
+const { GUIDE_DIR } = require('./lib/editorGuide');
 const { apiNotFound } = require('./middleware/apiNotFound');
 const {
   createGeneralLimiter,
@@ -175,6 +176,8 @@ app.use(
   express.static(path.join(publicPath, 'fonts'), { maxAge: '1y', immutable: true })
 );
 app.use(express.static(publicPath));
+// The editor guide's pictures (§C307 IR-23). They are in the public repository, so they ask for no sign-in.
+app.use('/guide/screenshots', express.static(path.join(GUIDE_DIR, 'screenshots')));
 
 // Request-duration logging (register C23) — mounted HERE, directly after
 // static, on purpose. Everything below it is inside the measured window:

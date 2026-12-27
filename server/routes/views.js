@@ -11,7 +11,7 @@ const path = require('path');
 const fs = require('fs');
 
 const { verifyToken, currentAccess, hasRole, ROLES } = require('../services/auth');
-const { guidePage, GUIDE_DIR } = require('../lib/editorGuide');
+const { guidePage } = require('../lib/editorGuide');
 
 const viewsDir = path.join(__dirname, '..', 'views');
 
@@ -70,13 +70,8 @@ router.get('/assignments', requirePageAuth(ROLES.HEAD_EDITOR), (req, res) =>
 router.get('/profile', requirePageAuth(), (req, res) => sendView(res, 'profile.html'));
 // The consent page (B1 spec §7.15): any signed-in user; a visitor is told so by the API's answer.
 router.get('/research', requirePageAuth(), (req, res) => sendView(res, 'research.html'));
-// The editor guide (§C307 IR-23), from docs/editor-guide, and its pictures.
+// The editor guide (§C307 IR-23), from docs/editor-guide. index.js serves its pictures.
 router.get('/guide', requirePageAuth(), (req, res) => res.type('html').send(guidePage()));
-router.use(
-  '/guide/screenshots',
-  requirePageAuth(),
-  express.static(path.join(GUIDE_DIR, 'screenshots'))
-);
 // '/feedback' is a deliberately public form (anonymous error/suggestion reports)
 // rate-limited at the API — no page auth gate.
 router.get('/feedback', (req, res) => sendView(res, 'feedback.html'));

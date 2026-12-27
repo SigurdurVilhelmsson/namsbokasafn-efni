@@ -74,6 +74,7 @@ test('the editor guide asks only Ritstjóri, its pictures included', async ({ pa
     .poll(() => seen.own.filter((u) => u.includes('/guide/screenshots/')).length)
     .toBeGreaterThan(0);
   expect(seen.other).toEqual([]);
+  expect(seen.own.filter((u) => u.includes('/api/research/'))).toEqual([]); // reading the guide is not timed (B1)
 });
 
 test('Icelandic and Greek letters have faces of their own', async ({ page }) => {
