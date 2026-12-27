@@ -6,7 +6,7 @@
  * written for those. The browser's half is server/e2e/guide-page.spec.js.
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -122,6 +122,11 @@ describe('the guide itself', () => {
     expect(shown).toEqual(written);
     expect(shown.length).toBeGreaterThan(0);
     for (const file of shown) expect(existsSync(path.join(GUIDE_DIR, file)), file).toBe(true);
+  });
+
+  it('has nothing in its pictures’ folder but those pictures: index.js serves the folder to anyone', () => {
+    const shown = [...page.matchAll(/<img src="\/guide\/screenshots\/([^"]+)"/g)].map((m) => m[1]);
+    expect(readdirSync(path.join(GUIDE_DIR, 'screenshots')).sort()).toEqual(shown.sort());
   });
 
   it('is Markdown alone: no HTML is typed into it', () => {

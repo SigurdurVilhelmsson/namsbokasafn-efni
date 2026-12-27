@@ -100,22 +100,24 @@
   - *The switch:* it is where §C307 B6 put it on 22 December, on "Um mig" under "Útlit". Claude's checklist for the look had said "at the bottom of the menu", which was wrong. It stays on "Um mig".
 - **The ruling:** "Yes, build (a) […]: the guide as a page in Ritstjóri with our menu and a table of contents, and the new sentence about the light/dark switch in both guides." It supersedes IR-23's earlier answer, that the menu links to the guide's page in the public repository. The other half of that answer stands: during the study the guide changes only by a recorded decision.
   - **To reverse it:** a new dated entry here, and the address in the menu (`server/public/js/layout.js`).
-- **Built test-first on `feat/guide-page` (`6aded81f6`):**
+- **Built on `feat/guide-page` (`6aded81f6`, then `8b7c99263` after a review):** the unit tests were written first and seen to fail; most of the browser tests were written after the page and tried against deliberate faults.
   - `/guide`, for everyone who is signed in, shows `docs/editor-guide/README.is.md`. That file still holds the guide, for this page and for GitHub alike, so there is no second copy to keep.
   - The table of contents stands beside the text and follows it down the page. Below 1024 px it stands above the text, with the chapters only.
   - The menu still opens the guide in a new tab, so a unit that is open stays as it is.
   - Two links in the guide, to the detailed instructions for each review pass, still open GitHub, in a new tab.
+  - The guide's pictures are served to anyone who has their address, without a sign-in, as they already are on GitHub, and outside the request limit that editors' saves share. The security test that lists the served folders names this one.
   - One new package in `server/`: `marked` (MIT, no dependencies of its own), which turns the Markdown into HTML.
   - **The new sentence,** Claude's wording, shown to [USER] with this commit: "Neðst, undir **Útlit**, er hnappurinn sem skiptir á milli ljóss og dökks útlits: _Skipta í dökkt útlit_ eða _Skipta í ljóst útlit_." The English guide has the same.
 - **A change to the guide now reaches editors with a deploy,** not with the merge.
 - **Checked:**
-  - The full unit and browser suites are green on the branch, and so is the B1 calibration.
+  - The full browser suite and the B1 calibration are green at `8b7c99263`, the last commit that changes the server's code.
+  - The full unit suite was green at `6aded81f6`. At `8b7c99263` it had one failure, the security test that lists the served folders, which did not know the new one yet. That list was extended by the one folder, with a test that only the guide's pictures lie in it, and the affected test files were run again, not the whole suite.
   - GitHub's own rendering of the guide on `main` and ours have the same headings, the same heading ids and the same text.
   - Four deliberate faults (no room under the title bar, a wide table let loose, a wrong picture address, a repeated heading) were each caught by the new tests.
   - Claude looked at the page in the light and dark themes, at desktop and phone widths.
 - **⚠️ The calibration of 25 December stops counting when this is merged,** because it changes `server/public`, `routes`, `views` and `lib`. The calibration on `main`, a deploy and the stopwatch check are then due at the new commit, by 6 January. The stopwatch had not been run at the old one, so nothing is done twice but the calibration.
 - **Next:**
-  - [USER]: the new sentence's wording; the word to push and merge; a deploy; then the stopwatch check. Unchanged: the reply to the lawyer (an answer is needed by about 8 January), the dates to the editors, who takes chapter 1 and who 2.
+  - [USER]: the page's look (a private page with three pictures was made for it) and the new sentence's wording, both before the merge, because a later change to the look would make the calibration due once more; the word to push and merge; a deploy; then the stopwatch check. Unchanged: the reply to the lawyer (an answer is needed by about 8 January), the dates to the editors, who takes chapter 1 and who 2.
   - Claude: after the merge, the calibration on `main`; after the stopwatch check, the freeze PR; then rulings 6a and 7 to 12.
 - **Dashboard:** rolled to this entry (roll jn).
 
