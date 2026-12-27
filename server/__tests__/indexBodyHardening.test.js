@@ -43,9 +43,14 @@ describe('index.js static mounts', () => {
     expect(staticArgs).toContain('publicPath');
   });
 
-  // The fonts' own mount is a folder of public/, there for its cache rule (§C304).
-  it('serves nothing statically but public/ (no /downloads over pipeline-output/)', () => {
-    expect(staticArgs).toEqual(["path.join(publicPath, 'fonts')", 'publicPath']);
+  // The fonts' own mount is a folder of public/, there for its cache rule (§C304). The editor guide's pictures are
+  // committed to the public repository (§C307 IR-23), and guidePage.test.js checks that nothing else is in their folder.
+  it('serves nothing statically but public/ and the guide’s pictures (no /downloads over pipeline-output/)', () => {
+    expect(staticArgs).toEqual([
+      "path.join(publicPath, 'fonts')",
+      'publicPath',
+      "path.join(GUIDE_DIR, 'screenshots')",
+    ]);
     expect(indexSource).not.toMatch(/['"`]\/downloads['"`]/);
   });
 });

@@ -98,9 +98,9 @@
       <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
       <span>Um mig</span>
     </a>
-    <!-- IR-23: the editor guide, in the public repository. No data-paths: it is no page of this site. Shown to those
-         who are signed in, because /feedback draws this menu for everyone. -->
-    <a href="https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/blob/main/docs/editor-guide/README.is.md" class="nav-link" id="nav-guide" target="_blank" rel="noopener" style="display:none">
+    <!-- IR-23: the editor guide. It opens in a tab of its own, so the unit an editor has open stays as it is. Shown to
+         those who are signed in, because /feedback draws this menu for everyone. -->
+    <a href="/guide" class="nav-link" id="nav-guide" data-paths="/guide" target="_blank" rel="noopener" style="display:none">
       <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
       <span>Leiðbeiningar</span>
     </a>

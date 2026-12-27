@@ -65,6 +65,18 @@ test('an open unit asks only Ritstjóri, with all three families in use', async 
   expect(seen.other).toEqual([]);
 });
 
+test('the editor guide asks only Ritstjóri, its pictures included', async ({ page }) => {
+  await loginAs(page, 'editor');
+  const seen = requestsBySite(page);
+  await page.goto('/guide');
+  await page.locator('.guide-text img').last().scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => seen.own.filter((u) => u.includes('/guide/screenshots/')).length)
+    .toBeGreaterThan(0);
+  expect(seen.other).toEqual([]);
+  expect(seen.own.filter((u) => u.includes('/api/research/'))).toEqual([]); // reading the guide is not timed (B1)
+});
+
 test('Icelandic and Greek letters have faces of their own', async ({ page }) => {
   await page.goto('/login');
   const loaded = await page.evaluate(async () => {

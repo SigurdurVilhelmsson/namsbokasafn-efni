@@ -93,6 +93,34 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-27, about 15:15 UTC (the editor guide becomes a page of Ritstjóri, with our menu and a table of contents, and both guides say where the light/dark switch is; on a local branch, not pushed) — RECORDS ONE RULING
+
+- **[USER] looked at the live pages while signed in** and named two things: "Leiðbeiningar" leaves Ritstjóri for GitHub, with no menu there, and the menu has no light/dark switch.
+  - *The guide:* it did what IR-23's ruling said, and that is what changes now.
+  - *The switch:* it is where §C307 B6 put it on 22 December, on "Um mig" under "Útlit". Claude's checklist for the look had said "at the bottom of the menu", which was wrong. It stays on "Um mig".
+- **The ruling:** "Yes, build (a) […]: the guide as a page in Ritstjóri with our menu and a table of contents, and the new sentence about the light/dark switch in both guides." It supersedes IR-23's earlier answer, that the menu links to the guide's page in the public repository. The other half of that answer stands: during the study the guide changes only by a recorded decision.
+  - **To reverse it:** a new dated entry here, and the address in the menu (`server/public/js/layout.js`).
+- **Built on `feat/guide-page` (`6aded81f6`, then `8b7c99263` after a review):** the unit tests were written first and seen to fail; most of the browser tests were written after the page and tried against deliberate faults.
+  - `/guide`, for everyone who is signed in, shows `docs/editor-guide/README.is.md`. That file still holds the guide, for this page and for GitHub alike, so there is no second copy to keep.
+  - The table of contents stands beside the text and follows it down the page. Below 1024 px it stands above the text, with the chapters only.
+  - The menu still opens the guide in a new tab, so a unit that is open stays as it is.
+  - Two links in the guide, to the detailed instructions for each review pass, still open GitHub, in a new tab.
+  - The guide's pictures are served to anyone who has their address, without a sign-in, as they already are on GitHub, and outside the request limit that editors' saves share. The security test that lists the served folders names this one.
+  - One new package in `server/`: `marked` (MIT, no dependencies of its own), which turns the Markdown into HTML.
+  - **The new sentence,** Claude's wording, shown to [USER] with this commit: "Neðst, undir **Útlit**, er hnappurinn sem skiptir á milli ljóss og dökks útlits: _Skipta í dökkt útlit_ eða _Skipta í ljóst útlit_." The English guide has the same. ✅ *Approved by [USER] the same day, with the page's look, from three pictures; the word to push and merge came with it.*
+- **A change to the guide now reaches editors with a deploy,** not with the merge.
+- **Checked:**
+  - The full browser suite and the B1 calibration are green at `8b7c99263`, the last commit that changes the server's code.
+  - The full unit suite was green at `6aded81f6`. At `8b7c99263` it had one failure, the security test that lists the served folders, which did not know the new one yet. That list was extended by the one folder, with a test that only the guide's pictures lie in it, and the affected test files were run again, not the whole suite.
+  - GitHub's own rendering of the guide on `main` and ours have the same headings, the same heading ids and the same text.
+  - Four deliberate faults (no room under the title bar, a wide table let loose, a wrong picture address, a repeated heading) were each caught by the new tests.
+  - Claude looked at the page in the light and dark themes, at desktop and phone widths.
+- **⚠️ The calibration of 25 December stops counting when this is merged,** because it changes `server/public`, `routes`, `views` and `lib`. The calibration on `main`, a deploy and the stopwatch check are then due at the new commit, by 6 January. The stopwatch had not been run at the old one, so nothing is done twice but the calibration.
+- **Next:**
+  - [USER]: a deploy, after the merge and the calibration on `main`; then the stopwatch check. Unchanged: the reply to the lawyer (an answer is needed by about 8 January), the dates to the editors, who takes chapter 1 and who 2.
+  - Claude: after the merge, the calibration on `main`; after the stopwatch check, the freeze PR; then rulings 6a and 7 to 12.
+- **Dashboard:** rolled to this entry (roll jn).
+
 ### ⏭ 2026-12-26, about 19:00 UTC (the 68 official element names are in chemistry's glossary on production, and the glossary file is released; #1096 deployed) — RECORDS NO RULING
 
 - **The deploy ([USER], checked 17:37 UTC):** `pipeline-output/.deployed-commit` names `b455c8536`, #1096's merge, for both `upstream` and `head`, so #1095 and #1096 are on production. `/api/health` is `ok`, and the first content backup after the deploy, at 18:00, had nothing to commit.
@@ -191,7 +219,7 @@
   - *The opening line:* "Í lok þessa kafla muntu geta:" 46; "Þegar þú hefur lokið við þennan kafla getur þú:" 28; "Þegar þú hefur lokið við þennan kafla muntu geta:" 17; "Þegar þú hefur lokið við þennan kafla munt þú geta:" 7; "Þegar þú hefur lokið þessum kafla muntu geta:" 4; "Þegar þú hefur lokið þessum kafla getur þú:" 4; "Þegar þú hefur lokið við þennan kafla geturðu:" 3; "Þegar þú hefur lokið þessum kafla munt þú geta:" 1; "Þegar þú hefur lokið þessum kafla geturðu:" 1; "Í lok þessa kafla munt þú geta:" 1.
   - *The exercises heading:* "Efnafræði – verkefni í lok kafla" 55; "Efnafræði – Æfingar í lok kafla" 30; "Efnafræði – æfingar í lok kafla" 15; "Efnafræði – Verkefni í lok kafla" 4; "Efnafræðiæfingar í lok kafla" 2; "Verkefni í lok kafla í efnafræði" 1; "Efnafræði – Lokaæfingar kafla" 1; "Efnafræði - Lokaæfingar kafla" 1; "Efnafræði: Æfingar í lok kafla" 1.
   - **To reverse either:** a new dated entry here, and the new wording in both guides.
-- **Where editors meet them:** a new section in the editor guide, "Línur sem koma fyrir aftur og aftur" (`docs/editor-guide/README.is.md`) and "Lines That Recur" (`README.md`), with the two wordings and how "Beita víðar" copies them. The guide's own sentences are Claude's and are shown to [USER] with this commit. **The menu's "Leiðbeiningar" opens the file on `main` at GitHub,** so editors see the section once this branch is merged; no deploy is needed for it.
+- **Where editors meet them:** a new section in the editor guide, "Línur sem koma fyrir aftur og aftur" (`docs/editor-guide/README.is.md`) and "Lines That Recur" (`README.md`), with the two wordings and how "Beita víðar" copies them. The guide's own sentences are Claude's and are shown to [USER] with this commit. **The menu's "Leiðbeiningar" opens the file on `main` at GitHub,** so editors see the section once this branch is merged; no deploy is needed for it. ✏️ *2026-12-27: no longer so once `feat/guide-page` is merged and deployed; the guide is then a page of Ritstjóri, and a change to it needs a deploy (that day's ⏭ entry).*
 - **No text is changed:** neither MT layer is touched, and nothing enforces the wordings. Editors make the changes in their own layer.
 - **For the study:** 142 of the lines to change are in chapters 3–21 (59 and 83, in 92 units); in 25 of the 83 only a capital letter changes. Those edits follow an instruction, so they say little about how good the starting text was. **Recommended:** the report counts them apart. The measurement protocol says nothing about instructions to editors, and nothing in it is changed.
 - **Not ruled:** the preface (m68662) has "Dæmi og verkefni í lok kafla" and "verkefni í lok kafla" in running text, for "Example and end-of-chapter exercises". An editor may want "æfingar" there as well.
@@ -2069,7 +2097,7 @@
   - *10. Question 5 (IR-27):* yes, head editors stop seeing other books in the management part of Heim.
   - *11. Question 6 (IR-27):* the Aðlögun link stays as it is until after the study, so [USER]'s answer 12 of 14 November stands.
   - *12. Question 7 (IR-29):* the new grey goes in now, as the last change, together with the four status colours (o28).
-  - *13. Question 8 (IR-23):* yes, the menu links to the guide's page in the public repository. During the study the guide changes only by a recorded decision.
+  - *13. Question 8 (IR-23):* yes, the menu links to the guide's page in the public repository. During the study the guide changes only by a recorded decision. ✏️ *2026-12-27: the first half is superseded; the guide becomes a page of Ritstjóri (that day's ⏭ entry). The second half stands.*
   - *14. The wordings and the designer's own calls in §6:* as written.
 - **Claude's overnight calls, kept:** *15.* N6, row 2's wordings; *16.* N7, row 3's reading of "has the focus" and its guide sentences; *17.* N9, row 4's calls, including the discussion window showing its text to every reader, as §C210 made it. Nothing changes in the merged code.
 - **Not a question yet:** before IR-21 merges, design three needs two totals from production: the returned rows by book and status, and how many of them sit in a chapter their author no longer holds. Neither may be grouped by chapter or person.
