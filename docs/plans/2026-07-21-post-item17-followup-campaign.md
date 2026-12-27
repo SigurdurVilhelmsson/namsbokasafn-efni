@@ -93,13 +93,29 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-27, about 19:25 UTC (Ritstjóri deployed by [USER], with #1098: the guide page is live; the content backup is healthy) — RECORDS NO RULING
+
+- **Production has #1098.** On [USER]'s word the session read one file on the server over ssh, `pipeline-output/.deployed-commit`, and changed nothing. Its `upstream` and its `head` are both `35cc6b156`, #1098's merge and the newest commit on `main`, so the server had no commit of its own waiting to be pushed. The pull was at 18:23 UTC, by the date the server gives for the menu's new script.
+- **Seen from outside, without signing in (19:18 to 19:20 UTC):**
+  - The one file under `server/public` that changed since the last deploy, the menu script `/js/layout.js`, comes back byte for byte as on `main`. "Leiðbeiningar" in it leads to `/guide`, no longer to GitHub.
+  - `/guide` sends a visitor who is not signed in to the sign-in page, with the guide as the page to return to.
+  - The guide's nine pictures are served, byte for byte as on `main`; a made-up picture name gives 404.
+  - **Not checked:** the guide page itself on the live site. It needs a sign-in, so that look is [USER]'s.
+- **The content backup is healthy:** `/api/health` is `ok`, every check passing. The last run, at 18:00 and so before the deploy, had nothing to commit. The server is level with `main`, so the next run can push a new edit.
+- **The calibrated commit is now the live one.** The calibration passed on `main` at `35cc6b156` (the 17:25 entry), so the stopwatch check is what is left of B1's step 5 before the freeze PR. By the wide rule, a change to `server/public`, `routes`, `views`, `services`, `lib` or `tools/` before that PR is merged makes the calibration, the deploy and the stopwatch check due once more.
+- **This entry is local,** on `docs/register-2026-12-27-guide-merged`. **Recommended:** push it with the stopwatch result or the freeze PR, since a merge alone would put production behind `main` again.
+- **Next:**
+  - [USER]: a look at "Leiðbeiningar" while signed in; if nothing is to change, the stopwatch check at `35cc6b156` (`docs/research/b1-stopwatch-check.md`), by 6 January. Unchanged: the reply to the lawyer (an answer is needed by about 8 January), the dates to the editors, who takes chapter 1 and who 2.
+  - Claude: after the stopwatch check, the freeze PR; then rulings 6a and 7 to 12.
+- **Dashboard:** rolled to this entry (roll jp).
+
 ### ⏭ 2026-12-27, about 17:25 UTC (the guide page is on `main`, #1098, and the calibration passed there; not deployed) — RECORDS NO RULING
 
 - **Merged:** #1098, `feat/guide-page`, as `35cc6b156` at 17:10 UTC, after all five checks passed on its head `bc012f923`. [USER] had approved the look and the new sentence, and gave the word to push and merge.
 - **CI on `main` at `35cc6b156` is green,** with the full unit and browser suites. That covers the one gap in the 15:15 entry, where the unit suite had not been run whole after its last fix.
 - **✅ The B1 calibration passed on `main` at that commit,** 16 of 16 cases. It replaces the one of 25 December.
 - **Next:**
-  - [USER]: a deploy of `main`, which brings the guide page to the editors; then the stopwatch check, by 6 January. Unchanged: the reply to the lawyer (an answer is needed by about 8 January), the dates to the editors, who takes chapter 1 and who 2.
+  - [USER]: a deploy of `main`, which brings the guide page to the editors (✏️ *done the same day → ⏭ 2026-12-27, about 19:25 UTC*); then the stopwatch check, by 6 January. Unchanged: the reply to the lawyer (an answer is needed by about 8 January), the dates to the editors, who takes chapter 1 and who 2.
   - Claude: after the stopwatch check, the freeze PR; then rulings 6a and 7 to 12.
   - Until the freeze PR is merged, a change to `server/public`, `routes`, `views`, `services`, `lib` or `tools/` makes the calibration, the deploy and the stopwatch check due once more.
 - **Dashboard:** rolled to this entry (roll jo).
@@ -2108,7 +2124,7 @@
   - *10. Question 5 (IR-27):* yes, head editors stop seeing other books in the management part of Heim.
   - *11. Question 6 (IR-27):* the Aðlögun link stays as it is until after the study, so [USER]'s answer 12 of 14 November stands.
   - *12. Question 7 (IR-29):* the new grey goes in now, as the last change, together with the four status colours (o28).
-  - *13. Question 8 (IR-23):* yes, the menu links to the guide's page in the public repository. During the study the guide changes only by a recorded decision. ✏️ *2026-12-27: the first half is superseded; the guide becomes a page of Ritstjóri (that day's ⏭ entry). The second half stands.*
+  - *13. Question 8 (IR-23):* yes, the menu links to the guide's page in the public repository. During the study the guide changes only by a recorded decision. ✏️ *2026-12-27: the first half is superseded; the guide becomes a page of Ritstjóri (that day's 15:15 ⏭ entry), live since that day's deploy. The second half stands.*
   - *14. The wordings and the designer's own calls in §6:* as written.
 - **Claude's overnight calls, kept:** *15.* N6, row 2's wordings; *16.* N7, row 3's reading of "has the focus" and its guide sentences; *17.* N9, row 4's calls, including the discussion window showing its text to every reader, as §C210 made it. Nothing changes in the merged code.
 - **Not a question yet:** before IR-21 merges, design three needs two totals from production: the returned rows by book and status, and how many of them sit in a chapter their author no longer holds. Neither may be grouped by chapter or person.
