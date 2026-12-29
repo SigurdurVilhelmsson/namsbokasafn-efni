@@ -77,3 +77,16 @@ cost, from the token use of 221 recorded Fable answers (with the module's Englis
   interactive  expected USD 21.64; if every answer used all of max_tokens USD 133.99; needs a cap of about USD 161.54 (ledger USD 136.96, cap now USD 100.00)
   batch        expected USD 10.82; if every answer used all of max_tokens USD 67.00; needs a cap of about USD 159.90 (ledger USD 136.96, cap now USD 100.00)
 dry run: nothing was sent, and this tool cannot send.
+
+$ node plan.mjs --include lithium-ion-battery --ledger <the trial ledger>   (as ruled on 2026-12-29)
+49 requests. Model claude-fable-5-2, effort high, max_tokens 64000.
+on the list: 248 segments, 532 names (name 485, lanthanide word 28, wolfram 19), in 49 units
+in the requests: 246 segments, 524 names (name 482, lanthanide word 23, wolfram 19)
+left out, waiting for oid-alternatives: 2 (m68842:para:fs-idm9696240, m68842:glossary-def:fs-idm108395328-def)
+units that already have a re-request: ch07/m68741, ch10/m68773, ch18/m68840
+house ruling with an unofficial name: lanthanide-series, "lantaníðaröð"; sent as "lanþaníðaröð"
+house ruling with an unofficial name: lithium-ion-battery, "Litíumjónarafhlaða"; sent as "Liþíumjónarafhlaða"
+cost, from the token use of 221 recorded Fable answers (without the module's English):
+  interactive  expected USD 15.90; if every answer used all of max_tokens USD 127.50; needs a cap of about USD 155.61 (ledger USD 136.96, cap now USD 100.00)
+  batch        expected USD 7.95; if every answer used all of max_tokens USD 63.75; needs a cap of about USD 156.60 (ledger USD 136.96, cap now USD 100.00)
+dry run: nothing was sent, and this tool cannot send.

@@ -11,10 +11,10 @@ them. Fable's text is what editors start from and what the website shows.
 | File | What it is |
 | --- | --- |
 | `names.mjs` | Finds a name off the official list (only where the English names the element), gives the text by the rule, and sorts an answer: `equals-target`, `names-only` (another inflection of the same name), `other-change`, `name-left`, `refused-markers`, `not-answered` |
-| `segments.json` | The list: 248 segments in 49 units, 532 names, each with what it becomes; 8 of the segments wait for [USER] and are left out of the requests. It pins the sha256 of every file it was made from |
+| `segments.json` | The list: 248 segments in 49 units, 532 names, each with what it becomes; 8 of the segments go into a request only when `--include` names their reason (below). It pins the sha256 of every file it was made from |
 | `prompt-names-v1.md` | The names-only instructions |
 | `plan.mjs` | Builds the requests on Fable's text and prints the cost. It has no code path that sends |
-| `dry-run-2026-12-29.txt` | That output: as planned, with the segments that wait, and with each module's English |
+| `dry-run-2026-12-29.txt` | That output: as planned, with the segments that waited, with each module's English, and as [USER] ruled it |
 | `rehearsal.mjs`, `rehearsal-2026-12-29.txt` | Perfect answers from a stub, through the real runner and the real promote, in a temporary book |
 
 ## The list
@@ -37,19 +37,19 @@ them. Fable's text is what editors start from and what the website shows.
 - `names.mjs` does not look for the 42 elements whose official names are ordinary words (*vetni*, *járn*, *títan*,
   *úran* …). A separate scan of Fable's text on 2026-12-29 found no unofficial form of them.
 
-## What waits for [USER]
+## What waited for [USER], ruled 2026-12-29
 
-Eight segments are on the list and left out of the requests, until `--include <reason>` names what was ruled:
+Eight segments are on the list and stay out of the requests until `--include <reason>` names their reason:
 
 - `lithium-ion-battery`, six segments of 17.5: the house ruling of 2026-10-11 says *Litíumjónarafhlaða*, against the
-  list's *liþíum*. The other names in 17.5 are in the request, so this should be ruled before a run, or the section
-  comes back with both spellings.
+  list's *liþíum*. **Ruled: it becomes *Liþíumjónarafhlaða*,** so the paid run is made with
+  `--include lithium-ion-battery`: 246 segments, 524 names. The ruling set needs an amendment.
 - `oid-alternatives`, two segments of 19.1 (*lantanóíðaröð*): [USER] ruled on 2026-11-20 that these alternatives are
   dropped. Dropping them takes term markers out, which the marker check refuses, and a names-only request can only keep
-  them with a new spelling. Recommended: leave both segments to the editors.
+  them with a new spelling. **Ruled: both segments go to the editors,** and stay out of the run.
 
 One more house ruling has an unofficial name: `lanthanide-series`, *lantaníðaröð*. The later ruling of 2026-11-20 covers
-it, so `plan.mjs` sends *lanþaníðaröð*, and the ruling set needs an amendment.
+it, so `plan.mjs` sends *lanþaníðaröð*, and the ruling set needs an amendment for this too.
 
 ## Cost
 
@@ -57,7 +57,8 @@ From the real token use of 221 recorded Fable answers, thinking included: **abou
 batch**, with or without the segments that wait; with each module's English as context, USD 22 and USD 11. Each segment
 has its own English, and a name needs no more than that, so the plan is without it. It is an estimate: those answers
 edited whole texts, and this task is narrower. The trial's ledger stands at USD 136.96 and `CAP_USD` at USD 100, so a
-run needs the cap raised for its own branch, to about USD 160.
+run needs the cap raised for its own branch, to about USD 160. [USER] ruled on 2026-12-29 that the run is paid for with
+that cap, after the B1 freeze PR.
 
 ## The rehearsal
 
@@ -73,11 +74,11 @@ All 248 segments, the ones that wait included, because the question is whether t
 
 ## Two ways to run it
 
-| | The names prompt (recommended) | The trial's own prompt |
+| | The names prompt (chosen) | The trial's own prompt |
 | --- | --- | --- |
 | What Fable is asked | change the names, nothing else | improve the whole text, with the names among the house terms |
 | Promote (`tools/`) | must accept this prompt | as it is |
-| Ruling set (`tools/` names the one in force) | an amendment for *lanþaníðaröð* | that, and the element names as rulings |
+| Ruling set (`tools/` names the one in force) | amendments for *lanþaníðaröð* and *Liþíumjónarafhlaða* | that, and the element names as rulings |
 | Runner (`run-trial.mjs`) | must send this request, on Fable's text, and record what it sent | must send Fable's text, and record what it sent |
 
 `run-trial.mjs` sends the machine translation today. Whether the trial's report and promote accept a run made on Fable's
