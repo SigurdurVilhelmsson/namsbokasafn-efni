@@ -1,7 +1,7 @@
 {
   "schema": "book-glossary/1",
   "book": "efnafraedi-2e",
-  "generated": "2026-12-26T18:40:38.904Z",
+  "generated": "2026-12-29T20:29:50.261Z",
   "exclusions": [
     {
       "english": "ADP",
@@ -1631,6 +1631,21 @@
       "reviewStatus": "provisional"
     },
     {
+      "conceptId": 70342,
+      "english": [
+        "calcium"
+      ],
+      "icelandic": "kalsíum",
+      "domain": "chemistry",
+      "reason": "[USER]: opinbera heitið er kalsíum (Vísindavefurinn 89909; ákvörðun docs/decisions/2026-11-20-official-element-names-visindavefur.md; §C245 í docs/plans/2026-07-21-post-item17-followup-campaign.md). Heitinu var sleppt 2026-11-21 af því að vélþýðingin fór oftast rétt með það, en það er ekki alltaf rétt í textanum sem ritstjórar byrja á. Úrskurðað 2026-12-29.",
+      "source": "Vísindavefurinn, svar 89909 (13.11.2026), https://www.visindavefur.is/svar.php?id=89909",
+      "createdBy": "aðalritstjóri",
+      "createdAt": "2026-12-29",
+      "updatedBy": null,
+      "updatedAt": null,
+      "reviewStatus": "provisional"
+    },
+    {
       "conceptId": 70323,
       "english": [
         "californium"
@@ -2367,6 +2382,21 @@
       "reviewStatus": "provisional"
     },
     {
+      "conceptId": 70341,
+      "english": [
+        "potassium"
+      ],
+      "icelandic": "kalíum",
+      "domain": "chemistry",
+      "reason": "[USER]: opinbera heitið er kalíum (Vísindavefurinn 89909; ákvörðun docs/decisions/2026-11-20-official-element-names-visindavefur.md; §C245 í docs/plans/2026-07-21-post-item17-followup-campaign.md). Heitinu var sleppt 2026-11-21 af því að vélþýðingin fór oftast rétt með það, en það er ekki alltaf rétt í textanum sem ritstjórar byrja á. Úrskurðað 2026-12-29.",
+      "source": "Vísindavefurinn, svar 89909 (13.11.2026), https://www.visindavefur.is/svar.php?id=89909",
+      "createdBy": "aðalritstjóri",
+      "createdAt": "2026-12-29",
+      "updatedBy": null,
+      "updatedAt": null,
+      "reviewStatus": "provisional"
+    },
+    {
       "conceptId": 70276,
       "english": [
         "praseodymium"
@@ -2592,6 +2622,21 @@
       "reviewStatus": "provisional"
     },
     {
+      "conceptId": 70340,
+      "english": [
+        "sodium"
+      ],
+      "icelandic": "natríum",
+      "domain": "chemistry",
+      "reason": "[USER]: opinbera heitið er natríum (Vísindavefurinn 89909; ákvörðun docs/decisions/2026-11-20-official-element-names-visindavefur.md; §C245 í docs/plans/2026-07-21-post-item17-followup-campaign.md). Heitinu var sleppt 2026-11-21 af því að vélþýðingin fór oftast rétt með það, en það er ekki alltaf rétt í textanum sem ritstjórar byrja á. Úrskurðað 2026-12-29.",
+      "source": "Vísindavefurinn, svar 89909 (13.11.2026), https://www.visindavefur.is/svar.php?id=89909",
+      "createdBy": "aðalritstjóri",
+      "createdAt": "2026-12-29",
+      "updatedBy": null,
+      "updatedAt": null,
+      "reviewStatus": "provisional"
+    },
+    {
       "conceptId": 70270,
       "english": [
         "standard cell potential",
@@ -2738,6 +2783,21 @@
       "source": "Vísindavefurinn, svar 89909 (13.11.2026), https://www.visindavefur.is/svar.php?id=89909",
       "createdBy": "aðalritstjóri",
       "createdAt": "2026-12-26",
+      "updatedBy": null,
+      "updatedAt": null,
+      "reviewStatus": "provisional"
+    },
+    {
+      "conceptId": 70343,
+      "english": [
+        "yttrium"
+      ],
+      "icelandic": "yttríum",
+      "domain": "chemistry",
+      "reason": "[USER]: opinbera heitið er yttríum (Vísindavefurinn 89909; ákvörðun docs/decisions/2026-11-20-official-element-names-visindavefur.md; §C245 í docs/plans/2026-07-21-post-item17-followup-campaign.md). Heitinu var sleppt 2026-11-21 af því að vélþýðingin fór oftast rétt með það, en það er ekki alltaf rétt í textanum sem ritstjórar byrja á. Úrskurðað 2026-12-29.",
+      "source": "Vísindavefurinn, svar 89909 (13.11.2026), https://www.visindavefur.is/svar.php?id=89909",
+      "createdBy": "aðalritstjóri",
+      "createdAt": "2026-12-29",
       "updatedBy": null,
       "updatedAt": null,
       "reviewStatus": "provisional"
@@ -6452,6 +6512,74 @@
         "replaces": []
       },
       "reason": "[USER]: opinbera heitið er livermoríum (Vísindavefurinn 89909; ákvörðun docs/decisions/2026-11-20-official-element-names-visindavefur.md; §C73-úrskurður 2026-11-21, §C245 í docs/plans/2026-07-21-post-item17-followup-campaign.md). Talið í 5 bútum: vélþýðingin skrifar „livermoríum“ í 1 tilviki en annað í 4 tilvikum („livermorín“ 4). Úrskurðað 2026-11-21.",
+      "source": "Vísindavefurinn, svar 89909 (13.11.2026), https://www.visindavefur.is/svar.php?id=89909"
+    },
+    {
+      "id": 232,
+      "at": "2026-12-29",
+      "by": "aðalritstjóri",
+      "action": "entry-add",
+      "english": "sodium",
+      "before": null,
+      "after": {
+        "english": [
+          "sodium"
+        ],
+        "icelandic": "natríum",
+        "replaces": []
+      },
+      "reason": "[USER]: opinbera heitið er natríum (Vísindavefurinn 89909; ákvörðun docs/decisions/2026-11-20-official-element-names-visindavefur.md; §C245 í docs/plans/2026-07-21-post-item17-followup-campaign.md). Heitinu var sleppt 2026-11-21 af því að vélþýðingin fór oftast rétt með það, en það er ekki alltaf rétt í textanum sem ritstjórar byrja á. Úrskurðað 2026-12-29.",
+      "source": "Vísindavefurinn, svar 89909 (13.11.2026), https://www.visindavefur.is/svar.php?id=89909"
+    },
+    {
+      "id": 233,
+      "at": "2026-12-29",
+      "by": "aðalritstjóri",
+      "action": "entry-add",
+      "english": "potassium",
+      "before": null,
+      "after": {
+        "english": [
+          "potassium"
+        ],
+        "icelandic": "kalíum",
+        "replaces": []
+      },
+      "reason": "[USER]: opinbera heitið er kalíum (Vísindavefurinn 89909; ákvörðun docs/decisions/2026-11-20-official-element-names-visindavefur.md; §C245 í docs/plans/2026-07-21-post-item17-followup-campaign.md). Heitinu var sleppt 2026-11-21 af því að vélþýðingin fór oftast rétt með það, en það er ekki alltaf rétt í textanum sem ritstjórar byrja á. Úrskurðað 2026-12-29.",
+      "source": "Vísindavefurinn, svar 89909 (13.11.2026), https://www.visindavefur.is/svar.php?id=89909"
+    },
+    {
+      "id": 234,
+      "at": "2026-12-29",
+      "by": "aðalritstjóri",
+      "action": "entry-add",
+      "english": "calcium",
+      "before": null,
+      "after": {
+        "english": [
+          "calcium"
+        ],
+        "icelandic": "kalsíum",
+        "replaces": []
+      },
+      "reason": "[USER]: opinbera heitið er kalsíum (Vísindavefurinn 89909; ákvörðun docs/decisions/2026-11-20-official-element-names-visindavefur.md; §C245 í docs/plans/2026-07-21-post-item17-followup-campaign.md). Heitinu var sleppt 2026-11-21 af því að vélþýðingin fór oftast rétt með það, en það er ekki alltaf rétt í textanum sem ritstjórar byrja á. Úrskurðað 2026-12-29.",
+      "source": "Vísindavefurinn, svar 89909 (13.11.2026), https://www.visindavefur.is/svar.php?id=89909"
+    },
+    {
+      "id": 235,
+      "at": "2026-12-29",
+      "by": "aðalritstjóri",
+      "action": "entry-add",
+      "english": "yttrium",
+      "before": null,
+      "after": {
+        "english": [
+          "yttrium"
+        ],
+        "icelandic": "yttríum",
+        "replaces": []
+      },
+      "reason": "[USER]: opinbera heitið er yttríum (Vísindavefurinn 89909; ákvörðun docs/decisions/2026-11-20-official-element-names-visindavefur.md; §C245 í docs/plans/2026-07-21-post-item17-followup-campaign.md). Heitinu var sleppt 2026-11-21 af því að vélþýðingin fór oftast rétt með það, en það er ekki alltaf rétt í textanum sem ritstjórar byrja á. Úrskurðað 2026-12-29.",
       "source": "Vísindavefurinn, svar 89909 (13.11.2026), https://www.visindavefur.is/svar.php?id=89909"
     }
   ],

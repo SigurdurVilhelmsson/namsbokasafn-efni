@@ -1,13 +1,13 @@
 {
   "producer": "export-terminology-resolved",
-  "generated": "2026-12-26T18:59:44.772Z",
+  "generated": "2026-12-29T20:38:08.333Z",
   "book": "efnafraedi-2e",
   "stats": {
-    "total": 1697,
-    "approved": 1697,
+    "total": 1701,
+    "approved": 1701,
     "ties": 333,
     "nominalTies": 98,
-    "outOfScopeOnly": 1497,
+    "outOfScopeOnly": 1493,
     "excludedByBook": 120,
     "censusStrings": 109271
   },
@@ -2584,6 +2584,16 @@
       "domain": "chemistry",
       "position": 1,
       "conceptId": 70294,
+      "alternatives": []
+    },
+    {
+      "english": "calcium",
+      "icelandic": "kalsíum",
+      "status": "approved",
+      "reason": "book-entry",
+      "domain": "chemistry",
+      "position": 1,
+      "conceptId": 70342,
       "alternatives": []
     },
     {
@@ -12833,6 +12843,16 @@
       ]
     },
     {
+      "english": "potassium",
+      "icelandic": "kalíum",
+      "status": "approved",
+      "reason": "book-entry",
+      "domain": "chemistry",
+      "position": 1,
+      "conceptId": 70341,
+      "alternatives": []
+    },
+    {
       "english": "potential difference",
       "icelandic": "spennumunur",
       "status": "approved",
@@ -15048,6 +15068,16 @@
       "domain": "physics",
       "position": 2,
       "conceptId": 4498,
+      "alternatives": []
+    },
+    {
+      "english": "sodium",
+      "icelandic": "natríum",
+      "status": "approved",
+      "reason": "book-entry",
+      "domain": "chemistry",
+      "position": 1,
+      "conceptId": 70340,
       "alternatives": []
     },
     {
@@ -17961,6 +17991,16 @@
       "alternatives": []
     },
     {
+      "english": "yttrium",
+      "icelandic": "yttríum",
+      "status": "approved",
+      "reason": "book-entry",
+      "domain": "chemistry",
+      "position": 1,
+      "conceptId": 70343,
+      "alternatives": []
+    },
+    {
       "english": "zinc",
       "icelandic": "sink",
       "status": "approved",
@@ -17982,6 +18022,6 @@
     }
   ],
   "bookLayer": {
-    "lastChangeId": 231
+    "lastChangeId": 235
   }
 }
