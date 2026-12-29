@@ -1,148 +1,151 @@
 appendices/m68859  A  lands
 appendices/m68859  C  nothing else changed
-appendices/m68859  B  refused: promote-fable-layer: appendices/m68859: re-request run 20261229T170606Z-038a52e9 used another prompt than the chapter run
+appendices/m68859  B  refused: promote-fable-layer: appendices/m68859: re-request run 20261229T174246Z-97d9a3f0 used another prompt than the chapter run
 appendices/m68865  A  lands
 appendices/m68865  C  nothing else changed
-appendices/m68865  B  refused: promote-fable-layer: appendices/m68865: re-request run 20261229T170609Z-c5160bfd used another prompt than the chapter run
+appendices/m68865  B  refused: promote-fable-layer: appendices/m68865: re-request run 20261229T174249Z-a6b0f1f0 used another prompt than the chapter run
 appendices/m68868  A  lands
 appendices/m68868  C  nothing else changed
-appendices/m68868  B  refused: promote-fable-layer: appendices/m68868: re-request run 20261229T170623Z-8431677e used another prompt than the chapter run
+appendices/m68868  B  refused: promote-fable-layer: appendices/m68868: re-request run 20261229T174301Z-82a7ae9b used another prompt than the chapter run
 ch01/m68667  A  lands
 ch01/m68667  C  nothing else changed
-ch01/m68667  B  refused: promote-fable-layer: ch01/m68667: re-request run 20261229T170626Z-7f4f1804 used another prompt than the chapter run
+ch01/m68667  B  refused: promote-fable-layer: ch01/m68667: re-request run 20261229T174303Z-28e7d515 used another prompt than the chapter run
 ch01/m68683  A  lands
 ch01/m68683  C  nothing else changed
-ch01/m68683  B  refused: promote-fable-layer: ch01/m68683: re-request run 20261229T170626Z-2954d01e used another prompt than the chapter run
+ch01/m68683  B  refused: promote-fable-layer: ch01/m68683: re-request run 20261229T174304Z-7b98a502 used another prompt than the chapter run
 ch02/m68692  A  lands
 ch02/m68692  C  nothing else changed
-ch02/m68692  B  refused: promote-fable-layer: ch02/m68692: re-request run 20261229T170628Z-32d4175f used another prompt than the chapter run
+ch02/m68692  B  refused: promote-fable-layer: ch02/m68692: re-request run 20261229T174305Z-92e0c83f used another prompt than the chapter run
 ch02/m68695  A  lands
 ch02/m68695  C  nothing else changed
-ch02/m68695  B  refused: promote-fable-layer: ch02/m68695: re-request run 20261229T170630Z-d478e89f used another prompt than the chapter run
+ch02/m68695  B  refused: promote-fable-layer: ch02/m68695: re-request run 20261229T174307Z-72b7d71c used another prompt than the chapter run
 ch02/m68696  A  lands
 ch02/m68696  C  nothing else changed
-ch02/m68696  B  refused: promote-fable-layer: ch02/m68696: re-request run 20261229T170632Z-e54a09c1 used another prompt than the chapter run
+ch02/m68696  B  refused: promote-fable-layer: ch02/m68696: re-request run 20261229T174310Z-67f22a69 used another prompt than the chapter run
 ch02/m68698  A  lands
 ch02/m68698  C  nothing else changed
-ch02/m68698  B  refused: promote-fable-layer: ch02/m68698: re-request run 20261229T170633Z-7acf5128 used another prompt than the chapter run
+ch02/m68698  B  refused: promote-fable-layer: ch02/m68698: re-request run 20261229T174310Z-e171f048 used another prompt than the chapter run
 ch03/m68700  A  lands
 ch03/m68700  C  nothing else changed
-ch03/m68700  B  refused: promote-fable-layer: ch03/m68700: re-request run 20261229T170633Z-cbaa5b60 used another prompt than the chapter run
+ch03/m68700  B  refused: promote-fable-layer: ch03/m68700: re-request run 20261229T174311Z-1a1f961b used another prompt than the chapter run
 ch04/m68710  A  lands
 ch04/m68710  C  nothing else changed
-ch04/m68710  B  refused: promote-fable-layer: ch04/m68710: re-request run 20261229T170634Z-ddaa13e4 used another prompt than the chapter run
+ch04/m68710  B  refused: promote-fable-layer: ch04/m68710: re-request run 20261229T174311Z-948df2aa used another prompt than the chapter run
 ch04/m68714  A  lands
 ch04/m68714  C  nothing else changed
-ch04/m68714  B  refused: promote-fable-layer: ch04/m68714: re-request run 20261229T170634Z-e261b4ea used another prompt than the chapter run
+ch04/m68714  B  refused: promote-fable-layer: ch04/m68714: re-request run 20261229T174312Z-89da2195 used another prompt than the chapter run
 ch05/m68724  A  lands
 ch05/m68724  C  nothing else changed
-ch05/m68724  B  refused: promote-fable-layer: ch05/m68724: re-request run 20261229T170635Z-a72b5eac used another prompt than the chapter run
+ch05/m68724  B  refused: promote-fable-layer: ch05/m68724: re-request run 20261229T174312Z-185f4d49 used another prompt than the chapter run
 ch05/m68727  A  lands
 ch05/m68727  C  nothing else changed
-ch05/m68727  B  refused: promote-fable-layer: ch05/m68727: re-request run 20261229T170635Z-7bb75bc2 used another prompt than the chapter run
+ch05/m68727  B  refused: promote-fable-layer: ch05/m68727: re-request run 20261229T174312Z-a170c88b used another prompt than the chapter run
 ch06/m68729  A  lands
 ch06/m68729  C  nothing else changed
-ch06/m68729  B  refused: promote-fable-layer: ch06/m68729: re-request run 20261229T170635Z-28423af1 used another prompt than the chapter run
+ch06/m68729  B  refused: promote-fable-layer: ch06/m68729: re-request run 20261229T174313Z-9cbcd58c used another prompt than the chapter run
 ch06/m68734  A  lands
 ch06/m68734  C  nothing else changed
-ch06/m68734  B  refused: promote-fable-layer: ch06/m68734: re-request run 20261229T170638Z-01a6c0ed used another prompt than the chapter run
+ch06/m68734  B  refused: promote-fable-layer: ch06/m68734: re-request run 20261229T174315Z-b8c5b200 used another prompt than the chapter run
 ch06/m68735  A  lands
 ch06/m68735  C  nothing else changed
-ch06/m68735  B  refused: promote-fable-layer: ch06/m68735: re-request run 20261229T170638Z-22242abb used another prompt than the chapter run
+ch06/m68735  B  refused: promote-fable-layer: ch06/m68735: re-request run 20261229T174316Z-3451570c used another prompt than the chapter run
 ch07/m68741  A  lands
 ch07/m68741  C  other text changed: m68741:glossary-term:fs-idp29295648-term
-ch07/m68741  B  refused: promote-fable-layer: ch07/m68741: re-request run 20261229T170639Z-68f8429e used another prompt than the chapter run
+ch07/m68741  D  lands, nothing else changed
+ch07/m68741  B  refused: promote-fable-layer: ch07/m68741: re-request run 20261229T174316Z-0d8594fe used another prompt than the chapter run
 ch07/m68742  A  lands
 ch07/m68742  C  nothing else changed
-ch07/m68742  B  refused: promote-fable-layer: ch07/m68742: re-request run 20261229T170640Z-abf0097f used another prompt than the chapter run
+ch07/m68742  B  refused: promote-fable-layer: ch07/m68742: re-request run 20261229T174318Z-b1ed1e60 used another prompt than the chapter run
 ch08/m68745  A  lands
 ch08/m68745  C  nothing else changed
-ch08/m68745  B  refused: promote-fable-layer: ch08/m68745: re-request run 20261229T170640Z-64385fef used another prompt than the chapter run
+ch08/m68745  B  refused: promote-fable-layer: ch08/m68745: re-request run 20261229T174318Z-57a4f598 used another prompt than the chapter run
 ch08/m68747  A  lands
 ch08/m68747  C  nothing else changed
-ch08/m68747  B  refused: promote-fable-layer: ch08/m68747: re-request run 20261229T170641Z-760bc3db used another prompt than the chapter run
+ch08/m68747  B  refused: promote-fable-layer: ch08/m68747: re-request run 20261229T174319Z-e07d4b8b used another prompt than the chapter run
 ch09/m68752  A  lands
 ch09/m68752  C  nothing else changed
-ch09/m68752  B  refused: promote-fable-layer: ch09/m68752: re-request run 20261229T170641Z-81e2c387 used another prompt than the chapter run
+ch09/m68752  B  refused: promote-fable-layer: ch09/m68752: re-request run 20261229T174319Z-05e5aa84 used another prompt than the chapter run
 ch10/m68761  A  lands
 ch10/m68761  C  nothing else changed
-ch10/m68761  B  refused: promote-fable-layer: ch10/m68761: re-request run 20261229T170641Z-1a7f0e3c used another prompt than the chapter run
+ch10/m68761  B  refused: promote-fable-layer: ch10/m68761: re-request run 20261229T174319Z-c24e42eb used another prompt than the chapter run
 ch10/m68773  A  lands
 ch10/m68773  C  other text changed: m68773:title:auto-1
-ch10/m68773  B  refused: promote-fable-layer: ch10/m68773: re-request run 20261229T170645Z-ea881c28 used another prompt than the chapter run
+ch10/m68773  D  lands, nothing else changed
+ch10/m68773  B  refused: promote-fable-layer: ch10/m68773: re-request run 20261229T174322Z-1532c44b used another prompt than the chapter run
 ch11/m68782  A  lands
 ch11/m68782  C  nothing else changed
-ch11/m68782  B  refused: promote-fable-layer: ch11/m68782: re-request run 20261229T170645Z-7f15043e used another prompt than the chapter run
+ch11/m68782  B  refused: promote-fable-layer: ch11/m68782: re-request run 20261229T174325Z-843ff078 used another prompt than the chapter run
 ch12/m68791  A  lands
 ch12/m68791  C  nothing else changed
-ch12/m68791  B  refused: promote-fable-layer: ch12/m68791: re-request run 20261229T170646Z-beccf127 used another prompt than the chapter run
+ch12/m68791  B  refused: promote-fable-layer: ch12/m68791: re-request run 20261229T174326Z-27122a97 used another prompt than the chapter run
 ch12/m68795  A  lands
 ch12/m68795  C  nothing else changed
-ch12/m68795  B  refused: promote-fable-layer: ch12/m68795: re-request run 20261229T170646Z-217e1e3b used another prompt than the chapter run
+ch12/m68795  B  refused: promote-fable-layer: ch12/m68795: re-request run 20261229T174326Z-e12921d1 used another prompt than the chapter run
 ch14/m68805  A  lands
 ch14/m68805  C  nothing else changed
-ch14/m68805  B  refused: promote-fable-layer: ch14/m68805: re-request run 20261229T170647Z-b3aa6775 used another prompt than the chapter run
+ch14/m68805  B  refused: promote-fable-layer: ch14/m68805: re-request run 20261229T174327Z-f17efe36 used another prompt than the chapter run
 ch16/m68816  A  lands
 ch16/m68816  C  nothing else changed
-ch16/m68816  B  refused: promote-fable-layer: ch16/m68816: re-request run 20261229T170647Z-5d94b9cb used another prompt than the chapter run
+ch16/m68816  B  refused: promote-fable-layer: ch16/m68816: re-request run 20261229T174327Z-68d1facd used another prompt than the chapter run
 ch17/m68825  A  lands
 ch17/m68825  C  nothing else changed
-ch17/m68825  B  refused: promote-fable-layer: ch17/m68825: re-request run 20261229T170649Z-7b8be2b7 used another prompt than the chapter run
+ch17/m68825  B  refused: promote-fable-layer: ch17/m68825: re-request run 20261229T174328Z-6bc8359c used another prompt than the chapter run
 ch17/m68826  A  lands
 ch17/m68826  C  nothing else changed
-ch17/m68826  B  refused: promote-fable-layer: ch17/m68826: re-request run 20261229T170650Z-e760c0d8 used another prompt than the chapter run
+ch17/m68826  B  refused: promote-fable-layer: ch17/m68826: re-request run 20261229T174329Z-e1cb2c34 used another prompt than the chapter run
 ch17/m68827  A  lands
 ch17/m68827  C  nothing else changed
-ch17/m68827  B  refused: promote-fable-layer: ch17/m68827: re-request run 20261229T170650Z-214a87ad used another prompt than the chapter run
+ch17/m68827  B  refused: promote-fable-layer: ch17/m68827: re-request run 20261229T174329Z-924a4bc8 used another prompt than the chapter run
 ch18/m68829  A  lands
 ch18/m68829  C  nothing else changed
-ch18/m68829  B  refused: promote-fable-layer: ch18/m68829: re-request run 20261229T170653Z-cfe5ab4e used another prompt than the chapter run
+ch18/m68829  B  refused: promote-fable-layer: ch18/m68829: re-request run 20261229T174331Z-d8bb30a0 used another prompt than the chapter run
 ch18/m68830  A  lands
 ch18/m68830  C  nothing else changed
-ch18/m68830  B  refused: promote-fable-layer: ch18/m68830: re-request run 20261229T170655Z-69a8ac2a used another prompt than the chapter run
+ch18/m68830  B  refused: promote-fable-layer: ch18/m68830: re-request run 20261229T174334Z-15ad0011 used another prompt than the chapter run
 ch18/m68831  A  lands
 ch18/m68831  C  nothing else changed
-ch18/m68831  B  refused: promote-fable-layer: ch18/m68831: re-request run 20261229T170656Z-0834c995 used another prompt than the chapter run
+ch18/m68831  B  refused: promote-fable-layer: ch18/m68831: re-request run 20261229T174335Z-29295689 used another prompt than the chapter run
 ch18/m68832  A  lands
 ch18/m68832  C  nothing else changed
-ch18/m68832  B  refused: promote-fable-layer: ch18/m68832: re-request run 20261229T170657Z-9394cc3d used another prompt than the chapter run
+ch18/m68832  B  refused: promote-fable-layer: ch18/m68832: re-request run 20261229T174335Z-409b5d26 used another prompt than the chapter run
 ch18/m68834  A  lands
 ch18/m68834  C  nothing else changed
-ch18/m68834  B  refused: promote-fable-layer: ch18/m68834: re-request run 20261229T170658Z-5eef722d used another prompt than the chapter run
+ch18/m68834  B  refused: promote-fable-layer: ch18/m68834: re-request run 20261229T174337Z-8dd9ea03 used another prompt than the chapter run
 ch18/m68835  A  lands
 ch18/m68835  C  nothing else changed
-ch18/m68835  B  refused: promote-fable-layer: ch18/m68835: re-request run 20261229T170658Z-2e4e2a0c used another prompt than the chapter run
+ch18/m68835  B  refused: promote-fable-layer: ch18/m68835: re-request run 20261229T174337Z-d51dcef1 used another prompt than the chapter run
 ch18/m68837  A  lands
 ch18/m68837  C  nothing else changed
-ch18/m68837  B  refused: promote-fable-layer: ch18/m68837: re-request run 20261229T170659Z-2e49f90d used another prompt than the chapter run
+ch18/m68837  B  refused: promote-fable-layer: ch18/m68837: re-request run 20261229T174338Z-2f730f3e used another prompt than the chapter run
 ch18/m68839  A  lands
 ch18/m68839  C  nothing else changed
-ch18/m68839  B  refused: promote-fable-layer: ch18/m68839: re-request run 20261229T170659Z-7b61624c used another prompt than the chapter run
+ch18/m68839  B  refused: promote-fable-layer: ch18/m68839: re-request run 20261229T174338Z-f596a198 used another prompt than the chapter run
 ch18/m68840  A  lands
 ch18/m68840  C  other text changed: m68840:title:auto-1
-ch18/m68840  B  refused: promote-fable-layer: ch18/m68840: re-request run 20261229T170700Z-2b8b4f12 used another prompt than the chapter run
+ch18/m68840  D  lands, nothing else changed
+ch18/m68840  B  refused: promote-fable-layer: ch18/m68840: re-request run 20261229T174339Z-7da43786 used another prompt than the chapter run
 ch19/m68841  A  lands
 ch19/m68841  C  nothing else changed
-ch19/m68841  B  refused: promote-fable-layer: ch19/m68841: re-request run 20261229T170701Z-ff191c0f used another prompt than the chapter run
+ch19/m68841  B  refused: promote-fable-layer: ch19/m68841: re-request run 20261229T174341Z-3b8d5881 used another prompt than the chapter run
 ch19/m68842  A  lands
 ch19/m68842  C  nothing else changed
-ch19/m68842  B  refused: promote-fable-layer: ch19/m68842: re-request run 20261229T170704Z-8633f110 used another prompt than the chapter run
+ch19/m68842  B  refused: promote-fable-layer: ch19/m68842: re-request run 20261229T174344Z-9dd3c1c4 used another prompt than the chapter run
 ch19/m68843  A  lands
 ch19/m68843  C  nothing else changed
-ch19/m68843  B  refused: promote-fable-layer: ch19/m68843: re-request run 20261229T170706Z-40a8563a used another prompt than the chapter run
+ch19/m68843  B  refused: promote-fable-layer: ch19/m68843: re-request run 20261229T174346Z-08710e5b used another prompt than the chapter run
 ch21/m68851  A  lands
 ch21/m68851  C  nothing else changed
-ch21/m68851  B  refused: promote-fable-layer: ch21/m68851: re-request run 20261229T170707Z-56479898 used another prompt than the chapter run
+ch21/m68851  B  refused: promote-fable-layer: ch21/m68851: re-request run 20261229T174347Z-acc2a1e4 used another prompt than the chapter run
 ch21/m68852  A  lands
 ch21/m68852  C  nothing else changed
-ch21/m68852  B  refused: promote-fable-layer: ch21/m68852: re-request run 20261229T170708Z-9d6b7555 used another prompt than the chapter run
+ch21/m68852  B  refused: promote-fable-layer: ch21/m68852: re-request run 20261229T174348Z-b88a812f used another prompt than the chapter run
 ch21/m68854  A  lands
 ch21/m68854  C  nothing else changed
-ch21/m68854  B  refused: promote-fable-layer: ch21/m68854: re-request run 20261229T170710Z-45d4e341 used another prompt than the chapter run
+ch21/m68854  B  refused: promote-fable-layer: ch21/m68854: re-request run 20261229T174350Z-68506e62 used another prompt than the chapter run
 ch21/m68856  A  lands
 ch21/m68856  C  nothing else changed
-ch21/m68856  B  refused: promote-fable-layer: ch21/m68856: re-request run 20261229T170713Z-332011ef used another prompt than the chapter run
+ch21/m68856  B  refused: promote-fable-layer: ch21/m68856: re-request run 20261229T174354Z-9086535d used another prompt than the chapter run
 ch21/m68857  A  lands
 ch21/m68857  C  nothing else changed
-ch21/m68857  B  refused: promote-fable-layer: ch21/m68857: re-request run 20261229T170714Z-8f039c7b used another prompt than the chapter run
-49 units, 248 segments: 49 land with prompt-v1.md, 46 of them with nothing else changed; 0 land with the names prompt
+ch21/m68857  B  refused: promote-fable-layer: ch21/m68857: re-request run 20261229T174355Z-fa2ca5fe used another prompt than the chapter run
+49 units, 248 segments: 49 land with prompt-v1.md, 46 of them with nothing else changed, and 3 more once the earlier segments are asked again; 0 land with the names prompt

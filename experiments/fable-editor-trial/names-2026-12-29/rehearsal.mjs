@@ -9,10 +9,14 @@
  *
  *   node rehearsal.mjs > rehearsal-<date>.txt
  *
- * Three questions, each with its own line per unit:
+ * The segments that wait for [USER] are rehearsed with the rest: this asks whether they could land, not whether they should.
+ *
+ * Four questions, each with its own line per unit:
  *   A  the trial's own prompt (prompt-v1.md): does the unit come out right?
  *   B  the same answers from a run that used the names prompt
  *   C  the unit's other text after A (a unit that already has a re-request is the case that matters)
+ *   D  only where C finds other text changed: the same run, with the earlier re-request's segments asked again too and
+ *      answered with their text of today
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -27,7 +31,7 @@ import {
 } from '../../../tools/__tests__/helpers/fable-segment-fixture.js';
 import { BOOK_DIR, RULING_SET_PATH } from '../lib.mjs';
 import { namesTarget } from './names.mjs';
-import { buildNamesRequests, LIST_PATH } from './plan.mjs';
+import { buildNamesRequests, LIST_PATH, WAIT_REASONS } from './plan.mjs';
 
 const LAYERS = [
   '02-for-mt',
@@ -106,9 +110,9 @@ function usePrompt(run, prompts) {
 
 const list = JSON.parse(fs.readFileSync(LIST_PATH, 'utf8'));
 const { rulings } = loadRulingSet(RULING_SET_PATH);
-const requests = buildNamesRequests({ list, rulings, prompt: '' });
+const requests = buildNamesRequests({ list, rulings, prompt: '', include: WAIT_REASONS });
 const sources = readSources();
-const tally = { A: 0, B: 0, C: 0, units: 0, segments: 0 };
+const tally = { A: 0, B: 0, C: 0, D: 0, units: 0, segments: 0 };
 
 try {
   for (const chapter of [...new Set(list.units.map((u) => u.chapter))]) {
@@ -126,13 +130,15 @@ try {
         .filter((r) => r.stem === u.stem && r.chapter === chapter)
         .flatMap((r) => r.segments);
       const targets = new Map(segments.map((s) => [s.segmentId, namesTarget(s)]));
-      const run = await segmentRun({
-        trialRoot,
-        chapter,
-        segments: [...targets.keys()],
-        edits: Object.fromEntries(segments.map((s) => [s.key, namesTarget(s)])),
-        recordsDir: fs.mkdtempSync(path.join(temp, 'records-')),
-      });
+      const runWith = (answers) =>
+        segmentRun({
+          trialRoot,
+          chapter,
+          segments: [...answers.keys()],
+          edits: Object.fromEntries(answers),
+          recordsDir: fs.mkdtempSync(path.join(temp, 'records-')),
+        });
+      const run = await runWith(targets);
       const say = (question, text) => console.log(`${chapter}/${u.stem}  ${question}  ${text}`);
       tally.units += 1;
       tally.segments += segments.length;
@@ -145,6 +151,28 @@ try {
         if (wrong.length === 0) tally.C += 1;
         say('A', 'lands');
         say('C', wrong.length ? `other text changed: ${wrong.join(', ')}` : 'nothing else changed');
+        if (wrong.length) {
+          copyChapter(chapter, ['02-mt-fable']);
+          const today = new Map(
+            parseLayerFile(fs.readFileSync(textFile(BOOK_DIR, u), 'utf8')).records.map((r) => [
+              r.segmentId,
+              r.body,
+            ])
+          );
+          const earlier = sources.segments[`${chapter}/${u.stem}`].segments;
+          const both = new Map([...earlier.map((id) => [id, today.get(id)]), ...targets]);
+          const refusedD = land(u, await runWith(both), sources, both);
+          const wrongD = refusedD ? [] : wrongSegments(u, targets);
+          if (!refusedD && wrongD.length === 0) tally.D += 1;
+          say(
+            'D',
+            refusedD
+              ? `refused: ${refusedD}`
+              : wrongD.length
+                ? `other text changed: ${wrongD.join(', ')}`
+                : 'lands, nothing else changed'
+          );
+        }
       }
       copyChapter(chapter, ['02-mt-fable']);
 
@@ -158,7 +186,8 @@ try {
   }
   console.log(
     `${tally.units} units, ${tally.segments} segments: ${tally.A} land with prompt-v1.md, ` +
-      `${tally.C} of them with nothing else changed; ${tally.B} land with the names prompt`
+      `${tally.C} of them with nothing else changed, and ${tally.D} more once the earlier segments are asked again; ` +
+      `${tally.B} land with the names prompt`
   );
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });

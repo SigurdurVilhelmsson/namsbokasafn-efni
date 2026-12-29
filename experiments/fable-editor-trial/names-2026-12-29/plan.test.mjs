@@ -23,6 +23,9 @@ Nothing to see here.
 
 <!-- SEG:m1:para:c -->
 A tungsten lamp and a lithium ion battery.
+
+<!-- SEG:m1:para:d -->
+The lanthanide series, also the lanthanoid series.
 `;
 const MT = `<!-- SEG:m1:para:a -->
 MT-texti um litín og natríum.
@@ -32,6 +35,9 @@ Hér er ekkert að sjá.
 
 <!-- SEG:m1:para:c -->
 MT-texti: volframlampi og litíumjónarafhlaða.
+
+<!-- SEG:m1:para:d -->
+MT-texti: lantaníðaröðin, einnig lantanóíðaröðin.
 `;
 const FABLE = `<!-- SEG:m1:para:a -->
 Orka litíns og natríums.
@@ -41,6 +47,9 @@ Hér er ekkert að sjá.
 
 <!-- SEG:m1:para:c -->
 Volframlampi og litíumjónarafhlaða.
+
+<!-- SEG:m1:para:d -->
+Lantaníðaröðin, einnig lantanóíðaröðin.
 `;
 const ruling = (id, en, is) => ({
   id,
@@ -85,21 +94,43 @@ const sentDoc = (opts) => JSON.parse(build(opts)[0].body.messages[0].content);
 
 describe('the segment list', () => {
   it('names each segment of Fable’s text with an off-list name, and no other', () =>
-    expect(list.units[0].segments.map((s) => s.key)).toEqual(['m1:para:a', 'm1:para:c']));
+    expect(list.units[0].segments.map((s) => s.key)).toEqual([
+      'm1:para:a',
+      'm1:para:c',
+      'm1:para:d',
+    ]));
 
   it('says which names, and what each becomes', () =>
     expect(list.units[0].segments[0].names).toEqual([
       { element: 'lithium', from: 'litíns', to: 'liþíums' },
     ]));
 
-  it('marks a segment that waits for a ruling', () =>
+  it('marks what a segment waits for', () =>
     expect(list.units[0].segments.map((s) => s.waitsFor ?? null)).toEqual([
       null,
-      'lithium-ion-battery',
+      ['lithium-ion-battery'],
+      ['oid-alternatives'],
     ]));
 
   it('marks a unit that already has a re-request', () =>
     expect(list.units[0].hasRerequest).toBe(true));
+});
+
+describe('a segment that waits', () => {
+  const keys = (opts) => build(opts).flatMap((r) => r.segments.map((s) => s.key));
+
+  it('is left out of the requests', () => expect(keys()).toEqual(['m1:para:a']));
+
+  it('goes in when what it waits for is named', () =>
+    expect(keys({ include: ['lithium-ion-battery'] })).toEqual(['m1:para:a', 'm1:para:c']));
+
+  it('refuses a name that nothing waits for', () =>
+    expect(() => build({ include: ['lithium'] })).toThrow(/nothing waits for lithium/));
+
+  it('takes its unit out when nothing else is left in it', () => {
+    const only = { ...list, units: [{ ...list.units[0], segments: [list.units[0].segments[1]] }] };
+    expect(build({ list: only })).toEqual([]);
+  });
 });
 
 describe('a request', () => {
@@ -107,7 +138,7 @@ describe('a request', () => {
     expect(sentDoc().segments[0].is).toBe('Orka litíns og natríums.'));
 
   it('carries the official name of every listed element its English names, the kept ones too', () =>
-    expect(sentDoc().names.map((n) => n.is)).toEqual(['liþíum', 'natríum', 'wolfram']));
+    expect(sentDoc().names.map((n) => n.is)).toEqual(['liþíum', 'natríum']));
 
   it('carries every house term that matches, the satisfied ones too', () =>
     expect(sentDoc().terms).toEqual([{ en: ['energy'], is: 'orka' }]));
@@ -142,12 +173,23 @@ describe('house rulings that clash with the names', () => {
       { id: 'lithium-ion-battery', is: 'Litíumjónarafhlaða', byTheRule: 'Liþíumjónarafhlaða' },
     ]));
 
-  it('go into a request with the text the rule gives', () =>
+  it('go into a request with the text the rule gives, when that is settled', () =>
+    expect(
+      sentDoc({ rulings: [ruling('lithium-salt', 'lithium', 'litíumsalt')] }).terms.map((t) => t.is)
+    ).toEqual(['liþíumsalt']));
+
+  it('stay out of every request while they wait for [USER]', () =>
+    expect(
+      sentDoc({ rulings: [ruling('lithium-ion-battery', 'lithium', 'Litíumjónarafhlaða')] }).terms
+    ).toEqual([]));
+
+  it('go in once [USER] has ruled and they are named', () =>
     expect(
       sentDoc({
-        rulings: [ruling('lithium-ion-battery', 'lithium ion battery', 'Litíumjónarafhlaða')],
-      }).terms[0].is
-    ).toBe('Liþíumjónarafhlaða'));
+        rulings: [ruling('lithium-ion-battery', 'lithium', 'Litíumjónarafhlaða')],
+        include: ['lithium-ion-battery'],
+      }).terms.map((t) => t.is)
+    ).toEqual(['Liþíumjónarafhlaða']));
 });
 
 describe('the cost', () => {

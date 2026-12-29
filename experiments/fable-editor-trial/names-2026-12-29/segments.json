@@ -2283,7 +2283,9 @@
        "to": "Liþíumjónarafhlöður"
       }
      ],
-     "waitsFor": "lithium-ion-battery"
+     "waitsFor": [
+      "lithium-ion-battery"
+     ]
     },
     {
      "key": "m68825:para:fs-idm162456704",
@@ -2309,7 +2311,9 @@
        "to": "liþíumjónirnar"
       }
      ],
-     "waitsFor": "lithium-ion-battery"
+     "waitsFor": [
+      "lithium-ion-battery"
+     ]
     },
     {
      "key": "m68825:alt:fs-idm137917328-alt",
@@ -2325,7 +2329,9 @@
        "to": "liþíum"
       }
      ],
-     "waitsFor": "lithium-ion-battery"
+     "waitsFor": [
+      "lithium-ion-battery"
+     ]
     },
     {
      "key": "m68825:para:fs-idm171820144",
@@ -2336,7 +2342,9 @@
        "to": "liþíumjónarafhlöður"
       }
      ],
-     "waitsFor": "lithium-ion-battery"
+     "waitsFor": [
+      "lithium-ion-battery"
+     ]
     },
     {
      "key": "m68825:glossary-term:fs-idm118911936-term",
@@ -2347,7 +2355,9 @@
        "to": "Liþíumjónarafhlaða"
       }
      ],
-     "waitsFor": "lithium-ion-battery"
+     "waitsFor": [
+      "lithium-ion-battery"
+     ]
     },
     {
      "key": "m68825:glossary-def:fs-idm118911936-def",
@@ -2368,7 +2378,9 @@
        "to": "liþíumjónarafhlöður"
       }
      ],
-     "waitsFor": "lithium-ion-battery"
+     "waitsFor": [
+      "lithium-ion-battery"
+     ]
     }
    ]
   },
@@ -3270,6 +3282,9 @@
        "from": "aktiníums",
        "to": "aktíníums"
       }
+     ],
+     "waitsFor": [
+      "oid-alternatives"
      ]
     },
     {
@@ -3455,6 +3470,9 @@
        "from": "lantan",
        "to": "lanþan"
       }
+     ],
+     "waitsFor": [
+      "oid-alternatives"
      ]
     },
     {

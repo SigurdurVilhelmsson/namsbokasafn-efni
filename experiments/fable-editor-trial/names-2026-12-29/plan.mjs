@@ -5,6 +5,7 @@
  *
  *   node plan.mjs --make-list                 write segments.json from Fable's text as it is now
  *   node plan.mjs [--with-context]            check the list against the text, build the requests, print the cost
+ *                 [--include <reason>]        send the segments that wait for this, too (repeatable)
  *                 [--ledger <file>]           also print the cap each way of running would need
  *                 [--show-request <key>]      print one request body
  *
@@ -42,8 +43,17 @@ export const LIST_PATH = path.join(HERE, 'segments.json');
 export const NAMES_PROMPT_PATH = path.join(HERE, 'prompt-names-v1.md');
 export const LIST_FORMAT = 'fable-names-segments/1';
 export const NAMES_FORMAT = 'fable-editor-names/1';
-/** A segment whose text an older ruling fixes: it is sent only once [USER] has ruled which one stands. */
-const WAITS = [{ ruling: 'lithium-ion-battery', word: /^litíumjónarafhl/i }];
+/**
+ * Segments whose text another ruling of [USER]'s speaks about. They are on the list and left out of the requests, until
+ * [USER] has answered and the reason is named with --include.
+ *   lithium-ion-battery  the house ruling of that id (2026-10-11) has "Litíumjónarafhlaða"
+ *   oid-alternatives     the -óíð words were to be dropped (2026-11-20), and a names-only request can only keep them
+ */
+const WAITS = [
+  { reason: 'lithium-ion-battery', word: /^litíumjónarafhl/i },
+  { reason: 'oid-alternatives', word: /óíð/i },
+];
+export const WAIT_REASONS = WAITS.map((w) => w.reason);
 
 const sha256 = (data) => crypto.createHash('sha256').update(data).digest('hex');
 const unitFile = (bookDir, dir, { chapter, stem }, lang) =>
@@ -77,12 +87,12 @@ export function buildList({ bookDir = BOOK_DIR, rerequested = [] } = {}) {
       const segments = unit.segments.flatMap((s) => {
         const hits = offListNames(s.en, s.is, { segmentId: s.segmentId });
         if (hits.length === 0) return [];
-        const waits = WAITS.find((w) => hits.some((h) => w.word.test(h.word)));
+        const waits = WAITS.filter((w) => hits.some((h) => w.word.test(h.word)));
         return [
           {
             key: s.key,
             names: hits.map((h) => ({ element: h.english, from: h.word, to: h.target })),
-            ...(waits ? { waitsFor: waits.ruling } : {}),
+            ...(waits.length ? { waitsFor: waits.map((w) => w.reason) } : {}),
           },
         ];
       });
@@ -130,19 +140,26 @@ function namesFor(segments) {
 /**
  * One request per unit (more when a unit is above the character budget), on Fable's own text.
  * The house terms follow [USER]'s ruling of 2026-12-26 (§C294 5a): every matching ruling, the satisfied ones too.
+ * A segment that waits, and a house ruling that is waited for, go in only when `include` names the reason.
  */
 export function buildNamesRequests({
   list,
   bookDir = BOOK_DIR,
   rulings,
   prompt,
+  include = [],
   withContext = false,
   effort = DEFAULT_EFFORT,
   maxTokens = DEFAULT_MAX_TOKENS,
   charBudget = DEFAULT_CHAR_BUDGET,
 }) {
+  const unknown = include.filter((reason) => !WAIT_REASONS.includes(reason));
+  if (unknown.length) throw new Error(`names plan: nothing waits for ${unknown.join(', ')}`);
+  const waits = (reason) => WAIT_REASONS.includes(reason) && !include.includes(reason);
   const clash = new Map(clashingRulings(rulings).map((c) => [c.id, c.byTheRule]));
-  const house = rulings.map((r) => (clash.has(r.id) ? { ...r, is: clash.get(r.id) } : r));
+  const house = rulings
+    .filter((r) => !(clash.has(r.id) && waits(r.id)))
+    .map((r) => (clash.has(r.id) ? { ...r, is: clash.get(r.id) } : r));
   return list.units.flatMap((u) => {
     const unit = readUnit(bookDir, u);
     if (unit.fableSha256 !== u.fableSha256 || unit.enSha256 !== u.enSha256) {
@@ -150,8 +167,11 @@ export function buildNamesRequests({
         `names plan: ${u.chapter}/${u.stem} has changed since the list was made; make it again (--make-list)`
       );
     }
-    const wanted = new Set(u.segments.map((s) => s.key));
+    const wanted = new Set(
+      u.segments.filter((s) => !(s.waitsFor ?? []).some(waits)).map((s) => s.key)
+    );
     const segments = unit.segments.filter((s) => wanted.has(s.key));
+    if (segments.length === 0) return [];
     return chunkSegments(segments, charBudget).map((chunk, i) => {
       const doc = {
         format: NAMES_FORMAT,
@@ -274,6 +294,7 @@ export function main(argv, out = process.stdout) {
     options: {
       'make-list': { type: 'boolean', default: false },
       'with-context': { type: 'boolean', default: false },
+      include: { type: 'string', multiple: true, default: [] },
       ledger: { type: 'string' },
       'show-request': { type: 'string' },
     },
@@ -296,6 +317,7 @@ export function main(argv, out = process.stdout) {
     list,
     rulings,
     prompt,
+    include: values.include,
     withContext: values['with-context'],
   });
   if (values['show-request']) {
@@ -305,21 +327,43 @@ export function main(argv, out = process.stdout) {
     return 0;
   }
 
-  const segments = list.units.flatMap((u) => u.segments);
-  const waiting = segments.filter((s) => s.waitsFor);
-  const names = segments.reduce((n, s) => n + s.names.length, 0);
+  const listed = list.units.flatMap((u) => u.segments);
+  const sentKeys = new Set(requests.flatMap((r) => r.segments.map((s) => s.key)));
+  const sent = listed.filter((s) => sentKeys.has(s.key));
+  const count = (segments) => {
+    const kinds = { name: 0, 'lanthanide word': 0, wolfram: 0 };
+    for (const { element } of segments.flatMap((s) => s.names)) {
+      if (element === 'lanthanide') kinds['lanthanide word'] += 1;
+      else if (element === 'tungsten') kinds.wolfram += 1;
+      else kinds.name += 1;
+    }
+    const total = Object.values(kinds).reduce((a, b) => a + b, 0);
+    return `${segments.length} segments, ${total} names (${Object.entries(kinds)
+      .map(([k, n]) => `${k} ${n}`)
+      .join(', ')})`;
+  };
   for (const r of requests) {
     say(`  ${r.key.padEnd(28)} ${String(r.segments.length).padStart(3)} segments`);
   }
   say(
-    `${requests.length} requests, ${segments.length} segments in ${list.units.length} units, ${names} names. ` +
-      `Model ${MODEL}, effort ${DEFAULT_EFFORT}, max_tokens ${DEFAULT_MAX_TOKENS}.`
+    `${requests.length} requests. Model ${MODEL}, effort ${DEFAULT_EFFORT}, max_tokens ${DEFAULT_MAX_TOKENS}.`
   );
-  say(`waiting for a ruling: ${waiting.length} segments (${waiting.map((s) => s.key).join(', ')})`);
+  say(`on the list: ${count(listed)}, in ${list.units.length} units`);
+  say(`in the requests: ${count(sent)}`);
+  for (const reason of WAIT_REASONS) {
+    const held = listed.filter((s) => s.waitsFor?.includes(reason) && !sentKeys.has(s.key));
+    if (held.length) {
+      say(`left out, waiting for ${reason}: ${held.length} (${held.map((s) => s.key).join(', ')})`);
+    }
+  }
   const again = list.units.filter((u) => u.hasRerequest).map((u) => `${u.chapter}/${u.stem}`);
   say(`units that already have a re-request: ${again.join(', ') || 'none'}`);
   for (const c of clashingRulings(rulings)) {
-    say(`house ruling that clashes: ${c.id}, "${c.is}"; sent as "${c.byTheRule}"`);
+    const held = WAIT_REASONS.includes(c.id) && !values.include.includes(c.id);
+    say(
+      `house ruling with an unofficial name: ${c.id}, "${c.is}"; ` +
+        (held ? 'left out, it waits' : `sent as "${c.byTheRule}"`)
+    );
   }
 
   const calibration = calibrate();
