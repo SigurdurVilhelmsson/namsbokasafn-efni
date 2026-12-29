@@ -1,0 +1,177 @@
+/**
+ * The names re-request's list, its requests and its cost (§C245). The book is a small invented one in a temporary
+ * folder, so nothing here depends on today's chemistry text.
+ */
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  buildList,
+  buildNamesRequests,
+  clashingRulings,
+  estimateCost,
+  fitOutput,
+  main,
+} from './plan.mjs';
+
+const EN = `<!-- SEG:m1:para:a -->
+The energy of lithium and sodium.
+
+<!-- SEG:m1:para:b -->
+Nothing to see here.
+
+<!-- SEG:m1:para:c -->
+A tungsten lamp and a lithium ion battery.
+`;
+const MT = `<!-- SEG:m1:para:a -->
+MT-texti um litín og natríum.
+
+<!-- SEG:m1:para:b -->
+Hér er ekkert að sjá.
+
+<!-- SEG:m1:para:c -->
+MT-texti: volframlampi og litíumjónarafhlaða.
+`;
+const FABLE = `<!-- SEG:m1:para:a -->
+Orka litíns og natríums.
+
+<!-- SEG:m1:para:b -->
+Hér er ekkert að sjá.
+
+<!-- SEG:m1:para:c -->
+Volframlampi og litíumjónarafhlaða.
+`;
+const ruling = (id, en, is) => ({
+  id,
+  en: [en],
+  enNorm: en,
+  is,
+  competitors: [],
+  scope: { kind: 'book' },
+  scopeStatus: 'default',
+  sense: null,
+  kinds: ['entry'],
+  sources: [],
+  matchable: true,
+});
+
+let bookDir;
+let list;
+const layer = (dir) => path.join(bookDir, dir, 'ch01');
+beforeAll(() => {
+  bookDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fable-names-'));
+  for (const [dir, file, text] of [
+    ['02-for-mt', 'm1-segments.en.md', EN],
+    ['02-mt-output', 'm1-segments.is.md', MT],
+    ['02-mt-fable', 'm1-segments.is.md', FABLE],
+  ]) {
+    fs.mkdirSync(layer(dir), { recursive: true });
+    fs.writeFileSync(path.join(layer(dir), file), text);
+  }
+  list = buildList({ bookDir, rerequested: ['ch01/m1'] });
+});
+afterAll(() => fs.rmSync(bookDir, { recursive: true, force: true }));
+
+const build = (opts = {}) =>
+  buildNamesRequests({
+    list,
+    bookDir,
+    rulings: [ruling('energy', 'energy', 'orka'), ruling('zinc', 'zinc', 'sink')],
+    prompt: 'PROMPT',
+    ...opts,
+  });
+const sentDoc = (opts) => JSON.parse(build(opts)[0].body.messages[0].content);
+
+describe('the segment list', () => {
+  it('names each segment of Fable’s text with an off-list name, and no other', () =>
+    expect(list.units[0].segments.map((s) => s.key)).toEqual(['m1:para:a', 'm1:para:c']));
+
+  it('says which names, and what each becomes', () =>
+    expect(list.units[0].segments[0].names).toEqual([
+      { element: 'lithium', from: 'litíns', to: 'liþíums' },
+    ]));
+
+  it('marks a segment that waits for a ruling', () =>
+    expect(list.units[0].segments.map((s) => s.waitsFor ?? null)).toEqual([
+      null,
+      'lithium-ion-battery',
+    ]));
+
+  it('marks a unit that already has a re-request', () =>
+    expect(list.units[0].hasRerequest).toBe(true));
+});
+
+describe('a request', () => {
+  it('carries Fable’s text, not the machine translation', () =>
+    expect(sentDoc().segments[0].is).toBe('Orka litíns og natríums.'));
+
+  it('carries the official name of every listed element its English names, the kept ones too', () =>
+    expect(sentDoc().names.map((n) => n.is)).toEqual(['liþíum', 'natríum', 'wolfram']));
+
+  it('carries every house term that matches, the satisfied ones too', () =>
+    expect(sentDoc().terms).toEqual([{ en: ['energy'], is: 'orka' }]));
+
+  it('leaves the module’s English out unless asked', () =>
+    expect([
+      sentDoc().englishContext,
+      typeof sentDoc({ withContext: true }).englishContext,
+    ]).toEqual([undefined, 'string']));
+
+  it('has a key no other run uses', () => expect(build()[0].key).toBe('ch01/m1/n001'));
+
+  it('refuses when Fable’s text has changed since the list was made', () => {
+    const file = path.join(layer('02-mt-fable'), 'm1-segments.is.md');
+    fs.writeFileSync(file, FABLE.replace('sjá', 'skoða'));
+    try {
+      expect(() => build()).toThrow(/ch01\/m1.*changed since the list was made/);
+    } finally {
+      fs.writeFileSync(file, FABLE);
+    }
+  });
+});
+
+describe('house rulings that clash with the names', () => {
+  it('are found, with the text the rule gives', () =>
+    expect(
+      clashingRulings([
+        ruling('lithium-ion-battery', 'lithium ion battery', 'Litíumjónarafhlaða'),
+        ruling('energy', 'energy', 'orka'),
+      ])
+    ).toEqual([
+      { id: 'lithium-ion-battery', is: 'Litíumjónarafhlaða', byTheRule: 'Liþíumjónarafhlaða' },
+    ]));
+
+  it('go into a request with the text the rule gives', () =>
+    expect(
+      sentDoc({
+        rulings: [ruling('lithium-ion-battery', 'lithium ion battery', 'Litíumjónarafhlaða')],
+      }).terms[0].is
+    ).toBe('Liþíumjónarafhlaða'));
+});
+
+describe('the cost', () => {
+  it('fits output tokens on answer length', () => {
+    const fit = fitOutput([
+      { chars: 0, tokens: 100 },
+      { chars: 10, tokens: 120 },
+      { chars: 20, tokens: 140 },
+    ]);
+    expect(fit).toEqual({ perRequest: 100, perChar: 2 });
+  });
+
+  it('is half price in a batch', () => {
+    const cal = { inputTokensPerChar: 0.4, output: { perRequest: 1000, perChar: 2 } };
+    const at = (batch) => estimateCost({ requests: build(), calibration: cal, batch }).expectedUsd;
+    expect(at(true)).toBeCloseTo(at(false) / 2, 10);
+  });
+});
+
+describe('the dry run', () => {
+  it('has no flag that sends', () => expect(() => main(['--yes'])).toThrow(/--yes/));
+
+  it('imports nothing that can send', () => {
+    const source = fs.readFileSync(new URL('./plan.mjs', import.meta.url), 'utf8');
+    expect(source.match(/from '[^']*(?:harness|transport|run-trial|anthropic)[^']*'/g)).toBe(null);
+  });
+});

@@ -1,0 +1,4352 @@
+{
+ "format": "fable-names-segments/1",
+ "units": [
+  {
+   "chapter": "appendices",
+   "stem": "m68859",
+   "fableSha256": "8598241af1721f0835ae1f71a7520dc134af75095708723650c181ad8154ef9f",
+   "enSha256": "41dcb4508bad5e552a8c905b6133b93b5307917baeb4e725f95bd22fa863a6a1",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68859:alt:fs-idp64991424-alt",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíum",
+       "to": "liþíum"
+      },
+      {
+       "element": "germanium",
+       "from": "german",
+       "to": "germaníum"
+      },
+      {
+       "element": "zirconium",
+       "from": "sirkon",
+       "to": "sirkoníum"
+      },
+      {
+       "element": "ruthenium",
+       "from": "rúþen",
+       "to": "rúþeníum"
+      },
+      {
+       "element": "caesium",
+       "from": "sesín",
+       "to": "sesíum"
+      },
+      {
+       "element": "barium",
+       "from": "barín",
+       "to": "baríum"
+      },
+      {
+       "element": "lanthanum",
+       "from": "lantan",
+       "to": "lanþan"
+      },
+      {
+       "element": "cerium",
+       "from": "serín",
+       "to": "seríum"
+      },
+      {
+       "element": "praseodymium",
+       "from": "praseódým",
+       "to": "praseódýmíum"
+      },
+      {
+       "element": "neodymium",
+       "from": "neódým",
+       "to": "neódýmíum"
+      },
+      {
+       "element": "promethium",
+       "from": "prómetín",
+       "to": "prómeþíum"
+      },
+      {
+       "element": "samarium",
+       "from": "samarín",
+       "to": "samaríum"
+      },
+      {
+       "element": "europium",
+       "from": "evrópín",
+       "to": "evrópíum"
+      },
+      {
+       "element": "gadolinium",
+       "from": "gadólín",
+       "to": "gadólíníum"
+      },
+      {
+       "element": "terbium",
+       "from": "terbín",
+       "to": "terbíum"
+      },
+      {
+       "element": "dysprosium",
+       "from": "dysprósín",
+       "to": "dysprósíum"
+      },
+      {
+       "element": "holmium",
+       "from": "hólmín",
+       "to": "hólmíum"
+      },
+      {
+       "element": "erbium",
+       "from": "erbín",
+       "to": "erbíum"
+      },
+      {
+       "element": "thulium",
+       "from": "túlín",
+       "to": "túlíum"
+      },
+      {
+       "element": "ytterbium",
+       "from": "ytterbín",
+       "to": "ytterbíum"
+      },
+      {
+       "element": "lutetium",
+       "from": "lútetín",
+       "to": "lútetíum"
+      },
+      {
+       "element": "hafnium",
+       "from": "hafnín",
+       "to": "hafníum"
+      },
+      {
+       "element": "tungsten",
+       "from": "volfram",
+       "to": "wolfram"
+      },
+      {
+       "element": "rhenium",
+       "from": "renín",
+       "to": "reníum"
+      },
+      {
+       "element": "osmium",
+       "from": "osmín",
+       "to": "osmíum"
+      },
+      {
+       "element": "iridium",
+       "from": "iridín",
+       "to": "iridíum"
+      },
+      {
+       "element": "thallium",
+       "from": "þallín",
+       "to": "þallíum"
+      },
+      {
+       "element": "polonium",
+       "from": "pólon",
+       "to": "póloníum"
+      },
+      {
+       "element": "astatine",
+       "from": "astat",
+       "to": "astatín"
+      },
+      {
+       "element": "francium",
+       "from": "fransín",
+       "to": "fransíum"
+      },
+      {
+       "element": "radium",
+       "from": "radín",
+       "to": "radíum"
+      },
+      {
+       "element": "actinium",
+       "from": "aktín",
+       "to": "aktíníum"
+      },
+      {
+       "element": "thorium",
+       "from": "þórín",
+       "to": "þóríum"
+      },
+      {
+       "element": "protactinium",
+       "from": "prótaktín",
+       "to": "prótaktíníum"
+      },
+      {
+       "element": "neptunium",
+       "from": "neptúnín",
+       "to": "neptúníum"
+      },
+      {
+       "element": "plutonium",
+       "from": "plúton",
+       "to": "plútóníum"
+      },
+      {
+       "element": "americium",
+       "from": "amerísín",
+       "to": "ameríkíum"
+      },
+      {
+       "element": "curium",
+       "from": "kúrín",
+       "to": "curíum"
+      },
+      {
+       "element": "berkelium",
+       "from": "berkelín",
+       "to": "berkelíum"
+      },
+      {
+       "element": "californium",
+       "from": "kalifornín",
+       "to": "kaliforníum"
+      },
+      {
+       "element": "einsteinium",
+       "from": "einsteinín",
+       "to": "einsteiníum"
+      },
+      {
+       "element": "fermium",
+       "from": "fermín",
+       "to": "fermíum"
+      },
+      {
+       "element": "mendelevium",
+       "from": "mendelevín",
+       "to": "mendelevíum"
+      },
+      {
+       "element": "nobelium",
+       "from": "nóbelín",
+       "to": "nóbelíum"
+      },
+      {
+       "element": "lawrencium",
+       "from": "lawrensín",
+       "to": "lawrensíum"
+      },
+      {
+       "element": "rutherfordium",
+       "from": "rutherfordín",
+       "to": "rutherfordíum"
+      },
+      {
+       "element": "dubnium",
+       "from": "dubnín",
+       "to": "dubníum"
+      },
+      {
+       "element": "seaborgium",
+       "from": "seaborgín",
+       "to": "seaborgíum"
+      },
+      {
+       "element": "bohrium",
+       "from": "bohrín",
+       "to": "bohríum"
+      },
+      {
+       "element": "hassium",
+       "from": "hassín",
+       "to": "hassíum"
+      },
+      {
+       "element": "meitnerium",
+       "from": "meitnerín",
+       "to": "meitneríum"
+      },
+      {
+       "element": "darmstadtium",
+       "from": "darmstadtín",
+       "to": "darmstadtíum"
+      },
+      {
+       "element": "roentgenium",
+       "from": "röntgenín",
+       "to": "röntgeníum"
+      },
+      {
+       "element": "copernicium",
+       "from": "kópernikín",
+       "to": "kópernikíum"
+      },
+      {
+       "element": "flerovium",
+       "from": "fleróvín",
+       "to": "fleróvíum"
+      },
+      {
+       "element": "livermorium",
+       "from": "livermorín",
+       "to": "livermoríum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "appendices",
+   "stem": "m68865",
+   "fableSha256": "c45ac894895120ed655ba9241f318d4427b55a1f124e3c21c06a5d6172ab5d2f",
+   "enSha256": "6b4d07193a67a187457dc1d8045298d67e4297f5f58721fbee26632fcca5ac42",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68865:table-summary:fs-idp78188768-summary",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíum",
+       "to": "liþíum"
+      },
+      {
+       "element": "lithium",
+       "from": "litíum",
+       "to": "liþíum"
+      },
+      {
+       "element": "tungsten",
+       "from": "volfram",
+       "to": "wolfram"
+      },
+      {
+       "element": "tungsten",
+       "from": "volframi",
+       "to": "wolframi"
+      }
+     ]
+    },
+    {
+     "key": "m68865:entry:auto-803",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíum",
+       "to": "liþíum"
+      }
+     ]
+    },
+    {
+     "key": "m68865:entry:auto-1354",
+     "names": [
+      {
+       "element": "tungsten",
+       "from": "volfram",
+       "to": "wolfram"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "appendices",
+   "stem": "m68868",
+   "fableSha256": "55a78624afb572adc33624fdc4fdd7b524e9790ef95f9a9d20a097bc8abc80ce",
+   "enSha256": "d090dba46acd5a4f126b4ed879a2d4f926603823b360ff0648c5142cf1d42dcc",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68868:table-summary:fs-idm454814336-summary",
+     "names": [
+      {
+       "element": "barium",
+       "from": "barínefni",
+       "to": "baríumefni"
+      },
+      {
+       "element": "barium",
+       "from": "barínefni",
+       "to": "baríumefni"
+      },
+      {
+       "element": "barium",
+       "from": "barínefni",
+       "to": "baríumefni"
+      },
+      {
+       "element": "barium",
+       "from": "barínefni",
+       "to": "baríumefni"
+      },
+      {
+       "element": "barium",
+       "from": "barínefni",
+       "to": "baríumefni"
+      },
+      {
+       "element": "barium",
+       "from": "barínefni",
+       "to": "baríumefni"
+      },
+      {
+       "element": "barium",
+       "from": "barínefni",
+       "to": "baríumefni"
+      },
+      {
+       "element": "barium",
+       "from": "barínefni",
+       "to": "baríumefni"
+      },
+      {
+       "element": "cadmium",
+       "from": "kadmínefni",
+       "to": "kadmíumefni"
+      },
+      {
+       "element": "cadmium",
+       "from": "kadmínefni",
+       "to": "kadmíumefni"
+      },
+      {
+       "element": "cadmium",
+       "from": "kadmínefni",
+       "to": "kadmíumefni"
+      },
+      {
+       "element": "calcium",
+       "from": "kalsínefni",
+       "to": "kalsíumefni"
+      },
+      {
+       "element": "calcium",
+       "from": "kalsínefni",
+       "to": "kalsíumefni"
+      },
+      {
+       "element": "calcium",
+       "from": "kalsínefni",
+       "to": "kalsíumefni"
+      },
+      {
+       "element": "calcium",
+       "from": "kalsínefni",
+       "to": "kalsíumefni"
+      },
+      {
+       "element": "calcium",
+       "from": "kalsínefni",
+       "to": "kalsíumefni"
+      },
+      {
+       "element": "calcium",
+       "from": "kalsínefni",
+       "to": "kalsíumefni"
+      },
+      {
+       "element": "calcium",
+       "from": "kalsínefni",
+       "to": "kalsíumefni"
+      },
+      {
+       "element": "magnesium",
+       "from": "magnesínefni",
+       "to": "magnesíumefni"
+      },
+      {
+       "element": "magnesium",
+       "from": "magnesínefni",
+       "to": "magnesíumefni"
+      },
+      {
+       "element": "magnesium",
+       "from": "magnesínefni",
+       "to": "magnesíumefni"
+      },
+      {
+       "element": "magnesium",
+       "from": "magnesínefni",
+       "to": "magnesíumefni"
+      },
+      {
+       "element": "magnesium",
+       "from": "magnesínefni",
+       "to": "magnesíumefni"
+      },
+      {
+       "element": "potassium",
+       "from": "kalínefni",
+       "to": "kalíumefni"
+      },
+      {
+       "element": "potassium",
+       "from": "kalínefni",
+       "to": "kalíumefni"
+      },
+      {
+       "element": "potassium",
+       "from": "kalínefni",
+       "to": "kalíumefni"
+      },
+      {
+       "element": "strontium",
+       "from": "strontínefni",
+       "to": "strontíumefni"
+      },
+      {
+       "element": "strontium",
+       "from": "strontínefni",
+       "to": "strontíumefni"
+      },
+      {
+       "element": "strontium",
+       "from": "strontínefni",
+       "to": "strontíumefni"
+      },
+      {
+       "element": "strontium",
+       "from": "strontínefni",
+       "to": "strontíumefni"
+      },
+      {
+       "element": "strontium",
+       "from": "strontínefni",
+       "to": "strontíumefni"
+      },
+      {
+       "element": "thallium",
+       "from": "þallínefni",
+       "to": "þallíumefni"
+      },
+      {
+       "element": "thallium",
+       "from": "þallínefni",
+       "to": "þallíumefni"
+      },
+      {
+       "element": "thallium",
+       "from": "þallínefni",
+       "to": "þallíumefni"
+      },
+      {
+       "element": "thallium",
+       "from": "þallínefni",
+       "to": "þallíumefni"
+      }
+     ]
+    },
+    {
+     "key": "m68868:entry:auto-8",
+     "names": [
+      {
+       "element": "barium",
+       "from": "barín",
+       "to": "baríum"
+      }
+     ]
+    },
+    {
+     "key": "m68868:entry:auto-32",
+     "names": [
+      {
+       "element": "cadmium",
+       "from": "kadmín",
+       "to": "kadmíum"
+      }
+     ]
+    },
+    {
+     "key": "m68868:entry:auto-39",
+     "names": [
+      {
+       "element": "calcium",
+       "from": "kalsín",
+       "to": "kalsíum"
+      }
+     ]
+    },
+    {
+     "key": "m68868:entry:auto-115",
+     "names": [
+      {
+       "element": "magnesium",
+       "from": "magnesín",
+       "to": "magnesíum"
+      }
+     ]
+    },
+    {
+     "key": "m68868:entry:auto-161",
+     "names": [
+      {
+       "element": "potassium",
+       "from": "kalín",
+       "to": "kalíum"
+      }
+     ]
+    },
+    {
+     "key": "m68868:entry:auto-193",
+     "names": [
+      {
+       "element": "strontium",
+       "from": "strontín",
+       "to": "strontíum"
+      }
+     ]
+    },
+    {
+     "key": "m68868:entry:auto-204",
+     "names": [
+      {
+       "element": "thallium",
+       "from": "þallín",
+       "to": "þallíum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch01",
+   "stem": "m68667",
+   "fableSha256": "8d3b0b3a4a95230fbca1c23fbdc3594d0bd2e9cda3765aa673cbfcf35edc3a96",
+   "enSha256": "11290fe6d76997fa4b4b29e80ac286fd902fa64675fac62417fe8b0ea0a3bdd3",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68667:para:fs-idm49120320",
+     "names": [
+      {
+       "element": "praseodymium",
+       "from": "praseódým",
+       "to": "praseódýmíum"
+      },
+      {
+       "element": "gadolinium",
+       "from": "gadólín",
+       "to": "gadólíníum"
+      },
+      {
+       "element": "lithium",
+       "from": "litíumjónum",
+       "to": "liþíumjónum"
+      }
+     ]
+    },
+    {
+     "key": "m68667:alt:fs-idm54034640-alt",
+     "names": [
+      {
+       "element": "gadolinium",
+       "from": "gadólíni",
+       "to": "gadólíníum"
+      },
+      {
+       "element": "lithium",
+       "from": "litíum",
+       "to": "liþíum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch01",
+   "stem": "m68683",
+   "fableSha256": "cc57d520d64cfd45b3674dc26704860d7ad884175a2490dadf2363ab9d090aa3",
+   "enSha256": "92c21382b262aa067fc051faa33ce689c85f72db860ab81e2c543a72773adf72",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68683:problem:fs-idp63994848",
+     "names": [
+      {
+       "element": "osmium",
+       "from": "Osmín",
+       "to": "Osmíum"
+      }
+     ]
+    },
+    {
+     "key": "m68683:problem:fs-idm277853776",
+     "names": [
+      {
+       "element": "sodium",
+       "from": "natríni",
+       "to": "natríum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch02",
+   "stem": "m68692",
+   "fableSha256": "8e77521d9123a28f8012172667ab570c16e5868b7a3578465b02c49e64b4c89a",
+   "enSha256": "5d098c4643ef4216223e77ad083a632f1f6dc7e1de0a6da1027f641edb426ddf",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68692:table-summary:fs-idm87646592-summary",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "Litíum",
+       "to": "Liþíum"
+      },
+      {
+       "element": "lithium",
+       "from": "Litíum",
+       "to": "Liþíum"
+      }
+     ]
+    },
+    {
+     "key": "m68692:entry:auto-161",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíum",
+       "to": "liþíum"
+      }
+     ]
+    },
+    {
+     "key": "m68692:caption:CNX_Chem_02_03_MassSpec-caption",
+     "names": [
+      {
+       "element": "zirconium",
+       "from": "sirkoni",
+       "to": "sirkoníum"
+      }
+     ]
+    },
+    {
+     "key": "m68692:alt:fs-idp221044352-alt",
+     "names": [
+      {
+       "element": "zirconium",
+       "from": "sirkons",
+       "to": "sirkoníums"
+      },
+      {
+       "element": "zirconium",
+       "from": "sirkons",
+       "to": "sirkoníums"
+      },
+      {
+       "element": "zirconium",
+       "from": "sirkonsamsætan",
+       "to": "sirkoníumsamsætan"
+      }
+     ]
+    },
+    {
+     "key": "m68692:problem:fs-idm56609680",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíum",
+       "to": "liþíum"
+      }
+     ]
+    },
+    {
+     "key": "m68692:solution:fs-idm134038192",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "Litíum",
+       "to": "Liþíum"
+      }
+     ]
+    },
+    {
+     "key": "m68692:problem:fs-idm130368688",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "Litíum",
+       "to": "Liþíum"
+      },
+      {
+       "element": "lithium",
+       "from": "litíums",
+       "to": "liþíums"
+      },
+      {
+       "element": "lithium",
+       "from": "Litíum",
+       "to": "Liþíum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch02",
+   "stem": "m68695",
+   "fableSha256": "118ee8c8b831c084ec1b4c3f17c784178a9886d34d91ffbaadfe65584bc6d91b",
+   "enSha256": "6cd44ff1d2826b9732812bf190ce82dbb629ff97854caa3dddc1402e71c2c744",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68695:para:fs-idm392133488",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíum",
+       "to": "liþíum"
+      }
+     ]
+    },
+    {
+     "key": "m68695:alt:fs-idm413728400-alt",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíum",
+       "to": "liþíum"
+      },
+      {
+       "element": "zirconium",
+       "from": "sirkon",
+       "to": "sirkoníum"
+      },
+      {
+       "element": "ruthenium",
+       "from": "rúþen",
+       "to": "rúþeníum"
+      },
+      {
+       "element": "lanthanum",
+       "from": "lantan",
+       "to": "lanþan"
+      },
+      {
+       "element": "praseodymium",
+       "from": "praseódým",
+       "to": "praseódýmíum"
+      },
+      {
+       "element": "neodymium",
+       "from": "neódým",
+       "to": "neódýmíum"
+      },
+      {
+       "element": "promethium",
+       "from": "prómetíum",
+       "to": "prómeþíum"
+      },
+      {
+       "element": "tungsten",
+       "from": "volfram",
+       "to": "wolfram"
+      },
+      {
+       "element": "polonium",
+       "from": "pólon",
+       "to": "póloníum"
+      },
+      {
+       "element": "astatine",
+       "from": "astat",
+       "to": "astatín"
+      },
+      {
+       "element": "actinium",
+       "from": "aktiníum",
+       "to": "aktíníum"
+      },
+      {
+       "element": "protactinium",
+       "from": "prótaktiníum",
+       "to": "prótaktíníum"
+      },
+      {
+       "element": "plutonium",
+       "from": "plúton",
+       "to": "plútóníum"
+      },
+      {
+       "element": "curium",
+       "from": "kúríum",
+       "to": "curíum"
+      }
+     ]
+    },
+    {
+     "key": "m68695:para:eip-630",
+     "names": [
+      {
+       "element": "ruthenium",
+       "from": "rúþens",
+       "to": "rúþeníums"
+      },
+      {
+       "element": "tungsten",
+       "from": "volframs",
+       "to": "wolframs"
+      }
+     ]
+    },
+    {
+     "key": "m68695:para:fs-idm177301632",
+     "names": [
+      {
+       "element": "lanthanide",
+       "from": "lantaníðar",
+       "to": "lanþaníðar"
+      }
+     ]
+    },
+    {
+     "key": "m68695:alt:fs-idm201007936-alt",
+     "names": [
+      {
+       "element": "lanthanide",
+       "from": "Lantaníðar",
+       "to": "Lanþaníðar"
+      }
+     ]
+    },
+    {
+     "key": "m68695:para:fs-idm147211136",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíum",
+       "to": "liþíum"
+      }
+     ]
+    },
+    {
+     "key": "m68695:para:fs-idm382436640",
+     "names": [
+      {
+       "element": "promethium",
+       "from": "prómetíum",
+       "to": "prómeþíum"
+      },
+      {
+       "element": "polonium",
+       "from": "pólon",
+       "to": "póloníum"
+      }
+     ]
+    },
+    {
+     "key": "m68695:problem:fs-idm447823856",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíum",
+       "to": "liþíum"
+      }
+     ]
+    },
+    {
+     "key": "m68695:problem:fs-idm203188176",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíum",
+       "to": "liþíum"
+      }
+     ]
+    },
+    {
+     "key": "m68695:glossary-def:fs-idm376829360-def",
+     "names": [
+      {
+       "element": "lanthanide",
+       "from": "lantaníð",
+       "to": "lanþaníð"
+      },
+      {
+       "element": "lanthanide",
+       "from": "lantaníð",
+       "to": "lanþaníð"
+      }
+     ]
+    },
+    {
+     "key": "m68695:glossary-term:fs-idm380448704-term",
+     "names": [
+      {
+       "element": "lanthanide",
+       "from": "lantaníð",
+       "to": "lanþaníð"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch02",
+   "stem": "m68696",
+   "fableSha256": "86a7ebe39db5c001247a1373e100cc2f3e4bbccd4b3f43c596c8b8998d97ee50",
+   "enSha256": "75bd3cd8fc66c81ae7e836430e950b38f2aff1f21c1a3ef3e1512d149565e105",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68696:para:fs-idp187565648",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíumjónarinnar",
+       "to": "liþíumjónarinnar"
+      },
+      {
+       "element": "lithium",
+       "from": "litíumjónarinnar",
+       "to": "liþíumjónarinnar"
+      }
+     ]
+    },
+    {
+     "key": "m68696:para:fs-idp214730704",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíumgjafi",
+       "to": "liþíumgjafi"
+      }
+     ]
+    },
+    {
+     "key": "m68696:para:fs-idp187587072",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "Litíum",
+       "to": "Liþíum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch02",
+   "stem": "m68698",
+   "fableSha256": "c478d3fb8d52a14d66b3e01b0764325582e9928618558be4664801a5cede5f94",
+   "enSha256": "f91565bf4e96658769042b4c2da5e3f0bcb974449acbd3da46477c55ef3de72c",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68698:table-summary:fs-idp282234816-summary",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíumklóríð",
+       "to": "liþíumklóríð"
+      }
+     ]
+    },
+    {
+     "key": "m68698:entry:auto-18",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíumklóríð",
+       "to": "liþíumklóríð"
+      }
+     ]
+    },
+    {
+     "key": "m68698:problem:fs-idp279466208",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíumkarbónat",
+       "to": "liþíumkarbónat"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch03",
+   "stem": "m68700",
+   "fableSha256": "330901cdbdf6fa10cfa3d7db823650cd35800107732c70a9b601cdbf9cfd8d6e",
+   "enSha256": "c09ab29370a55c53f6f959cce3bbfcca33db9a9fabded7d8e3afa3fb0dfd9a9d",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68700:problem:fs-idp42865184",
+     "names": [
+      {
+       "element": "zirconium",
+       "from": "sirkóníums",
+       "to": "sirkoníums"
+      }
+     ]
+    },
+    {
+     "key": "m68700:solution:fs-idp42866464",
+     "names": [
+      {
+       "element": "zirconium",
+       "from": "sirkóníum",
+       "to": "sirkoníum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch04",
+   "stem": "m68710",
+   "fableSha256": "92faef3ae5d821c8e8f38758d7faa172b400e754fcdf432d33065ff878f2e3f9",
+   "enSha256": "d573bc41240aaa551a5c8b7b6be7cba9851bbc471681cc7d64db7a691de0a514",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68710:para:fs-idm5793440",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíumklóríð",
+       "to": "liþíumklóríð"
+      }
+     ]
+    },
+    {
+     "key": "m68710:para:fs-idp218627312",
+     "names": [
+      {
+       "element": "gallium",
+       "from": "Gallín",
+       "to": "Gallíum"
+      }
+     ]
+    },
+    {
+     "key": "m68710:problem:fs-idp26248864",
+     "names": [
+      {
+       "element": "magnesium",
+       "from": "magnesínmálmur",
+       "to": "magnesíummálmur"
+      },
+      {
+       "element": "magnesium",
+       "from": "magnesínsins",
+       "to": "magnesíumsins"
+      }
+     ]
+    },
+    {
+     "key": "m68710:problem:fs-idp89419440",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "Litíumhýdroxíð",
+       "to": "Liþíumhýdroxíð"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch04",
+   "stem": "m68714",
+   "fableSha256": "b91add5fa7964a4ec31cdb11e29c876423726fe3c7cd005f75251664095b8cfb",
+   "enSha256": "cce8b9db93239ef578f5f5e6fa095b612830e7a6d644fcc1b3b6cd07c825e058",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68714:problem:fs-idp47839312",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíum",
+       "to": "liþíum"
+      },
+      {
+       "element": "lithium",
+       "from": "litíumnítríð",
+       "to": "liþíumnítríð"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch05",
+   "stem": "m68724",
+   "fableSha256": "d1cb34cb365bbcfde2ff7726aefb59491ec1d5a130afaa3a5c1b10b53e3c4040",
+   "enSha256": "7e0761e838594d8476ef141ce1a1acf231bf42aa395f098e823c5e30ac3b2075",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68724:table-summary:fs-idm68801008-summary",
+     "names": [
+      {
+       "element": "helium",
+       "from": "helín",
+       "to": "helíum"
+      }
+     ]
+    },
+    {
+     "key": "m68724:entry:auto-52",
+     "names": [
+      {
+       "element": "helium",
+       "from": "helín",
+       "to": "helíum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch05",
+   "stem": "m68727",
+   "fableSha256": "212f693c72683652366ac50c6c33283ead167286881933fa54e3529782acb561",
+   "enSha256": "5136b1061a50607de500da8e8b6efeda2fed7c987984766a2a0e48f0897b2359",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68727:table-summary:fs-idp98710048-summary",
+     "names": [
+      {
+       "element": "magnesium",
+       "from": "magnesín",
+       "to": "magnesíum"
+      }
+     ]
+    },
+    {
+     "key": "m68727:entry:auto-71",
+     "names": [
+      {
+       "element": "magnesium",
+       "from": "magnesín",
+       "to": "magnesíum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch06",
+   "stem": "m68729",
+   "fableSha256": "e5f990b0928c14e7403301371ae009e55ca8c75e9cd94eec74b87df8afbc13f6",
+   "enSha256": "6ff219f6549984a5a11038da44a99abf0014dc83f7059a0fe7d3a3af3c970c83",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68729:problem:fs-idm1476208",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíumatóm",
+       "to": "liþíumatóm"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch06",
+   "stem": "m68734",
+   "fableSha256": "46b82f1b4e046ec5e9d32c9aab1323b6506c84cd29597665440b90a9f2206a6e",
+   "enSha256": "867dda13390cf994b085947341e65af61871f55e549000df8191f62a383c5e9d",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68734:caption:CNX_Chem_06_04_Econtable-caption",
+     "names": [
+      {
+       "element": "lanthanide",
+       "from": "lantaníða",
+       "to": "lanþaníða"
+      }
+     ]
+    },
+    {
+     "key": "m68734:alt:fs-idp160965360-alt",
+     "names": [
+      {
+       "element": "helium",
+       "from": "Helín",
+       "to": "Helíum"
+      },
+      {
+       "element": "helium",
+       "from": "helíni",
+       "to": "helíum"
+      }
+     ]
+    },
+    {
+     "key": "m68734:para:fs-idp241397616",
+     "names": [
+      {
+       "element": "helium",
+       "from": "helín",
+       "to": "helíum"
+      },
+      {
+       "element": "helium",
+       "from": "Helínatómið",
+       "to": "Helíumatómið"
+      },
+      {
+       "element": "helium",
+       "from": "helíns",
+       "to": "helíums"
+      }
+     ]
+    },
+    {
+     "key": "m68734:para:fs-idp9284128",
+     "names": [
+      {
+       "element": "helium",
+       "from": "helínatómi",
+       "to": "helíumatómi"
+      }
+     ]
+    },
+    {
+     "key": "m68734:para:fs-idp29682592",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litín",
+       "to": "liþíum"
+      },
+      {
+       "element": "lithium",
+       "from": "litíni",
+       "to": "liþíum"
+      },
+      {
+       "element": "helium",
+       "from": "helíni",
+       "to": "helíum"
+      },
+      {
+       "element": "lithium",
+       "from": "litíns",
+       "to": "liþíums"
+      }
+     ]
+    },
+    {
+     "key": "m68734:para:fs-idp10466880",
+     "names": [
+      {
+       "element": "beryllium",
+       "from": "beryllíns",
+       "to": "beryllíums"
+      }
+     ]
+    },
+    {
+     "key": "m68734:para:fs-idm31105888",
+     "names": [
+      {
+       "element": "sodium",
+       "from": "natrín",
+       "to": "natríum"
+      },
+      {
+       "element": "sodium",
+       "from": "natríndæminu",
+       "to": "natríumdæminu"
+      }
+     ]
+    },
+    {
+     "key": "m68734:para:fs-idp28826352",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíns",
+       "to": "liþíums"
+      },
+      {
+       "element": "helium",
+       "from": "helínatómsins",
+       "to": "helíumatómsins"
+      },
+      {
+       "element": "lithium",
+       "from": "litíni",
+       "to": "liþíum"
+      },
+      {
+       "element": "lithium",
+       "from": "litíns",
+       "to": "liþíums"
+      },
+      {
+       "element": "sodium",
+       "from": "natríns",
+       "to": "natríums"
+      }
+     ]
+    },
+    {
+     "key": "m68734:para:fs-idp156268816",
+     "names": [
+      {
+       "element": "magnesium",
+       "from": "magnesín",
+       "to": "magnesíum"
+      },
+      {
+       "element": "beryllium",
+       "from": "beryllíni",
+       "to": "beryllíum"
+      }
+     ]
+    },
+    {
+     "key": "m68734:para:fs-idm8891728",
+     "names": [
+      {
+       "element": "potassium",
+       "from": "kalíni",
+       "to": "kalíum"
+      },
+      {
+       "element": "potassium",
+       "from": "kalín",
+       "to": "kalíum"
+      },
+      {
+       "element": "lithium",
+       "from": "litín",
+       "to": "liþíum"
+      },
+      {
+       "element": "sodium",
+       "from": "natrín",
+       "to": "natríum"
+      },
+      {
+       "element": "potassium",
+       "from": "Kalín",
+       "to": "Kalíum"
+      },
+      {
+       "element": "potassium",
+       "from": "kalín",
+       "to": "kalíum"
+      },
+      {
+       "element": "calcium",
+       "from": "kalsín",
+       "to": "kalsíum"
+      },
+      {
+       "element": "calcium",
+       "from": "kalsíni",
+       "to": "kalsíum"
+      },
+      {
+       "element": "beryllium",
+       "from": "beryllíns",
+       "to": "beryllíums"
+      },
+      {
+       "element": "magnesium",
+       "from": "magnesíns",
+       "to": "magnesíums"
+      }
+     ]
+    },
+    {
+     "key": "m68734:para:fs-idp7806208",
+     "names": [
+      {
+       "element": "scandium",
+       "from": "skandíni",
+       "to": "skandíum"
+      },
+      {
+       "element": "scandium",
+       "from": "skandíni",
+       "to": "skandíum"
+      },
+      {
+       "element": "yttrium",
+       "from": "yttríni",
+       "to": "yttríum"
+      },
+      {
+       "element": "lanthanum",
+       "from": "lantani",
+       "to": "lanþani"
+      },
+      {
+       "element": "lanthanum",
+       "from": "lantani",
+       "to": "lanþani"
+      },
+      {
+       "element": "lutetium",
+       "from": "lútetíns",
+       "to": "lútetíums"
+      },
+      {
+       "element": "actinium",
+       "from": "aktíni",
+       "to": "aktíníum"
+      },
+      {
+       "element": "lawrencium",
+       "from": "lawrensíns",
+       "to": "lawrensíums"
+      }
+     ]
+    },
+    {
+     "key": "m68734:para:fs-idp38113648",
+     "names": [
+      {
+       "element": "niobium",
+       "from": "níóbín",
+       "to": "níóbíum"
+      }
+     ]
+    },
+    {
+     "key": "m68734:para:fs-idp77726784",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litín",
+       "to": "liþíum"
+      },
+      {
+       "element": "sodium",
+       "from": "natrín",
+       "to": "natríum"
+      },
+      {
+       "element": "beryllium",
+       "from": "beryllín",
+       "to": "beryllíum"
+      },
+      {
+       "element": "magnesium",
+       "from": "magnesín",
+       "to": "magnesíum"
+      }
+     ]
+    },
+    {
+     "key": "m68734:item:fs-idp170969264-item-1",
+     "names": [
+      {
+       "element": "gallium",
+       "from": "gallín",
+       "to": "gallíum"
+      }
+     ]
+    },
+    {
+     "key": "m68734:item:fs-idp203626048-item-1",
+     "names": [
+      {
+       "element": "lanthanide",
+       "from": "Lantaníðaröðin",
+       "to": "Lanþaníðaröðin"
+      },
+      {
+       "element": "lanthanum",
+       "from": "lantani",
+       "to": "lanþani"
+      },
+      {
+       "element": "lutetium",
+       "from": "lútetíns",
+       "to": "lútetíums"
+      }
+     ]
+    },
+    {
+     "key": "m68734:item:fs-idp203626048-item-2",
+     "names": [
+      {
+       "element": "actinium",
+       "from": "aktíni",
+       "to": "aktíníum"
+      },
+      {
+       "element": "lawrencium",
+       "from": "lawrensíns",
+       "to": "lawrensíums"
+      }
+     ]
+    },
+    {
+     "key": "m68734:para:fs-idm11513792",
+     "names": [
+      {
+       "element": "lanthanum",
+       "from": "Lantan",
+       "to": "Lanþan"
+      },
+      {
+       "element": "actinium",
+       "from": "aktín",
+       "to": "aktíníum"
+      }
+     ]
+    },
+    {
+     "key": "m68734:para:fs-idp203409520",
+     "names": [
+      {
+       "element": "samarium",
+       "from": "samarínjón",
+       "to": "samaríumjón"
+      }
+     ]
+    },
+    {
+     "key": "m68734:problem:fs-idp247812992",
+     "names": [
+      {
+       "element": "thallium",
+       "from": "Þallín",
+       "to": "Þallíum"
+      },
+      {
+       "element": "thallium",
+       "from": "Þallín",
+       "to": "Þallíum"
+      },
+      {
+       "element": "thallium",
+       "from": "þallíns",
+       "to": "þallíums"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch06",
+   "stem": "m68735",
+   "fableSha256": "d71251c18283d606b108978f63c0389ac5c08a77738f6c482ca755cd1ef5e277",
+   "enSha256": "7d7623c3f0935aa9589ef8894f105402ca0425f51597205fb0849d5a8c765299",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68735:para:fs-idm133801872",
+     "names": [
+      {
+       "element": "polonium",
+       "from": "pólon",
+       "to": "póloníum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch07",
+   "stem": "m68741",
+   "fableSha256": "5ece602a961fea2d2a50932d9a8cf6b2e6feb6a0530e423cd971e57361a7606d",
+   "enSha256": "926606ac834b0c6d810f86ba6e9c153ef7e805ff7d3baa632ce7142caf25c1d1",
+   "hasRerequest": true,
+   "segments": [
+    {
+     "key": "m68741:para:fs-idm6705632",
+     "names": [
+      {
+       "element": "caesium",
+       "from": "sesínflúoríðs",
+       "to": "sesíumflúoríðs"
+      }
+     ]
+    },
+    {
+     "key": "m68741:para:fs-idp53345328",
+     "names": [
+      {
+       "element": "caesium",
+       "from": "sesíns",
+       "to": "sesíums"
+      },
+      {
+       "element": "caesium",
+       "from": "sesínatómum",
+       "to": "sesíumatómum"
+      },
+      {
+       "element": "caesium",
+       "from": "sesínflúoríð",
+       "to": "sesíumflúoríð"
+      }
+     ]
+    },
+    {
+     "key": "m68741:para:fs-idp28364752",
+     "names": [
+      {
+       "element": "caesium",
+       "from": "sesínflúoríðs",
+       "to": "sesíumflúoríðs"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch07",
+   "stem": "m68742",
+   "fableSha256": "e14dcb5ff259c61fdebba062eeec7d1bf271f1c335684ee83b93354cab357287",
+   "enSha256": "6b1088a0b3a8c027a7cc525cd70ffa5ce5bef5235aa2f8922d9f623e63f16eff",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68742:para:fs-idp122770240",
+     "names": [
+      {
+       "element": "beryllium",
+       "from": "beryllínatómið",
+       "to": "beryllíumatómið"
+      }
+     ]
+    },
+    {
+     "key": "m68742:alt:fs-idp229524848-alt",
+     "names": [
+      {
+       "element": "beryllium",
+       "from": "beryllínatóm",
+       "to": "beryllíumatóm"
+      },
+      {
+       "element": "beryllium",
+       "from": "beryllínatómsins",
+       "to": "beryllíumatómsins"
+      }
+     ]
+    },
+    {
+     "key": "m68742:alt:fs-idp73717728-alt",
+     "names": [
+      {
+       "element": "beryllium",
+       "from": "beryllínatóm",
+       "to": "beryllíumatóm"
+      }
+     ]
+    },
+    {
+     "key": "m68742:problem:fs-idp70387584",
+     "names": [
+      {
+       "element": "beryllium",
+       "from": "beryllín",
+       "to": "beryllíum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch08",
+   "stem": "m68745",
+   "fableSha256": "013490a12de3c104d44d5a0cd716d90468c28de25d4566adef072d6fa5789d10",
+   "enSha256": "4d87be8138742ab5fe86ad976bbfb4a8d7468194f084256ca009887d5f7de408",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68745:para:fs-idp208078752",
+     "names": [
+      {
+       "element": "beryllium",
+       "from": "Beryllínatómið",
+       "to": "Beryllíumatómið"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch08",
+   "stem": "m68747",
+   "fableSha256": "7c1517c36d5d3ae5c2afc81cd9f00064d9da6d1cff446cdb1de139bb211a645a",
+   "enSha256": "03e6fc5257837d5c5413c7d15e54fee725f87c85188ee6b38c675cd36dfded12",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68747:para:fs-idm113916160",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíumatóma",
+       "to": "liþíumatóma"
+      },
+      {
+       "element": "lithium",
+       "from": "litíumsameind",
+       "to": "liþíumsameind"
+      },
+      {
+       "element": "lithium",
+       "from": "litíumatómanna",
+       "to": "liþíumatómanna"
+      },
+      {
+       "element": "lithium",
+       "from": "litíumgufu",
+       "to": "liþíumgufu"
+      }
+     ]
+    },
+    {
+     "key": "m68747:problem:fs-idm111685776",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíums",
+       "to": "liþíums"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch09",
+   "stem": "m68752",
+   "fableSha256": "3aa926bda60e7f2a154a8f92946c00115a41d20229cae76299ddebc1b2372377",
+   "enSha256": "4e89c11c8f97d1b9387f64ec9bf0ce02fb46b589731eaa68115d3d3b187721c5",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68752:para:fs-idm2007840",
+     "names": [
+      {
+       "element": "gallium",
+       "from": "gallíni",
+       "to": "gallíum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch10",
+   "stem": "m68761",
+   "fableSha256": "b329e1a50b3b09e90b2175745f73f2ca1e4a44d8793de7dbd4b5333c4b2d4125",
+   "enSha256": "59b4d8f202c48a59e0a9bb48a5593c318d09951f3a06a2cb0818cd9cbc175628",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68761:table-summary:fs-idp55860464-summary",
+     "names": [
+      {
+       "element": "astatine",
+       "from": "astat",
+       "to": "astatín"
+      }
+     ]
+    },
+    {
+     "key": "m68761:entry:auto-57",
+     "names": [
+      {
+       "element": "astatine",
+       "from": "astat",
+       "to": "astatín"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch10",
+   "stem": "m68773",
+   "fableSha256": "4bbd52ddea1af7978c0835515e189b7ad5974438e2edf1b5643fa4171ac0c283",
+   "enSha256": "90c0bfef672dea2d1dd326dc0ce2a19ffb7b38dd8ff7800106e0c9f710b99d94",
+   "hasRerequest": true,
+   "segments": [
+    {
+     "key": "m68773:para:fs-idm2044016",
+     "names": [
+      {
+       "element": "polonium",
+       "from": "pólon",
+       "to": "póloníum"
+      },
+      {
+       "element": "polonium",
+       "from": "pólonatóms",
+       "to": "póloníumatóms"
+      }
+     ]
+    },
+    {
+     "key": "m68773:para:fs-idp168483760",
+     "names": [
+      {
+       "element": "polonium",
+       "from": "pólons",
+       "to": "póloníums"
+      }
+     ]
+    },
+    {
+     "key": "m68773:para:fs-idp31912208",
+     "names": [
+      {
+       "element": "polonium",
+       "from": "pólonatóms",
+       "to": "póloníumatóms"
+      }
+     ]
+    },
+    {
+     "key": "m68773:para:fs-idp27972848",
+     "names": [
+      {
+       "element": "polonium",
+       "from": "pólons",
+       "to": "póloníums"
+      }
+     ]
+    },
+    {
+     "key": "m68773:para:fs-idm50199232",
+     "names": [
+      {
+       "element": "polonium",
+       "from": "pólon",
+       "to": "póloníum"
+      }
+     ]
+    },
+    {
+     "key": "m68773:para:fs-idp25499616",
+     "names": [
+      {
+       "element": "polonium",
+       "from": "pólons",
+       "to": "póloníums"
+      }
+     ]
+    },
+    {
+     "key": "m68773:para:fs-idp135414368",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíumseleníði",
+       "to": "liþíumseleníði"
+      },
+      {
+       "element": "lithium",
+       "from": "litíumjónum",
+       "to": "liþíumjónum"
+      },
+      {
+       "element": "lithium",
+       "from": "litíumseleníðs",
+       "to": "liþíumseleníðs"
+      }
+     ]
+    },
+    {
+     "key": "m68773:para:fs-idm42504800",
+     "names": [
+      {
+       "element": "caesium",
+       "from": "Sesínklóríð",
+       "to": "Sesíumklóríð"
+      },
+      {
+       "element": "caesium",
+       "from": "sesínjón",
+       "to": "sesíumjón"
+      },
+      {
+       "element": "caesium",
+       "from": "sesínjónir",
+       "to": "sesíumjónir"
+      },
+      {
+       "element": "caesium",
+       "from": "Sesínjónir",
+       "to": "Sesíumjónir"
+      },
+      {
+       "element": "caesium",
+       "from": "sesínjón",
+       "to": "sesíumjón"
+      },
+      {
+       "element": "caesium",
+       "from": "sesínklóríð",
+       "to": "sesíumklóríð"
+      },
+      {
+       "element": "caesium",
+       "from": "sesínjón",
+       "to": "sesíumjón"
+      }
+     ]
+    },
+    {
+     "key": "m68773:para:fs-idm48376560",
+     "names": [
+      {
+       "element": "caesium",
+       "from": "sesínjónanna",
+       "to": "sesíumjónanna"
+      },
+      {
+       "element": "caesium",
+       "from": "sesínjónirnar",
+       "to": "sesíumjónirnar"
+      }
+     ]
+    },
+    {
+     "key": "m68773:para:fs-idp187605664",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíumjónin",
+       "to": "liþíumjónin"
+      }
+     ]
+    },
+    {
+     "key": "m68773:problem:fs-idp31136736",
+     "names": [
+      {
+       "element": "tungsten",
+       "from": "Volfram",
+       "to": "Wolfram"
+      }
+     ]
+    },
+    {
+     "key": "m68773:problem:fs-idp81385152",
+     "names": [
+      {
+       "element": "tungsten",
+       "from": "volframs",
+       "to": "wolframs"
+      }
+     ]
+    },
+    {
+     "key": "m68773:problem:fs-idp123432224",
+     "names": [
+      {
+       "element": "tungsten",
+       "from": "volframs",
+       "to": "wolframs"
+      }
+     ]
+    },
+    {
+     "key": "m68773:problem:fs-idm18156720",
+     "names": [
+      {
+       "element": "thallium",
+       "from": "þallíns",
+       "to": "þallíums"
+      },
+      {
+       "element": "thallium",
+       "from": "þallínjónum",
+       "to": "þallíumjónum"
+      }
+     ]
+    },
+    {
+     "key": "m68773:solution:fs-idp56072368",
+     "names": [
+      {
+       "element": "thallium",
+       "from": "þallíns",
+       "to": "þallíums"
+      },
+      {
+       "element": "thallium",
+       "from": "þallíns",
+       "to": "þallíums"
+      }
+     ]
+    },
+    {
+     "key": "m68773:problem:fs-idp109499216",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "Litín",
+       "to": "Liþíum"
+      },
+      {
+       "element": "magnesium",
+       "from": "magnesíni",
+       "to": "magnesíum"
+      }
+     ]
+    },
+    {
+     "key": "m68773:problem:fs-idp62730896",
+     "names": [
+      {
+       "element": "rubidium",
+       "from": "Rúbidínjoðíð",
+       "to": "Rúbidíumjoðíð"
+      },
+      {
+       "element": "rubidium",
+       "from": "rúbidínjón",
+       "to": "rúbidíumjón"
+      }
+     ]
+    },
+    {
+     "key": "m68773:problem:fs-idm2190992",
+     "names": [
+      {
+       "element": "thallium",
+       "from": "þallín",
+       "to": "þallíum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch11",
+   "stem": "m68782",
+   "fableSha256": "874f34bce5276bb2d02dd99b05b736dedf10942e924ebc3cd0bf923cc641d0e1",
+   "enSha256": "b836240704976d78d36964e4a4a77474ec6e7bec5102c16cc2027dcdebb5c08a",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68782:para:fs-idp49095104",
+     "names": [
+      {
+       "element": "cerium",
+       "from": "serínsúlfat",
+       "to": "seríumsúlfat"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch12",
+   "stem": "m68791",
+   "fableSha256": "5b1fcf78c96204c9e94b8d02cb171307414c044550e060820d7d5a76fe2ebd59",
+   "enSha256": "2b4acf4ffe247cf29f869669f9919cc83d7a440574296eae246a6c2b5ca66546",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68791:para:fs-idm99514160",
+     "names": [
+      {
+       "element": "tungsten",
+       "from": "volframyfirborði",
+       "to": "wolframyfirborði"
+      }
+     ]
+    },
+    {
+     "key": "m68791:para:fs-idm358086992",
+     "names": [
+      {
+       "element": "tungsten",
+       "from": "volframyfirborði",
+       "to": "wolframyfirborði"
+      }
+     ]
+    },
+    {
+     "key": "m68791:caption:CNX_Chem_12_04_AmDecomK-caption",
+     "names": [
+      {
+       "element": "tungsten",
+       "from": "volframyfirborði",
+       "to": "wolframyfirborði"
+      }
+     ]
+    },
+    {
+     "key": "m68791:para:fs-idm327019216",
+     "names": [
+      {
+       "element": "tungsten",
+       "from": "volframi",
+       "to": "wolframi"
+      }
+     ]
+    },
+    {
+     "key": "m68791:problem:fs-idm22532432",
+     "names": [
+      {
+       "element": "technetium",
+       "from": "teknetín",
+       "to": "teknetíum"
+      },
+      {
+       "element": "thallium",
+       "from": "þallín",
+       "to": "þallíum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch12",
+   "stem": "m68795",
+   "fableSha256": "d8e5828a7f46b20badf82e4dad8e251374a864e014074d6517c6332b9a96df93",
+   "enSha256": "545fb95ddd3c57dc706d1b46494116e50bc5f44e94a8fedc4d8252ee13797468",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68795:para:fs-idm247003792",
+     "names": [
+      {
+       "element": "rhodium",
+       "from": "ródín",
+       "to": "ródíum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch14",
+   "stem": "m68805",
+   "fableSha256": "6f2d65b52730304a8da6ca3e296705d972e19c9489c3d517e55c994729f19bfb",
+   "enSha256": "524c9c7f0116c92de51cc41f1f394a8fe1601030c3ae6754ee9bd1e46d06e773",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68805:alt:fs-idp3283088-alt",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíumhýdroxíð",
+       "to": "liþíumhýdroxíð"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch16",
+   "stem": "m68816",
+   "fableSha256": "75070f95518e18debf8dd8ce4b7e3d7a0ee96de2561e0396a842ad0e4b3c7ea2",
+   "enSha256": "0ea1f46e626041c57d631d46be2fe3beea0de07245932a1359727cd54e829d98",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68816:para:fs-idp3956976",
+     "names": [
+      {
+       "element": "technetium",
+       "from": "Teknetín",
+       "to": "Teknetíum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch17",
+   "stem": "m68825",
+   "fableSha256": "48d68afaeaec30db8e6fdf5de88f228c5e7e1fd64f77c093da3aa7dec6befdea",
+   "enSha256": "8083fc9bd8bdd3df9aac2580686b2a76e944c30dc46f556346b836aabc328815",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68825:para:fs-idm181217728",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "Litíumjónarafhlöður",
+       "to": "Liþíumjónarafhlöður"
+      }
+     ],
+     "waitsFor": "lithium-ion-battery"
+    },
+    {
+     "key": "m68825:para:fs-idm162456704",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "Litíumrafhlöður",
+       "to": "Liþíumrafhlöður"
+      }
+     ]
+    },
+    {
+     "key": "m68825:caption:CNX_Chem_17_05_LiIon-caption",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíumjónarafhlöðu",
+       "to": "liþíumjónarafhlöðu"
+      },
+      {
+       "element": "lithium",
+       "from": "litíumjónirnar",
+       "to": "liþíumjónirnar"
+      }
+     ],
+     "waitsFor": "lithium-ion-battery"
+    },
+    {
+     "key": "m68825:alt:fs-idm137917328-alt",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíumjónarafhlöðu",
+       "to": "liþíumjónarafhlöðu"
+      },
+      {
+       "element": "lithium",
+       "from": "litíum",
+       "to": "liþíum"
+      }
+     ],
+     "waitsFor": "lithium-ion-battery"
+    },
+    {
+     "key": "m68825:para:fs-idm171820144",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíumjónarafhlöður",
+       "to": "liþíumjónarafhlöður"
+      }
+     ],
+     "waitsFor": "lithium-ion-battery"
+    },
+    {
+     "key": "m68825:glossary-term:fs-idm118911936-term",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "Litíumjónarafhlaða",
+       "to": "Liþíumjónarafhlaða"
+      }
+     ],
+     "waitsFor": "lithium-ion-battery"
+    },
+    {
+     "key": "m68825:glossary-def:fs-idm118911936-def",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíumjóna",
+       "to": "liþíumjóna"
+      }
+     ]
+    },
+    {
+     "key": "m68825:glossary-def:fs-idm206318304-def",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíumjónarafhlöður",
+       "to": "liþíumjónarafhlöður"
+      }
+     ],
+     "waitsFor": "lithium-ion-battery"
+    }
+   ]
+  },
+  {
+   "chapter": "ch17",
+   "stem": "m68826",
+   "fableSha256": "69c639f48ddc50ef71f22b40e422668904d67ed884a8f510db014e1684e5bcb4",
+   "enSha256": "0baf7e2673645e7b7ceebcef8ab267d7ffb904c6027ca7fab70821ef4e9d75a1",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68826:problem:fs-idp71069984",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíummálmi",
+       "to": "liþíummálmi"
+      }
+     ]
+    },
+    {
+     "key": "m68826:solution:fs-idm142282624",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíums",
+       "to": "liþíums"
+      },
+      {
+       "element": "lithium",
+       "from": "litíum",
+       "to": "liþíum"
+      },
+      {
+       "element": "lithium",
+       "from": "litíum",
+       "to": "liþíum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch17",
+   "stem": "m68827",
+   "fableSha256": "dc4537f37b7c6beb98dba4a8c2115a624227201a5d57305b8f4ea5699417fdc7",
+   "enSha256": "48d0772016ab85c72ecf6eb69c2d26621081e0840a6516cf7b29612bc26325a5",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68827:para:fs-idm182126896",
+     "names": [
+      {
+       "element": "cadmium",
+       "from": "kadmín",
+       "to": "kadmíum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch18",
+   "stem": "m68829",
+   "fableSha256": "62f03be5baecc0707dec55265d067cb58d2dab52d0cca028ace3eff227e7fc4f",
+   "enSha256": "80ef9253a9c7ddeeccd9ef661a665893765cc7b6bbad443e790cb1c06e2bb4f5",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68829:para:fs-idp149998640",
+     "names": [
+      {
+       "element": "polonium",
+       "from": "pólon",
+       "to": "póloníum"
+      }
+     ]
+    },
+    {
+     "key": "m68829:alt:fs-idp101665920-alt",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíum",
+       "to": "liþíum"
+      },
+      {
+       "element": "germanium",
+       "from": "german",
+       "to": "germaníum"
+      },
+      {
+       "element": "zirconium",
+       "from": "sirkon",
+       "to": "sirkoníum"
+      },
+      {
+       "element": "ruthenium",
+       "from": "rúþen",
+       "to": "rúþeníum"
+      },
+      {
+       "element": "lanthanum",
+       "from": "lantan",
+       "to": "lanþan"
+      },
+      {
+       "element": "praseodymium",
+       "from": "praseódým",
+       "to": "praseódýmíum"
+      },
+      {
+       "element": "neodymium",
+       "from": "neódým",
+       "to": "neódýmíum"
+      },
+      {
+       "element": "promethium",
+       "from": "prómetíum",
+       "to": "prómeþíum"
+      },
+      {
+       "element": "tungsten",
+       "from": "volfram",
+       "to": "wolfram"
+      },
+      {
+       "element": "polonium",
+       "from": "pólon",
+       "to": "póloníum"
+      },
+      {
+       "element": "astatine",
+       "from": "astat",
+       "to": "astatín"
+      },
+      {
+       "element": "plutonium",
+       "from": "plúton",
+       "to": "plútóníum"
+      },
+      {
+       "element": "americium",
+       "from": "amerísíum",
+       "to": "ameríkíum"
+      },
+      {
+       "element": "curium",
+       "from": "kúríum",
+       "to": "curíum"
+      }
+     ]
+    },
+    {
+     "key": "m68829:para:fs-idm8683616",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíum",
+       "to": "liþíum"
+      }
+     ]
+    },
+    {
+     "key": "m68829:para:fs-idp103075664",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíum",
+       "to": "liþíum"
+      }
+     ]
+    },
+    {
+     "key": "m68829:para:fs-idp66398992",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíums",
+       "to": "liþíums"
+      }
+     ]
+    },
+    {
+     "key": "m68829:caption:CNX_Chem_18_01_LithiumRx-caption",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "Litíum",
+       "to": "Liþíum"
+      }
+     ]
+    },
+    {
+     "key": "m68829:para:fs-idp151382672",
+     "names": [
+      {
+       "element": "zirconium",
+       "from": "sirkons",
+       "to": "sirkoníums"
+      },
+      {
+       "element": "lithium",
+       "from": "litíum",
+       "to": "liþíum"
+      }
+     ]
+    },
+    {
+     "key": "m68829:para:fs-idp44141360",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "Litíum",
+       "to": "Liþíum"
+      }
+     ]
+    },
+    {
+     "key": "m68829:para:fs-idp209789568",
+     "names": [
+      {
+       "element": "tungsten",
+       "from": "volfram",
+       "to": "wolfram"
+      }
+     ]
+    },
+    {
+     "key": "m68829:para:fs-idp48530944",
+     "names": [
+      {
+       "element": "flerovium",
+       "from": "fleróvín",
+       "to": "fleróvíum"
+      },
+      {
+       "element": "germanium",
+       "from": "german",
+       "to": "germaníum"
+      }
+     ]
+    },
+    {
+     "key": "m68829:problem:fs-idm16110016",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíums",
+       "to": "liþíums"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch18",
+   "stem": "m68830",
+   "fableSha256": "33f399f9dc4827a71b6f76d505714be1d0e0e79b9d8293dc19876dde37bd2c72",
+   "enSha256": "1352d8ab94660135eb2c5c6aad8fcb280af71043c9fb818dd6899b23112ad705",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68830:para:fs-idp233041184",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíum",
+       "to": "liþíum"
+      }
+     ]
+    },
+    {
+     "key": "m68830:problem:fs-idp111274816",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíumklóríði",
+       "to": "liþíumklóríði"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch18",
+   "stem": "m68831",
+   "fableSha256": "dd265ac195b0c5eef1e6170bb37d1d166349d9bc89cfe50bf111f3f9819fce48",
+   "enSha256": "3e777527a8fd8a16c620039f91449240c2b306a47dfa0da8b833af5bb6463d44",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68831:para:fs-idp17717312",
+     "names": [
+      {
+       "element": "germanium",
+       "from": "german",
+       "to": "germaníum"
+      }
+     ]
+    },
+    {
+     "key": "m68831:para:fs-idp63064256",
+     "names": [
+      {
+       "element": "germanium",
+       "from": "German",
+       "to": "Germaníum"
+      }
+     ]
+    },
+    {
+     "key": "m68831:para:fs-idp421952",
+     "names": [
+      {
+       "element": "lanthanide",
+       "from": "lantaníðum",
+       "to": "lanþaníðum"
+      }
+     ]
+    },
+    {
+     "key": "m68831:para:fs-idp235228864",
+     "names": [
+      {
+       "element": "germanium",
+       "from": "german",
+       "to": "germaníum"
+      },
+      {
+       "element": "germanium",
+       "from": "german",
+       "to": "germaníum"
+      },
+      {
+       "element": "germanium",
+       "from": "germans",
+       "to": "germaníums"
+      }
+     ]
+    },
+    {
+     "key": "m68831:para:fs-idp222483968",
+     "names": [
+      {
+       "element": "germanium",
+       "from": "german",
+       "to": "germaníum"
+      }
+     ]
+    },
+    {
+     "key": "m68831:solution:fs-idp210135392",
+     "names": [
+      {
+       "element": "germanium",
+       "from": "german",
+       "to": "germaníum"
+      },
+      {
+       "element": "germanium",
+       "from": "german",
+       "to": "germaníum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch18",
+   "stem": "m68832",
+   "fableSha256": "79ae6df8d88f6fe64cdddf80bd62b1a0721e2876ce567f88d5820d645a0f8a9f",
+   "enSha256": "45b704804eafff316e48b790a5b02a7c3a90dacf3c50ddd245487e47c60e2369",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68832:para:fs-idm162489136",
+     "names": [
+      {
+       "element": "ruthenium",
+       "from": "rúþen",
+       "to": "rúþeníum"
+      },
+      {
+       "element": "iridium",
+       "from": "iridín",
+       "to": "iridíum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch18",
+   "stem": "m68834",
+   "fableSha256": "6440313eda723a0613ea583b168bf2e3ee903f7aa9819fde1f6e73c7ccec3a54",
+   "enSha256": "1ab2e8416b0bd49401f3175921edec0816354f6cfbe050cb909fc7bcee318f78",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68834:para:fs-idm37877696",
+     "names": [
+      {
+       "element": "cadmium",
+       "from": "kadmíns",
+       "to": "kadmíums"
+      },
+      {
+       "element": "magnesium",
+       "from": "magnesín",
+       "to": "magnesíum"
+      },
+      {
+       "element": "calcium",
+       "from": "kalsín",
+       "to": "kalsíum"
+      },
+      {
+       "element": "strontium",
+       "from": "strontín",
+       "to": "strontíum"
+      },
+      {
+       "element": "barium",
+       "from": "barín",
+       "to": "baríum"
+      }
+     ]
+    },
+    {
+     "key": "m68834:para:fs-idm59038240",
+     "names": [
+      {
+       "element": "magnesium",
+       "from": "magnesínkarbónati",
+       "to": "magnesíumkarbónati"
+      }
+     ]
+    },
+    {
+     "key": "m68834:para:fs-idp108109248",
+     "names": [
+      {
+       "element": "calcium",
+       "from": "kalsínkarbónat",
+       "to": "kalsíumkarbónat"
+      }
+     ]
+    },
+    {
+     "key": "m68834:para:fs-idm40761024",
+     "names": [
+      {
+       "element": "calcium",
+       "from": "kalsínvetniskarbónat",
+       "to": "kalsíumvetniskarbónat"
+      },
+      {
+       "element": "calcium",
+       "from": "kalsínkarbónati",
+       "to": "kalsíumkarbónati"
+      }
+     ]
+    },
+    {
+     "key": "m68834:caption:CNX_Chem_18_06_Cave-caption",
+     "names": [
+      {
+       "element": "calcium",
+       "from": "kalsínkarbónati",
+       "to": "kalsíumkarbónati"
+      }
+     ]
+    },
+    {
+     "key": "m68834:para:fs-idm80443440",
+     "names": [
+      {
+       "element": "sodium",
+       "from": "natrínkarbónat",
+       "to": "natríumkarbónat"
+      },
+      {
+       "element": "calcium",
+       "from": "kalsínkarbónat",
+       "to": "kalsíumkarbónat"
+      },
+      {
+       "element": "sodium",
+       "from": "natrínkarbónat",
+       "to": "natríumkarbónat"
+      }
+     ]
+    },
+    {
+     "key": "m68834:para:fs-idp146223104",
+     "names": [
+      {
+       "element": "calcium",
+       "from": "kalsínkarbónats",
+       "to": "kalsíumkarbónats"
+      }
+     ]
+    },
+    {
+     "key": "m68834:caption:CNX_Chem_18_06_CarbonCO2-caption",
+     "names": [
+      {
+       "element": "calcium",
+       "from": "kalsínkarbónats",
+       "to": "kalsíumkarbónats"
+      }
+     ]
+    },
+    {
+     "key": "m68834:para:fs-idm73022512",
+     "names": [
+      {
+       "element": "sodium",
+       "from": "natrínbíkarbónat",
+       "to": "natríumbíkarbónat"
+      },
+      {
+       "element": "sodium",
+       "from": "natrínvetniskarbónat",
+       "to": "natríumvetniskarbónat"
+      },
+      {
+       "element": "potassium",
+       "from": "kalínvetnistartrat",
+       "to": "kalíumvetnistartrat"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch18",
+   "stem": "m68835",
+   "fableSha256": "3a776042c1be1b8f1168fab70293a37f98e58909d39f0f2815a09587e2a26725",
+   "enSha256": "08d8313dfed240212c0ca89b2b40af7e267493381675f9e1d582dd96f9445b65",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68835:para:fs-idp20917824",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíum",
+       "to": "liþíum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch18",
+   "stem": "m68837",
+   "fableSha256": "2c3d786b314a51dab095ae4357396876ca0f19b746e97f408daf47f5b339dd84",
+   "enSha256": "62def079ab60c1f25d104afd4c18795c5f315c304840b9ad82706385915d9369",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68837:para:fs-idp19845744",
+     "names": [
+      {
+       "element": "thallium",
+       "from": "þallíni",
+       "to": "þallíum"
+      }
+     ]
+    },
+    {
+     "key": "m68837:para:fs-idm71724768",
+     "names": [
+      {
+       "element": "thallium",
+       "from": "þallín",
+       "to": "þallíum"
+      }
+     ]
+    },
+    {
+     "key": "m68837:problem:fs-idp209794048",
+     "names": [
+      {
+       "element": "francium",
+       "from": "fransíns",
+       "to": "fransíums"
+      }
+     ]
+    },
+    {
+     "key": "m68837:problem:fs-idp223600240",
+     "names": [
+      {
+       "element": "cadmium",
+       "from": "kadmín",
+       "to": "kadmíum"
+      }
+     ]
+    },
+    {
+     "key": "m68837:problem:fs-idp61077712",
+     "names": [
+      {
+       "element": "cadmium",
+       "from": "kadmíni",
+       "to": "kadmíum"
+      }
+     ]
+    },
+    {
+     "key": "m68837:problem:fs-idm14502784",
+     "names": [
+      {
+       "element": "cadmium",
+       "from": "kadmínhýdroxíði",
+       "to": "kadmíumhýdroxíði"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch18",
+   "stem": "m68839",
+   "fableSha256": "878498d9475c1bb56d6425f34f1110e5160df63f38421245bb064b3286d872f9",
+   "enSha256": "cceff99f49b77ecd17dd5f452a1847d74d1de9f929c46d38b410ed1bfaf0ed80",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68839:para:fs-idp88544400",
+     "names": [
+      {
+       "element": "astatine",
+       "from": "astat",
+       "to": "astatín"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch18",
+   "stem": "m68840",
+   "fableSha256": "76d36b954fd97dad444700d2977f08e8e2c8b1aa9f7521afc80d96d6ae2d5412",
+   "enSha256": "b32777f923913c07b9aab7a3939a35d7d7c6675e21e53edefba5b911c06cf91a",
+   "hasRerequest": true,
+   "segments": [
+    {
+     "key": "m68840:para:fs-idm47164624",
+     "names": [
+      {
+       "element": "helium",
+       "from": "helín",
+       "to": "helíum"
+      }
+     ]
+    },
+    {
+     "key": "m68840:para:fs-idm76574784",
+     "names": [
+      {
+       "element": "helium",
+       "from": "helín",
+       "to": "helíum"
+      },
+      {
+       "element": "helium",
+       "from": "Helín",
+       "to": "Helíum"
+      },
+      {
+       "element": "helium",
+       "from": "helín",
+       "to": "helíum"
+      },
+      {
+       "element": "helium",
+       "from": "helín",
+       "to": "helíum"
+      }
+     ]
+    },
+    {
+     "key": "m68840:para:fs-idm66671520",
+     "names": [
+      {
+       "element": "helium",
+       "from": "Helín",
+       "to": "Helíum"
+      }
+     ]
+    },
+    {
+     "key": "m68840:para:fs-idp93284368",
+     "names": [
+      {
+       "element": "helium",
+       "from": "Helín",
+       "to": "Helíum"
+      },
+      {
+       "element": "helium",
+       "from": "Helín",
+       "to": "Helíum"
+      },
+      {
+       "element": "helium",
+       "from": "helíns",
+       "to": "helíums"
+      },
+      {
+       "element": "helium",
+       "from": "helíns",
+       "to": "helíums"
+      },
+      {
+       "element": "helium",
+       "from": "Helín",
+       "to": "Helíum"
+      }
+     ]
+    },
+    {
+     "key": "m68840:para:fs-idm74477856",
+     "names": [
+      {
+       "element": "helium",
+       "from": "helín",
+       "to": "helíum"
+      }
+     ]
+    },
+    {
+     "key": "m68840:para:fs-idm146709616",
+     "names": [
+      {
+       "element": "helium",
+       "from": "helíns",
+       "to": "helíums"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch19",
+   "stem": "m68841",
+   "fableSha256": "9cc7aa5a6aff8cf9312bc572cc6a9f5a60b270327752263cf12afcd2160c5354",
+   "enSha256": "efc5c906b09f1b059423f078369f2483dec95ac5653f3899adec7001ec28e142",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68841:para:fs-idm19578416",
+     "names": [
+      {
+       "element": "zirconium",
+       "from": "sirkonsílíkat",
+       "to": "sirkoníumsílíkat"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch19",
+   "stem": "m68842",
+   "fableSha256": "7db4fa0e12308d2bda27eb8aee0f86ba8bf4918d7d132132463e237e8867bff2",
+   "enSha256": "f08d476006c06a72faa50fd318d6a9442dffc7946a084707a221024334fc6744",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68842:para:fs-idm272953936",
+     "names": [
+      {
+       "element": "lanthanide",
+       "from": "lantaníðar",
+       "to": "lanþaníðar"
+      }
+     ]
+    },
+    {
+     "key": "m68842:alt:fs-idm272821040-alt",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíum",
+       "to": "liþíum"
+      },
+      {
+       "element": "ruthenium",
+       "from": "rúþen",
+       "to": "rúþeníum"
+      },
+      {
+       "element": "lanthanum",
+       "from": "lantan",
+       "to": "lanþan"
+      },
+      {
+       "element": "praseodymium",
+       "from": "praseódým",
+       "to": "praseódýmíum"
+      },
+      {
+       "element": "neodymium",
+       "from": "neódým",
+       "to": "neódýmíum"
+      },
+      {
+       "element": "promethium",
+       "from": "prómetíum",
+       "to": "prómeþíum"
+      },
+      {
+       "element": "tungsten",
+       "from": "volfram",
+       "to": "wolfram"
+      },
+      {
+       "element": "polonium",
+       "from": "pólon",
+       "to": "póloníum"
+      },
+      {
+       "element": "astatine",
+       "from": "astat",
+       "to": "astatín"
+      },
+      {
+       "element": "actinium",
+       "from": "aktiníum",
+       "to": "aktíníum"
+      },
+      {
+       "element": "protactinium",
+       "from": "prótaktiníum",
+       "to": "prótaktíníum"
+      },
+      {
+       "element": "neptunium",
+       "from": "neptún",
+       "to": "neptúníum"
+      },
+      {
+       "element": "plutonium",
+       "from": "plúton",
+       "to": "plútóníum"
+      },
+      {
+       "element": "curium",
+       "from": "kúríum",
+       "to": "curíum"
+      }
+     ]
+    },
+    {
+     "key": "m68842:para:fs-idm165890960",
+     "names": [
+      {
+       "element": "actinium",
+       "from": "Aktiníum",
+       "to": "Aktíníum"
+      }
+     ]
+    },
+    {
+     "key": "m68842:para:fs-idm9696240",
+     "names": [
+      {
+       "element": "lanthanide",
+       "from": "lantaníðaröðina",
+       "to": "lanþaníðaröðina"
+      },
+      {
+       "element": "lanthanide",
+       "from": "lantanóíðaröðina",
+       "to": "lanþanóíðaröðina"
+      },
+      {
+       "element": "lanthanum",
+       "from": "lantan",
+       "to": "lanþan"
+      },
+      {
+       "element": "lanthanide",
+       "from": "lantaníðunum",
+       "to": "lanþaníðunum"
+      },
+      {
+       "element": "lanthanide",
+       "from": "lantaníða",
+       "to": "lanþaníða"
+      },
+      {
+       "element": "actinium",
+       "from": "aktiníums",
+       "to": "aktíníums"
+      }
+     ]
+    },
+    {
+     "key": "m68842:para:fs-idm126025504",
+     "names": [
+      {
+       "element": "lanthanide",
+       "from": "lantaníðaröðinni",
+       "to": "lanþaníðaröðinni"
+      }
+     ]
+    },
+    {
+     "key": "m68842:note-title:fs-idm229057952-title",
+     "names": [
+      {
+       "element": "lanthanide",
+       "from": "lantaníða",
+       "to": "lanþaníða"
+      }
+     ]
+    },
+    {
+     "key": "m68842:para:fs-idm24167088",
+     "names": [
+      {
+       "element": "lanthanide",
+       "from": "Lantaníðar",
+       "to": "Lanþaníðar"
+      },
+      {
+       "element": "lanthanide",
+       "from": "lantaníðinn",
+       "to": "lanþaníðinn"
+      },
+      {
+       "element": "lanthanide",
+       "from": "lantaníðarnir",
+       "to": "lanþaníðarnir"
+      },
+      {
+       "element": "lanthanide",
+       "from": "lantaníða",
+       "to": "lanþaníða"
+      }
+     ]
+    },
+    {
+     "key": "m68842:para:fs-idm256905072",
+     "names": [
+      {
+       "element": "lanthanide",
+       "from": "lantaníða",
+       "to": "lanþaníða"
+      },
+      {
+       "element": "neodymium",
+       "from": "Neódým",
+       "to": "Neódýmíum"
+      },
+      {
+       "element": "lanthanide",
+       "from": "lantaníða",
+       "to": "lanþaníða"
+      },
+      {
+       "element": "neodymium",
+       "from": "Neódým",
+       "to": "Neódýmíum"
+      }
+     ]
+    },
+    {
+     "key": "m68842:para:fs-idm272757680",
+     "names": [
+      {
+       "element": "lanthanide",
+       "from": "lantaníðum",
+       "to": "lanþaníðum"
+      },
+      {
+       "element": "lanthanide",
+       "from": "lantaníða",
+       "to": "lanþaníða"
+      }
+     ]
+    },
+    {
+     "key": "m68842:caption:CNX_Chem_19_01_Lanthanoid-caption",
+     "names": [
+      {
+       "element": "neodymium",
+       "from": "Neódýmseglar",
+       "to": "Neódýmíumseglar"
+      }
+     ]
+    },
+    {
+     "key": "m68842:para:fs-idm265281664",
+     "names": [
+      {
+       "element": "lanthanide",
+       "from": "lantaníðarnir",
+       "to": "lanþaníðarnir"
+      }
+     ]
+    },
+    {
+     "key": "m68842:para:fs-idm66167072",
+     "names": [
+      {
+       "element": "ruthenium",
+       "from": "Rúþen",
+       "to": "Rúþeníum"
+      }
+     ]
+    },
+    {
+     "key": "m68842:para:fs-idm217974912",
+     "names": [
+      {
+       "element": "tungsten",
+       "from": "volfram",
+       "to": "wolfram"
+      },
+      {
+       "element": "tungsten",
+       "from": "volfram",
+       "to": "wolfram"
+      }
+     ]
+    },
+    {
+     "key": "m68842:para:fs-idm133853008",
+     "names": [
+      {
+       "element": "tungsten",
+       "from": "volframi",
+       "to": "wolframi"
+      }
+     ]
+    },
+    {
+     "key": "m68842:problem:fs-idm214633312",
+     "names": [
+      {
+       "element": "lanthanide",
+       "from": "lantaníðarnir",
+       "to": "lanþaníðarnir"
+      }
+     ]
+    },
+    {
+     "key": "m68842:glossary-def:fs-idm98560816-def",
+     "names": [
+      {
+       "element": "actinium",
+       "from": "aktín",
+       "to": "aktíníum"
+      }
+     ]
+    },
+    {
+     "key": "m68842:glossary-term:fs-idm108395328-term",
+     "names": [
+      {
+       "element": "lanthanide",
+       "from": "lantaníðaröð",
+       "to": "lanþaníðaröð"
+      }
+     ]
+    },
+    {
+     "key": "m68842:glossary-def:fs-idm108395328-def",
+     "names": [
+      {
+       "element": "lanthanide",
+       "from": "lantanóíðaröð",
+       "to": "lanþanóíðaröð"
+      },
+      {
+       "element": "lanthanum",
+       "from": "lantan",
+       "to": "lanþan"
+      }
+     ]
+    },
+    {
+     "key": "m68842:glossary-def:fs-idm194011232-def",
+     "names": [
+      {
+       "element": "ruthenium",
+       "from": "rúþeni",
+       "to": "rúþeníum"
+      },
+      {
+       "element": "osmium",
+       "from": "osmíni",
+       "to": "osmíum"
+      },
+      {
+       "element": "rhodium",
+       "from": "ródíni",
+       "to": "ródíum"
+      },
+      {
+       "element": "iridium",
+       "from": "iridíni",
+       "to": "iridíum"
+      },
+      {
+       "element": "palladium",
+       "from": "palladíni",
+       "to": "palladíum"
+      }
+     ]
+    },
+    {
+     "key": "m68842:glossary-def:fs-idm42041824-def",
+     "names": [
+      {
+       "element": "lanthanide",
+       "from": "lantaníðanna",
+       "to": "lanþaníðanna"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch19",
+   "stem": "m68843",
+   "fableSha256": "dda7f166e746cabbf4bb438b960821fdf071fd51a6433480d39e4a40dcf5178d",
+   "enSha256": "6d719a36fe737ff5e8f1f725fc74e7b75806e58b61e057eca85e5e2218b866da",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68843:caption:CNX_Chem_19_02_BondType-caption",
+     "names": [
+      {
+       "element": "scandium",
+       "from": "skandínjónina",
+       "to": "skandíumjónina"
+      }
+     ]
+    },
+    {
+     "key": "m68843:para:fs-idp55376000",
+     "names": [
+      {
+       "element": "vanadium",
+       "from": "Vanadínoxíð",
+       "to": "Vanadíumoxíð"
+      }
+     ]
+    },
+    {
+     "key": "m68843:para:fs-idp158915696",
+     "names": [
+      {
+       "element": "thallium",
+       "from": "þallíns",
+       "to": "þallíums"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch21",
+   "stem": "m68851",
+   "fableSha256": "e35b6969d2030b9fed0df380639b87301090746364ae13bedfce95c450d3591a",
+   "enSha256": "c097158b227e5f52fbea5ec52388ae49f4130b36feec13f5475ff58db3706889",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68851:para:fs-idm77528832",
+     "names": [
+      {
+       "element": "iridium",
+       "from": "iridín",
+       "to": "iridíum"
+      }
+     ]
+    },
+    {
+     "key": "m68851:para:fs-idm36435184",
+     "names": [
+      {
+       "element": "helium",
+       "from": "helínatóm",
+       "to": "helíumatóm"
+      }
+     ]
+    },
+    {
+     "key": "m68851:para:fs-idp28406768",
+     "names": [
+      {
+       "element": "helium",
+       "from": "helíns",
+       "to": "helíums"
+      }
+     ]
+    },
+    {
+     "key": "m68851:solution:fs-idm45208192",
+     "names": [
+      {
+       "element": "iridium",
+       "from": "iridín",
+       "to": "iridíum"
+      }
+     ]
+    },
+    {
+     "key": "m68851:problem:fs-idm56820256",
+     "names": [
+      {
+       "element": "francium",
+       "from": "fransín",
+       "to": "fransíum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch21",
+   "stem": "m68852",
+   "fableSha256": "945026d507a79e339684314b2763307d5f5791ea1ffe1d1f1015a6612c746fba",
+   "enSha256": "937cf30e12e6f5a2b19b4e07c0bc530c28be600b9bbd84011da83a9a3bcfe1bd",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68852:para:fs-idm5999248",
+     "names": [
+      {
+       "element": "helium",
+       "from": "helínkjarnar",
+       "to": "helíumkjarnar"
+      },
+      {
+       "element": "helium",
+       "from": "helínkjarni",
+       "to": "helíumkjarni"
+      }
+     ]
+    },
+    {
+     "key": "m68852:alt:fs-idp74884384-alt",
+     "names": [
+      {
+       "element": "helium",
+       "from": "helínkjarnar",
+       "to": "helíumkjarnar"
+      }
+     ]
+    },
+    {
+     "key": "m68852:item:fs-idp95347744-item-4",
+     "names": [
+      {
+       "element": "technetium",
+       "from": "teknetín",
+       "to": "teknetíum"
+      }
+     ]
+    },
+    {
+     "key": "m68852:para:fs-idp3176832",
+     "names": [
+      {
+       "element": "helium",
+       "from": "helínkjarnar",
+       "to": "helíumkjarnar"
+      }
+     ]
+    },
+    {
+     "key": "m68852:solution:fs-idp227711248",
+     "names": [
+      {
+       "element": "helium",
+       "from": "helínatóms",
+       "to": "helíumatóms"
+      }
+     ]
+    },
+    {
+     "key": "m68852:problem:fs-idp250174032",
+     "names": [
+      {
+       "element": "technetium",
+       "from": "Teknetín",
+       "to": "Teknetíum"
+      },
+      {
+       "element": "technetium",
+       "from": "teknetíni",
+       "to": "teknetíum"
+      }
+     ]
+    },
+    {
+     "key": "m68852:glossary-def:fs-idm57603984-def",
+     "names": [
+      {
+       "element": "helium",
+       "from": "helínkjarni",
+       "to": "helíumkjarni"
+      },
+      {
+       "element": "helium",
+       "from": "helínatóm",
+       "to": "helíumatóm"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch21",
+   "stem": "m68854",
+   "fableSha256": "15a12e5c17788a63f73c3a8d5db7c2a62a51bf423f4bab1e179b467fd4134c03",
+   "enSha256": "b00c2d8d9c4d0d7f7ab53c124dee4d65f19f31a0c549abebfa9b8124b3512fa7",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68854:caption:CNX_Chem_21_03_Reaction1-caption",
+     "names": [
+      {
+       "element": "thorium",
+       "from": "þórín",
+       "to": "þóríum"
+      }
+     ]
+    },
+    {
+     "key": "m68854:para:fs-idp130339440",
+     "names": [
+      {
+       "element": "helium",
+       "from": "helínkjarnar",
+       "to": "helíumkjarnar"
+      }
+     ]
+    },
+    {
+     "key": "m68854:para:fs-idm41800032",
+     "names": [
+      {
+       "element": "polonium",
+       "from": "pólon",
+       "to": "póloníum"
+      }
+     ]
+    },
+    {
+     "key": "m68854:para:fs-idp54304864",
+     "names": [
+      {
+       "element": "thorium",
+       "from": "þórínröðin",
+       "to": "þóríumröðin"
+      },
+      {
+       "element": "neptunium",
+       "from": "Neptúnínröðin",
+       "to": "Neptúníumröðin"
+      },
+      {
+       "element": "neptunium",
+       "from": "Neptúnínröðin",
+       "to": "Neptúníumröðin"
+      }
+     ]
+    },
+    {
+     "key": "m68854:para:fs-idp55701552",
+     "names": [
+      {
+       "element": "rubidium",
+       "from": "rúbidín",
+       "to": "rúbidíum"
+      },
+      {
+       "element": "strontium",
+       "from": "strontín",
+       "to": "strontíum"
+      }
+     ]
+    },
+    {
+     "key": "m68854:problem:fs-idm37225376",
+     "names": [
+      {
+       "element": "nobelium",
+       "from": "nóbelíni",
+       "to": "nóbelíum"
+      }
+     ]
+    },
+    {
+     "key": "m68854:problem:fs-idp126089680",
+     "names": [
+      {
+       "element": "strontium",
+       "from": "Strontínið",
+       "to": "Strontíumið"
+      }
+     ]
+    },
+    {
+     "key": "m68854:problem:fs-idp219506992",
+     "names": [
+      {
+       "element": "technetium",
+       "from": "Teknetín",
+       "to": "Teknetíum"
+      },
+      {
+       "element": "technetium",
+       "from": "teknetínsambönd",
+       "to": "teknetíumsambönd"
+      }
+     ]
+    },
+    {
+     "key": "m68854:problem:fs-idp125426976",
+     "names": [
+      {
+       "element": "rubidium",
+       "from": "rúbidíni",
+       "to": "rúbidíum"
+      },
+      {
+       "element": "strontium",
+       "from": "strontíni",
+       "to": "strontíum"
+      }
+     ]
+    },
+    {
+     "key": "m68854:problem:fs-idm22718704",
+     "names": [
+      {
+       "element": "rubidium",
+       "from": "rúbidíns",
+       "to": "rúbidíums"
+      }
+     ]
+    },
+    {
+     "key": "m68854:problem:fs-idm52915712",
+     "names": [
+      {
+       "element": "polonium",
+       "from": "pólóníum",
+       "to": "póloníum"
+      }
+     ]
+    },
+    {
+     "key": "m68854:problem:fs-idp138334608",
+     "names": [
+      {
+       "element": "strontium",
+       "from": "strontín",
+       "to": "strontíum"
+      },
+      {
+       "element": "yttrium",
+       "from": "yttrín",
+       "to": "yttríum"
+      }
+     ]
+    },
+    {
+     "key": "m68854:problem:fs-idp136801104",
+     "names": [
+      {
+       "element": "zirconium",
+       "from": "sirkon",
+       "to": "sirkoníum"
+      }
+     ]
+    },
+    {
+     "key": "m68854:problem:fs-idp77337360",
+     "names": [
+      {
+       "element": "actinium",
+       "from": "aktiníum",
+       "to": "aktíníum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch21",
+   "stem": "m68856",
+   "fableSha256": "cc41fa1772b88c70f3add8ffbb73b466541a3f803eb222909935e1a988db7334",
+   "enSha256": "6db10457a18254716f0556f9c5d6f6938e4e5377d217e5cf18aa2d5f9c03a4b9",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68856:para:fs-idm137219600",
+     "names": [
+      {
+       "element": "neptunium",
+       "from": "neptúnín",
+       "to": "neptúníum"
+      },
+      {
+       "element": "neptunium",
+       "from": "neptúnín",
+       "to": "neptúníum"
+      },
+      {
+       "element": "neptunium",
+       "from": "Neptúnín",
+       "to": "Neptúníum"
+      },
+      {
+       "element": "plutonium",
+       "from": "plúton",
+       "to": "plútóníum"
+      }
+     ]
+    },
+    {
+     "key": "m68856:para:fs-idm319341104",
+     "names": [
+      {
+       "element": "plutonium",
+       "from": "Plúton",
+       "to": "Plútóníum"
+      },
+      {
+       "element": "neptunium",
+       "from": "neptúnín",
+       "to": "neptúníum"
+      },
+      {
+       "element": "plutonium",
+       "from": "plúton",
+       "to": "plútóníum"
+      }
+     ]
+    },
+    {
+     "key": "m68856:para:fs-idm188198128",
+     "names": [
+      {
+       "element": "plutonium",
+       "from": "plútons",
+       "to": "plútóníums"
+      },
+      {
+       "element": "plutonium",
+       "from": "plútonkjarnar",
+       "to": "plútóníumkjarnar"
+      },
+      {
+       "element": "plutonium",
+       "from": "plútoni",
+       "to": "plútóníum"
+      }
+     ]
+    },
+    {
+     "key": "m68856:para:fs-idm202710144",
+     "names": [
+      {
+       "element": "plutonium",
+       "from": "plúton",
+       "to": "plútóníum"
+      }
+     ]
+    },
+    {
+     "key": "m68856:table-summary:fs-idm128006320-summary",
+     "names": [
+      {
+       "element": "americium",
+       "from": "ameríkín",
+       "to": "ameríkíum"
+      },
+      {
+       "element": "curium",
+       "from": "kúrín",
+       "to": "curíum"
+      },
+      {
+       "element": "californium",
+       "from": "kalifornín",
+       "to": "kaliforníum"
+      },
+      {
+       "element": "einsteinium",
+       "from": "einsteinín",
+       "to": "einsteiníum"
+      },
+      {
+       "element": "mendelevium",
+       "from": "mendelevín",
+       "to": "mendelevíum"
+      },
+      {
+       "element": "nobelium",
+       "from": "nóbelín",
+       "to": "nóbelíum"
+      },
+      {
+       "element": "rutherfordium",
+       "from": "rutherfordín",
+       "to": "rutherfordíum"
+      },
+      {
+       "element": "seaborgium",
+       "from": "seaborgín",
+       "to": "seaborgíum"
+      },
+      {
+       "element": "meitnerium",
+       "from": "meitnerín",
+       "to": "meitneríum"
+      }
+     ]
+    },
+    {
+     "key": "m68856:entry:auto-29",
+     "names": [
+      {
+       "element": "americium",
+       "from": "ameríkín",
+       "to": "ameríkíum"
+      }
+     ]
+    },
+    {
+     "key": "m68856:entry:auto-33",
+     "names": [
+      {
+       "element": "curium",
+       "from": "kúrín",
+       "to": "curíum"
+      }
+     ]
+    },
+    {
+     "key": "m68856:entry:auto-37",
+     "names": [
+      {
+       "element": "californium",
+       "from": "kalifornín",
+       "to": "kaliforníum"
+      }
+     ]
+    },
+    {
+     "key": "m68856:entry:auto-41",
+     "names": [
+      {
+       "element": "einsteinium",
+       "from": "einsteinín",
+       "to": "einsteiníum"
+      }
+     ]
+    },
+    {
+     "key": "m68856:entry:auto-45",
+     "names": [
+      {
+       "element": "mendelevium",
+       "from": "mendelevín",
+       "to": "mendelevíum"
+      }
+     ]
+    },
+    {
+     "key": "m68856:entry:auto-49",
+     "names": [
+      {
+       "element": "nobelium",
+       "from": "nóbelín",
+       "to": "nóbelíum"
+      }
+     ]
+    },
+    {
+     "key": "m68856:entry:auto-53",
+     "names": [
+      {
+       "element": "rutherfordium",
+       "from": "rutherfordín",
+       "to": "rutherfordíum"
+      }
+     ]
+    },
+    {
+     "key": "m68856:entry:auto-57",
+     "names": [
+      {
+       "element": "seaborgium",
+       "from": "seaborgín",
+       "to": "seaborgíum"
+      }
+     ]
+    },
+    {
+     "key": "m68856:entry:auto-61",
+     "names": [
+      {
+       "element": "meitnerium",
+       "from": "meitnerín",
+       "to": "meitneríum"
+      }
+     ]
+    },
+    {
+     "key": "m68856:para:fs-idm211204656",
+     "names": [
+      {
+       "element": "plutonium",
+       "from": "plútons",
+       "to": "plútóníums"
+      }
+     ]
+    },
+    {
+     "key": "m68856:para:fs-idm70978352",
+     "names": [
+      {
+       "element": "lanthanum",
+       "from": "lantan",
+       "to": "lanþan"
+      },
+      {
+       "element": "plutonium",
+       "from": "plútons",
+       "to": "plútóníums"
+      }
+     ]
+    },
+    {
+     "key": "m68856:caption:CNX_Chem_21_04_FissnBomb-caption",
+     "names": [
+      {
+       "element": "plutonium",
+       "from": "Plútonsprengjan",
+       "to": "Plútóníumsprengjan"
+      },
+      {
+       "element": "plutonium",
+       "from": "plútoni",
+       "to": "plútóníum"
+      },
+      {
+       "element": "plutonium",
+       "from": "plúton",
+       "to": "plútóníum"
+      }
+     ]
+    },
+    {
+     "key": "m68856:alt:fs-idm218899984-alt",
+     "names": [
+      {
+       "element": "plutonium",
+       "from": "plúton",
+       "to": "plútóníum"
+      },
+      {
+       "element": "polonium",
+       "from": "pólóníum",
+       "to": "póloníum"
+      }
+     ]
+    },
+    {
+     "key": "m68856:para:fs-idm24991392",
+     "names": [
+      {
+       "element": "lithium",
+       "from": "litíum",
+       "to": "liþíum"
+      }
+     ]
+    },
+    {
+     "key": "m68856:para:fs-idm111615392",
+     "names": [
+      {
+       "element": "zirconium",
+       "from": "sirkonmelmi",
+       "to": "sirkoníummelmi"
+      }
+     ]
+    },
+    {
+     "key": "m68856:para:fs-idm188013392",
+     "names": [
+      {
+       "element": "zirconium",
+       "from": "sirkonmelmi",
+       "to": "sirkoníummelmi"
+      }
+     ]
+    },
+    {
+     "key": "m68856:para:fs-idp45909184",
+     "names": [
+      {
+       "element": "plutonium",
+       "from": "plútons",
+       "to": "plútóníums"
+      },
+      {
+       "element": "plutonium",
+       "from": "plútonið",
+       "to": "plútóníumið"
+      }
+     ]
+    },
+    {
+     "key": "m68856:para:fs-idm28146592",
+     "names": [
+      {
+       "element": "plutonium",
+       "from": "plútoni",
+       "to": "plútóníum"
+      },
+      {
+       "element": "americium",
+       "from": "ameríkíni",
+       "to": "ameríkíum"
+      }
+     ]
+    },
+    {
+     "key": "m68856:para:fs-idm172997504",
+     "names": [
+      {
+       "element": "technetium",
+       "from": "teknetín",
+       "to": "teknetíum"
+      }
+     ]
+    },
+    {
+     "key": "m68856:problem:fs-idm202190128",
+     "names": [
+      {
+       "element": "berkelium",
+       "from": "berkelín",
+       "to": "berkelíum"
+      }
+     ]
+    },
+    {
+     "key": "m68856:problem:fs-idm32448240",
+     "names": [
+      {
+       "element": "fermium",
+       "from": "fermín",
+       "to": "fermíum"
+      }
+     ]
+    },
+    {
+     "key": "m68856:problem:fs-idm30976288",
+     "names": [
+      {
+       "element": "dubnium",
+       "from": "dubnín",
+       "to": "dubníum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "chapter": "ch21",
+   "stem": "m68857",
+   "fableSha256": "c057e62951eef76cf7dcb71bf155e4ffe3d7413c9785793708bd992ba18b27da",
+   "enSha256": "0c17390c423f0b0671e54b6a1d68f04a154ba925397f1b89e49eb0e8c23f87a1",
+   "hasRerequest": false,
+   "segments": [
+    {
+     "key": "m68857:para:fs-idp247341312",
+     "names": [
+      {
+       "element": "technetium",
+       "from": "teknetín",
+       "to": "teknetíum"
+      },
+      {
+       "element": "thallium",
+       "from": "þallín",
+       "to": "þallíum"
+      },
+      {
+       "element": "sodium",
+       "from": "natrín",
+       "to": "natríum"
+      },
+      {
+       "element": "technetium",
+       "from": "teknetíns",
+       "to": "teknetíums"
+      },
+      {
+       "element": "technetium",
+       "from": "teknetínsambandsins",
+       "to": "teknetíumsambandsins"
+      },
+      {
+       "element": "thallium",
+       "from": "Þallín",
+       "to": "Þallíum"
+      },
+      {
+       "element": "sodium",
+       "from": "natríns",
+       "to": "natríums"
+      }
+     ]
+    },
+    {
+     "key": "m68857:caption:CNX_Chem_21_05_Thallium-caption",
+     "names": [
+      {
+       "element": "thallium",
+       "from": "þallín",
+       "to": "þallíum"
+      }
+     ]
+    },
+    {
+     "key": "m68857:para:fs-idp105479248",
+     "names": [
+      {
+       "element": "americium",
+       "from": "Ameríkín",
+       "to": "Ameríkíum"
+      }
+     ]
+    },
+    {
+     "key": "m68857:alt:fs-idp22507536-alt",
+     "names": [
+      {
+       "element": "americium",
+       "from": "ameríkíngjafi",
+       "to": "ameríkíumgjafi"
+      }
+     ]
+    },
+    {
+     "key": "m68857:problem:fs-idp3550720",
+     "names": [
+      {
+       "element": "technetium",
+       "from": "teknetíns",
+       "to": "teknetíums"
+      },
+      {
+       "element": "technetium",
+       "from": "teknetín",
+       "to": "teknetíum"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
