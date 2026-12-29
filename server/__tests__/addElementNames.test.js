@@ -1,7 +1,7 @@
 // server/__tests__/addElementNames.test.js
 /**
- * The script that puts the 68 official element names in chemistry's book glossary ([USER], 2026-11-21 and 2026-12-26;
- * register §C245). One migrated database, with physics-domain rows as Íðorðabankinn gave them.
+ * The script that puts the official element names in chemistry's book glossary ([USER], 2026-11-21, 2026-12-26 and
+ * 2026-12-29; register §C245). One migrated database, with physics-domain rows as Íðorðabankinn gave them.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { createRequire } from 'module';
@@ -93,8 +93,27 @@ async function run(argv = [], deps = {}) {
   return { code, out: lines.join('\n') };
 }
 
+/** The four names [USER] added on 2026-12-29, after production already had the other 68. */
+const ADDED_LATER = ['sodium', 'potassium', 'calcium', 'yttrium'];
+const isLater = (n) => ADDED_LATER.includes(n.english[0]);
+
 describe('the list', () => {
-  it('has 68 names', () => expect(NAMES).toHaveLength(68));
+  it('has 72 names', () => expect(NAMES).toHaveLength(72));
+
+  it('has the four of 2026-12-29', () => {
+    expect(NAMES.filter(isLater).map((n) => n.icelandic)).toEqual([
+      'natríum',
+      'kalíum',
+      'kalsíum',
+      'yttríum',
+    ]);
+  });
+
+  it('gives no Latin name as an English form, since the text quotes them as Latin', () => {
+    expect(NAMES.flatMap((n) => n.english).filter((en) => /^(natrium|kalium)$/.test(en))).toEqual(
+      []
+    );
+  });
 
   it('gives every name as the official list writes it', () => {
     const official = new Map(
@@ -191,7 +210,7 @@ describe('a run with --write', () => {
 
   it('names the ones left without inflections', async () => {
     const { out } = await run(['--write']);
-    expect(out).toMatch(/No inflections for 67[\s\S]*lútetíum/);
+    expect(out).toMatch(/No inflections for 71[\s\S]*lútetíum/);
   });
 
   it('prints the export that comes next', async () => {
@@ -215,6 +234,54 @@ describe('a run with --write', () => {
     const before = count('book_glossary_change');
     const { code } = await run(['--write']);
     expect([code, count('book_glossary_change')]).toEqual([0, before]);
+  });
+});
+
+describe('on a book that has the 68 from the run of 2026-12-26', () => {
+  /** The 68 as that run wrote them: an entry each, the nine in place of their physics row. */
+  beforeEach(() =>
+    withDb((db) => {
+      for (const n of NAMES.filter((x) => !isLater(x))) {
+        const old = n.old && resolve(buildScope(db, CHEM, 0), n.english[0]).winner.conceptId;
+        addEntry(db, {
+          book: CHEM,
+          english: n.english,
+          icelandic: n.icelandic,
+          replaces: old ? [old] : [],
+          reason: n.reason,
+          source: n.source,
+          by: 'test',
+        });
+      }
+    })
+  );
+  const entries = () => count('book_glossary_entry');
+
+  it('adds the four and nothing else', async () => {
+    const before = entries();
+    const { code } = await run(['--write']);
+    expect([code, before, entries()]).toEqual([0, 68, 72]);
+  });
+
+  it('gives chemistry the four names', async () => {
+    const before = ADDED_LATER.map((en) => word(CHEM, en));
+    await run(['--write']);
+    expect([before, ADDED_LATER.map((en) => word(CHEM, en))]).toEqual([
+      [null, null, null, null],
+      ['natríum', 'kalíum', 'kalsíum', 'yttríum'],
+    ]);
+  });
+
+  it('leaves the 68 entries as they were', async () => {
+    const rows = () =>
+      withDb((db) => db.prepare('SELECT * FROM book_glossary_entry ORDER BY rowid LIMIT 68').all());
+    const before = rows();
+    await run(['--write']);
+    expect(rows()).toEqual(before);
+  });
+
+  it('says in the dry run how many it would add', async () => {
+    expect((await run()).out).toMatch(/--write to add 4 names \(68 are there already\)/);
   });
 });
 

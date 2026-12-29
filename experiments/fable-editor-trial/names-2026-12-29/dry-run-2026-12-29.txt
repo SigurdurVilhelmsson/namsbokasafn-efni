@@ -1,0 +1,92 @@
+$ node plan.mjs --ledger <the trial ledger>
+  appendices/m68859/n001         1 segments
+  appendices/m68865/n001         3 segments
+  appendices/m68868/n001         8 segments
+  ch01/m68667/n001               2 segments
+  ch01/m68683/n001               2 segments
+  ch02/m68692/n001               7 segments
+  ch02/m68695/n001              11 segments
+  ch02/m68696/n001               3 segments
+  ch02/m68698/n001               3 segments
+  ch03/m68700/n001               2 segments
+  ch04/m68710/n001               4 segments
+  ch04/m68714/n001               1 segments
+  ch05/m68724/n001               2 segments
+  ch05/m68727/n001               2 segments
+  ch06/m68729/n001               1 segments
+  ch06/m68734/n001              19 segments
+  ch06/m68735/n001               1 segments
+  ch07/m68741/n001               3 segments
+  ch07/m68742/n001               4 segments
+  ch08/m68745/n001               1 segments
+  ch08/m68747/n001               2 segments
+  ch09/m68752/n001               1 segments
+  ch10/m68761/n001               2 segments
+  ch10/m68773/n001              18 segments
+  ch11/m68782/n001               1 segments
+  ch12/m68791/n001               5 segments
+  ch12/m68795/n001               1 segments
+  ch14/m68805/n001               1 segments
+  ch16/m68816/n001               1 segments
+  ch17/m68825/n001               2 segments
+  ch17/m68826/n001               2 segments
+  ch17/m68827/n001               1 segments
+  ch18/m68829/n001              11 segments
+  ch18/m68830/n001               2 segments
+  ch18/m68831/n001               6 segments
+  ch18/m68832/n001               1 segments
+  ch18/m68834/n001               9 segments
+  ch18/m68835/n001               1 segments
+  ch18/m68837/n001               6 segments
+  ch18/m68839/n001               1 segments
+  ch18/m68840/n001               6 segments
+  ch19/m68841/n001               1 segments
+  ch19/m68842/n001              18 segments
+  ch19/m68843/n001               3 segments
+  ch21/m68851/n001               5 segments
+  ch21/m68852/n001               7 segments
+  ch21/m68854/n001              14 segments
+  ch21/m68856/n001              27 segments
+  ch21/m68857/n001               5 segments
+49 requests. Model claude-fable-5-2, effort high, max_tokens 64000.
+on the list: 248 segments, 532 names (name 485, lanthanide word 28, wolfram 19), in 49 units
+in the requests: 240 segments, 516 names (name 474, lanthanide word 23, wolfram 19)
+left out, waiting for lithium-ion-battery: 6 (m68825:para:fs-idm181217728, m68825:caption:CNX_Chem_17_05_LiIon-caption, m68825:alt:fs-idm137917328-alt, m68825:para:fs-idm171820144, m68825:glossary-term:fs-idm118911936-term, m68825:glossary-def:fs-idm206318304-def)
+left out, waiting for oid-alternatives: 2 (m68842:para:fs-idm9696240, m68842:glossary-def:fs-idm108395328-def)
+units that already have a re-request: ch07/m68741, ch10/m68773, ch18/m68840
+house ruling with an unofficial name: lanthanide-series, "lantaníðaröð"; sent as "lanþaníðaröð"
+house ruling with an unofficial name: lithium-ion-battery, "Litíumjónarafhlaða"; left out, it waits
+cost, from the token use of 221 recorded Fable answers (without the module's English):
+  interactive  expected USD 15.72; if every answer used all of max_tokens USD 127.48; needs a cap of about USD 155.43 (ledger USD 136.96, cap now USD 100.00)
+  batch        expected USD 7.86; if every answer used all of max_tokens USD 63.74; needs a cap of about USD 156.51 (ledger USD 136.96, cap now USD 100.00)
+dry run: nothing was sent, and this tool cannot send.
+
+$ node plan.mjs --include lithium-ion-battery --include oid-alternatives --ledger <the trial ledger>
+on the list: 248 segments, 532 names (name 485, lanthanide word 28, wolfram 19), in 49 units
+in the requests: 248 segments, 532 names (name 485, lanthanide word 28, wolfram 19)
+units that already have a re-request: ch07/m68741, ch10/m68773, ch18/m68840
+house ruling with an unofficial name: lanthanide-series, "lantaníðaröð"; sent as "lanþaníðaröð"
+house ruling with an unofficial name: lithium-ion-battery, "Litíumjónarafhlaða"; sent as "Liþíumjónarafhlaða"
+cost, from the token use of 221 recorded Fable answers (without the module's English):
+  interactive  expected USD 15.96; if every answer used all of max_tokens USD 127.50; needs a cap of about USD 155.67 (ledger USD 136.96, cap now USD 100.00)
+  batch        expected USD 7.98; if every answer used all of max_tokens USD 63.75; needs a cap of about USD 156.63 (ledger USD 136.96, cap now USD 100.00)
+dry run: nothing was sent, and this tool cannot send.
+
+$ node plan.mjs --with-context --ledger <the trial ledger>
+cost, from the token use of 221 recorded Fable answers (with the module's English):
+  interactive  expected USD 21.64; if every answer used all of max_tokens USD 133.99; needs a cap of about USD 161.54 (ledger USD 136.96, cap now USD 100.00)
+  batch        expected USD 10.82; if every answer used all of max_tokens USD 67.00; needs a cap of about USD 159.90 (ledger USD 136.96, cap now USD 100.00)
+dry run: nothing was sent, and this tool cannot send.
+
+$ node plan.mjs --include lithium-ion-battery --ledger <the trial ledger>   (as ruled on 2026-12-29)
+49 requests. Model claude-fable-5-2, effort high, max_tokens 64000.
+on the list: 248 segments, 532 names (name 485, lanthanide word 28, wolfram 19), in 49 units
+in the requests: 246 segments, 524 names (name 482, lanthanide word 23, wolfram 19)
+left out, waiting for oid-alternatives: 2 (m68842:para:fs-idm9696240, m68842:glossary-def:fs-idm108395328-def)
+units that already have a re-request: ch07/m68741, ch10/m68773, ch18/m68840
+house ruling with an unofficial name: lanthanide-series, "lantaníðaröð"; sent as "lanþaníðaröð"
+house ruling with an unofficial name: lithium-ion-battery, "Litíumjónarafhlaða"; sent as "Liþíumjónarafhlaða"
+cost, from the token use of 221 recorded Fable answers (without the module's English):
+  interactive  expected USD 15.90; if every answer used all of max_tokens USD 127.50; needs a cap of about USD 155.61 (ledger USD 136.96, cap now USD 100.00)
+  batch        expected USD 7.95; if every answer used all of max_tokens USD 63.75; needs a cap of about USD 156.60 (ledger USD 136.96, cap now USD 100.00)
+dry run: nothing was sent, and this tool cannot send.
