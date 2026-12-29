@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Put the 68 official element names in chemistry's book glossary ([USER]'s rulings of 2026-11-21 and 2026-12-26;
- * register §C245).
+ * Put the official element names in chemistry's book glossary ([USER]'s rulings of 2026-11-21, 2026-12-26 and
+ * 2026-12-29; register §C245).
  *
  * WHY. The official list is Vísindavefur answer 89909 (docs/decisions/2026-11-20-official-element-names-visindavefur.md).
  * For 9 elements chemistry gets another word from the physics rows; for 59 it has no row, and the text varies. With the
@@ -11,6 +11,9 @@
  * WHAT IT WRITES, through the book glossary layer's write API only (server/lib/bookGlossaryLayer.js):
  *   - the 9: an entry, and an exclusion of the physics row it replaces. The row is found by asking the resolver;
  *   - the 59: an entry beside nothing, from the drafts [USER] accepted (DRAFTS);
+ *   - the 4 of 2026-12-29: sodium, potassium, calcium and yttrium, an entry beside nothing (LATER). In November they
+ *     were left out because the machine translation got them right more than nine times in ten. The text the editors
+ *     start from is Fable's, which has the unofficial forms more often, and without an entry no hint shows them;
  *   - the inflections BÍN has for them, as the glossary page fetches them after each add.
  * Every entry is provisional. No shared row changes, so no other book does either. The committed record shows the
  * entries as made by aðalritstjóri, which is what it writes for any label it does not know.
@@ -56,6 +59,21 @@ const REPLACED = [
   ['plutonium', 'plúton', 'plútóníum'],
 ];
 
+/** The names left out on 2026-11-21 and added by [USER]'s ruling of 2026-12-29: English, the official name. */
+const LATER = [
+  ['sodium', 'natríum'],
+  ['potassium', 'kalíum'],
+  ['calcium', 'kalsíum'],
+  ['yttrium', 'yttríum'],
+];
+
+const laterReason = (official) =>
+  `[USER]: opinbera heitið er ${official} (Vísindavefurinn 89909; ákvörðun ` +
+  'docs/decisions/2026-11-20-official-element-names-visindavefur.md; §C245 í ' +
+  'docs/plans/2026-07-21-post-item17-followup-campaign.md). Heitinu var sleppt 2026-11-21 af því að ' +
+  'vélþýðingin fór oftast rétt með það, en það er ekki alltaf rétt í textanum sem ritstjórar byrja á. ' +
+  'Úrskurðað 2026-12-29.';
+
 const reasonFor = (old, official) =>
   `[USER]: opinbera heitið er ${official} (Vísindavefurinn 89909; ákvörðun ` +
   'docs/decisions/2026-11-20-official-element-names-visindavefur.md; §C245 í ' +
@@ -78,18 +96,25 @@ const NAMES = [
     reason: d.reason,
     source: d.source,
   })),
+  ...LATER.map(([english, icelandic]) => ({
+    english: [english],
+    old: null,
+    icelandic,
+    reason: laterReason(icelandic),
+    source: SOURCE,
+  })),
 ];
 
 /** What chemistry says for an English name now, or null. A new scope each time: an entry changes it. */
 const winnerOf = (db, english) => resolve(buildScope(db, BOOK, 0), english).winner || null;
 
-/** Add one name. Returns its line of the report, or throws a one-line refusal. */
+/** Add one name. Returns { added, line } for the report, or throws a one-line refusal. */
 function addName(db, name) {
   const label = name.english.join(', ');
   const winners = name.english.map((en) => winnerOf(db, en));
   const words = winners.map((w) => (w ? w.text : null));
   if (words.every((w) => w === name.icelandic))
-    return `${label}: ${name.icelandic} already (nothing to do)`;
+    return { added: false, line: `${label}: ${name.icelandic} already (nothing to do)` };
 
   const strange = words.find((w) => w !== name.old);
   if (strange !== undefined) {
@@ -106,7 +131,8 @@ function addName(db, name) {
     source: name.source,
     by: BY,
   });
-  return `${label}: ${name.old || '(none)'} → ${winnerOf(db, name.english[0]).text}`;
+  const now = winnerOf(db, name.english[0]).text;
+  return { added: true, line: `${label}: ${name.old || '(none)'} → ${now}` };
 }
 
 function refusal(lines) {
@@ -117,7 +143,7 @@ function refusal(lines) {
 function addAll(db) {
   return db
     .transaction(() => {
-      const lines = [];
+      const done = [];
       const refused = [];
       const opened = db
         .prepare('SELECT COUNT(*) AS n FROM module_openings WHERE book = ?')
@@ -125,7 +151,7 @@ function addAll(db) {
       if (opened > 0) refused.push(`${opened} unit(s) of ${BOOK} have been opened`);
       for (const name of NAMES) {
         try {
-          lines.push(addName(db, name));
+          done.push(addName(db, name));
         } catch (err) {
           if (err.code === 'REFUSED') refused.push(...err.refused);
           else if (err.code === 'LAYER_REFUSED') refused.push(`${name.english[0]}: ${err.message}`);
@@ -133,7 +159,7 @@ function addAll(db) {
         }
       }
       if (refused.length > 0) throw refusal(refused);
-      return lines;
+      return done;
     })
     .immediate();
 }
@@ -201,10 +227,13 @@ async function main(argv, io, { dbPath, binData = BIN_DATA }) {
   const Database = require('better-sqlite3');
   const db = write ? new Database(dbPath, { fileMustExist: true }) : copyOf(Database, dbPath);
   try {
-    addAll(db).forEach((line) => io.log(`  ${line}`));
+    const done = addAll(db);
+    done.forEach(({ line }) => io.log(`  ${line}`));
     if (!write) {
+      const added = done.filter((d) => d.added).length;
       io.log(
-        `DRY RUN: nothing was written. Run again with --write to add the ${NAMES.length} names.`
+        `DRY RUN: nothing was written. Run again with --write to add ${added} names ` +
+          `(${NAMES.length - added} are there already).`
       );
       return 0;
     }
