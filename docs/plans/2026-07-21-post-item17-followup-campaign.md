@@ -93,6 +93,30 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-29, about 22:05 UTC (the 1,701-term glossary is on `main`; three Dependabot PRs reviewed: two merge after this branch, nodemailer waits for 11.4.1; npm 12 is still not taken) — RECORDS [USER]'S WORD ON THREE PRs
+
+- **The glossary is on `main`:** production's 22:00 content backup pushed `bf11d9751`, with `glossary-unified.json` at 1,701 terms and `book-glossary.json` with the four new entries. Against `5a894f63b`: *natríum*, *kalíum*, *kalsíum* and *yttríum* new, none changed, none gone, and the terms equal the held file that was tested. `/api/health` was `ok` and the backup reported the push.
+- **[USER], 29 December, on the Dependabot PRs:** "Yes, merge #1100 and #1101, and recreate #1099", then "Check the nodemailer PR that Dependabot recreated from #1099. If it proposes 11.4.1 or newer and CI is green, merge it into main after #1100 and #1101. Don't deploy."
+
+  | PR | Change | What was checked | State |
+  |---|---|---|---|
+  | [#1100](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/1100) | lint-staged 17.7.0 → 17.7.1 (root, dev only) | the packages compared: one length limit, on Windows only | merges after this branch |
+  | [#1101](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/1101) | globals 17.15.0 → 17.15.1 (root, dev only) | the packages compared: the type file only; the data `eslint.config.js` reads is identical | merges after this branch |
+  | [#1099](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/1099) | nodemailer 10.6.7 → 11.4.0 (`server/`) | the release notes and nodemailer's own advisories | **not merged:** below [USER]'s 11.4.1 |
+
+- **By [USER]'s ruling of 15 December** a dependency bump may merge before the last editor change, and none of the three touches a folder the wide rule names, so the calibration still counts.
+- **nodemailer, why 11.4.1:** its repository has published a run of advisories since 19 December. The highest are rated high: GHSA-7pv9-32cg-2c45 (3.0.0 to 11.3.0), GHSA-ppgq-hq5v-jvjg (9.0.6 to 10.6.10) and GHSA-88gx-fmgj-xx9h (3.0.0 to 10.6.8). `main`'s 10.6.7 is in all three ranges. 11.4.0 is clear of them, but not of two moderate ones that 11.4.1 fixes.
+  - **Exposure today: low.** `sendEmail` passes a host, a port and a login, never a connection URL or a named service, and production had no mail server configured when last checked (4 December).
+  - **Why it should not wait long:** none of the ten looked up this evening was in GitHub's own advisory database yet, which the `audit` check reads (one from October was there, as the control). Once a high one is, `audit` can fail on every PR, the freeze PR included.
+  - **#1099's version:** it first proposed 11.2.1, itself in the range of the first. Asked twice to recreate it, Dependabot moved it to 11.4.0. The dates fit a wait of three days per release: 11.4.1 is from 27 December, 04:52 UTC. That is an inference, not read in a setting.
+- **npm 12 on the production server:** [USER] asked whether the upgrade npm offers there is safe. The ruling of 7 December stands (npm 11, as Node 26 bundles it; the reader repo's `docs/decisions/2026-12-07-node-26-with-npm-11-in-january.md`), and Claude's advice was to keep to it.
+  - **Measured on the dev box,** Node 26.14.0, `main`'s manifests at `5a894f63b`: `deploy.sh`'s two `npm ci` lines exit 0 under npm 11.21.3 and 12.2.3, both lockfiles unchanged, the same packages in both trees, and better-sqlite3 and xlsx load. Without `server/.npmrc` (#964) npm 12 still exits 1 and leaves `server/node_modules` empty.
+  - The server itself was not read.
+- **Next:**
+  - [USER]: a deploy when it suits: once these merge, `main` is ahead of production, and a content backup with something to push is refused until then. Otherwise as in the 20:45 entry.
+  - Claude: ask Dependabot for 11.4.1 when it can propose it; otherwise unchanged.
+- **Dashboard:** rolled to this entry (roll jt).
+
 ### ⏭ 2026-12-29, about 20:45 UTC (sodium, potassium, calcium and yttrium have their official names in chemistry's glossary on production, and the glossary file is released; #1102 and #1103 deployed) — RECORDS NO RULING
 
 - **The deploy ([USER], checked 20:26 UTC):** `pipeline-output/.deployed-commit`, the one file the session read there over ssh, names `5a894f63b` for both `upstream` and `head`. That is #1103's merge and the newest commit on `main`, so [#1102](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/1102) (`003589637`) is there too. Both were merged at 19:11 UTC. `/api/health` was `ok` in every check, and the content backup had run at 20:00 with nothing to commit.
@@ -112,10 +136,10 @@
 - **The release's integrity count,** `preference-not-a-candidate`: 5, is the one every chemistry export has given since #596's eight preferences (1 November). It is five English words the book also writes with a capital (*Atom*, *Accuracy*, *Alpha particle*, *Electron affinity*, *Vacancy*). The preference is found for both spellings, but the glossary has the word in lower case only, so the capitalised one has nothing to attach to. Harmless: in the released file all five have the Icelandic word [USER] chose.
 - **What it changes:** the editor's hints and term warnings cover all 72 names from the `--write` on, before the first unit opens, so they are part of the study's starting conditions. No text and no page is changed. The text itself waits for the names-only run (§C245 ⑤).
 - **A small flaw, left:** the four entries' "made by" label names the rulings of 21 November and 26 December. The reason stored with each has the right date, 29 December.
-- **Not seen yet when this was written:** the released `glossary-unified.json` on `main`. Production's content backup of 22:00 should bring it, with 1,701 terms, and `book-glossary.json` with the four entries. **Nothing is to be merged to `main` before that commit is there:** the backup's push would be refused, and the file would wait for the next deploy.
+- **Not seen yet when this was written:** the released `glossary-unified.json` on `main`. Production's content backup of 22:00 should bring it, with 1,701 terms, and `book-glossary.json` with the four entries. **Nothing is to be merged to `main` before that commit is there:** the backup's push would be refused, and the file would wait for the next deploy. ✅ *It arrived at 22:00:08 as `bf11d9751` → the 22:05 entry above.*
 - **The calibration still counts:** it passed on `main` at `5a894f63b`, and between `35cc6b156` and that commit nothing changed in the folders the wide rule names.
 - **Next:**
-  - [USER]: a look at "Leiðbeiningar" on the live site while signed in, then the stopwatch check, both by 6 January; the reply to the lawyer (an answer is needed by about 8 January); the dates to the editors; who takes chapter 1 and who 2; the word to push this branch, after the 22:00 backup.
+  - [USER]: a look at "Leiðbeiningar" on the live site while signed in, then the stopwatch check, both by 6 January; the reply to the lawyer (an answer is needed by about 8 January); the dates to the editors; who takes chapter 1 and who 2; the word to push this branch, after the 22:00 backup (✅ *given the same evening → the 22:05 entry above*).
   - Claude: unchanged from the 18:00 entry: after the stopwatch check the freeze PR, then the names-only run, then rulings 6a and 7 to 12 of 26 December.
 - **Dashboard:** rolled to this entry (roll js).
 
