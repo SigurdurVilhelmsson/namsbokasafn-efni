@@ -93,6 +93,33 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-30, about 12:25 UTC (nodemailer 11.4.1 and minimatch 11.0.31 are on `main` with the other two dependency bumps; not deployed) — RECORDS [USER]'S WORD ON THREE PRs
+
+- **[USER], 29 December, late:** "Yes, after 05:00 UTC tomorrow ask Dependabot to recreate #1099 again, and merge it into main if it then proposes 11.4.1 or newer and CI is green. Don't deploy." **And on 30 December:** "Yes, review #1105 and #1106, merge them into main if they're safe and CI is green, then record all of this in the register on a new local branch from main and on the dashboard. Commit locally without pushing. Don't deploy."
+- **Five bumps are merged,** each pinned to the commit that was checked, with `test`, `e2e`, `lint` and `audit` green on it:
+
+  | PR | Change | Merged (UTC) | Merge commit |
+  |---|---|---|---|
+  | [#1100](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/1100) | lint-staged 17.7.1 (root, dev only) | 29 Dec, 23:03 | `9e3773e24` |
+  | [#1101](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/1101) | globals 17.15.1 (root, dev only) | 29 Dec, 23:04 | `927f4ef4c` |
+  | [#1099](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/1099) | nodemailer 10.6.7 → 11.4.1 (`server/`) | 30 Dec, 05:47 | `9f65af720` |
+  | [#1105](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/1105) | minimatch 11.0.10 → 11.0.31 (`server/`) | 30 Dec, 12:03 | `b96b793c1` |
+  | [#1106](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/1106) | the same (root) | 30 Dec, 12:03 | `b7cc21544` |
+
+- **On `main` after the last of them** (`b7cc21544`): `test`, `e2e`, `lint` and `audit` passed by 12:21 UTC, the calibration with them. Nothing was deployed. Production's `/api/health` was `ok` at 12:21, and the 12:00 content backup had nothing to commit.
+- **nodemailer:** none of the advisories in its own repository covers 11.4.1 (read 30 December; the newest two end at 11.4.0). CI sends mail through the real package to a test server (`server/__tests__/sendEmailSmtpSink.test.js`). Not checked: real mail from production, which had no mail server configured when last looked at (4 December).
+- **minimatch, why now:** GHSA-p9q2-3w37-w9wr (moderate, 11.0.0 to 11.0.24, published 30 December) covered the version `main` had, in both trees. With both PRs in, `npm audit` finds nothing in either.
+- **minimatch, what was checked beyond CI.** It is 21 releases on, the newest a day old, and it is what picks the files ESLint lints, so a green `lint` does not show that the same files were linted.
+  - Old against new on 6,275 paths (6,269 of ours and six made up), 29 patterns and 7 option sets, through both of the package's entry points: no different answer.
+  - ESLint, with either version in the same tree: the same 1,464 files, none ignored, the same rules for each.
+  - The server reaches it only through archiver. `routes/books.js` adds files one by one and matches no pattern, and a zip written with the new version opens.
+- **For the next bump of this kind:** minimatch now carries its own copy of brace-expansion inside the file it loads. So the `brace-expansion` entry under `overrides` in both `package.json` files no longer reaches it, and `npm audit` cannot see that copy. A fault there has to be fixed by a new minimatch. Nothing is changed for it now.
+- **The calibration still counts:** no bump touches a folder the wide rule names, and by [USER]'s ruling of 15 December a dependency bump may merge before the last editor change.
+- **Next:**
+  - [USER]: a deploy when it suits. `main` is ahead of production, and a content backup with something to push is refused until then. Otherwise as in the entry of 29 December, 20:45.
+  - Claude: unchanged.
+- **Dashboard:** rolled to this entry (roll ju).
+
 ### ⏭ 2026-12-29, about 22:05 UTC (the 1,701-term glossary is on `main`; three Dependabot PRs reviewed: two merge after this branch, nodemailer waits for 11.4.1; npm 12 is still not taken) — RECORDS [USER]'S WORD ON THREE PRs
 
 - **The glossary is on `main`:** production's 22:00 content backup pushed `bf11d9751`, with `glossary-unified.json` at 1,701 terms and `book-glossary.json` with the four new entries. Against `5a894f63b`: *natríum*, *kalíum*, *kalsíum* and *yttríum* new, none changed, none gone, and the terms equal the held file that was tested. `/api/health` was `ok` and the backup reported the push.
