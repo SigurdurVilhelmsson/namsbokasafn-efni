@@ -93,6 +93,20 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-30, about 13:30 UTC (Ritstjóri deployed by [USER], up to #1107, with the five dependency bumps; the content backup is healthy) — RECORDS NO RULING
+
+- **Production has everything up to [#1107](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/1107).** On [USER]'s word the session read one file on the server over ssh, `pipeline-output/.deployed-commit` (13:23 UTC), and changed nothing. Its `upstream` and its `head` are both `16baf5e10`, #1107's merge and the newest commit on `main`, so the server had no commit of its own waiting to be pushed.
+- **What the deploy brought:** outside `books/`, this register and the package files only, that is the five bumps of the 12:25 entry. No page, route or tool changed.
+- **Not checked: which package versions are installed there.** `deploy.sh` writes `.deployed-commit` right after the pull (step 3a), before it installs the packages (step 5), so the file shows which code was pulled and not that the install finished. Two things show the install finished: the script's last line, "Deploy complete. Server healthy after …", or the versions themselves, read in the server's checkout (11.4.1 and 11.0.31 expected):
+  `grep -m1 '"version"' server/node_modules/nodemailer/package.json server/node_modules/minimatch/package.json`
+- **The content backup is healthy:** `/api/health` is `ok`, every check passing (13:23 UTC). The last run, at 12:00 and so before the deploy, had nothing to commit. The server is level with `main`, so the next run can push a new edit.
+- **The live commit is a calibrated one:** the calibration passed on `main` at `16baf5e10` too (12:56 UTC). The stopwatch check is still what is left of B1's step 5 before the freeze PR, now at that commit.
+- **This entry is local,** on `docs/register-2026-12-30-deployed`. **Recommended:** push it with the stopwatch result or the freeze PR, since a merge alone would put production behind `main` again.
+- **Next:**
+  - [USER]: a look at "Leiðbeiningar" while signed in, then the stopwatch check (`docs/research/b1-stopwatch-check.md`), by 6 January. Unchanged: the reply to the lawyer (an answer is needed by about 8 January), the dates to the editors, who takes chapter 1 and who 2.
+  - Claude: after the stopwatch check, the freeze PR; then the names-only run and rulings 6a and 7 to 12.
+- **Dashboard:** rolled to this entry (roll jv).
+
 ### ⏭ 2026-12-30, about 12:25 UTC (nodemailer 11.4.1 and minimatch 11.0.31 are on `main` with the other two dependency bumps; not deployed) — RECORDS [USER]'S WORD ON THREE PRs
 
 - **[USER], 29 December, late:** "Yes, after 05:00 UTC tomorrow ask Dependabot to recreate #1099 again, and merge it into main if it then proposes 11.4.1 or newer and CI is green. Don't deploy." **And on 30 December:** "Yes, review #1105 and #1106, merge them into main if they're safe and CI is green, then record all of this in the register on a new local branch from main and on the dashboard. Commit locally without pushing. Don't deploy."
