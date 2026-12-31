@@ -93,6 +93,30 @@
   - **Leads to.** (a) nothing; (b) inject also hands over the modules it wrote, and the manifest keeps a prior refusal unless this run wrote that module, test-first on that branch; (c) (b) plus a health check and its test.
   - ✅ **Answered by [USER] on 2026-12-06: (a), the recommended option** ("go with (a), keep refused run-scoped as built"). Nothing more is built for P8: `refused` lists the run that wrote the manifest, as #932 builds it, so a later run that does not touch a refused module clears the flag. §C297 stays open, narrowed by #932.
 
+### ⏭ 2026-12-30, about 13:45 UTC (G1.4: [USER]'s reply to the privacy lawyer is sent; the answer is hoped for early in the week of 4 January) — RECORDS NO RULING
+
+- **[USER], 30 December:** "The reply to the lawyer has been sent. I will hopefully get an answer early next week (before Jan 8th)." The day it was sent is not stated.
+- **What waits on the answer:** version 5's two pending marks, the legal basis for the data on editors who decline ((f) or (e)) and the objection sentence that follows from it (⏭ 2026-12-21, about 21:10 UTC). Then [USER] settles version 5.
+- **The editors' start on 18 January stays provisional,** to be confirmed or moved on 11 January. An answer by about 8 January keeps it possible.
+- **The answer is not the only thing before that date.** Also [USER]'s, and not waiting on the lawyer: the backup buckets in Paris (G1.20) and the production log limits (G1.15).
+- **Not seen by the session:** the text as sent. It has only the drafts, in the private folder.
+- **Next:** otherwise as in the 13:30 entry.
+- **Dashboard:** rolled to this entry (roll jw).
+
+### ⏭ 2026-12-30, about 13:30 UTC (Ritstjóri deployed by [USER], up to #1107, with the five dependency bumps; the content backup is healthy) — RECORDS NO RULING
+
+- **Production has everything up to [#1107](https://github.com/SigurdurVilhelmsson/namsbokasafn-efni/pull/1107).** On [USER]'s word the session read one file on the server over ssh, `pipeline-output/.deployed-commit` (13:23 UTC), and changed nothing. Its `upstream` and its `head` are both `16baf5e10`, #1107's merge and the newest commit on `main`, so the server had no commit of its own waiting to be pushed.
+- **What the deploy brought:** outside `books/`, this register and the package files only, that is the five bumps of the 12:25 entry. No page, route or tool changed.
+- **The new packages are installed there:** `server/node_modules` holds nodemailer 11.4.1 and minimatch 11.0.31. On [USER]'s word the session read those two version numbers over ssh at 13:33 UTC and changed nothing. The root tree's copy of minimatch was not read.
+  - **Why a second look was needed:** `deploy.sh` writes `.deployed-commit` right after the pull (step 3a), before it installs the packages (step 5). So that file shows which code was pulled, not that the install finished. After a deploy that changes only packages, read the versions too, or the script's last line ("Deploy complete. Server healthy after …").
+- **The content backup is healthy:** `/api/health` is `ok`, every check passing (13:23 UTC). The last run, at 12:00 and so before the deploy, had nothing to commit. The server is level with `main`, so the next run can push a new edit.
+- **The live commit is a calibrated one:** the calibration passed on `main` at `16baf5e10` too (12:56 UTC). The stopwatch check is still what is left of B1's step 5 before the freeze PR, now at that commit.
+- **This entry is local,** on `docs/register-2026-12-30-deployed`. **Recommended:** push it with the stopwatch result or the freeze PR, since a merge alone would put production behind `main` again.
+- **Next:**
+  - [USER]: a look at "Leiðbeiningar" while signed in, then the stopwatch check (`docs/research/b1-stopwatch-check.md`), by 6 January. Unchanged: the reply to the lawyer (an answer is needed by about 8 January; ✏️ *sent, the entry above*), the dates to the editors, who takes chapter 1 and who 2.
+  - Claude: after the stopwatch check, the freeze PR; then the names-only run and rulings 6a and 7 to 12.
+- **Dashboard:** rolled to this entry (roll jv).
+
 ### ⏭ 2026-12-30, about 12:25 UTC (nodemailer 11.4.1 and minimatch 11.0.31 are on `main` with the other two dependency bumps; not deployed) — RECORDS [USER]'S WORD ON THREE PRs
 
 - **[USER], 29 December, late:** "Yes, after 05:00 UTC tomorrow ask Dependabot to recreate #1099 again, and merge it into main if it then proposes 11.4.1 or newer and CI is green. Don't deploy." **And on 30 December:** "Yes, review #1105 and #1106, merge them into main if they're safe and CI is green, then record all of this in the register on a new local branch from main and on the dashboard. Commit locally without pushing. Don't deploy."
@@ -1245,7 +1269,7 @@
   - **Checked:** the acceptance equals an independent accept-changes reading of the lawyer's file in all 124 paragraphs; version 5 differs from it in exactly 5 paragraphs, all intended; the schema checks pass. Not rendered: this machine has neither LibreOffice nor pandoc, so nobody has looked at the layout yet.
   - **The reply** answers item 1a from the code check above and puts four points: whether (f) is open to a public school; the objection sentence's wording if (f) stands; the period after "mgr"; and whether "1. mgr. 9. gr." should read "1. tölul. 9. gr." and so on, since Article 9 of Act 90/2018 is one paragraph (if so, the period question falls away). It also says version 5 names the officer.
   - **Article 9's text** came from [USER], pasted from Alþingi's current version of the act, whose site refused an automated fetch. Its point 6 has no public-authority exception of its own, but the article applies its bases "as further described in Article 6 of the Regulation", which carries the exception. The reply quotes that phrase.
-- **What this changes:** the reply that step 4 of B1's order (the ⏭ 2026-12-12 entry) waited for is in. Step 4 now waits on [USER] sending the reply, on the lawyer's answer to its four points, and on a final version 5 with the two pending marks settled (per the 15 December entry, any change is a version 5), and, as before, on the steps and preconditions ahead of it. `APPROVED_CONSENT_TEXTS` is still empty on `main`.
+- **What this changes:** the reply that step 4 of B1's order (the ⏭ 2026-12-12 entry) waited for is in. Step 4 now waits on [USER] sending the reply (✏️ *sent by 30 December → ⏭ 2026-12-30, about 13:45 UTC*), on the lawyer's answer to its four points, and on a final version 5 with the two pending marks settled (per the 15 December entry, any change is a version 5), and, as before, on the steps and preconditions ahead of it. `APPROVED_CONSENT_TEXTS` is still empty on `main`.
 - **Not done:** nothing listed, merged or deployed; nothing sent to the lawyer; version 5 is a draft with two points pending.
 - **Dashboard:** roll hh: s03 (now waiting on you), gate G1.4, the Skerfur and Fable tracks' blockers, and the dates list's 19 December reply estimate removed, since the reply came. Roll hi (about 21:35): s03, gate G1.4 and the Skerfur and Fable blockers say version 5 and the reply are drafted.
 - **Next:** [USER]: send the reply to the lawyer (with version 5, if wanted); after the answer, settle version 5's two pending marks. Unchanged: the vefur handoff's decisions (20:55 entry); the vefur train (#475–#477, #484–#489); at the next chemistry re-render, the §C308 census (15:20 entry).

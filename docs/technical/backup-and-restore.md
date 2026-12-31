@@ -1,6 +1,6 @@
 # Backup & Restore — `sessions.db` and the research file
 
-The research file (`research.db`) has its own job, its own remote and its own rules: see [The research file](#the-research-file-researchdb) below. Nothing described for `sessions.db` may copy it.
+The research file (`research.db`) has its own job, its own remote and its own rules: see [The research file](#the-research-file-researchdb) below. Nothing described for `sessions.db` may copy it. How long the server keeps its logs has its own section: [The production log limits](#the-production-log-limits-g115).
 
 **What this protects.** `pipeline-output/sessions.db` holds the editorial work that lives **only** in the database: segment edits, the per-segment version history (`content_versions`), review/approval state, and the **entire terminology glossary**. It is gitignored — the 2-hourly `git-backup.sh` cron backs up rendered *content* under `books/`, but **not** the DB. (`content_versions` holds no snapshots while chemistry's writes are held, register §C203, so the work in that period lives in `segment_edits`.) If `sessions.db` is lost and there is no off-box copy, that human-verified intellectual work is gone. `sessions.db` also contains **PII** (editor emails / display names in `users`), so off-box copies are **client-side encrypted**.
 
@@ -115,6 +115,29 @@ It uses the same heartbeat inversion as the DB backup: `pipeline-output/.last-co
 - **Why this order:** a line installed before the remote works writes a `failed` verdict into the job's log at its first run, and that log is meant to hold only the job's real history. The job takes no lock, so once its line is installed, do not run it by hand at its scheduled minute.
 - **The hand runs print to the terminal; the log file appears with the first cron run, and only that run proves cron can start the job.** A login shell has a `PATH` that cron's does not (the `PATH=` warning under [Cron](#cron) above), so a passing hand run says nothing about it. After the first scheduled run, check the log for its one `ok` line and a newer heartbeat.
 
+**Moving the research bucket to Paris (G1.4's precondition 1).** A new, empty bucket behind the same two remote names, so neither the crontab nor any command in this document changes. Nothing is carried over: the job keeps its copies at most 7 days, and no consent has been given while `APPROVED_CONSENT_TEXTS` (`server/lib/researchConsentText.js`) is empty. Do it as the service user, between 07:00 and 12:00 UTC, clear of the job's own run times (`crontab -l`).
+
+1. In Cloud Manager, create a new bucket in **Paris, FR (`fr-par`)** and a **limited read_write** access key for that bucket only. As in step 1 of the one-time setup: no versioning, no Object Lock, no lifecycle rule. It is **not** the editorial bucket below, which has all three.
+2. On the server, run the interactive `rclone config` and edit `linode-research`: the new access key, the new secret, and the endpoint `fr-par-1.linodeobjects.com`. Then point the crypt remote at the new bucket and read the bucket's versioning, putting **nothing after the bucket name**:
+
+   ```bash
+   rclone config update research-secret remote linode-research:<new-bucket>
+   rclone listremotes --long                               # linode-research: s3 and research-secret: crypt
+   rclone backend versioning linode-research:<new-bucket>  # must print "Unversioned"
+   ```
+
+   The update changes only `remote`; the passphrase and the salt stay as they are (tested on rclone 1.60.1, not on production's version, so the next step is not optional).
+3. Run the comparison in step 3 of the one-time setup again. Both must print `MATCH`.
+4. From the repository root, a hand run and the restore test, as in "Prime by hand" above:
+
+   ```bash
+   RESEARCH_REMOTE=research-secret: scripts/research-backup.sh
+   RESEARCH_REMOTE=research-secret: scripts/verify-research-backup.sh
+   ```
+
+   Expect one `research-backup: ok` line, then `RESEARCH RESTORE VERIFY: PASS`. Record both, and the `"Unversioned"` read (G-1b), in the register.
+5. The old London bucket is deleted later, in step 8.7 of [the Paris section](#the-editorial-bucket-in-paris-g120).
+
 **The job's log** (`pipeline-output/research-backup.log`) holds one verdict line per run — the time, `ok` or `failed`, and the failing steps' names — and nothing else (an unplanned bash abort adds bash's own one-line diagnostic before it). It never holds an interval id or a count, so it cannot say who withdrew ([USER] 2026-11-04). To see what a failing step found, re-run that step by hand (the deletion scripts without `--write` are dry runs) and read it in the terminal, never in the log.
 
 **What the job does, in order:** prune both tiers by age (the local copies first, before anything that can stop the job); run `server/scripts/research-withdrawal.js` and `server/scripts/research-retention.js` with `--write` (a failure takes no copy); copy (better-sqlite3's online backup, compacted first); upload to `RESEARCH_REMOTE`; write the heartbeat. The prune cut-off and the health threshold are derived values in `server/lib/researchBackupPolicy.js`.
@@ -143,7 +166,7 @@ Run every step **as the service user** (the account whose crontab runs the job) 
 **What it is.** A second off-box tier for `sessions.db`, in a **new bucket in Paris with Object Lock**, so that a copy cannot be deleted by the server for its first months and is gone for good before 12 months have passed (the consent text's up to 12 months). Design and reasons: [the G1.20 design](../superpowers/specs/2026-11-27-g120-editorial-backups-design.md). This section holds only what you type, and the read-back that proves each command took. London (`BACKUP_REMOTE`) keeps running untouched until step 8.
 
 **Where each command runs.**
-- **Your own computer** (steps 1, 2, 3, 7 and 9, and the AWS CLI parts of step 6): the AWS CLI with `--profile locked-admin`, the **unlimited** key you make in Cloud Manager. **Never install `aws` or the unlimited key on the server.** Console-only setup cannot do this: Cloud Manager can neither enable Object Lock nor show or set versioning or lifecycle rules.
+- **Your own computer** (steps 1, 2, 3, 7 and 9, and the AWS CLI parts of step 6): the AWS CLI with `--profile locked-admin`, the **unlimited** key you make in Cloud Manager. **Never install `aws` or the unlimited key on the server.** Console-only setup cannot do this: Cloud Manager can neither enable Object Lock nor show or set versioning or lifecycle rules. On Ubuntu, `sudo apt install awscli` installs it. When you make the unlimited key, choose **both Paris and London** as its regions: a key reaches only the regions chosen when it is made, and step 8.7 deletes the London buckets with it.
 - **Cloud Manager** (step 4): making the server's limited key.
 - **The server, as the service user** (steps 5, 6 and 8): `rclone` only. Production has no `aws` and no `s3cmd`.
 
@@ -427,7 +450,7 @@ The order is the design's (§4.7): a watched hand run, the restore test, health 
    15 4 1 * * BACKUP_REMOTE=locked-secret: <repo>/scripts/verify-db-backup.sh >> <repo>/pipeline-output/verify-db-backup.log 2>&1
    ```
 
-   Read it back with `crontab -l`: no line may still carry `BACKUP_REMOTE=secret:` (the `LOCKED_BACKUP_REMOTE=locked-secret:` and `BACKUP_REMOTE=locked-secret:` forms are the Paris ones and stay). The `RESEARCH_REMOTE=research-secret:` lines for the research job and its restore test are a different job and **stay untouched**. Then delete the London editorial bucket (precondition 1), and remove the `secret` remote from `rclone config`. Its copies are at most about 7.5 days old, so nothing needs carrying over.
+   Read it back with `crontab -l`: no line may still carry `BACKUP_REMOTE=secret:` (the `LOCKED_BACKUP_REMOTE=locked-secret:` and `BACKUP_REMOTE=locked-secret:` forms are the Paris ones and stay). The `RESEARCH_REMOTE=research-secret:` lines for the research job and its restore test are a different job and **stay untouched**. Then remove the `secret` remote from `rclone config`. The London bucket itself is deleted in 8.7; its copies are at most about 7.5 days old, so nothing needs carrying over.
 6. **Re-read the research bucket (G-1b).** G1.20 is what turned versioning on for the editorial bucket, so confirm the research bucket still reads unversioned:
 
    ```bash
@@ -435,6 +458,20 @@ The order is the design's (§4.7): a watched hand run, the restore test, health 
    ```
 
    It must still print `"Unversioned"`.
+7. **Delete the two London buckets**, on your computer, with `--profile locked-admin`. 🔴 **This cannot be undone.** Do it only when all three hold:
+   - at least one cron run after 8.5 has gone to Paris, and `/api/health` still reads `checks.offbox_backup_cap` as `"state":"ok"`;
+   - the research bucket has moved ([Moving the research bucket to Paris](#the-research-file-researchdb)), and its hand run and restore test passed;
+   - `crontab -l` has no line with `BACKUP_REMOTE=secret:`.
+
+   `<london-endpoint>` is the address Cloud Manager shows for each London bucket, with `https://` in front. Take one bucket at a time and read its name twice:
+
+   ```bash
+   aws s3 ls --profile locked-admin --endpoint-url <london-endpoint>                                                # the names, as the key sees them
+   aws s3api get-bucket-versioning --bucket <london-bucket> --profile locked-admin --endpoint-url <london-endpoint>  # expect no "Status"
+   aws s3 rb s3://<london-bucket> --force --profile locked-admin --endpoint-url <london-endpoint>
+   ```
+
+   If the versioning read shows `"Status"`, stop: `rb --force` does not remove old versions, and precondition 1 wants them gone too. Read back with the first command that the bucket is no longer listed, and that the Paris buckets were not touched (`aws s3 ls` with the Paris `<endpoint>`). Record the deletion in the register. Then revoke, in Cloud Manager, the access keys that served only these two buckets.
 
 ### Step 9. When the consent text is listed: the full lock (350 days)
 
@@ -474,6 +511,63 @@ node server/scripts/recover-from-backup.js module --book <book> --module <module
 It takes the remote from `--remote`, or from `LOCKED_BACKUP_REMOTE`. `--file <copy>` reads a local copy instead, plain or gzipped (`.db.gz`, unzipped into the private directory first). Times without a timezone are UTC, like the copies' names. A copy a plain delete has hidden behind a delete marker is still recoverable: add `--as-of <a time before the delete>` and the bucket is read as it was then. Exit 0 means rows were printed; 1 means no copy in range or no rows; 2 means a usage error, or `--file` was the live database. Ctrl-C (or SIGTERM) stops it: it kills the download, removes its temporary directory, prints nothing more and exits 130 (143). It prints that directory's path to stderr when it starts, so if the run is killed in a way no program can catch (`kill -9`, a lost machine), delete that directory by hand.
 
 Put recovered wording back through the editor as an ordinary edit, so it is reviewed and recorded like any other.
+
+## The production log limits (G1.15)
+
+**What they are for.** The consent text (G1.4's precondition 2) promises that an IP address in the web server's access log is kept for 14 days, and the path and time of a request for up to 90. Two settings on the server make that true, and neither is in this repository:
+
+- **The editor site's nginx access log: 14 days.** Only that log. The reader site's stays at 90, because its public privacy page says "um 90 daga". So nginx's logrotate file gets two blocks instead of one.
+- **The system journal: `MaxRetentionSec=90day`.**
+
+Run everything on the server as the service user, from the repository root. It needs `sudo`, and no restart of Ritstjóri.
+
+1. **Look first.** `cat /etc/logrotate.d/nginx` must show one block, which starts `/var/log/nginx/*.log {` and holds `rotate 90`. If it shows anything else, stop: the commands below assume that shape.
+2. **Build the new file beside the old one:**
+
+   ```bash
+   cp /etc/logrotate.d/nginx ~/nginx-logrotate.before
+   { echo 'ignoreduplicates'; echo
+     sed -e 's#^/var/log/nginx/\*\.log#/var/log/nginx/ritstjorn.namsbokasafn.is.access.log#' -e 's/rotate 90/rotate 13/' ~/nginx-logrotate.before
+     echo; cat ~/nginx-logrotate.before; } > ~/nginx-logrotate.new
+   grep -nE '^/var|rotate [0-9]' ~/nginx-logrotate.new
+   ```
+
+   Go on only if it prints four lines, in this order: the `ritstjorn` file, `rotate 13`, `*.log`, `rotate 90`. If the first is also `*.log`, the path did not match, and the reader site's log would be cut to 14 days too.
+   - **13, not 14:** today's log counts as well, so 13 old files and today's are 14 days.
+   - **`ignoreduplicates` must be the file's first line.** The editor log matches both blocks. Without the directive, or with it inside a block, logrotate reports a duplicate and exits 1. At the top it also applies to the files logrotate reads after this one, where a duplicate would then be skipped instead of reported.
+3. **Install it, and check it without rotating anything:**
+
+   ```bash
+   sudo install -m 644 ~/nginx-logrotate.new /etc/logrotate.d/nginx
+   sudo logrotate -d /etc/logrotate.conf 2>&1 | grep -E '^error|nginx/.*rotations'
+   ```
+
+   Expect two lines, 13 rotations for the `ritstjorn` file and 90 for `*.log`, and no error. To undo: `sudo install -m 644 ~/nginx-logrotate.before /etc/logrotate.d/nginx`.
+4. **Delete the editor logs that are already too old.** logrotate never looks at files numbered past its new limit, so without this they stay for good. List them first:
+
+   ```bash
+   sudo find /var/log/nginx -name 'ritstjorn.namsbokasafn.is.access.log.*' -mtime +13 | sort -V
+   ```
+
+   If every name starts with `ritstjorn`, run it again with `-delete` in place of `| sort -V`. This cannot be undone.
+5. **Limit the journal:**
+
+   ```bash
+   sudo mkdir -p /etc/systemd/journald.conf.d
+   printf '[Journal]\nMaxRetentionSec=90day\n' | sudo tee /etc/systemd/journald.conf.d/retention.conf
+   sudo systemctl restart systemd-journald
+   ```
+6. **Read both back:**
+
+   ```bash
+   /usr/bin/node server/scripts/read-research-preconditions.js efnafraedi-2e --sections G-1c
+   ```
+
+   It must show `MaxRetentionSec=90day` under `journald`, and `daily`, `rotate 13`, `daily`, `rotate 90` under `logrotate`'s `nginx`. The output holds settings only and names no one. Record it in the register.
+
+**Tested** on 2026-12-30 on another computer, on a sample of Ubuntu's nginx file with logrotate 3.21.0 (the version the server had in November) and 3.22.0. Not run on the server when this was written.
+
+**Not covered.** nginx's error log can hold IP addresses too. It matches `*.log`, so it stays at 90 days. The consent text's 14 days are for the access log only.
 
 ## Restore runbook
 
